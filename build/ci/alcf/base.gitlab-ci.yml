@@ -1,0 +1,15 @@
+.general-rules:
+    rules:
+    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule"'
+      when: always
+
+.theta-shell:
+  extends:
+  - .general-rules
+  tags: [ecp-theta, shell]
+
+.report-status:
+  variables:
+    BUILDSTATUS_JOB: "ALCF"
+  script:
+    - python3 test/scripts/build-status.py

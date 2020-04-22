@@ -1,0 +1,27 @@
+/*
+	Package version ???
+	TODO (paulbry) document
+*/
+
+package version
+
+import (
+	"fmt"
+)
+
+var (
+	version   string
+	gitCommit string
+	gitBranch string
+	goVersion string
+	buildDate string
+)
+
+func Obtain() string {
+	return fmt.Sprintf(`Version: %s
+Git Commit: %s
+Git Branch: %s
+Go Version: %s
+Built: %s
+`, version, gitCommit, gitBranch, goVersion, buildDate)
+}

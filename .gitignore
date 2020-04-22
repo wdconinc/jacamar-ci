@@ -1,0 +1,12 @@
+.test/
+.vscode/
+
+codeclimate.json
+*.coverage
+
+binaries/
+cmd/hpc-executor/hpc-executor
+cmd/hpc-executor-auth/hpc-executor-auth
+
+test/spack/*/.spack-env/
+test/spack/*/spack.lock

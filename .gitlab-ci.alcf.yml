@@ -1,0 +1,13 @@
+stages:
+  - prepare
+  - report
+
+include:
+  - local: '/build/ci/alcf/base.gitlab-ci.yml'
+  - local: '/build/ci/alcf/prepare.gitlab-ci.yml'
+  - local: '/build/ci/alcf/report.gitlab-ci.yml'
+
+variables:
+  ANL_THETA_PROJECT_SERVICE_USER: "cschisd"
+  GOPATH=: $$HOME/go"
+  GOVERSION: "1.14.2"

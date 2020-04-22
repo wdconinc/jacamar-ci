@@ -1,0 +1,36 @@
+---
+version: "2"
+plugins:
+  structure:
+    enabled: false
+  duplication:
+    enabled: false
+  gofmt:
+    enabled: true
+  golint:
+    enabled: true
+    checks:
+      GoLint/Comments/DocComments:
+        # Later after development is more finalized we will re-enable this
+        enabled: false
+      GoLint/Arg-Order/:
+        enabled: true
+      # We do not currently support a public api
+      GoLint/Unexported-Type-In-Api/:
+        enabled: false
+  govet:
+    enabled: false
+  gocyclo:
+    enabled: true
+    config:
+      over: 8
+    exclude_patterns:
+      - test/
+      - build/
+  fixme:
+    enabled: false
+  shellcheck:
+    enabled: false
+exclude_patterns:
+  - test/
+  - build/

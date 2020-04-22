@@ -1,0 +1,6 @@
+[general]
+name = "Invalid"
+executor = 1
+
+[batch]
+target_scheduler = "slurm"

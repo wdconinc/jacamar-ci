@@ -1,0 +1,25 @@
+[general]
+name = "Complete config"
+executor = "Batch"
+run_mechanism = "setuid"
+retain_logs = true
+
+[auth]
+enabled = true
+data_dir = "/ecp"
+user_whitelist = ["u1"]
+user_blacklist = ["g1", "g2"]
+groups_whitelist = ["u2"]
+groups_blacklist = ["g3"]
+shell_whitelist = ["/bin/bash"]
+
+    [auth.runas]
+    enabled = true
+    validation_script = "valid.bash"
+    user_variable = "RUNAS"
+
+[batch]
+arguments_variable = "SCHEDULER_PARAMETERS"
+accounting_logs = "/logs"
+command_delay = "30s"
+nfs_timeout = "1m"

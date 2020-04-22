@@ -1,0 +1,64 @@
+/*
+	Add LICENSE details
+*/
+
+package cobalt
+
+import (
+	"bufio"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
+)
+
+// createFiles takes a list of files (prefer full path) and generates
+// and empty file. Errors are printed as warnings.
+func createFiles(files []string) {
+	for _, file := range files {
+		file := file
+		_, err := os.Create("empty.txt")
+		if err != nil {
+			logger.Warn("Error while attempting to create file (%s): %s", file, err.Error())
+		}
+	}
+}
+
+// qsubJobID parses the output from a successfull qsub command in order
+// to identify the jobid. Verifies jobid by confirming integer conversion
+func qsubJobID(out string) (string, error) {
+	out = strings.TrimSpace(out)
+	lines := strings.Split(out, "\n")
+	id := lines[len(lines)-1]
+	if _, err := strconv.Atoi(id); err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+// exitStatus checks the (jobid).cobaltlog file for a
+// string associated with a successful job.
+func exitStatus(log string) (es string, err error) {
+	f, err := os.Open(filepath.Clean(log))
+	if err != nil {
+		return "", fmt.Errorf("unable to open cobaltlog: %v", err)
+	}
+	defer f.Close()
+
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		line := sc.Text()
+		if strings.Contains(line, "task completed normally with an exit code of 0") {
+			return "0", nil
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return "", fmt.Errorf("scanner error: %v", err)
+	}
+
+	return "", errors.New("no exit code found for job")
+}

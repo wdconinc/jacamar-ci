@@ -1,0 +1,16 @@
+.dind:
+  image: docker:latest
+  variables:
+    DOCKER_DRIVER: overlay
+  services:
+    - docker:dind
+
+.debian-go:
+  image: golang:1.14.2
+  variables:
+    CGO_ENABLED: 1 
+    GOROOT: /usr/local/go
+    GOPATH: /go
+  before_script:
+    - apt-get update && apt install -y git gcc make g++ musl-dev
+    - go version

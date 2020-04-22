@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+# Deploy Spack at the specified $SPACK_ROOT locations and $SPACK_COMMIT (sha)
+
+set -eo pipefail
+set +o noclobber
+
+mkdir -p $SPACK_ROOT/spack-hpc-deploy/{opt,cache,mcache,spack}
+
+pushd $SPACK_ROOT/spack-hpc-deploy/spack
+    git init
+    git remote set-url origin https://github.com/spack/spack.git || git remote add origin https://github.com/spack/spack.git
+    git fetch origin --depth=1 --prune +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+    git checkout -f -q ${SPACK_COMMIT}
+    git rev-parse HEAD
+    source share/spack/setup-env.sh
+popd

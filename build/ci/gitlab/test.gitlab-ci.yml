@@ -1,0 +1,28 @@
+.test:
+  stage: test
+
+quality:
+  extends:
+    - .dind
+    - .test
+  script:
+    # TODO (paulbry) move required functionality to golangci-lint
+    - ./test/scripts/codequality.sh
+  artifacts:
+    paths:
+      - codeclimate.json
+    expire_in: 5d
+
+security:
+  extends:
+    - .debian-go
+    - .test
+  script:
+    - ./test/scripts/gosec.bash
+
+gotest:
+  extends:
+    - .debian-go
+    - .test
+  script:
+    - ./test/scripts/gotest.bash

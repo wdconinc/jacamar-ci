@@ -1,0 +1,12 @@
+.review:
+  stage: review
+
+coverage:
+  extends:
+    - .debian-go
+    - .review
+  script:
+    # TODO (paulbry) implement final review procedures
+    - echo "Add coverage?"
+  needs:
+    - gotest

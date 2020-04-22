@@ -1,0 +1,15 @@
+.build:
+  stage: build
+
+binaries:
+  extends:
+    - .debian-go
+    - .build
+  script:
+    - make version
+    - make all VERSION=$(shell cat VERSION)-ci.${CI_JOB_ID}
+  artifacts:
+    paths:
+      - binaries/
+    expire_in: 1 week
+    

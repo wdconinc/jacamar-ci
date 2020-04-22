@@ -1,0 +1,10 @@
+stages:
+  - test
+  - build
+  - review
+
+include:
+  - local: '/build/ci/gitlab/base.gitlab-ci.yml'
+  - local: '/build/ci/gitlab/test.gitlab-ci.yml'
+  - local: '/build/ci/gitlab/build.gitlab-ci.yml'
+  - local: '/build/ci/gitlab/review.gitlab-ci.yml'

@@ -1,0 +1,37 @@
+###############################################################################
+spack:
+###############################################################################
+  compilers:
+  - compiler:
+      environment: {unset: []}
+      modules: []
+      flags: {}
+      paths:
+        cc: /usr/bin/gcc
+        cxx: /usr/bin/g++
+        f77: /usr/bin/gfortran
+        fc: /usr/bin/gfortran
+      target: any
+      spec: gcc@4.8.5
+      operating_system: sles12
+      extra_rpaths: []
+###############################################################################
+  config:
+    install_tree: $HOME/spack-deploy/opt
+    build_stage:
+    - $spack/var/spack/stage
+    verify_ssl: true
+    checksum: true
+    source_cache: $HOME/spack-deploy/cache
+    misc_cache: $HOME/spack-deploy/mcache
+###############################################################################
+  packages:
+    git:
+      version: [2.12.3]
+      paths:
+        git@2.12.3: /usr
+      buildable: true
+###############################################################################
+  specs: []
+  concretization: separately
+###############################################################################
