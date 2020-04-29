@@ -1,7 +1,3 @@
-/*
-	Add LICENSE details
-*/
-
 package batch
 
 import (
@@ -22,5 +18,5 @@ exit 0
 		UpdateBatchScript(&script)
 	})
 
-	assert.Equal(t, script, `: | eval $'"est"\n'`)
+	assert.Equal(t, `: | eval $'"est"\n'`, script)
 }

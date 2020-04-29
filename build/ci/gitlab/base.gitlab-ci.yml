@@ -11,6 +11,7 @@
     CGO_ENABLED: 1 
     GOROOT: /usr/local/go
     GOPATH: /go
+    GOLANGCI_VERSION: "1.24.0"
   before_script:
-    - apt-get update && apt install -y git gcc make g++ musl-dev
+    - apt-get update && apt install -y musl-dev
     - go version

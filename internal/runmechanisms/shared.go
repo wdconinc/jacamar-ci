@@ -4,9 +4,23 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"reflect"
 	"syscall"
 	"time"
 )
+
+func CloneValues(src interface{}, dest interface{}) {
+	val := reflect.ValueOf(src)
+	if val.Kind() == reflect.Ptr {
+		starX := val.Elem()
+		y := reflect.New(starX.Type())
+		starY := y.Elem()
+		starY.Set(starX)
+		reflect.ValueOf(dest).Elem().Set(y.Elem())
+	} else {
+		dest = val.Interface()
+	}
+}
 
 /*
 	TODO (paulbry) document shared functionality
@@ -53,9 +67,9 @@ func killProcess(proc *os.Process) {
 	if proc != nil {
 		/* #nosec */
 		if proc.Pid > 0 {
-			syscall.Kill(-proc.Pid, syscall.SIGKILL)
+			_ = syscall.Kill(-proc.Pid, syscall.SIGKILL)
 		} else {
-			proc.Kill()
+			_ = proc.Kill()
 		}
 	}
 }

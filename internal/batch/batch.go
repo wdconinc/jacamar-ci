@@ -1,10 +1,3 @@
-/*
-	Add LICENSE details
-
-	Package batch ???
-	TODO (paulbry) document
-*/
-
 package batch
 
 import (
@@ -17,21 +10,25 @@ import (
 	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
 )
 
-// BatchSubmission represents details and grants access to appropriate functions
-// that offer supprot to all executor interfaces that seek to interact with
-// an underlying scheduling system.
+const (
+	// DefaultSleep is the duration to wait between scheduler commands/interactions.
+	DefaultSleep = 30 * time.Second
+)
+
+// Submission represents generic details that can apply to all job's submitted
+// to a supported underlying scheduling system.
 type Submission struct {
 	BatchCmd    string   // Command required for submission to the scheduler.
 	StateCmd    string   // Command to gather job state.
 	StopCmd     string   // Command to cancel a requested allocation.
 	IllegalArgs []string // Arguments reserved by the executor.
 	UserArgs    []string // Arguments provided by the user.
-	JobID       string   // ID provided by the scheduler for the running job.
 	CopyLogsDir string   // Copy scheduler logs (by user) into target directory.
+	JobArgs     string   // Arguments to be used in job submission.
 }
 
-// IllegalArgs compares the provided list of arguments against the scheduler system
-// defined list of illegal arguments. A warning messages printed.
+// CheckIllegalArgs compares the provided list of arguments against the scheduler
+// system defined list of illegal arguments. A warning messages printed.
 func (s Submission) CheckIllegalArgs() {
 	var warnings string
 	for i := range s.UserArgs {
@@ -47,9 +44,9 @@ func (s Submission) CheckIllegalArgs() {
 	}
 }
 
-// GetUserArgs parses an environment provided by the custom executor for the admin defined key.
+// IdentifyUserArgs parses an environment provided by the custom executor.
 // Will observer default SCHEDULER_PARAMETER value and warn users if nothing is found.
-func GetUserArgs(key string) []string {
+func IdentifyUserArgs(key string) []string {
 	if key == "" {
 		// Default to "SCHEDULER_PARAMETERS" unless admin defined value is present
 		key = "SCHEDULER_PARAMETERS"

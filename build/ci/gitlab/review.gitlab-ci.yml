@@ -6,7 +6,6 @@ coverage:
     - .debian-go
     - .review
   script:
-    # TODO (paulbry) implement final review procedures
-    - echo "Add coverage?"
+    - go tool cover -func=cover.out
   needs:
     - gotest

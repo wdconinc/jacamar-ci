@@ -1,10 +1,3 @@
-/*
-	Add LICENSE details
-
-	Package cobalt ???
-	TODO (paulbry) document
-*/
-
 package cobalt
 
 import (
@@ -18,33 +11,35 @@ import (
 	"syscall"
 	"time"
 
+	"gitlab.com/ecp-ci/hpc-executor/internal/batch"
 	"gitlab.com/ecp-ci/hpc-executor/internal/executors"
-	"gitlab.com/ecp-ci/hpc-executor/internal/helpers/batch"
 	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
 	"gitlab.com/ecp-ci/hpc-executor/internal/runmechanisms"
 )
 
 type executor struct {
-	AbsExec   *executors.AbstractExecutor
-	BatchSub  *batch.Submission
-	jobArgs   string
+	absExec   *executors.AbstractExecutor
+	sched     *batch.Submission
 	outFiles  []string
 	cobaltlog string
+	jobID     string
 	sleepTime time.Duration // Sleep between scheduler integrations.
 }
 
 func (e *executor) Prepare() error {
-	_, err := exec.LookPath(e.BatchSub.BatchCmd)
-	if err != nil {
-		return fmt.Errorf("unable to locate Cobalt (%s) in the CI environment", e.BatchSub.BatchCmd)
+	if e.absExec.Cfg.Batch().SchedulerBin == "" {
+		_, err := exec.LookPath("qsub")
+		if err != nil {
+			return fmt.Errorf("unable to locate Cobalt (%s) in the CI environment", e.sched.BatchCmd)
+		}
 	}
 
 	return nil
 }
 
 func (e *executor) Run() error {
-	if e.AbsExec.Job.Stage != "build_script" {
-		return e.AbsExec.RunMech.RunWithOutput("bash " + e.AbsExec.Job.ScriptPath)
+	if e.absExec.Stage != "build_script" {
+		return e.absExec.RunMech.RunWithOutput("bash " + e.absExec.ScriptPath)
 	}
 	return e.runCobalt()
 }
@@ -55,29 +50,18 @@ func (e *executor) Cleanup() error {
 }
 
 func (e *executor) runCobalt() error {
-	e.prepJob()
 	if err := e.submitJob(); err != nil {
 		return fmt.Errorf("error while attempting to submit job to Cobalt: %w", err)
 	}
 	if err := e.monitorJob(); err != nil {
-		return fmt.Errorf("error while attempting to monitor job (%s): %w", e.BatchSub.JobID, err)
+		return fmt.Errorf("error while attempting to monitor job (%s): %w", e.jobID, err)
 	}
 	return nil
 }
 
-func (e *executor) prepJob() {
-	e.BatchSub.StateCmd = batch.PrefixSchedulerPath("qstat", e.AbsExec.Options.Batch.SchedulerBin)
-	e.BatchSub.StopCmd = batch.PrefixSchedulerPath("qdel", e.AbsExec.Options.Batch.SchedulerBin)
-
-	e.BatchSub.UserArgs = batch.GetUserArgs(e.AbsExec.Options.Batch.ArgumentsVariable)
-	e.BatchSub.CheckIllegalArgs()
-	e.sleepTime = 30 * time.Second
-	e.jobArgs = strings.Join(e.BatchSub.UserArgs, " ")
-}
-
 func (e *executor) submitJob() error {
-	qsubStdin := fmt.Sprintf("%s %s %s", e.BatchSub.BatchCmd, e.jobArgs, e.AbsExec.Job.ScriptPath)
-	out, err := e.AbsExec.RunMech.RunReturnOutput(qsubStdin)
+	qsubStdin := fmt.Sprintf("%s %s %s", e.sched.BatchCmd, e.sched.JobArgs, e.absExec.ScriptPath)
+	out, err := e.absExec.RunMech.RunReturnOutput(qsubStdin)
 	if err != nil {
 		return fmt.Errorf("failed to request Cobalt allocation: %s", out)
 	}
@@ -86,15 +70,15 @@ func (e *executor) submitJob() error {
 	if err != nil {
 		return fmt.Errorf("failed to identify jobid from qsub stdout: %s", out)
 	}
-	e.BatchSub.JobID = jobid
-	fmt.Printf("Submitted batch job %s\n", e.BatchSub.JobID)
+	e.jobID = jobid
+	fmt.Printf("Submitted batch job %s\n", e.jobID)
 
 	// generate expected output/error files
-	e.outFiles = append(e.outFiles, fmt.Sprintf("%s/%s.output", e.AbsExec.Valid.ScriptDir, e.BatchSub.JobID))
-	e.outFiles = append(e.outFiles, fmt.Sprintf("%s/%s.error", e.AbsExec.Valid.ScriptDir, e.BatchSub.JobID))
+	e.outFiles = append(e.outFiles, fmt.Sprintf("%s/%s.output", e.absExec.Auth.ScriptDir(), e.jobID))
+	e.outFiles = append(e.outFiles, fmt.Sprintf("%s/%s.error", e.absExec.Auth.ScriptDir(), e.jobID))
 	createFiles(e.outFiles)
 
-	e.cobaltlog = fmt.Sprintf("%s/%s.cobaltlog", e.AbsExec.Valid.ScriptDir, e.BatchSub.JobID)
+	e.cobaltlog = fmt.Sprintf("%s/%s.cobaltlog", e.absExec.Auth.ScriptDir(), e.jobID)
 
 	return nil
 }
@@ -127,24 +111,24 @@ func (e *executor) monitorJob() error {
 		defer wg.Done()
 		select {
 		case <-sig:
-			if err := cancelJob(e.BatchSub.StopCmd, e.BatchSub.JobID, e.AbsExec.RunMech); err != nil {
-				logger.Warn("Failed to cancel job (%s): %s", e.BatchSub.JobID, err.Error())
+			if err := cancelJob(e.sched.StopCmd, e.jobID, e.absExec.RunMech); err != nil {
+				logger.Warn("Failed to cancel job (%s): %s", e.jobID, err.Error())
 			}
 		case <-jobDone:
 			break
 		}
 	}()
 
-	qstatCmd := fmt.Sprintf("%s %s", e.BatchSub.StateCmd, e.BatchSub.JobID)
+	qstatCmd := fmt.Sprintf("%s %s", e.sched.StateCmd, e.jobID)
 	for {
-		_, err := e.AbsExec.RunMech.RunReturnOutput(qstatCmd)
+		_, err := e.absExec.RunMech.RunReturnOutput(qstatCmd)
 		if err != nil {
 			break
 		}
 	}
 
 	// Wait for configured NFS timeout window.
-	batch.NFSTimeout(e.AbsExec.Options.Batch.NFSTimeout)
+	batch.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout)
 
 	close(jobDone)
 	wg.Wait()
@@ -158,14 +142,27 @@ func (e *executor) monitorJob() error {
 	return nil
 }
 
-type Factory struct{}
+// NewExecutor generates a valid Slurm executor that fullfills the executors.Executor interface.
+func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
+	e = &executor{
+		absExec: ae,
+	}
 
-func (f *Factory) Create(absExec *executors.AbstractExecutor) (*executor, error) {
-	return &executor{
-		AbsExec: absExec,
-		BatchSub: &batch.Submission{
+	if ae.Stage == "build_script" {
+		schedOpt := (ae.Cfg.Options()).Batch
+
+		e.sched = &batch.Submission{
+			BatchCmd:    batch.PrefixSchedulerPath("qsub", schedOpt.SchedulerBin),
+			StateCmd:    batch.PrefixSchedulerPath("qstat", schedOpt.SchedulerBin),
+			StopCmd:     batch.PrefixSchedulerPath("qdel", schedOpt.SchedulerBin),
 			IllegalArgs: []string{"-o", "--output", "-e", "--error"},
-			BatchCmd:    batch.PrefixSchedulerPath("qsub", absExec.Options.Batch.SchedulerBin),
-		},
-	}, nil
+			UserArgs:    batch.IdentifyUserArgs(schedOpt.ArgumentsVariable),
+		}
+
+		e.sched.CheckIllegalArgs()
+		e.sleepTime = batch.DefaultSleep
+		e.sched.JobArgs = strings.Join(e.sched.UserArgs, " ")
+	}
+
+	return
 }

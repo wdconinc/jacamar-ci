@@ -1,11 +1,9 @@
-/*
-	Add LICENSE details
-*/
-
-package execconfig
+package configure
 
 import (
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestLoadContents(t *testing.T) {
@@ -47,10 +45,23 @@ arguments_variable = "SCHEDULER_PARAMETERS"
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := LoadContents(tt.args.contents)
-			if (err != nil) != tt.wantErr {
-				t.Errorf("LoadContents() error = %v, wantErr %v", err, tt.wantErr)
-				return
-			}
+			assert.Equal(t, tt.wantErr, (err != nil))
 		})
 	}
+}
+
+func TestEncode(t *testing.T) {
+	opt := Options{
+		General: General{
+			Name:     "Valid",
+			Executor: "batch",
+		},
+		Batch: Batch{
+			ArgumentsVariable: "SCHEDULER_PARAMETERS",
+		},
+	}
+	t.Run("Encode valid options", func(t *testing.T) {
+		_, err := Encode(opt)
+		assert.Nil(t, err)
+	})
 }

@@ -1,11 +1,6 @@
-/*
-	Add LICENSE details
-
-	Package envparser manages the analyzing and retrieving of the current
-	application's environment in order to obtain context proved by the
-	GitLab Runner's custom executor.
-*/
-
+// Package envparser manages the analyzing and retrieving of the current
+// application's environment in order to obtain context proved by the
+// GitLab Runner's custom executor.
 package envparser
 
 import (
@@ -77,26 +72,27 @@ func Fetcher(stateReq bool) (ExecutorEnv, error) {
 	return je, nil
 }
 
-// exitCodes returns both the SYSTEM_FAILURE_EXIT_CODE (default: 2) and
+// ExitCodes returns both the SYSTEM_FAILURE_EXIT_CODE (default: 2) and
 // BUILD_FAILURE_EXIT_CODE (default: 1 ) if defined by the custom
 // executor. Uses default values if none found.
 func ExitCodes() (sysExit, buildExit int) {
+	var buildErr, sysErr error
 	ce := os.Environ()
 	for _, e := range ce {
 		if strings.HasPrefix(e, SysCodePrefix) {
 			se := strings.Join(strings.Split(e, "=")[1:], "=")
-			sysExit, _ = strconv.Atoi(se)
+			sysExit, sysErr = strconv.Atoi(se)
 
 		} else if strings.HasPrefix(e, BuildCodePrefix) {
 			be := strings.Join(strings.Split(e, "=")[1:], "=")
-			buildExit, _ = strconv.Atoi(be)
+			buildExit, buildErr = strconv.Atoi(be)
 		}
 	}
 
-	if buildExit == 0 {
+	if buildExit == 0 || buildErr != nil {
 		buildExit = 1
 	}
-	if sysExit == 0 {
+	if sysExit == 0 || sysErr != nil {
 		sysExit = 2
 	}
 

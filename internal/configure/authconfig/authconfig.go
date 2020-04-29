@@ -1,0 +1,106 @@
+//Package authconfig (authorization configuration) maintains the implementation of
+// the configure.Configurer interface specifcally for the hpc-executor-auth appplication.
+//
+// Though we do not support sensitive data being defined in the configuration,
+// all options that only relate to auth are to be manage in such a way as they are not
+// presented to the user during standard job workflows.
+package authconfig
+
+import (
+	"fmt"
+	"io/ioutil"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
+)
+
+// Config maintains all identified options applicable to the running job.
+type Config struct {
+	opt configure.Options
+}
+
+// LoadFile ensures that the specific file cannot be influenced through
+// invalid public permissions before reading and decoding the contents.
+func (c Config) LoadFile(file string) (configure.Options, error) {
+	if err := verifyPermissions(file); err != nil {
+		return configure.Options{}, err
+	}
+
+	r, err := ioutil.ReadFile(filepath.Clean(file))
+	if err != nil {
+		return configure.Options{}, err
+	}
+
+	return c.LoadContents(string(r))
+}
+
+// LoadContents decodes the contents of a TOML file.
+func (c Config) LoadContents(contents string) (configure.Options, error) {
+	return configure.LoadContents(contents)
+}
+
+// PrepareState creates an encoded TOML (string) for usage as
+// a environmental variable provided to another process.
+func (c Config) PrepareState() (string, error) {
+	execOpt := createExecOptions(c.opt)
+	return configure.Encode(execOpt)
+}
+
+// Options returns the contents of a validated/decoded configuration.
+func (c Config) Options() configure.Options {
+	return c.opt
+}
+
+// General return the structure of a decoded configuration.
+func (c Config) General() configure.General {
+	return c.opt.General
+}
+
+// Auth return the structure of a decoded configuration.
+func (c Config) Auth() configure.Auth {
+	return c.opt.Auth
+}
+
+// Batch return the structure of a decoded configuration.
+func (c Config) Batch() configure.Batch {
+	return c.opt.Batch
+}
+
+// verifyPermissions checks that the file exists and no public access has been granted.
+// This is an expection for managing the configuration at the authorization layer.
+func verifyPermissions(file string) error {
+	info, err := os.Stat(file)
+	if err != nil {
+		return err
+	}
+
+	perm := info.Mode().String()
+	if !strings.HasSuffix(perm, "---") {
+		return fmt.Errorf("invalid permissions (%s) detected on %s ", perm, file)
+	}
+
+	return nil
+}
+
+// createExecOptions aligns acceptable values from the authorization
+// options with those required at the execution layer.
+func createExecOptions(opt configure.Options) configure.Options {
+	return configure.Options{
+		General: opt.General,
+		Batch:   opt.Batch,
+	}
+}
+
+// NewAuthConfig accepts a target configuration, either a complete file path
+// or the configure.EnvVariable. The appropriate contents of the associated
+// target will be loaded and made available through the returned interface.
+func NewAuthConfig(tar string) (cfg Config, err error) {
+	if tar == configure.EnvVariable {
+		cfg.opt, err = cfg.LoadContents(os.Getenv(configure.EnvVariable))
+	} else {
+		cfg.opt, err = cfg.LoadFile(tar)
+	}
+	return
+}

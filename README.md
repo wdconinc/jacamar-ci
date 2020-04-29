@@ -1,5 +1,7 @@
 # HPC Executor
 
+[![pipeline status](https://gitlab.com/ecp-ci/hpc-executor/badges/develop/pipeline.svg)](https://gitlab.com/ecp-ci/hpc-executor/-/commits/develop) [![coverage report](https://gitlab.com/ecp-ci/hpc-executor/badges/develop/coverage.svg)](https://gitlab.com/ecp-ci/hpc-executor/-/commits/develop)
+
 Development effort HPC focused GitLab custom executor implementation. This is
 still in activate deployment and subject to changes.
 

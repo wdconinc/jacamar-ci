@@ -9,6 +9,7 @@ PKG = gitlab.com/ecp-ci/hpc-executor
 INTERNAL_PKG = ${PKG}/internal
 
 GOCMD ?= go
+COVER_REPORT := cover.out
 
 GITCOMMIT := $(shell git log --pretty=format:'%h' -n 1)
 GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD)
@@ -29,6 +30,10 @@ ifeq ($(PREFIX),)
 endif
 INSTALL_PREFIX := $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
 
+#
+# Build & Install
+#
+
 .PHONY: all
 all: build install
 
@@ -38,32 +43,58 @@ build:
 	CGO_ENABLED=0 ${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}/hpc-executor cmd/hpc-executor/main.go
 	CGO_ENABLED=1 ${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}/hpc-executor-auth cmd/hpc-executor-auth/main.go
 
+.PHONY: build-docs
+build-docs:
+	${GOCMD}
+
 .PHONY: install
 install:
 	install -d $(INSTALL_PREFIX)/bin
 	install -m 755 ${BUILDDIR}hpc-executor $(INSTALL_PREFIX)/bin
 	install -m 755 ${BUILDDIR}hpc-executor-auth $(INSTALL_PREFIX)/bin
 
+#
+# Testing
+#
+
 .PHONY: test-all
 test-all:
-	test test-quality test-security 
+	test test-quality
 
 .PHONY: test 
 test:
-	$(shell ./test/scripts/gotest.bash)
+	${GOCMD} test -coverprofile ${COVER_REPORT} -cover -timeout 2m -v ./...
 
 .PHONY: test-quality
 test-quality: 
-	$(shell ./test/scripts/codequality.sh)
+	# https://github.com/golangci/golangci-lint
+	golangci-lint --version
+	golangci-lint run \
+		-E dogsled \
+		-E dupl \
+		-E funlen \
+		-E gocognit \
+		-E goconst \
+		-E gofmt \
+		-E gosec \
+		-E maligned \
+		-E nakedret \
+		-E unparam \
+		-D errcheck \
 
-.PHONY: test-security
-test-security:
-	$(shell ./test/scripts/gosec.bash)
+#
+# Misc.
+#
+
+.PHONY: coverage
+coverage:
+	${GOCMD} tool cover -func=${COVER_REPORT}
 
 .PHONY: clean
 clean:
 	${GOCMD} clean
 	rm -rf $(BUILDDIR)
+	rm ${COVER_REPORT}
 
 .PHONY: version
 version:
@@ -72,3 +103,12 @@ version:
 	@echo Git Branch: ${GITBRANCH}
 	@echo Go Version: ${GOVERSION}
 	@echo Built: ${BUILDDATE}
+
+# Rebuild all mocks
+# https://github.com/golang/mock
+.PHONY: mocks
+mocks:
+	mockgen -source=internal/runmechanisms/runmechanisms.go -destination=internal/mocks/mock_run.go -package=mocks
+	mockgen -source=internal/authuser/authuser.go -destination=internal/mocks/mock_authuser.go -package=mocks
+	mockgen -source=internal/executors/executors.go -destination=internal/mocks/mock_executors.go -package=mocks
+	mockgen -source=internal/configure/configure.go -destination=internal/mocks/mock_configure.go -package=mocks

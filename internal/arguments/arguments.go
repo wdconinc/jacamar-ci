@@ -1,9 +1,6 @@
-/*
-	Package arguments manages the command line subcommands and shared arguments
-	for the hpc executor applications. This structure is to support the multi-application
-	requirements along with some aspects of the go-args library currently being used.
-*/
-
+// Package arguments manages the command line subcommands and shared arguments
+// for the hpc executor applications. This structure is to support the multi-application
+// requirements along with some aspects of the go-args library currently being used.
 package arguments
 
 // config_exec stage

@@ -1,7 +1,3 @@
-/*
-	Add LICENSE details
-*/
-
 package cobalt
 
 import (

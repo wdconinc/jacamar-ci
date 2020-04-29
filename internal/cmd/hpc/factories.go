@@ -1,16 +1,12 @@
-/*
-	Add LICENSE details
-*/
-
 package hpc
 
 import (
 	"fmt"
-	"os"
 
 	"gitlab.com/ecp-ci/hpc-executor/internal/authuser"
+	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
+	"gitlab.com/ecp-ci/hpc-executor/internal/configure/execconfig"
 	"gitlab.com/ecp-ci/hpc-executor/internal/envparser"
-	"gitlab.com/ecp-ci/hpc-executor/internal/execconfig"
 	"gitlab.com/ecp-ci/hpc-executor/internal/executors"
 	"gitlab.com/ecp-ci/hpc-executor/internal/executors/cobalt"
 	"gitlab.com/ecp-ci/hpc-executor/internal/executors/lsf"
@@ -22,27 +18,30 @@ import (
 
 // create utilizes provides command line argument, configurations, and current environment
 // to generate valid authorization structure for use by the auth package.
-func (c ConcreteArgs) abstractExecutor(opt execconfig.Options) (*executors.AbstractExecutor, error) {
+func (c ConcreteArgs) abstractExecutor() (*executors.AbstractExecutor, error) {
+	cfg, err := c.execConfig()
+	if err != nil {
+		return nil, err
+	}
+
 	env, err := ExecutorEnv(true)
 	if err != nil {
 		return nil, err
 	}
 
-	job := c.jobConfig()
-
-	valid, err := authuser.ProcessFromState(env.StatefulEnv)
+	auth, err := authuser.NewValidUser(cfg.Auth(), env)
 	if err != nil {
 		return nil, err
 	}
 
-	run := (command.Factory{AbsMech: runmechanisms.AbstractMechanism{}}).CreateBase(valid)
+	absMech := runmechanisms.NewAbsMech()
+	run := (command.Factory{AbsMech: absMech}).CreateBase(auth)
 
 	return &executors.AbstractExecutor{
+		Cfg:     cfg,
 		Env:     env,
-		Job:     job,
-		Options: opt,
+		Auth:    auth,
 		RunMech: run,
-		Valid:   valid,
 	}, nil
 }
 
@@ -57,37 +56,32 @@ func ExecutorEnv(stateful bool) (env envparser.ExecutorEnv, err error) {
 	return
 }
 
-// jobConfig generates a valid struct for stage specific details.
-func (c ConcreteArgs) jobConfig() (job executors.JobConfig) {
+// stageConfig updates the AbstraceExecutor with valid stage specific details.
+func (c ConcreteArgs) stageConfig(ae *executors.AbstractExecutor) {
 	if c.Run != nil {
-		job.Stage = c.Run.Stage
-		job.ScriptPath = c.Run.Script
+		ae.Stage = c.Run.Stage
+		ae.ScriptPath = c.Run.Script
 	}
-	return
 }
 
-// execConfig will attempt to load the configuration from the custom executor's provided
-// stateful environmental variables.
-func (c ConcreteArgs) execConfig() (execconfig.Options, error) {
-	cfgContents := os.Getenv(execconfig.EnvVariable)
-	cfg, err := execconfig.LoadContents(cfgContents)
-	if err != nil {
-		return execconfig.Options{}, fmt.Errorf("unable to decode configuration (--configuration): %w", err)
+func (c ConcreteArgs) execConfig() (configure.Configurer, error) {
+	if c.Config != nil {
+		return execconfig.NewExecConfig(c.Config.Configuration)
 	}
-	return cfg, nil
+	return execconfig.NewExecConfig(configure.EnvVariable)
 }
 
 // executor generates and returns a valid interface.
-func (c ConcreteArgs) executor(absExec *executors.AbstractExecutor) (executors.Executor, error) {
-	switch absExec.Options.General.Executor {
+func (c ConcreteArgs) executor(ae *executors.AbstractExecutor) (executors.Executor, error) {
+	switch (ae.Cfg.General()).Executor {
 	case "shell":
-		return (&shell.Factory{}).Create(absExec)
+		return shell.NewExecutor(ae), nil
 	case "cobalt":
-		return (&cobalt.Factory{}).Create(absExec)
+		return cobalt.NewExecutor(ae), nil
 	case "lsf":
-		return (&lsf.Factory{}).Create(absExec)
+		return lsf.NewExecutor(ae), nil
 	case "slurm":
-		return (&slurm.Factory{}).Create(absExec)
+		return slurm.NewExecutor(ae), nil
 	default:
 		return nil, fmt.Errorf("unrecognized executor type defined in configuration")
 	}

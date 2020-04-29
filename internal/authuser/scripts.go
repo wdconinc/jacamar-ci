@@ -29,7 +29,7 @@ func (v *ValidUser) validateRunAs(gitlabUser, runasTarget, script, jobid string)
 		runasTarget = pay.Username
 	}
 	if pay.Sharedgroup != "" {
-		v.SharedGroup = pay.Sharedgroup
+		v.sharedGroup = pay.Sharedgroup
 	}
 
 	// If a runasTarget is not defined yet the gitlabUser has been

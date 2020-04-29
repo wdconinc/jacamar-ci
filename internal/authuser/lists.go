@@ -1,15 +1,11 @@
-/*
-	Add LICENSE details
-*/
-
 package authuser
 
 import (
 	"fmt"
 	"os/user"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/authconfig"
 	"gitlab.com/ecp-ci/hpc-executor/internal/authuser/pwshell"
+	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
 )
 
 // validateShell returns an error if the ValidUser's shell is not
@@ -38,7 +34,7 @@ func validateShell(shells []string, uid, username string) error {
 // 	- groups_whitelist: A list of groups that are allowed to run CI jobs. Least authoritative
 // 	- groups_blacklist: A list of groups that are not allowed to run CI jobs.
 // If any defined list would prevent the target user from executing a job, an error will be returned.
-func validateWBLists(auth authconfig.Auth, target *user.User, userGroups []string) error {
+func validateWBLists(auth configure.Auth, target *user.User, userGroups []string) error {
 	if contains(auth.UserWhitelist, target.Username) {
 		return nil
 	} else if contains(auth.UserBlacklist, target.Username) {

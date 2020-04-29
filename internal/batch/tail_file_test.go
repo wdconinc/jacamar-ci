@@ -1,7 +1,3 @@
-/*
-	Add LICENSE details
-*/
-
 package batch
 
 import (

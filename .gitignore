@@ -1,8 +1,7 @@
 .test/
 .vscode/
 
-codeclimate.json
-*.coverage
+cover.out
 
 binaries/
 cmd/hpc-executor/hpc-executor
@@ -10,3 +9,5 @@ cmd/hpc-executor-auth/hpc-executor-auth
 
 test/spack/*/.spack-env/
 test/spack/*/spack.lock
+
+*debug.test

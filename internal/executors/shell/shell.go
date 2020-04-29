@@ -1,11 +1,3 @@
-/*
-	Add LICENSE details
-
-	Package shell implements the GitLab shell executor (Bash only) closely mirroring the original's
-	functionality. However, all aspects of the
-	TODO (paulbry) document
-*/
-
 package shell
 
 import (
@@ -17,7 +9,7 @@ import (
 )
 
 type executor struct {
-	AbsExec *executors.AbstractExecutor
+	absExec *executors.AbstractExecutor
 }
 
 func (e *executor) Prepare() error {
@@ -30,11 +22,11 @@ func (e *executor) Prepare() error {
 }
 
 func (e *executor) Run() error {
-	script, err := e.AbsExec.Job.ReadJobScript()
+	script, err := executors.ReadJobScript(e.absExec.ScriptPath)
 	if err != nil {
 		return fmt.Errorf("unable to load job script: %s", err)
 	}
-	return e.AbsExec.RunMech.RunWithOutput(script)
+	return e.absExec.RunMech.RunWithOutput(script)
 }
 
 func (e *executor) Cleanup() error {
@@ -42,10 +34,9 @@ func (e *executor) Cleanup() error {
 	return nil
 }
 
-type Factory struct{}
-
-func (f *Factory) Create(absExec *executors.AbstractExecutor) (*executor, error) {
+// NewExecutor generates a valid Shell executor that fullfills the executors.Executor interface.
+func NewExecutor(ae *executors.AbstractExecutor) *executor {
 	return &executor{
-		AbsExec: absExec,
-	}, nil
+		absExec: ae,
+	}
 }

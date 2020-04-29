@@ -1,7 +1,3 @@
-/*
-	Add LICENSE details
-*/
-
 package usertools
 
 import (
@@ -19,34 +15,34 @@ import (
 
 // CreateDirectories manages the CI directory creation process for a validated user
 // and target directory structures.
-func CreateDirectories(valid authuser.ValidUser) error {
-	if err := verifyBasePermissions(valid.BaseDir); err != nil {
+func CreateDirectories(au authuser.Authorized) error {
+	if err := verifyBasePermissions(au.BaseDir()); err != nil {
 		return err
 	}
 
-	if err := verifyBaseUsed(valid); err != nil {
+	if err := verifyBaseUsed(au); err != nil {
 		return err
 	}
 
-	return mkdir([]string{valid.BaseDir, valid.BuildsDir, valid.CacheDir, valid.ScriptDir})
+	return mkdir([]string{au.BaseDir(), au.BuildsDir(), au.CacheDir(), au.ScriptDir()})
 }
 
 // verifyBaseUsed checks all appropriate directtories to ensure that they are
 // found within the secured base directory.
-func verifyBaseUsed(valid authuser.ValidUser) error {
+func verifyBaseUsed(au authuser.Authorized) error {
 	errMsg := "target %s directory not located within the secure folder (%s)"
 
-	if !strings.HasPrefix(valid.BuildsDir, valid.BaseDir) {
-		return fmt.Errorf(errMsg, "build", valid.BuildsDir)
+	if !strings.HasPrefix(au.BuildsDir(), au.BaseDir()) {
+		return fmt.Errorf(errMsg, "build", au.BuildsDir())
 	}
 
-	if !strings.HasPrefix(valid.ScriptDir, valid.BaseDir) {
-		return fmt.Errorf(errMsg, "script", valid.ScriptDir)
+	if !strings.HasPrefix(au.ScriptDir(), au.BaseDir()) {
+		return fmt.Errorf(errMsg, "script", au.ScriptDir())
 	}
 
 	// In the future we may need to support a remote caching directory/mechanism?
-	if !strings.HasPrefix(valid.CacheDir, valid.BaseDir) {
-		return fmt.Errorf(errMsg, "cache", valid.CacheDir)
+	if !strings.HasPrefix(au.CacheDir(), au.BaseDir()) {
+		return fmt.Errorf(errMsg, "cache", au.CacheDir())
 	}
 
 	return nil

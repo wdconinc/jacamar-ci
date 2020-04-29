@@ -1,7 +1,3 @@
-/*
-	Add LICENSE details
-*/
-
 package main
 
 import (
@@ -26,18 +22,18 @@ func (args) Version() string {
 }
 
 func main() {
-	var args args
-	arg.MustParse(&args)
+	var op args
+	arg.MustParse(&op)
 
-	if args.Grmon { // TODO (paulbry) remove dev/debug feature
+	if op.Grmon { // TODO (paulbry) remove dev/debug feature
 		logger.Warn("Monitoring for goroutines enabled for debugging, please disable if in a production environment.")
 		grmon.Start()
 	}
 
 	cmdHPC := hpc.ConcreteArgs{
-		Prepare: args.Prepare,
-		Run:     args.Run,
-		Cleanup: args.Cleanup,
+		Prepare: op.Prepare,
+		Run:     op.Run,
+		Cleanup: op.Cleanup,
 	}
 	cmdHPC.Start()
 }

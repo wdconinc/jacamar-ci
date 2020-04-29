@@ -1,10 +1,5 @@
-/*
-	Add LICENSE details
-
-	Package executors manages global aspects of the CI job before final responsibility
-	for execution is handed over to the specified interface.
-*/
-
+// Package executors manages global aspects of the CI job before final responsibility
+// for execution is handed over to the specified interface.
 package executors
 
 import (
@@ -12,16 +7,17 @@ import (
 	"fmt"
 	"io/ioutil"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"time"
 
 	"gitlab.com/ecp-ci/hpc-executor/internal/authuser"
+	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
 	"gitlab.com/ecp-ci/hpc-executor/internal/envparser"
-	"gitlab.com/ecp-ci/hpc-executor/internal/execconfig"
-	"gitlab.com/ecp-ci/hpc-executor/internal/helpers/usertools"
 	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
 	"gitlab.com/ecp-ci/hpc-executor/internal/runmechanisms"
+	"gitlab.com/ecp-ci/hpc-executor/internal/usertools"
 )
 
 // Executor is the interface that manages the runnable operations associated with the GitLab Runner's
@@ -43,25 +39,18 @@ type Executor interface {
 	Cleanup() error
 }
 
-// JobConfig represents top level job details that can be leveraged at different stages, depending on
-// requirements. The status of these variables is directly related to the stage the executor is launched.
-type JobConfig struct {
+// AbstractExecutor organizes all aspects of a job execution regardless of the target executor interface that
+// may ultimately be used and dependent on the configuration a runner admin has specified. The assignments to
+// somethese variables is directly related to the stage the executor is launched.
+type AbstractExecutor struct {
+	Cfg         configure.Configurer
+	RunMech     runmechanisms.RunMechanism
+	Auth        authuser.Authorized
+	Env         envparser.ExecutorEnv
 	Stage       string // Name of the (sub)stage during run_exec currently being run.
 	ScriptPath  string // Path to the generated script during run_exec.
 	ExecOptions string // Contents of the HPC executor configuration, for use outside of authorization.
 }
-
-type AbstractExecutor struct {
-	Env     envparser.ExecutorEnv
-	Job     JobConfig
-	Options execconfig.Options
-	RunMech runmechanisms.RunMechanism
-	Valid   authuser.ValidUser
-}
-
-const (
-	HelperTools = "hpc-executor-tools"
-)
 
 // Config realizes the config_exec custom executor stage and is meant to be executed under the runner user.
 // This means it will run without leveraing any authorized user or even a target executor specified in the
@@ -77,27 +66,34 @@ func (a *AbstractExecutor) Config() error {
 	return nil
 }
 
-func (a *AbstractExecutor) Prepare(exec Executor) error {
-	if err := usertools.CreateDirectories(a.Valid); err != nil {
+// Prepare realizes generic aspects of the prepare_exec custom executor stage prior
+// to calling the associated Executor interface.
+func (a *AbstractExecutor) Prepare(e Executor) error {
+	if err := usertools.CreateDirectories(a.Auth); err != nil {
 		return err
 	}
-	return exec.Prepare()
+	return e.Prepare()
 }
 
-func (a *AbstractExecutor) Run(exec Executor) error {
-	defer os.Remove(a.Job.ScriptPath) // Remove job script to avoid storing tokens locally.
+// Run realizes generic aspects of the run_exec custom executor stage prior to calling
+// the associated Executor interface.
+func (a *AbstractExecutor) Run(e Executor) error {
+	defer os.Remove(a.ScriptPath) // Remove job script to avoid storing tokens locally.
 
-	if a.Job.Stage == "prepare_script" {
+	if a.Stage == "prepare_script" {
+		// We use our own more detailed message, thus can ignore the GitLab generated one.
 		a.printPrepareMessage()
 	}
 
-	return exec.Run()
+	return e.Run()
 }
 
-func (a *AbstractExecutor) Cleanup(exec Executor) error {
+// Cleanup realizes generic aspects of the cleanup_exec custom executor stage prior to
+// calling the associated Executor interface.
+func (a *AbstractExecutor) Cleanup(e Executor) error {
 	defer a.cleanupScriptDir()
 
-	return exec.Cleanup()
+	return e.Cleanup()
 }
 
 // configJson encodes the included proj struct as json and returns it as a string for stdout.
@@ -108,13 +104,13 @@ func (a *AbstractExecutor) configJSON() (string, error) {
 		return "", err
 	}
 
-	state, err := buildState(a.Valid)
+	state, err := buildState(a.Auth)
 	if err != nil {
 		return "", err
 	}
 
 	// Configuration (managed outside of StatefulEnv structure)
-	state[execconfig.EnvVariable] = a.Job.ExecOptions
+	state[configure.EnvVariable] = a.ExecOptions
 
 	// proj is the struct for excepted json STDOUT in config_exec
 	type proj struct {
@@ -126,8 +122,8 @@ func (a *AbstractExecutor) configJSON() (string, error) {
 	}
 
 	p := &proj{
-		Builds:   a.Valid.BuildsDir,
-		Cache:    a.Valid.CacheDir,
+		Builds:   a.Auth.BuildsDir(),
+		Cache:    a.Auth.CacheDir(),
 		Share:    true,
 		Hostname: host,
 		State:    state,
@@ -144,16 +140,8 @@ func (a *AbstractExecutor) configJSON() (string, error) {
 // buildState leverages the ValidUser structure to generates a mapping of values to
 // StatefulEnv keys that will be registered as part of the custom executors stateful
 // variable management.
-func buildState(vu authuser.ValidUser) (map[string]string, error) {
-	state := envparser.StatefulEnv{
-		Username:    vu.Username,
-		RequestUser: vu.RequestUser,
-		SharedGroup: vu.SharedGroup,
-		BaseDir:     vu.BaseDir,
-		BuildsDir:   vu.BuildsDir,
-		CacheDir:    vu.CacheDir,
-		ScriptDir:   vu.ScriptDir,
-	}
+func buildState(au authuser.Authorized) (map[string]string, error) {
+	state := au.BuildState()
 
 	env := make(map[string]string)
 
@@ -180,9 +168,8 @@ func buildState(vu authuser.ValidUser) (map[string]string, error) {
 func (a *AbstractExecutor) printPrepareMessage() {
 	var sb strings.Builder
 
-	fmt.Fprintf(&sb, "Targeting %s execution\n", a.Options.General.Executor)
-	fmt.Fprintf(&sb, "Running as %s UID: %s GID: %s\n", a.Valid.Username,
-		a.Valid.UID, a.Valid.GID)
+	fmt.Fprintf(&sb, "Targeting %s execution\n", (a.Cfg.General()).Executor)
+	fmt.Fprint(&sb, a.Auth.PrepareNotification())
 	stamp := time.Now().Format("2006-01-02 15:04:05")
 	fmt.Fprintf(&sb, "Local time: %v\n", stamp)
 
@@ -193,8 +180,9 @@ func (a *AbstractExecutor) printPrepareMessage() {
 // found within are properly executed. User defined COPY_SCHEDULER_LOGS is used to determine a new
 // target for the directory.
 func (a *AbstractExecutor) cleanupScriptDir() {
-	if !a.Options.General.RetainLogs {
-		defer os.RemoveAll(a.Valid.ScriptDir)
+	scriptDir := a.Auth.ScriptDir()
+	if !(a.Cfg.Options()).General.RetainLogs {
+		defer os.RemoveAll(scriptDir)
 	}
 
 	// Copying the log file will be managed by the user's shell, all variables are realized.
@@ -203,15 +191,17 @@ func (a *AbstractExecutor) cleanupScriptDir() {
 		if !strings.HasSuffix(copyDest, "/") {
 			copyDest = copyDest + "/"
 		}
-		out, err := a.RunMech.RunReturnOutput(fmt.Sprintf("mkdir -p %s && cp -R %s %s", copyDest, a.Valid.ScriptDir, copyDest))
+		out, err := a.RunMech.RunReturnOutput(fmt.Sprintf("mkdir -p %s && cp -R %s %s", copyDest, scriptDir, copyDest))
 		if err != nil {
 			logger.Warn("Error encountered while attempting to copy log directory: %s", out)
 		}
 	}
 }
 
-func (j JobConfig) ReadJobScript() (string, error) {
-	content, err := ioutil.ReadFile(j.ScriptPath)
+// ReadJobScript returns the string contents of the target file.
+// TODO (paulbry) Move functionality to the transferFile run mechanism.
+func ReadJobScript(file string) (string, error) {
+	content, err := ioutil.ReadFile(filepath.Clean(file))
 	if err != nil {
 		return "", err
 	}

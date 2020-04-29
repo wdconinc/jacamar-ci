@@ -1,7 +1,3 @@
-/*
-	Add LICENSE details
-*/
-
 package authuser
 
 import (
@@ -9,14 +5,14 @@ import (
 	"runtime"
 	"testing"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/authconfig"
+	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
 )
 
 func Test_validateShell(t *testing.T) {
 	t.Run("Empty shell list", func(t *testing.T) {
-		if err := validateShell([]string{}, "1", "tester"); (err != nil) != false {
-			t.Errorf("validateShell() error = %v, wantErr %v", err, false)
-		}
+		err := validateShell([]string{}, "1", "tester")
+		assert.Nil(t, err)
 	})
 
 	shells := []string{"/bin/bash", "/bin/zsh", "/bin/nushell"}
@@ -62,8 +58,8 @@ func Test_validateShell(t *testing.T) {
 }
 
 func TestValidUser_validateWBLists(t *testing.T) {
-	emptylists := authconfig.Auth{}
-	lists := authconfig.Auth{
+	emptylists := configure.Auth{}
+	lists := configure.Auth{
 		UserWhitelist:  []string{"u1", "u4"},
 		UserBlacklist:  []string{"u3", "u4"},
 		GroupWhitelist: []string{"u2", "u5"},
@@ -71,7 +67,7 @@ func TestValidUser_validateWBLists(t *testing.T) {
 	}
 
 	type args struct {
-		auth       authconfig.Auth
+		auth       configure.Auth
 		usr        *user.User
 		userGroups []string
 	}

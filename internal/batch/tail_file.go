@@ -1,7 +1,3 @@
-/*
-	Add LICENSE details
-*/
-
 package batch
 
 import (
@@ -17,11 +13,12 @@ import (
 	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
 )
 
+// TailFiles monitors all files supplied until either an end of file is reached, error encountered, or
+// channel done sent. Output from these files is piped to stdout.
 func TailFiles(filenames []string, done chan bool) error {
 	// Check that all files exist before continuing.
 	for _, file := range filenames {
-		// TODO (paulbry) allow configurable timeout?
-		if err := waitFile(file, "2m"); err != nil {
+		if err := waitFile(file, "2m"); err != nil { // TODO (paulbry) allow configurable timeout?
 			return fmt.Errorf("unable to locate %s before timeout", file) // no file found
 		}
 	}
@@ -43,8 +40,16 @@ func TailFiles(filenames []string, done chan bool) error {
 // waitFile waits until provided maxtime for a file to exist.
 // Returns error if file is never found.
 func waitFile(filename, maxtime string) error {
-	sleep, _ := time.ParseDuration("10s")
-	mt, _ := time.ParseDuration(maxtime)
+	sleep, err := time.ParseDuration("10s")
+	if err != nil {
+		return err
+	}
+
+	mt, err := time.ParseDuration(maxtime)
+	if err != nil {
+		return err
+	}
+
 	maxWait := time.Duration(mt)
 	for !fileExists(filename) {
 		maxWait = maxWait - time.Duration(sleep)

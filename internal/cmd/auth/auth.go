@@ -1,9 +1,6 @@
-/*
-	Package auth realizes the core of the hpc-executor-auth application. The core
-	responsibly of this application resides in authorizing the already authenticated
-	user provided by the upstream GitLab server/runner.
-*/
-
+// Package auth realizes the core of the hpc-executor-auth application. The core
+// responsibly of this application resides in authorizing the already authenticated
+// user provided by the upstream GitLab server/runner.
 package auth
 
 import (
@@ -12,13 +9,12 @@ import (
 	"os"
 
 	"gitlab.com/ecp-ci/hpc-executor/internal/arguments"
-	"gitlab.com/ecp-ci/hpc-executor/internal/authconfig"
-	"gitlab.com/ecp-ci/hpc-executor/internal/authuser"
 	"gitlab.com/ecp-ci/hpc-executor/internal/envparser"
 	"gitlab.com/ecp-ci/hpc-executor/internal/executors"
 	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
 )
 
+// ConcreteArgs implements the sub-commands found in the arguments package.
 type ConcreteArgs struct {
 	Config  *arguments.ConfigCmd
 	Prepare *arguments.PrepareCmd
@@ -31,42 +27,30 @@ const (
 	application = "hpc-executor"
 )
 
+// Start initializes the hpc-executor-auth application process, requires valid command arguments and
+// custom executor provided environmental variables.
 func (c ConcreteArgs) Start() {
 	sys, build := envparser.ExitCodes()
 
-	opt, err := c.authConfig()
+	absJob, err := c.abstractExecutor()
 	if err != nil {
-		logger.LogError(err.Error())
-		os.Exit(sys)
+		c.logFailure(err.Error(), sys)
 	}
 
-	absJob, err := c.abstractExecutor(opt)
-	if err != nil {
-		logger.LogError(err.Error())
-		os.Exit(sys)
-	}
+	c.stageConfig(absJob)
 	absJob.Env.SysExitCode = sys
 	absJob.Env.BuildExitCode = build
 
 	if c.Config != nil {
-		c.configExec(absJob, opt)
+		c.configExec(absJob)
 		return
 	}
 
-	valid, err := authuser.ProcessFromState(absJob.Env.StatefulEnv)
+	run, err := c.runMechanism(absJob.Cfg.Options(), absJob.Auth)
 	if err != nil {
-		logger.LogError(err.Error())
-		os.Exit(sys)
+		c.logFailure(err.Error(), sys)
 	}
-
-	run, err := c.runMechanism(opt, valid)
-	if err != nil {
-		logger.LogError(err.Error())
-		os.Exit(sys)
-	}
-
 	absJob.RunMech = run
-	absJob.Valid = valid
 
 	switch {
 	case c.Prepare != nil:
@@ -80,44 +64,46 @@ func (c ConcreteArgs) Start() {
 	}
 }
 
-func (c ConcreteArgs) configExec(absJob *executors.AbstractExecutor, opt authconfig.Options) {
-	valid, err := authuser.ProcessFlow(opt, absJob.Env)
+func (c ConcreteArgs) configExec(ae *executors.AbstractExecutor) {
+	ec, err := ae.Cfg.PrepareState()
 	if err != nil {
-		logger.LogError(err.Error())
-		os.Exit(absJob.Env.SysExitCode)
+		c.logFailure(err.Error(), ae.Env.SysExitCode)
 	}
-	absJob.Valid = valid
+	ae.ExecOptions = ec
 
-	if err = absJob.Config(); err != nil {
-		logger.LogError(err.Error())
-		os.Exit(absJob.Env.SysExitCode)
+	if err := ae.Config(); err != nil {
+		c.logFailure(err.Error(), ae.Env.SysExitCode)
 	}
 }
 
-func (c ConcreteArgs) prepareExec(absJob *executors.AbstractExecutor) {
-	if err := absJob.RunMech.RunWithOutput(fmt.Sprintf("exec %s prepare", application)); err != nil {
-		logger.LogError(err.Error())
-		os.Exit(absJob.Env.SysExitCode)
+func (c ConcreteArgs) prepareExec(ae *executors.AbstractExecutor) {
+	if err := ae.RunMech.RunWithOutput(fmt.Sprintf("exec %s prepare", application)); err != nil {
+		c.logFailure(err.Error(), ae.Env.SysExitCode)
 	}
 }
 
-func (c ConcreteArgs) runExec(absJob *executors.AbstractExecutor) {
-	script := fmt.Sprintf("%s/%s.bash", absJob.Valid.ScriptDir, c.Run.Stage)
-	if err := absJob.RunMech.TransferFile(c.Run.Script, script, absJob.Valid); err != nil {
-		logger.LogError(err.Error())
-		os.Exit(absJob.Env.SysExitCode)
+func (c ConcreteArgs) runExec(ae *executors.AbstractExecutor) {
+	script := fmt.Sprintf("%s/%s.bash", ae.Auth.ScriptDir(), c.Run.Stage)
+	if err := ae.RunMech.TransferFile(c.Run.Script, script, ae.Auth); err != nil {
+		c.logFailure(err.Error(), ae.Env.SysExitCode)
 	}
 
-	if err := absJob.RunMech.RunWithOutput(fmt.Sprintf("exec %s run %s %s", application, script, c.Run.Stage)); err != nil {
-		logger.LogError(err.Error())
-		os.Exit(absJob.Env.BuildExitCode)
+	if err := ae.RunMech.RunWithOutput(fmt.Sprintf("exec %s run %s %s", application, script, c.Run.Stage)); err != nil {
+		c.logFailure(err.Error(), ae.Env.BuildExitCode)
 	}
 }
 
-func (c ConcreteArgs) cleanupExec(absJob *executors.AbstractExecutor) {
-	if err := absJob.RunMech.RunWithOutput(fmt.Sprintf("exec %s cleanup", application)); err != nil {
-		logger.LogError(err.Error())
-		os.Exit(absJob.Env.SysExitCode)
-
+func (c ConcreteArgs) cleanupExec(ae *executors.AbstractExecutor) {
+	if err := ae.RunMech.RunWithOutput(fmt.Sprintf("exec %s cleanup", application)); err != nil {
+		c.logFailure(err.Error(), ae.Env.SysExitCode)
 	}
+}
+
+func (c ConcreteArgs) logFailure(msg string, code int) {
+	if c.Cleanup != nil {
+		logger.Warn(msg)
+	} else {
+		fmt.Println(msg)
+	}
+	os.Exit(code)
 }

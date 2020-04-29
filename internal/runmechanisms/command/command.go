@@ -1,10 +1,3 @@
-/*
-	Add LICENSE details
-
-	Package command ???
-	TODO (paulbry) document
-*/
-
 package command
 
 import (
@@ -68,19 +61,14 @@ func (m *mechanism) UpdateCmdDir(dir string) {
 	m.cmd.Dir = dir
 }
 
-func (m *mechanism) AddEnvVar(key, value string) {
-	m.cmd.Env = append(m.cmd.Env, fmt.Sprintf("%s=%s", key, value))
-}
-
-func (m *mechanism) TransferFile(src, dest string, validUser authuser.ValidUser) error {
+func (m *mechanism) TransferFile(src, dest string, auth authuser.Authorized) error {
 	usr, err := user.Current()
 	if err != nil {
 		return err
 	}
 
-	// TODO (paulbry) better way of handeling transfering files that will not required root.
 	if usr.Uid == "0" {
-		if err := changeOwner(src, validUser); err != nil {
+		if err := changeOwner(src, auth); err != nil {
 			return err
 		}
 	}
@@ -98,6 +86,7 @@ func (m *mechanism) build(name string, arg ...string) {
 	m.cmd = cmd
 }
 
+// Factory is used to defined requirements and interface to all related methods.
 type Factory struct {
 	AbsMech runmechanisms.AbstractMechanism
 }
@@ -105,50 +94,54 @@ type Factory struct {
 // CreateStd generates a base run mechanism that is targed at authorization level command execution.
 // Upon successful creation a command ($ bash) will be defined for future run, via stdin. No setuid
 // (or similar) mechanism are enabled and the current environment is replicated in the command.
-func (f Factory) CreateStd() (mech *mechanism) {
-	mech = &mechanism{
+func (f Factory) CreateStd() (m *mechanism) {
+	m = &mechanism{
 		abs: f.AbsMech,
 		cmd: nil,
 	}
 
-	mech.build("bash")
+	m.build("bash")
 
 	return
 }
 
 // CreateBase generates a base run mechanism that is targed at job level command/script execution.
 // Upon successful creation a command ($ env -i HOME=? bash --login) will be defined for future
-// runs, via stdin. Runs are always presented with a clean bash login shell.
-func (f Factory) CreateBase(valid authuser.ValidUser) (mech *mechanism) {
-	mech = &mechanism{
+// runs, via stdin. Runs are always presented with a completely clean bash login shell.
+func (f Factory) CreateBase(au authuser.Authorized) (m *mechanism) {
+	m = &mechanism{
 		abs: f.AbsMech,
 		cmd: nil,
 	}
 
 	// Override and enforce default behaviors.
-	mech.abs.KillTimeout = 0 * time.Second
-	mech.abs.NotifyChild = false
+	m.abs.KillTimeout = 0 * time.Second
+	m.abs.NotifyChild = false
 
-	mech.build("env", "-i", fmt.Sprintf("HOME=%s", valid.HomeDir), "bash", "--login")
+	m.build("env", "-i", fmt.Sprintf("HOME=%s", au.HomeDir()), "bash", "--login")
 
 	return
 }
 
-// Create Sudo ???
+// CreateSudo ???
 // TODO (paulbry) implement and document
-func (f Factory) CreateSudo(valid authuser.ValidUser) (*mechanism, error) {
+func (f Factory) CreateSudo(au authuser.Authorized) (*mechanism, error) {
 	return nil, fmt.Errorf("support for sudo run_mechanism not implemented at this time")
 }
 
-func (f Factory) CreateSetuid(valid authuser.ValidUser) (mech *mechanism, err error) {
-	mech = &mechanism{
+// CreateSetuid generates a setuid focused run mechanism targeting the authorized user.
+// Upon successful creation a command ($ bash --login) will be defined for future
+// runs, via stdin. Runs are always presented with a controlled command environment. Only
+// custom executor defined variables (e.g. CUSTOM_ENV_) will be replicated.
+func (f Factory) CreateSetuid(au authuser.Authorized) (m *mechanism, err error) {
+	m = &mechanism{
 		abs: f.AbsMech,
 		cmd: nil,
 	}
 
-	mech.build("bash", "--login")
-	mech.UpdateCmdDir(valid.HomeDir)
-	if err := mech.targetValidUser(valid); err != nil {
+	m.build("bash", "--login")
+	m.UpdateCmdDir(au.HomeDir())
+	if err := m.targetValidUser(au); err != nil {
 		return nil, fmt.Errorf("unable to generate setuid command: %w", err)
 	}
 

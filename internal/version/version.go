@@ -1,8 +1,3 @@
-/*
-	Package version ???
-	TODO (paulbry) document
-*/
-
 package version
 
 import (

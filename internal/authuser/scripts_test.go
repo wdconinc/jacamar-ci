@@ -1,7 +1,3 @@
-/*
-	Add LICENSE details
-*/
-
 package authuser
 
 import (
@@ -77,7 +73,7 @@ func TestValidUser_validateRunAs(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			v := &ValidUser{
-				SharedGroup: "",
+				sharedGroup: "",
 			}
 			got, err := v.validateRunAs(tt.args.gitlabUser, tt.args.runAsUser, tt.args.script, tt.args.jobid)
 			if (err != nil) != tt.wantErr {
