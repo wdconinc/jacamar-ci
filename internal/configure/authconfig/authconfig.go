@@ -1,4 +1,4 @@
-//Package authconfig (authorization configuration) maintains the implementation of
+// Package authconfig (authorization configuration) maintains the implementation of
 // the configure.Configurer interface specifcally for the hpc-executor-auth appplication.
 //
 // Though we do not support sensitive data being defined in the configuration,
@@ -7,6 +7,7 @@
 package authconfig
 
 import (
+	"encoding/base64"
 	"fmt"
 	"io/ioutil"
 	"os"
@@ -42,10 +43,16 @@ func (c Config) LoadContents(contents string) (configure.Options, error) {
 }
 
 // PrepareState creates an encoded TOML (string) for usage as
-// a environmental variable provided to another process.
-func (c Config) PrepareState() (string, error) {
-	execOpt := createExecOptions(c.opt)
-	return configure.Encode(execOpt)
+// a environmental variable provided to another process. Indicate
+// if configuration should be downscoped prior to encoding.
+func (c Config) PrepareState(scope bool) (string, error) {
+	if scope {
+		c.opt = configure.Options{
+			General: c.opt.General,
+			Batch:   c.opt.Batch,
+		}
+	}
+	return configure.Encode(c.opt)
 }
 
 // Options returns the contents of a validated/decoded configuration.
@@ -84,21 +91,18 @@ func verifyPermissions(file string) error {
 	return nil
 }
 
-// createExecOptions aligns acceptable values from the authorization
-// options with those required at the execution layer.
-func createExecOptions(opt configure.Options) configure.Options {
-	return configure.Options{
-		General: opt.General,
-		Batch:   opt.Batch,
-	}
-}
-
 // NewAuthConfig accepts a target configuration, either a complete file path
 // or the configure.EnvVariable. The appropriate contents of the associated
 // target will be loaded and made available through the returned interface.
 func NewAuthConfig(tar string) (cfg Config, err error) {
 	if tar == configure.EnvVariable {
-		cfg.opt, err = cfg.LoadContents(os.Getenv(configure.EnvVariable))
+		encoded := os.Getenv(configure.EnvVariable)
+		var decoded []byte
+		decoded, err = base64.StdEncoding.DecodeString(encoded)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.opt, err = cfg.LoadContents(string(decoded))
 	} else {
 		cfg.opt, err = cfg.LoadFile(tar)
 	}

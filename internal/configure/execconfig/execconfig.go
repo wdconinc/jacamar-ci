@@ -3,6 +3,7 @@
 package execconfig
 
 import (
+	"encoding/base64"
 	"io/ioutil"
 	"os"
 	"path/filepath"
@@ -31,8 +32,15 @@ func (c Config) LoadContents(contents string) (configure.Options, error) {
 }
 
 // PrepareState creates an encoded TOML (string) for usage as
-// a environmental variable provided to another process.
-func (c Config) PrepareState() (string, error) {
+// a environmental variable provided to another process. Indicate
+// if configuration should be downscoped prior to encoding.
+func (c Config) PrepareState(scope bool) (string, error) {
+	if scope {
+		c.opt = configure.Options{
+			General: c.opt.General,
+			Batch:   c.opt.Batch,
+		}
+	}
 	return configure.Encode(c.opt)
 }
 
@@ -61,7 +69,13 @@ func (c Config) Batch() configure.Batch {
 // target will be loaded and made available through the returned interface.
 func NewExecConfig(tar string) (cfg Config, err error) {
 	if tar == configure.EnvVariable {
-		cfg.opt, err = cfg.LoadContents(os.Getenv(configure.EnvVariable))
+		encoded := os.Getenv(configure.EnvVariable)
+		var decoded []byte
+		decoded, err = base64.StdEncoding.DecodeString(encoded)
+		if err != nil {
+			return Config{}, err
+		}
+		cfg.opt, err = cfg.LoadContents(string(decoded))
 	} else {
 		cfg.opt, err = cfg.LoadFile(tar)
 	}

@@ -24,7 +24,7 @@ func TestNewExecConfig(t *testing.T) {
 		assert.Equal(t, fullOptions.General, cfg.General())
 		assert.Equal(t, fullOptions.Batch, cfg.Batch())
 
-		contents, err := cfg.PrepareState()
+		contents, err := cfg.PrepareState(true)
 		assert.Nil(t, err, "PrepareState()")
 		assert.NotNil(t, contents, "PrepareState()")
 		os.Setenv(configure.EnvVariable, contents)
@@ -52,10 +52,9 @@ func TestNewExecConfig(t *testing.T) {
 func init() {
 	fullOptions = configure.Options{
 		General: configure.General{
-			Name:         "Complete config",
-			Executor:     "batch",
-			RunMechanism: "setuid",
-			RetainLogs:   true,
+			Name:       "Complete config",
+			Executor:   "batch",
+			RetainLogs: true,
 		},
 		Batch: configure.Batch{
 			ArgumentsVariable: "SCHEDULER_PARAMETERS",

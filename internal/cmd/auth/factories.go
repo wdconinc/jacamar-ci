@@ -2,6 +2,7 @@ package auth
 
 import (
 	"fmt"
+	"os"
 
 	"gitlab.com/ecp-ci/hpc-executor/internal/authuser"
 	"gitlab.com/ecp-ci/hpc-executor/internal/cmd/hpc"
@@ -45,22 +46,31 @@ func (c ConcreteArgs) authConfig() (configure.Configurer, error) {
 	return authconfig.NewAuthConfig(configure.EnvVariable)
 }
 
-func (c ConcreteArgs) stageConfig(ae *executors.AbstractExecutor) {
+func (c ConcreteArgs) stageConfig(ae *executors.AbstractExecutor) error {
+	// Downscope state
+	state, err := ae.Cfg.PrepareState(true)
+	if err != nil {
+		return err
+	}
+	os.Setenv(configure.EnvVariable, state)
+
 	if c.Run != nil {
 		ae.Stage = c.Run.Stage
 		ae.ScriptPath = c.Run.Script
 	}
+
+	return nil
 }
 
-func (c ConcreteArgs) runMechanism(opt configure.Options, auth authuser.Authorized) (run runmechanisms.RunMechanism, err error) {
+func (c ConcreteArgs) runMechanism(opt configure.Auth, auth authuser.Authorized) (run runmechanisms.RunMechanism, err error) {
 	absMech := runmechanisms.NewAbsMech()
 	absMech.EnableManageSig()
 
-	if opt.General.RunMechanism == "" && opt.Auth.Enabled {
+	if opt.RunMechanism == "" && opt.Enabled {
 		return nil, fmt.Errorf("a valid run_mechanism must be defined in order to support the authorization process")
 	}
 
-	switch opt.General.RunMechanism {
+	switch opt.RunMechanism {
 	case "setuid":
 		return (command.Factory{AbsMech: absMech}).CreateSetuid(auth)
 	case "sudo":

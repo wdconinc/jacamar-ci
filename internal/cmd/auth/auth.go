@@ -37,7 +37,10 @@ func (c ConcreteArgs) Start() {
 		c.logFailure(err.Error(), sys)
 	}
 
-	c.stageConfig(absJob)
+	err = c.stageConfig(absJob)
+	if err != nil {
+		c.logFailure(err.Error(), sys)
+	}
 	absJob.Env.SysExitCode = sys
 	absJob.Env.BuildExitCode = build
 
@@ -46,7 +49,7 @@ func (c ConcreteArgs) Start() {
 		return
 	}
 
-	run, err := c.runMechanism(absJob.Cfg.Options(), absJob.Auth)
+	run, err := c.runMechanism(absJob.Cfg.Auth(), absJob.Auth)
 	if err != nil {
 		c.logFailure(err.Error(), sys)
 	}
@@ -65,7 +68,7 @@ func (c ConcreteArgs) Start() {
 }
 
 func (c ConcreteArgs) configExec(ae *executors.AbstractExecutor) {
-	ec, err := ae.Cfg.PrepareState()
+	ec, err := ae.Cfg.PrepareState(false)
 	if err != nil {
 		c.logFailure(err.Error(), ae.Env.SysExitCode)
 	}

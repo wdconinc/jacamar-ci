@@ -24,27 +24,28 @@ func TestNewAuthConfig(t *testing.T) {
 		assert.Equal(t, fullOptions.General, cfg.General())
 		assert.Equal(t, fullOptions.Batch, cfg.Batch())
 
-		contents, err := cfg.PrepareState()
-		assert.Nil(t, err, "PrepareState()")
+		contents, err := cfg.PrepareState(true)
+		assert.NoError(t, err, "PrepareState()")
 		assert.NotNil(t, contents, "PrepareState()")
+
 		os.Setenv(configure.EnvVariable, contents)
 	})
 
 	t.Run("Complete/valid auth config contents", func(t *testing.T) {
 		got, err := NewAuthConfig(configure.EnvVariable)
-		assert.Nil(t, err)
+		assert.NoError(t, err)
 		assert.Equal(t, prepOptions, got.Options())
 	})
 
 	t.Run("Missing configuration file", func(t *testing.T) {
 		_, err := NewAuthConfig("/not/a/valid/file.toml")
-		assert.NotNil(t, err)
+		assert.Error(t, err)
 	})
 
 	t.Run("Invalid configuration", func(t *testing.T) {
 		os.Setenv(configure.EnvVariable, "[]")
 		_, err := NewAuthConfig(configure.EnvVariable)
-		assert.NotNil(t, err)
+		assert.Error(t, err)
 	})
 }
 
@@ -66,14 +67,14 @@ func Test_verifyPermissions(t *testing.T) {
 func init() {
 	fullOptions = configure.Options{
 		General: configure.General{
-			Name:         "Complete config",
-			Executor:     "batch",
-			RunMechanism: "setuid",
-			RetainLogs:   true,
+			Name:       "Complete config",
+			Executor:   "batch",
+			RetainLogs: true,
 		},
 		Auth: configure.Auth{
 			Enabled:        true,
 			DataDir:        "/ecp",
+			RunMechanism:   "setuid",
 			UserWhitelist:  []string{"u1"},
 			UserBlacklist:  []string{"g1", "g2"},
 			GroupWhitelist: []string{"u2"},

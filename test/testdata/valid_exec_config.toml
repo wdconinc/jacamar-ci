@@ -1,7 +1,6 @@
 [general]
 name = "Complete config"
 executor = "batch"
-run_mechanism = "setuid"
 retain_logs = true
 
 [batch]
