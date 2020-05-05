@@ -1,0 +1,12 @@
+.cleanup:
+  stage: cleanup
+
+remove-spack:
+  extends:
+    - .theta-shell
+    - .cleanup
+  script:
+    - ls -la ${SPACK_ROOT}
+    - sleep 120
+    - rm -rf ${SPACK_ROOT}
+  when: manual

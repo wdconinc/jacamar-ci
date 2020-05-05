@@ -4,15 +4,16 @@ spack:
   compilers:
   - compiler:
       environment: {unset: []}
-      modules: []
+      modules:
+        - gcc/5.3.0
       flags: {}
       paths:
-        cc: /usr/bin/gcc
-        cxx: /usr/bin/g++
-        f77: /usr/bin/gfortran
-        fc: /usr/bin/gfortran
+        cc: gcc
+        cxx: g++
+        f77: gfortran
+        fc: gfortran
       target: any
-      spec: gcc@4.8.5
+      spec: gcc@5.3.0
       operating_system: sles12
       extra_rpaths: []
 ###############################################################################

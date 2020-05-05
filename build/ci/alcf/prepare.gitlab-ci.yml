@@ -10,14 +10,11 @@ pending:
     - pip3 install --user requests
 
 spack-go:
-  variables:
-    SPACK_COMMIT: bd3f24afe1e34afd1ea99662c46e7f05b17a47d1
-    SPACK_ROOT: $$HOME
   extends:
     - .theta-shell
     - .prepare
   before_script:
-    - mkdir -p $HOME/go
+    - mkdir -p $$HOME/go
     - source test/scripts/deploy_spack.bash
   script:
     - cd $CI_PROJECT_DIR/test/spack/alcf
