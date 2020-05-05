@@ -90,11 +90,11 @@ the Jacamar CI config (`--configuration`).
 ```TOML
 [general]
 executor = "slurm" # required
-run_mechanism = "setuid"
 name = "My Example Configuration"
 
 [auth]
 enabled = true
+run_mechanism = "setuid"
 data_dir = "/ecp"
 user_whitelist = ["u1"]
 user_blacklist = ["g1", "g2"]
