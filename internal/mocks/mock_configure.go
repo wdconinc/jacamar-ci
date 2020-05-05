@@ -6,7 +6,7 @@ package mocks
 
 import (
 	gomock "github.com/golang/mock/gomock"
-	configure "gitlab.com/ecp-ci/hpc-executor/internal/configure"
+	configure "gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	reflect "reflect"
 )
 
@@ -64,18 +64,18 @@ func (mr *MockConfigurerMockRecorder) LoadContents(arg0 interface{}) *gomock.Cal
 }
 
 // PrepareState mocks base method
-func (m *MockConfigurer) PrepareState() (string, error) {
+func (m *MockConfigurer) PrepareState(arg0 bool) (string, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PrepareState")
+	ret := m.ctrl.Call(m, "PrepareState", arg0)
 	ret0, _ := ret[0].(string)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // PrepareState indicates an expected call of PrepareState
-func (mr *MockConfigurerMockRecorder) PrepareState() *gomock.Call {
+func (mr *MockConfigurerMockRecorder) PrepareState(arg0 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrepareState", reflect.TypeOf((*MockConfigurer)(nil).PrepareState))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrepareState", reflect.TypeOf((*MockConfigurer)(nil).PrepareState), arg0)
 }
 
 // Options mocks base method

@@ -6,7 +6,7 @@ package mocks
 
 import (
 	gomock "github.com/golang/mock/gomock"
-	envparser "gitlab.com/ecp-ci/hpc-executor/internal/envparser"
+	envparser "gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	reflect "reflect"
 )
 

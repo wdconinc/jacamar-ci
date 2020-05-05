@@ -1,5 +1,5 @@
 // Package authconfig (authorization configuration) maintains the implementation of
-// the configure.Configurer interface specifcally for the hpc-executor-auth appplication.
+// the configure.Configurer interface specifcally for the jacamar-ci-auth appplication.
 //
 // Though we do not support sensitive data being defined in the configuration,
 // all options that only relate to auth are to be manage in such a way as they are not
@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
 // Config maintains all identified options applicable to the running job.

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"syscall"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/authuser"
-	"gitlab.com/ecp-ci/hpc-executor/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 func changeOwner(file string, au authuser.Authorized) error {

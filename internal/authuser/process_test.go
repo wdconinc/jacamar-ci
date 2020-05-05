@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
-	"gitlab.com/ecp-ci/hpc-executor/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 func Test_checkUserName(t *testing.T) {

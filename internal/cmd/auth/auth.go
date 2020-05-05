@@ -1,4 +1,4 @@
-// Package auth realizes the core of the hpc-executor-auth application. The core
+// Package auth realizes the core of the jacamar-auth application. The core
 // responsibly of this application resides in authorizing the already authenticated
 // user provided by the upstream GitLab server/runner.
 package auth
@@ -8,10 +8,10 @@ import (
 	"log"
 	"os"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/arguments"
-	"gitlab.com/ecp-ci/hpc-executor/internal/envparser"
-	"gitlab.com/ecp-ci/hpc-executor/internal/executors"
-	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 )
 
 // ConcreteArgs implements the sub-commands found in the arguments package.
@@ -24,10 +24,10 @@ type ConcreteArgs struct {
 
 const (
 	// TODO (paulbry) create configurable path prefix option
-	application = "hpc-executor"
+	application = "jacamar"
 )
 
-// Start initializes the hpc-executor-auth application process, requires valid command arguments and
+// Start initializes the jacamar-auth application process, requires valid command arguments and
 // custom executor provided environmental variables.
 func (c ConcreteArgs) Start() {
 	sys, build := envparser.ExitCodes()
@@ -63,7 +63,7 @@ func (c ConcreteArgs) Start() {
 	case c.Cleanup != nil:
 		c.cleanupExec(absJob)
 	default:
-		log.Fatal("HPC Executor - See $ hpc-executor-auth --help")
+		log.Fatal("Invalid subcommand - See $ jacamar-auth --help")
 	}
 }
 

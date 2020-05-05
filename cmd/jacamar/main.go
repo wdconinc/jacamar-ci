@@ -4,10 +4,10 @@ import (
 	"github.com/alexflint/go-arg"
 	grmon "github.com/bcicen/grmon/agent"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/arguments"
-	"gitlab.com/ecp-ci/hpc-executor/internal/cmd/hpc"
-	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
-	"gitlab.com/ecp-ci/hpc-executor/internal/version"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/hpc"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/version"
 )
 
 type args struct {

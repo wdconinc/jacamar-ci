@@ -13,7 +13,7 @@ import (
 
 const (
 	UserEnvPrefix     = "CUSTOM_ENV_" // prefix for user influence environmental variables
-	StatefulEnvPrefix = "HPC_EXECUTOR_"
+	StatefulEnvPrefix = "JACAMAR_CI_"
 	UserVarTagName    = "key"
 	RequiredKey       = "required"
 	SysCodePrefix     = "SYSTEM_FAILURE_EXIT_CODE"
@@ -33,13 +33,13 @@ type RequiredEnv struct {
 // StatefulEnv maintains variables provided back to the runner during the configuration
 // that are then made available to subsequent stages.
 type StatefulEnv struct {
-	Username    string `key:"HPC_EXECUTOR_AUTH_USERNAME" required:"true"` // ValidUser.UserName
-	RequestUser string `key:"HPC_EXECUTOR_REQUEST_USER" required:"false"` // ValidUser.RequestUser
-	SharedGroup string `key:"HPC_EXECUTOR_SHARED_GROUP" required:"false"` // ValidUser.SharedGroup
-	BaseDir     string `key:"HPC_EXECUTOR_BASE_DIR" required:"true"`      // ValidUser.BaseDir
-	BuildsDir   string `key:"HPC_EXECUTOR_BUILDS_DIR" required:"true"`    // ValidUser.BuildsDir
-	CacheDir    string `key:"HPC_EXECUTOR_CACHE_DIR" required:"true"`     // ValidUser.CacheDir
-	ScriptDir   string `key:"HPC_EXECUTOR_SCRIPT_DIR" required:"true"`    // ValidUser.ScriptDir
+	Username    string `key:"JACAMAR_CI_AUTH_USERNAME" required:"true"` // ValidUser.UserName
+	RequestUser string `key:"JACAMAR_CI_REQUEST_USER" required:"false"` // ValidUser.RequestUser
+	SharedGroup string `key:"JACAMAR_CI_SHARED_GROUP" required:"false"` // ValidUser.SharedGroup
+	BaseDir     string `key:"JACAMAR_CI_BASE_DIR" required:"true"`      // ValidUser.BaseDir
+	BuildsDir   string `key:"JACAMAR_CI_BUILDS_DIR" required:"true"`    // ValidUser.BuildsDir
+	CacheDir    string `key:"JACAMAR_CI_CACHE_DIR" required:"true"`     // ValidUser.CacheDir
+	ScriptDir   string `key:"JACAMAR_CI_SCRIPT_DIR" required:"true"`    // ValidUser.ScriptDir
 }
 
 type ExecutorEnv struct {

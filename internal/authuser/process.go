@@ -7,8 +7,8 @@ import (
 	"regexp"
 	"strings"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
-	"gitlab.com/ecp-ci/hpc-executor/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 // processFlow manages all aspects of the user authorization flow, leveraging the supplied configuration as well

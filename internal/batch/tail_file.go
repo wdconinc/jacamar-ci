@@ -10,7 +10,7 @@ import (
 
 	// TODO (paulbry) review recent changes and switch to fork?
 	"github.com/radovskyb/watcher"
-	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 )
 
 // TailFiles monitors all files supplied until either an end of file is reached, error encountered, or

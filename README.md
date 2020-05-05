@@ -1,9 +1,9 @@
-# HPC Executor
+# Jacamar CI
 
-[![pipeline status](https://gitlab.com/ecp-ci/hpc-executor/badges/develop/pipeline.svg)](https://gitlab.com/ecp-ci/hpc-executor/-/commits/develop) [![coverage report](https://gitlab.com/ecp-ci/hpc-executor/badges/develop/coverage.svg)](https://gitlab.com/ecp-ci/hpc-executor/-/commits/develop)
+[![pipeline status](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/pipeline.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop) [![coverage report](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/coverage.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop)
 
-Development effort HPC focused GitLab custom executor implementation. This is
-still in activate deployment and subject to changes.
+The HPC focused CI/CD implementation for the GitLab custom executor. This is
+still in activate deployment and all elements are subject to changes.
 
 ## Installation
 
@@ -36,7 +36,7 @@ the RPM can be found under the `out/rpm/` directory.
 ## Configuration
 
 If you've administered a GitLab Runner before [configuration](https://docs.gitlab.com/runner/configuration/advanced-configuration.html)
-may be a familiar topic. The HPC Executor is no different as it not only relies upon
+may be a familiar topic. With Jacamar it is no different as it not only relies upon
 specific management of the upstream runner but also its own configuration. Both
 configuration leverage [TOML](https://github.com/toml-lang/toml).
 
@@ -55,16 +55,16 @@ configuration leverage [TOML](https://github.com/toml-lang/toml).
     [runners.cache.s3]
     [runners.cache.gcs]
   [runners.custom]
-    config_exec = "hpc-executor-auth"
+    config_exec = "jacamar-auth"
     config_args = ["config", "--configuration", "/etc/gitlab-runner/custom-config.toml"]
 
-    prepare_exec = "hpc-executor-auth"
+    prepare_exec = "jacamar-auth"
     prepare_args = ["prepare"]
 
-    run_exec = "hpc-executor-auth"
+    run_exec = "jacamar-auth"
     run_args = ["run"]
 
-    cleanup_exec = "hpc-executor-auth"
+    cleanup_exec = "jacamar-auth"
     cleanup_args = ["cleanup"]
 ```
 
@@ -75,15 +75,15 @@ that are required.
 * The `builds_dir` and `cache_dir` are currently required by the GitLab Runner though we override
   these are part of the authorization process. We will work on a fix for this.
 * `executor` must be set to `"custom"`
-* The custom executor's settings, `[runners.custom]`, should be configured to use the `hpc-executor-auth`
+* The custom executor's settings, `[runners.custom]`, should be configured to use the `jacamar-auth`
   application for all execution stages.
 * The arguments passed to each stage should follow the above as well, we leverage sub-commands
   for the applications command line arguments. Though not for the `config_args` you will also
-  need to specific the `--configuration` which will point to the HPC Executor specific configuration
+  need to specific the `--configuration` which will point to the Jacamar specific configuration
   file detailed below.
 
 All Setuid / Bach executor aspects will now only be made available through
-the HPC Executor's config (`--configuration`).
+the Jacamar CI config (`--configuration`).
 
 ### HPC
 

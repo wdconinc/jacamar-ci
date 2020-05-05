@@ -4,10 +4,10 @@ import (
 	"log"
 	"os"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/arguments"
-	"gitlab.com/ecp-ci/hpc-executor/internal/envparser"
-	"gitlab.com/ecp-ci/hpc-executor/internal/executors"
-	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 )
 
 // ConcreteArgs implements the sub-commands found in the arguments package.
@@ -18,7 +18,7 @@ type ConcreteArgs struct {
 	Cleanup *arguments.CleanupCmd
 }
 
-// Start initializes the hpc-executor application process, requires valid command arguments and
+// Start initializes the jacamar-ci application process, requires valid command arguments and
 // custom executor provided environmental variables.
 func (c ConcreteArgs) Start() {
 	sys, build := envparser.ExitCodes()
@@ -53,7 +53,7 @@ func (c ConcreteArgs) Start() {
 	case c.Cleanup != nil:
 		c.cleanupExec(absJob, exec)
 	default:
-		log.Fatal("HPC Executor - See $ hpc-executor --help")
+		log.Fatal("Invalid subcommand - See $ jacamar --help")
 	}
 }
 

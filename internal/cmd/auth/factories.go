@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"os"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/authuser"
-	"gitlab.com/ecp-ci/hpc-executor/internal/cmd/hpc"
-	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
-	"gitlab.com/ecp-ci/hpc-executor/internal/configure/authconfig"
-	"gitlab.com/ecp-ci/hpc-executor/internal/executors"
-	"gitlab.com/ecp-ci/hpc-executor/internal/runmechanisms"
-	"gitlab.com/ecp-ci/hpc-executor/internal/runmechanisms/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/hpc"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/authconfig"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/command"
 )
 
 // abstractExecutor utilizes provides command line argument, configurations, and current

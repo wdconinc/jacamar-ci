@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"time"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/batch"
-	"gitlab.com/ecp-ci/hpc-executor/internal/executors"
-	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
-	"gitlab.com/ecp-ci/hpc-executor/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
 type executor struct {

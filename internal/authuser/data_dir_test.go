@@ -3,8 +3,8 @@ package authuser
 import (
 	"testing"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
-	"gitlab.com/ecp-ci/hpc-executor/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 func TestValidUser_identifyDirectories(t *testing.T) {
@@ -49,9 +49,9 @@ func TestValidUser_identifyDirectories(t *testing.T) {
 				req:  testRedEnv,
 			},
 			want: want{
-				baseDir:   "/home/tester/.hpc-executor",
-				buildsDir: "/home/tester/.hpc-executor/builds",
-				cacheDir:  "/home/tester/.hpc-executor/cache/abc42",
+				baseDir:   "/home/tester/.jacamar-ci",
+				buildsDir: "/home/tester/.jacamar-ci/builds",
+				cacheDir:  "/home/tester/.jacamar-ci/cache/abc42",
 			},
 			wantErr: false,
 		}, {

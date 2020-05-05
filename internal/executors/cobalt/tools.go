@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 )
 
 // createFiles takes a list of files (prefer full path) and generates

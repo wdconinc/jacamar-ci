@@ -5,7 +5,7 @@ SHELL := bash
 MAKEFLAGS += --warn-undefined-variables
 MAKEFLAGS += --no-builtin-rules
 
-PKG = gitlab.com/ecp-ci/hpc-executor
+PKG = gitlab.com/ecp-ci/jacamar-ci
 INTERNAL_PKG = ${PKG}/internal
 
 GOCMD ?= go
@@ -40,8 +40,8 @@ all: build install
 .PHONY: build
 build:
 	mkdir -p ${BUILDDIR}
-	CGO_ENABLED=0 ${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}/hpc-executor cmd/hpc-executor/main.go
-	CGO_ENABLED=1 ${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}/hpc-executor-auth cmd/hpc-executor-auth/main.go
+	CGO_ENABLED=0 ${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
+	CGO_ENABLED=1 ${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
 
 .PHONY: build-docs
 build-docs:
@@ -50,8 +50,8 @@ build-docs:
 .PHONY: install
 install:
 	install -d $(INSTALL_PREFIX)/bin
-	install -m 755 ${BUILDDIR}hpc-executor $(INSTALL_PREFIX)/bin
-	install -m 755 ${BUILDDIR}hpc-executor-auth $(INSTALL_PREFIX)/bin
+	install -m 755 ${BUILDDIR}jacamar $(INSTALL_PREFIX)/bin
+	install -m 755 ${BUILDDIR}jacamar-auth $(INSTALL_PREFIX)/bin
 
 #
 # Testing

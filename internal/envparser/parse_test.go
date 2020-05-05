@@ -1,7 +1,3 @@
-/*
-	Add LICENSE details
-*/
-
 package envparser
 
 import (
@@ -81,11 +77,11 @@ func TestFetcher(t *testing.T) {
 				"TEST_PATH":                                "/usr/bin:/usr/sbin",
 				UserEnvPrefix + "CI_PROJECT_VISIBILITY":    "private",
 				"BUILD_FAILURE_EXIT_CODE":                  "1",
-				"HPC_EXECUTOR_AUTH_USERNAME":               "tester",
-				"HPC_EXECUTOR_BASE_DIR":                    "/ecp",
-				"HPC_EXECUTOR_BUILDS_DIR":                  "/ecp/builds",
-				"HPC_EXECUTOR_CACHE_DIR":                   "/ecp/cache",
-				"HPC_EXECUTOR_SCRIPT_DIR":                  "/ecp/script",
+				StatefulEnvPrefix + "AUTH_USERNAME":        "tester",
+				StatefulEnvPrefix + "BASE_DIR":             "/ecp",
+				StatefulEnvPrefix + "BUILDS_DIR":           "/ecp/builds",
+				StatefulEnvPrefix + "CACHE_DIR":            "/ecp/cache",
+				StatefulEnvPrefix + "SCRIPT_DIR":           "/ecp/script",
 			},
 			want: ExecutorEnv{
 				RequiredEnv: RequiredEnv{

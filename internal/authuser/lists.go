@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os/user"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/authuser/pwshell"
-	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/pwshell"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
 // validateShell returns an error if the ValidUser's shell is not

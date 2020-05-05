@@ -10,7 +10,7 @@ import (
 	"strings"
 	"syscall"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 )
 
 // CreateDirectories manages the CI directory creation process for a validated user

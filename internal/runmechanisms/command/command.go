@@ -9,8 +9,8 @@ import (
 	"syscall"
 	"time"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/authuser"
-	"gitlab.com/ecp-ci/hpc-executor/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
 type mechanism struct {

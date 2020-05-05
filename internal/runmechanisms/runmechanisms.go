@@ -3,7 +3,7 @@ package runmechanisms
 import (
 	"time"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 )
 
 const (

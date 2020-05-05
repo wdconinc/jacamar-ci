@@ -6,7 +6,7 @@ package mocks
 
 import (
 	gomock "github.com/golang/mock/gomock"
-	authuser "gitlab.com/ecp-ci/hpc-executor/internal/authuser"
+	authuser "gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	reflect "reflect"
 )
 

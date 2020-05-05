@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
 // sbatchJobID parses stdout patterns from sbatch call to retrieve jobid

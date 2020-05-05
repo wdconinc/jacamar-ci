@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strconv"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
-	"gitlab.com/ecp-ci/hpc-executor/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 // Authorized implements an interface allowing read-only access to a user's details.

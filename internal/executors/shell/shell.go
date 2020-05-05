@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os/exec"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 )
 
 type executor struct {

@@ -7,7 +7,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/hpc-executor/internal/mocks"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks"
 )
 
 func Test_ConfirmHelperConst(t *testing.T) {

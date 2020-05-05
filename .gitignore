@@ -4,8 +4,8 @@
 cover.out
 
 binaries/
-cmd/hpc-executor/hpc-executor
-cmd/hpc-executor-auth/hpc-executor-auth
+cmd/jacamar/jacamar
+cmd/jacamar-auth/jacamar-auth
 
 test/spack/*/.spack-env/
 test/spack/*/spack.lock

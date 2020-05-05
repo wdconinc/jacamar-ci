@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 )
 
 const (

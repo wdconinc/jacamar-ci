@@ -12,12 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/authuser"
-	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
-	"gitlab.com/ecp-ci/hpc-executor/internal/envparser"
-	"gitlab.com/ecp-ci/hpc-executor/internal/logger"
-	"gitlab.com/ecp-ci/hpc-executor/internal/runmechanisms"
-	"gitlab.com/ecp-ci/hpc-executor/internal/usertools"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 )
 
 // Executor is the interface that manages the runnable operations associated with the GitLab Runner's
@@ -49,7 +49,7 @@ type AbstractExecutor struct {
 	Env         envparser.ExecutorEnv
 	Stage       string // Name of the (sub)stage during run_exec currently being run.
 	ScriptPath  string // Path to the generated script during run_exec.
-	ExecOptions string // Contents of the HPC executor configuration, for use outside of authorization.
+	ExecOptions string // Contents of the Jacamar configuration, for use outside of authorization.
 }
 
 // Config realizes the config_exec custom executor stage and is meant to be executed under the runner user.

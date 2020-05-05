@@ -3,8 +3,8 @@ package authuser
 import (
 	"fmt"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
-	"gitlab.com/ecp-ci/hpc-executor/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 // IdentifyDirectories updates the appropriate directories in the AbbstractConfig (Basedir, BuildsDir, CacheDir),
@@ -27,7 +27,7 @@ func (v *ValidUser) identifyDirectories(auth configure.Auth, req envparser.Requi
 }
 
 func (v *ValidUser) prepHomeDataDir(req envparser.RequiredEnv) {
-	v.baseDir = v.homeDir + "/.hpc-executor"
+	v.baseDir = v.homeDir + "/.jacamar-ci"
 	v.buildsDir = buildDir(v.baseDir)
 	v.cacheDir = cacheDir(v.baseDir, req)
 	v.scriptDir = scriptDir(v.baseDir, req)

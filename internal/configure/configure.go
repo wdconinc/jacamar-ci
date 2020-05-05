@@ -1,4 +1,4 @@
-// Package configure maintains all related structures for the HPC Executor's configuration
+// Package configure maintains all related structures for the Jacamar CI configuration
 // through the supplied TOML file. All interactions with the config should be accomplished
 // using the supported Configurer interface (authconfg or execonfig implementations).
 package configure
@@ -14,7 +14,7 @@ import (
 
 const (
 	// EnvVariable is expected in the job's environment for the stateful configuration.
-	EnvVariable = "HPC_EXECUTOR_CONFIG_STR"
+	EnvVariable = "JACAMAR_CI_CONFIG_STR"
 )
 
 // Configurer implements an interface for loading and interacting with the the executor's
@@ -57,7 +57,7 @@ type Batch struct {
 	ArgumentsVariable string `toml:"arguments_variable"` // Expected CI variable for user provided arguments for job submission (default: SCHEDULER_PARAMETERS).
 	AccountingLogs    string `toml:"accounting_logs"`    // Directory for all scheduler accounting logs (e.g. /var/log/pbs), if expected by the underlying system.
 	CommandDelay      string `toml:"command_delay"`      // Sleep time for all command line interactions with the underlying scheduler, this is a duration string (default: 30s).
-	NFSTimeout        string `toml:"nfs_timeout"`        // Largest possible delay expected from NFS for files, this is a duration string (e.g. 1m).
+	NFSTimeout        string `toml:"nfs_timeout"`        //  Largest possible delay expected from NFS for files, this is a duration string (e.g. 1m).
 	SchedulerBin      string `toml:"scheduler_bin"`      // Directory path used as prefix for all jop submission commands (e.g. /usr/scheduler/bin).
 }
 

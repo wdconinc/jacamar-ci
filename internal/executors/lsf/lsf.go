@@ -5,8 +5,8 @@ import (
 	"os/exec"
 	"strings"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/batch"
-	"gitlab.com/ecp-ci/hpc-executor/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 )
 
 type executor struct {

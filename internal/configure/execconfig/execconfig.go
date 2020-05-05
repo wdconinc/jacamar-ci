@@ -1,5 +1,5 @@
 // Package execconfig (authorization configuration) maintains the implementation of
-// the configure.Configurer interface specifcally for the hpc-executor appplication.
+// the configure.Configurer interface specifcally for the jacamar-ci appplication.
 package execconfig
 
 import (
@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
 // Config maintains all identified options applicable to the running job.

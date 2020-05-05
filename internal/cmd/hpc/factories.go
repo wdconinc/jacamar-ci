@@ -3,17 +3,17 @@ package hpc
 import (
 	"fmt"
 
-	"gitlab.com/ecp-ci/hpc-executor/internal/authuser"
-	"gitlab.com/ecp-ci/hpc-executor/internal/configure"
-	"gitlab.com/ecp-ci/hpc-executor/internal/configure/execconfig"
-	"gitlab.com/ecp-ci/hpc-executor/internal/envparser"
-	"gitlab.com/ecp-ci/hpc-executor/internal/executors"
-	"gitlab.com/ecp-ci/hpc-executor/internal/executors/cobalt"
-	"gitlab.com/ecp-ci/hpc-executor/internal/executors/lsf"
-	"gitlab.com/ecp-ci/hpc-executor/internal/executors/shell"
-	"gitlab.com/ecp-ci/hpc-executor/internal/executors/slurm"
-	"gitlab.com/ecp-ci/hpc-executor/internal/runmechanisms"
-	"gitlab.com/ecp-ci/hpc-executor/internal/runmechanisms/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/execconfig"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/cobalt"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/lsf"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/shell"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/slurm"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/command"
 )
 
 // create utilizes provides command line argument, configurations, and current environment
