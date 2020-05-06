@@ -81,13 +81,13 @@ type Options struct {
 // structure and returns the results.
 func LoadContents(contents string) (Options, error) {
 	if contents == "" {
-		return Options{}, fmt.Errorf("missing configuration contents")
+		return Options{}, fmt.Errorf("missing configuration, expected in runner environment (%s)", EnvVariable)
 	}
 
 	var cfg Options
 	r := strings.NewReader(contents)
 	if _, err := toml.DecodeReader(r, &cfg); err != nil {
-		return Options{}, err
+		return Options{}, fmt.Errorf("error executing DecodeReader(), %w", err)
 	}
 
 	return cfg, nil
@@ -97,7 +97,7 @@ func LoadContents(contents string) (Options, error) {
 func Encode(opt Options) (string, error) {
 	buf := new(bytes.Buffer)
 	if err := toml.NewEncoder(buf).Encode(opt); err != nil {
-		return "", err
+		return "", fmt.Errorf("error executing NewEncoder(), %w", err)
 	}
 
 	return base64.StdEncoding.EncodeToString(buf.Bytes()), nil

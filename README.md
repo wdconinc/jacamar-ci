@@ -65,7 +65,7 @@ configuration leverage [TOML](https://github.com/toml-lang/toml).
     run_args = ["run"]
 
     cleanup_exec = "jacamar-auth"
-    cleanup_args = ["cleanup"]
+    cleanup_args = ["cleanup", "--configuration", "/etc/gitlab-runner/custom-config.toml"]
 ```
 
 Depending on your deployment the above example configuration (normally found at
@@ -81,6 +81,10 @@ that are required.
   for the applications command line arguments. Though not for the `config_args` you will also
   need to specific the `--configuration` which will point to the Jacamar specific configuration
   file detailed below.
+* Re-declaring the  `--configuration` in `cleanup_args` is not required. However, keep in mind that all
+  aspects of Jacamar rely on the contents of this file. Not specifying it will lead to deceptive
+  error messages logged by the runner or failed cleanup actions. This is due to the behavior of
+  the GitLab Runner that we are unable ot account for using other methods.
 
 All Setuid / Bach executor aspects will now only be made available through
 the Jacamar CI config (`--configuration`).

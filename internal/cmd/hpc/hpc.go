@@ -1,7 +1,6 @@
 package hpc
 
 import (
-	"log"
 	"os"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
@@ -25,8 +24,7 @@ func (c ConcreteArgs) Start() {
 
 	absJob, err := c.abstractExecutor()
 	if err != nil {
-		logger.Error(err.Error())
-		os.Exit(sys)
+		c.logFailure(sys, err.Error())
 	}
 
 	c.stageConfig(absJob)
@@ -40,8 +38,7 @@ func (c ConcreteArgs) Start() {
 
 	exec, err := c.executor(absJob)
 	if err != nil {
-		logger.Error(err.Error())
-		os.Exit(sys)
+		c.logFailure(sys, err.Error())
 	}
 
 	switch {
@@ -53,21 +50,20 @@ func (c ConcreteArgs) Start() {
 	case c.Cleanup != nil:
 		c.cleanupExec(absJob, exec)
 	default:
-		log.Fatal("Invalid subcommand - See $ jacamar --help")
+		c.logFailure(sys, "Invalid subcommand - See $ jacamar --help")
+
 	}
 }
 
 func (c ConcreteArgs) configExec(ae *executors.AbstractExecutor) {
 	if err := ae.Config(); err != nil {
-		logger.Error(err.Error())
-		os.Exit(ae.Env.SysExitCode)
+		c.logFailure(ae.Env.SysExitCode, err.Error())
 	}
 }
 
 func (c ConcreteArgs) prepareExec(ae *executors.AbstractExecutor, exec executors.Executor) {
 	if err := ae.Prepare(exec); err != nil {
-		logger.Error("Job prepartion stage error: %s", err.Error())
-		os.Exit(ae.Env.SysExitCode)
+		c.logFailure(ae.Env.SysExitCode, "Job prepartion stage error: %s", err.Error())
 	}
 }
 
@@ -75,14 +71,21 @@ func (c ConcreteArgs) runExec(ae *executors.AbstractExecutor, exec executors.Exe
 	defer os.Remove(ae.ScriptPath)
 
 	if err := ae.Run(exec); err != nil {
-		logger.Error("Job execution error during %s run stage: %s", ae.Stage, err.Error())
-		os.Exit(ae.Env.BuildExitCode)
+		c.logFailure(ae.Env.SysExitCode, "Job execution error during %s run stage: %s", ae.Stage, err.Error())
 	}
 }
 
 func (c ConcreteArgs) cleanupExec(ae *executors.AbstractExecutor, exec executors.Executor) {
 	if err := ae.Cleanup(exec); err != nil {
-		logger.Error("Job cleanup error: %s", err.Error())
-		os.Exit(ae.Env.SysExitCode)
+		c.logFailure(ae.Env.SysExitCode, "Job cleanup error: %s", err.Error())
 	}
+}
+
+func (c ConcreteArgs) logFailure(code int, msg string, a ...interface{}) {
+	if c.Run != nil || c.Prepare != nil {
+		logger.Warn(msg, a)
+	} else {
+		logger.Stderr(msg, a)
+	}
+	os.Exit(code)
 }

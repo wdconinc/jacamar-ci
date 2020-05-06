@@ -14,10 +14,16 @@ const (
 	ANSIClear     = "\033[0K"
 )
 
-// Standard prints a message (no color) to stdout.
-func Standard(msg string, a ...interface{}) {
+// Stdout prints a message (no color) to stdout.
+func Stdout(msg string, a ...interface{}) {
 	msg = fmt.Sprintf(msg, a...)
 	printStdout(msg)
+}
+
+// Stderr prints a message (no color) to stderr.
+func Stderr(msg string, a ...interface{}) {
+	msg = fmt.Sprintf(msg, a...)
+	printStderr(msg)
 }
 
 // Warn prints a message (yellow text) to stdout.

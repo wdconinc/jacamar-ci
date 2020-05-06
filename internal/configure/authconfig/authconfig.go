@@ -31,7 +31,7 @@ func (c Config) LoadFile(file string) (configure.Options, error) {
 
 	r, err := ioutil.ReadFile(filepath.Clean(file))
 	if err != nil {
-		return configure.Options{}, err
+		return configure.Options{}, fmt.Errorf("error executing ReadFile(), %w", err)
 	}
 
 	return c.LoadContents(string(r))
@@ -80,12 +80,12 @@ func (c Config) Batch() configure.Batch {
 func verifyPermissions(file string) error {
 	info, err := os.Stat(file)
 	if err != nil {
-		return err
+		return fmt.Errorf("unable to identify file (%s), %w", file, err)
 	}
 
 	perm := info.Mode().String()
 	if !strings.HasSuffix(perm, "---") {
-		return fmt.Errorf("invalid permissions (%s) detected on %s ", perm, file)
+		return fmt.Errorf("invalid permissions (%s) detected on configuration %s ", perm, file)
 	}
 
 	return nil
@@ -100,7 +100,7 @@ func NewAuthConfig(tar string) (cfg Config, err error) {
 		var decoded []byte
 		decoded, err = base64.StdEncoding.DecodeString(encoded)
 		if err != nil {
-			return Config{}, err
+			return Config{}, fmt.Errorf("error executing DecodeString() on %s contents, %w", configure.EnvVariable, err)
 		}
 		cfg.opt, err = cfg.LoadContents(string(decoded))
 	} else {

@@ -5,7 +5,6 @@ package auth
 
 import (
 	"fmt"
-	"log"
 	"os"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
@@ -51,7 +50,7 @@ func (c ConcreteArgs) Start() {
 
 	run, err := c.runMechanism(absJob.Cfg.Auth(), absJob.Auth)
 	if err != nil {
-		c.logFailure(err.Error(), sys)
+		c.logFailure((c.runMechError(err, absJob.Cfg.Auth().RunMechanism)).Error(), sys)
 	}
 	absJob.RunMech = run
 
@@ -63,7 +62,7 @@ func (c ConcreteArgs) Start() {
 	case c.Cleanup != nil:
 		c.cleanupExec(absJob)
 	default:
-		log.Fatal("Invalid subcommand - See $ jacamar-auth --help")
+		c.logFailure("Invalid subcommand - See $ jacamar-auth --help", sys)
 	}
 }
 
@@ -103,10 +102,10 @@ func (c ConcreteArgs) cleanupExec(ae *executors.AbstractExecutor) {
 }
 
 func (c ConcreteArgs) logFailure(msg string, code int) {
-	if c.Cleanup != nil {
+	if c.Run != nil || c.Prepare != nil {
 		logger.Warn(msg)
 	} else {
-		fmt.Println(msg)
+		logger.Stderr(msg)
 	}
 	os.Exit(code)
 }

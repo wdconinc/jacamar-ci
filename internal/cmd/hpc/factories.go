@@ -5,6 +5,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/authconfig"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/execconfig"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
@@ -21,10 +22,10 @@ import (
 func (c ConcreteArgs) abstractExecutor() (*executors.AbstractExecutor, error) {
 	cfg, err := c.execConfig()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("unable to load configuration file (--configuration): %w", err)
 	}
 
-	env, err := ExecutorEnv(true)
+	env, err := ExecutorEnv(c.stateReq())
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +67,9 @@ func (c ConcreteArgs) stageConfig(ae *executors.AbstractExecutor) {
 
 func (c ConcreteArgs) execConfig() (configure.Configurer, error) {
 	if c.Config != nil {
-		return execconfig.NewExecConfig(c.Config.Configuration)
+		return authconfig.NewAuthConfig(c.Config.Configuration)
+	} else if c.Cleanup != nil && c.Cleanup.Configuration != "" {
+		return authconfig.NewAuthConfig(c.Cleanup.Configuration)
 	}
 	return execconfig.NewExecConfig(configure.EnvVariable)
 }
@@ -85,4 +88,13 @@ func (c ConcreteArgs) executor(ae *executors.AbstractExecutor) (executors.Execut
 	default:
 		return nil, fmt.Errorf("unrecognized executor type defined in configuration")
 	}
+}
+
+func (c ConcreteArgs) stateReq() bool {
+	if c.Config != nil {
+		return false
+	} else if c.Cleanup != nil && c.Cleanup.Configuration != "" {
+		return false
+	}
+	return true
 }

@@ -4,6 +4,7 @@ package execconfig
 
 import (
 	"encoding/base64"
+	"fmt"
 	"io/ioutil"
 	"os"
 	"path/filepath"
@@ -20,7 +21,7 @@ type Config struct {
 func (c Config) LoadFile(file string) (configure.Options, error) {
 	r, err := ioutil.ReadFile(filepath.Clean(file))
 	if err != nil {
-		return configure.Options{}, err
+		return configure.Options{}, fmt.Errorf("failed executing ReadFile(), %w", err)
 	}
 
 	return c.LoadContents(string(r))
@@ -73,7 +74,7 @@ func NewExecConfig(tar string) (cfg Config, err error) {
 		var decoded []byte
 		decoded, err = base64.StdEncoding.DecodeString(encoded)
 		if err != nil {
-			return Config{}, err
+			return Config{}, fmt.Errorf("failed DecodeString() on %s contents, %w", configure.EnvVariable, err)
 		}
 		cfg.opt, err = cfg.LoadContents(string(decoded))
 	} else {

@@ -11,6 +11,7 @@ import (
 )
 
 type args struct {
+	Config  *arguments.ConfigCmd  `arg:"subcommand:config" help:"Execute configuration stage (config_exec)"`
 	Prepare *arguments.PrepareCmd `arg:"subcommand:prepare" help:"Execute prepartion stage (prepare_exec)"`
 	Run     *arguments.RunCmd     `arg:"subcommand:run" help:"Execute run stage (run_exec)"`
 	Cleanup *arguments.CleanupCmd `arg:"subcommand:cleanup" help:"Execute the cleanup stage (cleanup_exec)"`
@@ -31,6 +32,7 @@ func main() {
 	}
 
 	cmdHPC := hpc.ConcreteArgs{
+		Config:  op.Config,
 		Prepare: op.Prepare,
 		Run:     op.Run,
 		Cleanup: op.Cleanup,

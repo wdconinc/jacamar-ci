@@ -146,7 +146,7 @@ func (s *StatefulEnv) keyVarMapping(env map[string]string) error {
 		val := env[tag]
 		if val == "" {
 			if req == "true" {
-				return fmt.Errorf("missing required stateful variable %s", tag)
+				return fmt.Errorf("missing stateful variable %s", tag)
 			}
 			continue
 		}
