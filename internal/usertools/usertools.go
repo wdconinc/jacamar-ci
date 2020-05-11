@@ -4,5 +4,6 @@
 package usertools
 
 const (
-	dirPermissions = 0700 // Permissions for any directory created.
+	// FilePermissions for any file/directory created.
+	FilePermissions = 0700
 )

@@ -2,12 +2,14 @@ package batch
 
 import (
 	"fmt"
+	"io/ioutil"
 	"os"
-	"regexp"
 	"strings"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 )
 
 const (
@@ -15,49 +17,98 @@ const (
 	DefaultSleep = 30 * time.Second
 )
 
-// Submission represents generic details that can apply to all job's submitted
-// to a supported underlying scheduling system.
-type Submission struct {
+type Manager interface {
+	BatchCmd() string
+	StateCmd() string
+	StopCmd() string
+	UserArgs() string
+	NFSTimeout(string)
+	UpdateJobScript(string) error
+	CheckIllegalArgs() string
+	TailFiles([]string, chan bool, time.Duration) error
+}
+
+// Settings represents generic details that can apply to all job's that are planned
+// to be submitted to a supported underlying scheduling system.
+type Settings struct {
 	BatchCmd    string   // Command required for submission to the scheduler.
 	StateCmd    string   // Command to gather job state.
 	StopCmd     string   // Command to cancel a requested allocation.
 	IllegalArgs []string // Arguments reserved by the executor.
-	UserArgs    []string // Arguments provided by the user.
-	CopyLogsDir string   // Copy scheduler logs (by user) into target directory.
-	JobArgs     string   // Arguments to be used in job submission.
+}
+
+type Job struct {
+	batchCmd    string
+	stateCmd    string
+	stopCmd     string
+	illegalArgs []string
+	userArgs    []string // Arguments provided by the user.
+}
+
+func (j Job) BatchCmd() string {
+	return j.batchCmd
+}
+
+func (j Job) StateCmd() string {
+	return j.stateCmd
+}
+
+func (j Job) StopCmd() string {
+	return j.stopCmd
+}
+
+func (j Job) UserArgs() string {
+	return strings.Join(j.userArgs, " ")
+}
+
+// NFSTimeout checks the validity of the duration string supplied and pauses the current
+// routine for  that period of time. Please note this is a measure to account for the
+// differences presented by site network file systems.
+func (j Job) NFSTimeout(duration string) {
+	// TODO (paulbry) investigate options that will offer a better solution?
+	if duration != "" {
+		timeout, err := time.ParseDuration(duration)
+		if err != nil {
+			logger.Warn("Invalid nfs_timeout configuration (%s) specified by runner configuration: %s", duration, err.Error())
+		}
+		time.Sleep(timeout)
+	}
+}
+
+// UpdateJobScript prepares a runner generated script for usage with a scheduler,
+// ensuring the script will result in the setting's appropriate shell for the
+// subsequent job.
+func (j Job) UpdateJobScript(file string) error {
+	in, err := ioutil.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	l := strings.Split(string(in), "\n")
+	if strings.HasSuffix(l[0], "bash") {
+		l[0] = l[0] + " --login"
+	}
+
+	out := strings.Join(l, "\n")
+	err = ioutil.WriteFile(file, []byte(out), usertools.FilePermissions)
+	return err
 }
 
 // CheckIllegalArgs compares the provided list of arguments against the scheduler
-// system defined list of illegal arguments. A warning messages printed.
-func (s Submission) CheckIllegalArgs() {
+// system defined list of illegal arguments. A warning message is returned.
+func (j Job) CheckIllegalArgs() (msg string) {
 	var warnings string
-	for i := range s.UserArgs {
-		for k := range s.IllegalArgs {
-			if strings.HasPrefix(s.UserArgs[i], s.IllegalArgs[k]) {
-				warnings = fmt.Sprintf("%s %s", warnings, s.UserArgs[i])
+	for i := range j.userArgs {
+		for k := range j.illegalArgs {
+			if strings.HasPrefix(j.userArgs[i], j.illegalArgs[k]) {
+				warnings = warnings + " " + j.userArgs[i]
 			}
 		}
 	}
 
 	if warnings != "" {
-		logger.Warn(fmt.Sprintf("illegal argument may cause unwanted results, please remove: %s", warnings))
+		msg = "Illegal argument detected, may cause unwanted results. Please remove: " + warnings
 	}
-}
-
-// IdentifyUserArgs parses an environment provided by the custom executor.
-// Will observer default SCHEDULER_PARAMETER value and warn users if nothing is found.
-func IdentifyUserArgs(key string) []string {
-	if key == "" {
-		// Default to "SCHEDULER_PARAMETERS" unless admin defined value is present
-		key = "SCHEDULER_PARAMETERS"
-	}
-
-	args := os.Getenv(key)
-	if len(args) == 0 {
-		logger.Warn("No %s variable detected, please check your CI job if this is unexpected.", key)
-	}
-
-	return strings.Split(args, " ")
+	return
 }
 
 // PrefixSchedulerPath returns the full path to an application by checking for the admin
@@ -72,23 +123,28 @@ func PrefixSchedulerPath(app, path string) string {
 	return app
 }
 
-// UpdateBatchScript prepares a runner generated script for usage with a scheduler.
-func UpdateBatchScript(script *string) {
-	r := regexp.MustCompile(`\:\s\|\seval.*'`)
-	s := r.FindStringSubmatch(*script)
-	*script = s[0]
+// IdentifyUserArgs parses an environment provided by the custom executor.
+// Will observer default SCHEDULER_PARAMETER value and warn users if nothing is found.
+func identifyUserArgs(key string) []string {
+	if key == "" {
+		// Default to "SCHEDULER_PARAMETERS" unless admin defined value is present
+		key = "SCHEDULER_PARAMETERS"
+	}
+
+	args := os.Getenv(key)
+	if len(args) == 0 {
+		logger.Warn("No %s variable detected, please check your CI job if this is unexpected.", key)
+	}
+
+	return strings.Split(args, " ")
 }
 
-// NFSTimeout checks the validity of the duration string supplied and pauses the current
-// routine for  that period of time. Please note this is a measure to account for the
-// differences presented by site network file systems.
-// TODO (paulbry) investigate options that will offer a better solution?
-func NFSTimeout(duration string) {
-	if duration != "" {
-		timeout, err := time.ParseDuration(duration)
-		if err != nil {
-			logger.Warn("Invalid nfs_timeout configuration (%s) specified by runner configuration: %s", duration, err.Error())
-		}
-		time.Sleep(timeout)
+func NewBatchJob(s Settings, opt configure.Batch) Manager {
+	return Job{
+		batchCmd:    PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
+		stateCmd:    PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
+		stopCmd:     PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
+		illegalArgs: s.IllegalArgs,
+		userArgs:    identifyUserArgs(opt.ArgumentsVariable),
 	}
 }

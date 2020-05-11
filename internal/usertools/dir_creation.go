@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/user"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -52,12 +51,14 @@ func verifyBaseUsed(au authuser.Authorized) error {
 func mkdir(dirs []string) error {
 	for _, d := range dirs {
 		path := filepath.Clean(d)
-		if err := os.MkdirAll(path, dirPermissions); err != nil {
+		if err := os.MkdirAll(path, FilePermissions); err != nil {
 			return err
 		}
 	}
 	return nil
 }
+
+var curUserFactory = authuser.CurrentUser
 
 // verifyBasePermissions ensures that is an existing base directory is found, permissions
 // and ownership is validated.
@@ -73,7 +74,7 @@ func verifyBasePermissions(path string) error {
 		return nil
 	}
 
-	usr, err := user.Current()
+	usr, err := curUserFactory()
 	if err != nil {
 		return fmt.Errorf("error while attempting to identifying current user: %w", err)
 	}

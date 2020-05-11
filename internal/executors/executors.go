@@ -43,10 +43,10 @@ type Executor interface {
 // may ultimately be used and dependent on the configuration a runner admin has specified. The assignments to
 // somethese variables is directly related to the stage the executor is launched.
 type AbstractExecutor struct {
-	Cfg         configure.Configurer
-	RunMech     runmechanisms.RunMechanism
 	Auth        authuser.Authorized
+	Cfg         configure.Configurer
 	Env         envparser.ExecutorEnv
+	RunMech     runmechanisms.RunMechanism
 	Stage       string // Name of the (sub)stage during run_exec currently being run.
 	ScriptPath  string // Path to the generated script during run_exec.
 	ExecOptions string // Contents of the Jacamar configuration, for use outside of authorization.
@@ -82,7 +82,8 @@ func (a *AbstractExecutor) Run(e Executor) error {
 
 	if a.Stage == "prepare_script" {
 		// We use our own more detailed message, thus can ignore the GitLab generated one.
-		a.printPrepareMessage()
+		msg := a.printPrepareMessage()
+		fmt.Println(msg)
 	}
 
 	return e.Run()
@@ -165,7 +166,7 @@ func buildState(au authuser.Authorized) (map[string]string, error) {
 	return env, nil
 }
 
-func (a *AbstractExecutor) printPrepareMessage() {
+func (a *AbstractExecutor) printPrepareMessage() string {
 	var sb strings.Builder
 
 	fmt.Fprintf(&sb, "Targeting %s execution\n", (a.Cfg.General()).Executor)
@@ -173,7 +174,7 @@ func (a *AbstractExecutor) printPrepareMessage() {
 	stamp := time.Now().Format("2006-01-02 15:04:05")
 	fmt.Fprintf(&sb, "Local time: %v\n", stamp)
 
-	fmt.Println(sb.String())
+	return sb.String()
 }
 
 // cleanupScriptDir ensure post job logic for the scheduler created script direstory and all files

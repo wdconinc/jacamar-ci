@@ -2,12 +2,12 @@ package slurm
 
 import (
 	"errors"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks"
 )
@@ -19,26 +19,10 @@ type slurmTests struct {
 	timeout time.Duration
 
 	wantErr bool
-	sched   batch.Submission
+	mng     batch.Manager
 	run     *mocks.MockRunMechanism
 
 	assertErrorMsg func(t *testing.T, err error)
-}
-
-func Test_executor_Prepare(t *testing.T) {
-	e := executor{
-		sched: batch.Submission{
-			BatchCmd: "sbatch",
-		},
-	}
-
-	err := e.Prepare()
-	assert.NotNil(t, err, "No sbatch detected")
-
-	path, _ := filepath.Abs("../../../test/scripts/schedulers")
-	e.sched.BatchCmd = filepath.Clean(path + "/sbatch")
-	err = e.Prepare()
-	assert.Nil(t, err, "sbatch detected")
 }
 
 func TestExecutor_Cleanup(t *testing.T) {

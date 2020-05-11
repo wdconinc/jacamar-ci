@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
-	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -19,21 +18,26 @@ import (
 
 type executor struct {
 	absExec   *executors.AbstractExecutor
-	sched     batch.Submission
-	jobID     string
+	mng       batch.Manager
+	id        string
 	outFile   string
 	sleepTime time.Duration // Sleep between scheduler interactions.
 }
 
 const (
-	// completeingTimeout is the timeout enforced for jobs stuck in a completing state.
+	// completeingTimeout is the timeout enforced for jobs stuck in a COMPLETETING state.
 	completingTimeout = 5 * time.Minute
 )
 
 func (e *executor) Prepare() error {
-	_, err := exec.LookPath(e.sched.BatchCmd)
+	_, err := exec.LookPath(e.mng.BatchCmd())
 	if err != nil {
-		return fmt.Errorf("unable to locate Slurm (%s) in the CI environment", e.sched.BatchCmd)
+		return fmt.Errorf("unable to locate Slurm (%s) in the CI environment", e.mng.BatchCmd())
+	}
+
+	msg := e.mng.CheckIllegalArgs()
+	if msg != "" {
+		logger.Warn(msg)
 	}
 
 	return nil
@@ -68,25 +72,25 @@ func (e *executor) runSlurm() error {
 		return fmt.Errorf("error while attempting to submit job to Slurm: %w", err)
 	}
 	if err := e.monitorJob(); err != nil {
-		return fmt.Errorf("error while attempting to monitor job (%s): %w", e.jobID, err)
+		return fmt.Errorf("error while attempting to monitor job (%s): %w", e.id, err)
 	}
 	return nil
 }
 
 // submitJob schedules the job with the underlying Slurm application, capturing the JobID in the process.
 func (e *executor) submitJob() error {
-	sbatchStdin := fmt.Sprintf("%s %s %s", e.sched.BatchCmd, e.sched.JobArgs, e.absExec.ScriptPath)
+	sbatchStdin := fmt.Sprintf("%s --output=%s %s %s", e.mng.BatchCmd(), e.outFile, e.mng.UserArgs(), e.absExec.ScriptPath)
 	out, err := e.absExec.RunMech.RunReturnOutput(sbatchStdin)
 	if err != nil {
 		return fmt.Errorf("failed to request Slurm allocation: %s", out)
 	}
 
-	e.jobID, err = sbatchJobID(out)
+	e.id, err = sbatchJobID(out)
 	if err != nil {
 		return fmt.Errorf("unable to identify job id")
 	}
 	fmt.Println(out) // Output results from sbatch for CI user.
-	e.outFile = outputFile(e.jobID, e.outFile)
+	e.outFile = outputFile(e.id, e.outFile)
 
 	return nil
 }
@@ -99,7 +103,8 @@ func (e *executor) monitorJob() error {
 	jobDone := make(chan bool)
 	go func() {
 		defer wg.Done()
-		if err := batch.TailFiles([]string{e.outFile}, jobDone); err != nil {
+		// TODO (paulbry) make maxwait combination NFSTimeout + Scheduler Wait
+		if err := e.mng.TailFiles([]string{e.outFile}, jobDone, 45000000000); err != nil {
 			logger.Warn("Unable to monitor files, job output distrusted: %s", err.Error())
 		}
 	}()
@@ -111,8 +116,8 @@ func (e *executor) monitorJob() error {
 		defer wg.Done()
 		select {
 		case <-sig:
-			if err := cancelJob(e.sched.StopCmd, e.jobID, e.absExec.RunMech); err != nil {
-				logger.Warn("Failed to cancel job (%s): %s", e.jobID, err.Error())
+			if err := cancelJob(e.mng.StopCmd(), e.id, e.absExec.RunMech); err != nil {
+				logger.Warn("Failed to cancel job (%s): %s", e.id, err.Error())
 			}
 		case <-jobDone:
 			break
@@ -123,7 +128,7 @@ func (e *executor) monitorJob() error {
 	go func() {
 		defer wg.Done()
 		timeOut := time.Duration(completingTimeout)
-		stdin := sacctStdin(e.sched.StateCmd, e.jobID)
+		stdin := sacctStdin(e.mng.StateCmd(), e.id)
 		err := obtainSacct(stdin, timeOut, e.sleepTime, e.absExec.RunMech)
 		jobErr <- err
 	}()
@@ -131,7 +136,7 @@ func (e *executor) monitorJob() error {
 	err := <-jobErr
 
 	// Wait for configured NFS timeout window.
-	batch.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout)
+	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout)
 
 	close(jobDone)
 	wg.Wait()
@@ -145,23 +150,18 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 		absExec: ae,
 	}
 
-	schedOpt := ae.Cfg.Batch()
-
-	if ae.Stage == "build_script" {
-		e.sched = batch.Submission{
-			StateCmd:    batch.PrefixSchedulerPath("sacct", schedOpt.SchedulerBin),
-			StopCmd:     batch.PrefixSchedulerPath("scancel", schedOpt.SchedulerBin),
+	if ae.Stage == "build_script" || ae.Stage == "prepare_exec" {
+		set := batch.Settings{
+			BatchCmd:    "sbatch",
+			StateCmd:    "sacct",
+			StopCmd:     "scancel",
 			IllegalArgs: []string{"-o", "--output", "-e", "--error"},
-			UserArgs:    batch.IdentifyUserArgs(schedOpt.ArgumentsVariable),
 		}
+		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch())
 
-		e.sched.CheckIllegalArgs()
 		e.sleepTime = batch.DefaultSleep
 		e.outFile = fmt.Sprintf("%s/slurm-out-%%j.out", ae.Auth.ScriptDir())
-		e.sched.JobArgs = fmt.Sprintf(" --output=%s %s", e.outFile, strings.Join(e.sched.UserArgs, " "))
 	}
-
-	e.sched.BatchCmd = batch.PrefixSchedulerPath("sbatch", schedOpt.SchedulerBin)
 
 	return
 }

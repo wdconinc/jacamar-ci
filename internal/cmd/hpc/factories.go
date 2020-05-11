@@ -59,9 +59,16 @@ func ExecutorEnv(stateful bool) (env envparser.ExecutorEnv, err error) {
 
 // stageConfig updates the AbstraceExecutor with valid stage specific details.
 func (c ConcreteArgs) stageConfig(ae *executors.AbstractExecutor) {
-	if c.Run != nil {
+	switch {
+	case c.Config != nil:
+		ae.Stage = "config_exec"
+	case c.Prepare != nil:
+		ae.Stage = "prepare_exec"
+	case c.Run != nil:
 		ae.Stage = c.Run.Stage
 		ae.ScriptPath = c.Run.Script
+	case c.Cleanup != nil:
+		ae.Stage = "cleanup_exec"
 	}
 }
 

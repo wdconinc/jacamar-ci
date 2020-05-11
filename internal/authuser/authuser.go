@@ -5,6 +5,7 @@ package authuser
 
 import (
 	"fmt"
+	"os/user"
 	"strconv"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -108,4 +109,8 @@ func NewValidUser(auth configure.Auth, env envparser.ExecutorEnv) (valid ValidUs
 		return processFromState(env.StatefulEnv)
 	}
 	return processFlow(auth, env)
+}
+
+func CurrentUser() (*user.User, error) {
+	return user.Current()
 }

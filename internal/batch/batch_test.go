@@ -1,22 +1,121 @@
 package batch
 
 import (
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
-func TestUpdateBatchScript(t *testing.T) {
-	script := `#!/usr/bin/env bash
-set -eo pipefail
-set +o noclobber
-  : | eval $'"est"\n'
-exit 0
-`
+type batchTests struct {
+	job      Job
+	settings Settings
+	batch    configure.Batch
+	arg      string
 
-	t.Run("UpdateBatchScript", func(t *testing.T) {
-		UpdateBatchScript(&script)
-	})
+	assertError   func(t *testing.T, err error)
+	assertString  func(t *testing.T, s string)
+	assertManager func(t *testing.T, mng Manager)
+}
 
-	assert.Equal(t, `: | eval $'"est"\n'`, script)
+func TestJob_CheckIllegalArgs(t *testing.T) {
+	tests := map[string]batchTests{
+		"empty illegal arguments and empty user arguments": {
+			job: Job{},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, s, "")
+			},
+		},
+		"arguments defined but not illegal argument detected": {
+			job: Job{
+				illegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
+				userArgs:    []string{"-a", "test", "-b"},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, s, "")
+			},
+		},
+		"multiple illegal arguments found": {
+			job: Job{
+				illegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
+				userArgs:    []string{"-o", "output", "-b", "--Time=1h"},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, s, "Illegal argument detected, may cause unwanted results. Please remove: -o --Time=1h")
+			},
+		},
+		"multiple illegal argument that also contains a string literal": {
+			job: Job{
+				illegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
+				userArgs:    []string{"-a", "test", "--Time=%s", "--Error=%e"},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, s, "Illegal argument detected, may cause unwanted results. Please remove:--Time=%s --Error=%e")
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			msg := tt.job.CheckIllegalArgs()
+
+			if tt.assertError != nil {
+				tt.assertString(t, msg)
+			}
+		})
+	}
+}
+
+func Test_NewBatchJob(t *testing.T) {
+	tests := map[string]batchTests{
+		"valid Manager created, no SchedulerBin or ArgumentsVariable defined": {
+			settings: Settings{
+				BatchCmd:    "batch",
+				StateCmd:    "state",
+				StopCmd:     "stop",
+				IllegalArgs: []string{"-a"},
+			},
+			batch: configure.Batch{},
+			assertManager: func(t *testing.T, mng Manager) {
+				assert.Equal(t, mng.BatchCmd(), "batch")
+				assert.Equal(t, mng.StateCmd(), "state")
+				assert.Equal(t, mng.StopCmd(), "stop")
+				assert.Equal(t, mng.UserArgs(), "", "no user arguments should be defined")
+			},
+		},
+		"valid Manager created, SchedulerBin and ArgumentsVariables defined": {
+			settings: Settings{
+				BatchCmd: "batch",
+				StateCmd: "state",
+				StopCmd:  "stop",
+			},
+			batch: configure.Batch{
+				SchedulerBin:      "/ci",
+				ArgumentsVariable: "SCHED_PARAM",
+			},
+			arg: "--foo=bar -a",
+			assertManager: func(t *testing.T, mng Manager) {
+				assert.Equal(t, mng.BatchCmd(), "/ci/batch")
+				assert.Equal(t, mng.StateCmd(), "/ci/state")
+				assert.Equal(t, mng.StopCmd(), "/ci/stop")
+				assert.Equal(t, mng.UserArgs(), "--foo=bar -a")
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if tt.arg != "" && tt.batch.ArgumentsVariable != "" {
+				os.Setenv(tt.batch.ArgumentsVariable, tt.arg)
+				defer os.Unsetenv(tt.batch.ArgumentsVariable)
+			}
+
+			mng := NewBatchJob(tt.settings, tt.batch)
+
+			if tt.assertManager != nil {
+				tt.assertManager(t, mng)
+			}
+		})
+	}
 }

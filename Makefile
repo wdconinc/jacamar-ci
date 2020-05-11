@@ -112,3 +112,4 @@ mocks:
 	mockgen -source=internal/authuser/authuser.go -destination=internal/mocks/mock_authuser.go -package=mocks
 	mockgen -source=internal/executors/executors.go -destination=internal/mocks/mock_executors.go -package=mocks
 	mockgen -source=internal/configure/configure.go -destination=internal/mocks/mock_configure.go -package=mocks
+	mockgen -source=internal/batch/batch.go -destination=internal/mocks/mock_batch.go -package=mocks

@@ -3,7 +3,6 @@ package lsf
 import (
 	"fmt"
 	"os/exec"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
@@ -11,13 +10,13 @@ import (
 
 type executor struct {
 	absExec *executors.AbstractExecutor
-	sched   batch.Submission
+	mng     batch.Manager
 }
 
 func (e *executor) Prepare() error {
-	_, err := exec.LookPath(e.sched.BatchCmd)
+	_, err := exec.LookPath(batch.PrefixSchedulerPath("bsub", e.absExec.Cfg.Batch().SchedulerBin))
 	if err != nil {
-		return fmt.Errorf("unable to locate LSF (%s) in the CI environment", e.sched.BatchCmd)
+		return fmt.Errorf("unable to locate LSF (%s) in the CI environment", e.mng.BatchCmd())
 	}
 
 	return nil
@@ -27,10 +26,10 @@ func (e *executor) Run() error {
 	if e.absExec.Stage != "build_script" {
 		return e.absExec.RunMech.RunWithOutput("bash " + e.absExec.ScriptPath)
 	}
-	bsubStdin := fmt.Sprintf("%s -I %s", e.sched.BatchCmd, e.sched.JobArgs)
+	bsubStdin := fmt.Sprintf("%s -I %s %s", e.mng.BatchCmd(), e.mng.UserArgs(), e.absExec.ScriptPath)
 
 	// Wait for configured NFS timeout window.
-	batch.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout)
+	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout)
 
 	return e.absExec.RunMech.RunWithOutput(bsubStdin)
 }
@@ -45,16 +44,13 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 		absExec: ae,
 	}
 
-	batchOpt := ae.Cfg.Batch()
 	if ae.Stage == "build_script" {
-		e.sched = batch.Submission{
+		set := batch.Settings{
+			BatchCmd:    "bsub",
 			IllegalArgs: []string{"-e", "-o", "-eo", "-I"},
-			UserArgs:    batch.IdentifyUserArgs(batchOpt.ArgumentsVariable),
 		}
-		e.sched.CheckIllegalArgs()
-		e.sched.JobArgs = strings.Join(e.sched.UserArgs, " ")
+		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch())
 	}
-	e.sched.BatchCmd = batch.PrefixSchedulerPath("bsub", batchOpt.SchedulerBin)
 
 	return
 }
