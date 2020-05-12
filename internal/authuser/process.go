@@ -13,7 +13,7 @@ import (
 
 // processFlow manages all aspects of the user authorization flow, leveraging the supplied configuration as well
 // as context from the custom executor. If successful a ValidUser struct will be returned.
-func processFlow(auth configure.Auth, env envparser.ExecutorEnv) (ValidUser, error) {
+func processFlow(auth configure.Auth, env envparser.ExecutorEnv, general configure.General) (ValidUser, error) {
 	v := &ValidUser{}
 
 	if auth.Enabled {
@@ -38,7 +38,7 @@ func processFlow(auth configure.Auth, env envparser.ExecutorEnv) (ValidUser, err
 		}
 	}
 
-	if err := v.identifyDirectories(auth, env.RequiredEnv); err != nil {
+	if err := v.identifyDirectories(general.DataDir, env.RequiredEnv); err != nil {
 		return ValidUser{}, fmt.Errorf("unable to prepare setuid data directory: %v", err)
 	}
 

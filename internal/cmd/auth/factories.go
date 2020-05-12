@@ -27,7 +27,7 @@ func (c ConcreteArgs) abstractExecutor() (*executors.AbstractExecutor, error) {
 		return nil, fmt.Errorf("Unable to parse runner environment: %w", err)
 	}
 
-	auth, err := authuser.NewValidUser(cfg.Auth(), env)
+	auth, err := authuser.NewValidUser(cfg.Auth(), env, cfg.General())
 	if err != nil {
 		return nil, c.authError(err, env.RequiredEnv.UserLogin)
 	}

@@ -43,7 +43,6 @@ func Test_Authorized_Interface(t *testing.T) {
 func init() {
 	homeDirValid = configure.Auth{
 		Enabled:        true,
-		DataDir:        "$HOME",
 		UserWhitelist:  []string{"u1", "u4"},
 		UserBlacklist:  []string{"u3", "u4"},
 		GroupWhitelist: []string{"u2", "u5"},
@@ -52,12 +51,10 @@ func init() {
 
 	dataDirValid = configure.Auth{
 		Enabled: true,
-		DataDir: "/ecp",
 	}
 
 	undefinedDirInvalid = configure.Auth{
 		Enabled: true,
-		DataDir: "",
 	}
 
 	testRedEnv = envparser.RequiredEnv{

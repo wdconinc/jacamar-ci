@@ -103,12 +103,12 @@ func (v ValidUser) PrepareNotification() string {
 
 // NewValidUser processes and identifies a fully validated user for the subsequent CI job. The
 // executors current environments and configured authorization options are used to dictate
-func NewValidUser(auth configure.Auth, env envparser.ExecutorEnv) (valid ValidUser, err error) {
+func NewValidUser(auth configure.Auth, env envparser.ExecutorEnv, general configure.General) (valid ValidUser, err error) {
 	// The StatefulEnv mechanisms are atomic, all required fields must be present if it was used.
 	if env.StatefulEnv.Username != "" {
 		return processFromState(env.StatefulEnv)
 	}
-	return processFlow(auth, env)
+	return processFlow(auth, env, general)
 }
 
 func CurrentUser() (*user.User, error) {

@@ -3,7 +3,6 @@ package authuser
 import (
 	"testing"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
@@ -23,8 +22,8 @@ func TestValidUser_identifyDirectories(t *testing.T) {
 		cacheDir  string
 	}
 	type args struct {
-		auth configure.Auth
-		req  envparser.RequiredEnv
+		dir string
+		req envparser.RequiredEnv
 	}
 	tests := []struct {
 		name    string
@@ -37,16 +36,16 @@ func TestValidUser_identifyDirectories(t *testing.T) {
 			name:   "Missing UserName",
 			fields: fields{},
 			args: args{
-				auth: configure.Auth{},
-				req:  testRedEnv,
+				dir: "",
+				req: testRedEnv,
 			},
 			wantErr: true,
 		}, {
 			name:   "Home directory",
 			fields: testFields,
 			args: args{
-				auth: homeDirValid,
-				req:  testRedEnv,
+				dir: "$HOME",
+				req: testRedEnv,
 			},
 			want: want{
 				baseDir:   "/home/tester/.jacamar-ci",
@@ -58,8 +57,8 @@ func TestValidUser_identifyDirectories(t *testing.T) {
 			name:   "Undefined directory",
 			fields: testFields,
 			args: args{
-				auth: undefinedDirInvalid,
-				req:  testRedEnv,
+				dir: "",
+				req: testRedEnv,
 			},
 			want:    want{},
 			wantErr: true,
@@ -67,8 +66,8 @@ func TestValidUser_identifyDirectories(t *testing.T) {
 			name:   "DataDir directory",
 			fields: testFields,
 			args: args{
-				auth: dataDirValid,
-				req:  testRedEnv,
+				dir: "/ecp",
+				req: testRedEnv,
 			},
 			want: want{
 				baseDir:   "/ecp/tester",
@@ -84,7 +83,7 @@ func TestValidUser_identifyDirectories(t *testing.T) {
 				homeDir:  tt.fields.HomeDir,
 				username: tt.fields.UserName,
 			}
-			if err := v.identifyDirectories(tt.args.auth, tt.args.req); (err != nil) != tt.wantErr {
+			if err := v.identifyDirectories(tt.args.dir, tt.args.req); (err != nil) != tt.wantErr {
 				t.Errorf("ValidUser.identifyDirectories() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}

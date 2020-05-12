@@ -3,27 +3,26 @@ package authuser
 import (
 	"fmt"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 // IdentifyDirectories updates the appropriate directories in the AbbstractConfig (Basedir, BuildsDir, CacheDir),
 // returning an error if encountered in the process. No directories are created as part of this process.
-func (v *ValidUser) identifyDirectories(auth configure.Auth, req envparser.RequiredEnv) error {
+func (v *ValidUser) identifyDirectories(dataDir string, req envparser.RequiredEnv) error {
 	if v.homeDir == "" || v.username == "" {
 		return fmt.Errorf("incomplete user identification detected, aborting build directory creation")
 	}
 
-	if auth.DataDir == "$HOME" {
+	if dataDir == "$HOME" {
 		v.prepHomeDataDir(req)
 		return nil
-	} else if auth.DataDir != "" {
-		v.prepDefinedDataDir(auth, req)
+	} else if dataDir != "" {
+		v.prepDefinedDataDir(dataDir, req)
 		return nil
 	}
 
-	// TODO (paulbry) missing upstream context for the defined (config.toml) build/cache directory
-	return fmt.Errorf("undefined authorization 'data_dir' in job configuration unsupported at this time")
+	// Missing upstream context for the defined (config.toml) build/cache directory.
+	return fmt.Errorf("undefined authorization 'data_dir' in job configuration unsupported")
 }
 
 func (v *ValidUser) prepHomeDataDir(req envparser.RequiredEnv) {
@@ -33,8 +32,8 @@ func (v *ValidUser) prepHomeDataDir(req envparser.RequiredEnv) {
 	v.scriptDir = scriptDir(v.baseDir, req)
 }
 
-func (v *ValidUser) prepDefinedDataDir(auth configure.Auth, req envparser.RequiredEnv) {
-	v.baseDir = auth.DataDir + "/" + v.username
+func (v *ValidUser) prepDefinedDataDir(dataDir string, req envparser.RequiredEnv) {
+	v.baseDir = dataDir + "/" + v.username
 	v.buildsDir = buildDir(v.baseDir)
 	v.cacheDir = cacheDir(v.baseDir, req)
 	v.scriptDir = scriptDir(v.baseDir, req)

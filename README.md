@@ -48,8 +48,6 @@ configuration leverage [TOML](https://github.com/toml-lang/toml).
   url = "https://gitlab.example.com/"
   token = "TOKEN"
   executor = "custom"
-  builds_dir = "/var/tmp/ce/builds"
-  cache_dir = /var/tmp/ce"/cache"
   [runners.custom_build_dir]
   [runners.cache]
     [runners.cache.s3]
@@ -72,8 +70,6 @@ Depending on your deployment the above example configuration (normally found at
 `/etc/gitlab-runner/config.toml`). There are several aspects of the configuration
 that are required.
 
-* The `builds_dir` and `cache_dir` are currently required by the GitLab Runner though we override
-  these are part of the authorization process. We will work on a fix for this.
 * `executor` must be set to `"custom"`
 * The custom executor's settings, `[runners.custom]`, should be configured to use the `jacamar-auth`
   application for all execution stages.
@@ -95,11 +91,11 @@ the Jacamar CI config (`--configuration`).
 [general]
 executor = "slurm" # required
 name = "My Example Configuration"
+data_dir = "/ecp"
 
 [auth]
 enabled = true
 run_mechanism = "setuid"
-data_dir = "/ecp"
 user_whitelist = ["u1"]
 user_blacklist = ["g1", "g2"]
 groups_whitelist = ["u2"]
@@ -123,6 +119,7 @@ only accessible by owner/group.
 
 * The `executor` should be set to one of the currently supported options: `shell`, `cobalt`, `lsf`,
   `slurm`.
+* `data_dir` is required, this is the root where all build/cache directories will be created.
 * The `run_mechanism` is responsible for determining how commands will be executed. In the case of
   `setuid` the underlying Go syscall libraries will be used to ensure the child process is
   created and belongs to the validated user as part of the authorization process. Leaving this

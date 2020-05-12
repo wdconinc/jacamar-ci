@@ -2,10 +2,10 @@
 name = "Complete config"
 executor = "batch"
 retain_logs = true
+data_dir = "/ecp"
 
 [auth]
 enabled = true
-data_dir = "/ecp"
 run_mechanism = "setuid"
 user_whitelist = ["u1"]
 user_blacklist = ["g1", "g2"]

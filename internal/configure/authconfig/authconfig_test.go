@@ -70,10 +70,10 @@ func init() {
 			Name:       "Complete config",
 			Executor:   "batch",
 			RetainLogs: true,
+			DataDir:    "/ecp",
 		},
 		Auth: configure.Auth{
 			Enabled:        true,
-			DataDir:        "/ecp",
 			RunMechanism:   "setuid",
 			UserWhitelist:  []string{"u1"},
 			UserBlacklist:  []string{"g1", "g2"},
