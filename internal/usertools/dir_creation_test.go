@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 )
 
 func Test_ConfirmHelperConst(t *testing.T) {
@@ -21,7 +21,7 @@ func Test_ConfirmHelperConst(t *testing.T) {
 }
 
 type dirTests struct {
-	au   *mocks.MockAuthorized
+	au   *mock_authuser.MockAuthorized
 	dirs []string
 	path string
 
@@ -31,8 +31,8 @@ type dirTests struct {
 	mockCurUsrFactory func() (*user.User, error)
 }
 
-func mocksFunctional(ctrl *gomock.Controller) *mocks.MockAuthorized {
-	m := mocks.NewMockAuthorized(ctrl)
+func mocksFunctional(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
+	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().BaseDir().Return("/var/tmp/ecp").AnyTimes()
 	m.EXPECT().BuildsDir().Return("/var/tmp/ecp/builds").AnyTimes()
 	m.EXPECT().CacheDir().Return("/var/tmp/ecp/cache").AnyTimes()
@@ -40,14 +40,14 @@ func mocksFunctional(ctrl *gomock.Controller) *mocks.MockAuthorized {
 	return m
 }
 
-func mocksEmptyBase(ctrl *gomock.Controller) *mocks.MockAuthorized {
-	m := mocks.NewMockAuthorized(ctrl)
+func mocksEmptyBase(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
+	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().BaseDir().Return("").MaxTimes(1)
 	return m
 }
 
-func mocksInvalidBuilds(ctrl *gomock.Controller) *mocks.MockAuthorized {
-	m := mocks.NewMockAuthorized(ctrl)
+func mocksInvalidBuilds(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
+	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().BaseDir().Return("/var/tmp/ecp").AnyTimes()
 	m.EXPECT().BuildsDir().Return("/var/tmp/invalid/builds").AnyTimes()
 	m.EXPECT().CacheDir().Return("/var/tmp/ecp/cache").AnyTimes()
@@ -55,8 +55,8 @@ func mocksInvalidBuilds(ctrl *gomock.Controller) *mocks.MockAuthorized {
 	return m
 }
 
-func mocksInvalidCache(ctrl *gomock.Controller) *mocks.MockAuthorized {
-	m := mocks.NewMockAuthorized(ctrl)
+func mocksInvalidCache(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
+	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().BaseDir().Return("/var/tmp/ecp").AnyTimes()
 	m.EXPECT().BuildsDir().Return("/var/tmp/ecp/builds").AnyTimes()
 	m.EXPECT().CacheDir().Return("/var/tmp/invalid/cache").AnyTimes()
@@ -64,8 +64,8 @@ func mocksInvalidCache(ctrl *gomock.Controller) *mocks.MockAuthorized {
 	return m
 }
 
-func mocksInvalidScript(ctrl *gomock.Controller) *mocks.MockAuthorized {
-	m := mocks.NewMockAuthorized(ctrl)
+func mocksInvalidScript(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
+	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().BaseDir().Return("/var/tmp/ecp").AnyTimes()
 	m.EXPECT().BuildsDir().Return("/var/tmp/ecp/builds").AnyTimes()
 	m.EXPECT().CacheDir().Return("/var/tmp/ecp/cache").AnyTimes()

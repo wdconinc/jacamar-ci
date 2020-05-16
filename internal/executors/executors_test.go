@@ -11,25 +11,27 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_executors"
 )
 
 type executorsTests struct {
-	auth        *mocks.MockAuthorized
-	cfg         *mocks.MockConfigurer
+	auth        *mock_authuser.MockAuthorized
+	cfg         *mock_configure.MockConfigurer
 	env         envparser.ExecutorEnv
 	scriptpath  string
 	execoptions string
 
-	exec mocks.MockExecutor
+	exec mock_executors.MockExecutor
 
 	assertError  func(t *testing.T, err error)
 	assertMap    func(t *testing.T, m map[string]string)
 	assertString func(t *testing.T, s string)
 }
 
-func validAuth(ctrl *gomock.Controller) *mocks.MockAuthorized {
-	m := mocks.NewMockAuthorized(ctrl)
+func validAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
+	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().BuildState().Return(envparser.StatefulEnv{
 		Username:  "user",
 		BaseDir:   "/base",
@@ -43,8 +45,8 @@ func validAuth(ctrl *gomock.Controller) *mocks.MockAuthorized {
 	return m
 }
 
-func emptyAuth(ctrl *gomock.Controller) *mocks.MockAuthorized {
-	m := mocks.NewMockAuthorized(ctrl)
+func emptyAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
+	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().BuildState().Return(envparser.StatefulEnv{}).AnyTimes()
 	return m
 }
@@ -139,7 +141,7 @@ func Test_printPrepareMessage(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	c := mocks.NewMockConfigurer(ctrl)
+	c := mock_configure.NewMockConfigurer(ctrl)
 	c.EXPECT().General().Return(configure.General{Executor: "test"})
 
 	tests := map[string]executorsTests{

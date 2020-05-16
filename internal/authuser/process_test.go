@@ -1,70 +1,131 @@
 package authuser
 
 import (
+	"errors"
+	"fmt"
+	"os"
 	"os/user"
 	"reflect"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/runas"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
 )
 
-func Test_checkUserName(t *testing.T) {
-	type args struct {
-		in string
-	}
-	tests := []struct {
-		name    string
-		in      string
-		wantErr bool
-	}{
-		{
-			name:    "Letters only",
-			in:      "abcxyz",
-			wantErr: false,
-		}, {
-			name:    "Alphanumeric",
-			in:      "ab12cd09",
-			wantErr: false,
-		}, {
-			name:    "Underscore",
-			in:      "user_name01",
-			wantErr: false,
-		}, {
-			name:    "Bash",
-			in:      "$(env)",
-			wantErr: true,
-		}, {
-			name:    "Spaces",
-			in:      "hello world",
-			wantErr: true,
-		}, {
-			name:    "Newline char",
-			in:      "\nTest",
-			wantErr: true,
-		}, {
-			name:    "Blank",
-			in:      "",
-			wantErr: false,
-		}, {
-			name:    "Greater than 32 characters",
-			in:      "abcdefghijklmnopqrstuvwxyz7890123",
-			wantErr: true,
+type processTests struct {
+	env   envparser.ExecutorEnv
+	valid validators
+	auth  configure.Auth
+
+	cfg *mock_configure.MockConfigurer
+
+	assertError   func(*testing.T, error)
+	assertContext func(*testing.T, UserContext)
+}
+
+func buildMockNoCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
+	m := mock_configure.NewMockConfigurer(ctrl)
+	m.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
+	m.EXPECT().General().Return(configure.General{}).AnyTimes()
+	return m
+}
+
+func buildMockValidCurrentCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
+	m := mock_configure.NewMockConfigurer(ctrl)
+	m.EXPECT().Auth().Return(configure.Auth{
+		Enabled: true,
+	}).AnyTimes()
+	m.EXPECT().General().Return(configure.General{
+		DataDir: "/ci",
+	}).AnyTimes()
+	return m
+}
+
+func Test_processFlow(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	tests := map[string]processTests{
+		"auth disabled and no data_dir defined ": {
+			cfg: buildMockNoCfg(ctrl),
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "unable to identify target directories: undefined 'data_dir' unsupported, please updated your configuration", err.Error())
+			},
+		},
+		"attempt authorization as root while setuid is enabled": {
+			cfg: buildMockMinCfg(ctrl),
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					UserLogin: "root",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "cannot execute as root while authorization is enforced", err.Error())
+			},
+		},
+		"attempt authorization as current user while setuid is enabled": {
+			cfg: buildMockMinCfg(ctrl),
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					UserLogin: currentUsr.Username,
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, fmt.Sprintf("cannot execute as %s while authorization is enforced", currentUsr.Username), err.Error())
+			},
+		},
+		"invalid authorization target, failed validateUser lists": {
+			cfg: buildMockFullCfg(ctrl),
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					UserLogin: "root", // Here root will not even make it to the final check.
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "invalid authorization target user: a group whitelist exists, but root is not a member of any defined group", err.Error())
+			},
+		},
+		"valid ": {
+			cfg: buildMockValidCurrentCfg(ctrl),
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					UserLogin: currentUsr.Username,
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertContext: func(t *testing.T, u UserContext) {
+				assert.Equal(t, currentUsr.Username, u.username, "target username")
+				assert.Equal(t, currentUsr.Uid, u.uid, "target UID")
+				assert.Equal(t, fmt.Sprintf("/ci/%s", u.username), u.baseDir, "target basedir")
+			},
 		},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if err := checkUserName(tt.in); (err != nil) != tt.wantErr {
-				t.Errorf("checkUserName() error = %v, wantErr %v", err, tt.wantErr)
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			u, err := processFlow(tt.cfg, tt.env, tt.valid)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+
+			if tt.assertContext != nil {
+				tt.assertContext(t, u)
 			}
 		})
 	}
 }
 
-func TestProcessFromState(t *testing.T) {
+func Test_processFromState(t *testing.T) {
 	usr, err := user.Current()
-	checkError(t, err)
+	assert.NoError(t, err, "unable to prepare for test, user.Current()")
 
 	workingState := envparser.StatefulEnv{
 		Username:  usr.Username,
@@ -79,7 +140,7 @@ func TestProcessFromState(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		want    ValidUser
+		want    UserContext
 		wantErr bool
 	}{
 		{
@@ -89,14 +150,14 @@ func TestProcessFromState(t *testing.T) {
 					Username: "invalid user",
 				},
 			},
-			want:    ValidUser{},
+			want:    UserContext{},
 			wantErr: true,
 		}, {
 			name: "Valid return",
 			args: args{
 				state: workingState,
 			},
-			want: ValidUser{
+			want: UserContext{
 				homeDir:     usr.HomeDir,
 				uid:         usr.Uid,
 				gid:         usr.Gid,
@@ -109,6 +170,7 @@ func TestProcessFromState(t *testing.T) {
 			},
 		},
 	}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := processFromState(tt.args.state)
@@ -123,36 +185,22 @@ func TestProcessFromState(t *testing.T) {
 	}
 }
 
-func TestValidUser_checkLists(t *testing.T) {
-	type args struct {
-		gitlabUser string
-		auth       configure.Auth
-	}
-	tests := []struct {
-		name    string
-		args    args
-		wantErr bool
-	}{
-		{
-			name: "Invalid user lookup",
-			args: args{
-				gitlabUser: "invalid user",
-				auth:       homeDirValid,
-			},
-			wantErr: true,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			v := &ValidUser{}
-			if err := v.checkLists(tt.args.auth, tt.args.gitlabUser); (err != nil) != tt.wantErr {
-				t.Errorf("ValidUser.checkLists() error = %v, wantErr %v", err, tt.wantErr)
-			}
-		})
-	}
+func TestUserContext_checkLists(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	cfg := buildMockFullCfg(ctrl)
+
+	t.Run("invalid user lookup", func(t *testing.T) {
+		v := &UserContext{
+			username: "invalid user",
+		}
+
+		err := v.checkLists(cfg.Auth())
+		assert.Error(t, err)
+	})
 }
 
-func TestValidUser_IntegerID(t *testing.T) {
+func TestUserContext_IntegerID(t *testing.T) {
 	type fields struct {
 		UID string
 		GID string
@@ -186,35 +234,220 @@ func TestValidUser_IntegerID(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			v := &ValidUser{
+			v := &UserContext{
 				uid: tt.fields.UID,
 				gid: tt.fields.GID,
 			}
 			got, got1, err := v.IntegerID()
 			if (err != nil) != tt.wantErr {
-				t.Errorf("ValidUser.IntegerID() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("UserContext.IntegerID() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
 			if got != tt.want {
-				t.Errorf("ValidUser.IntegerID() got = %v, want %v", got, tt.want)
+				t.Errorf("UserContext.IntegerID() got = %v, want %v", got, tt.want)
 			}
 			if got1 != tt.want1 {
-				t.Errorf("ValidUser.IntegerID() got1 = %v, want %v", got1, tt.want1)
+				t.Errorf("UserContext.IntegerID() got1 = %v, want %v", got1, tt.want1)
 			}
 		})
 	}
 }
 
-func TestValidUser_validateCurrentUser(t *testing.T) {
-	usr, _ := user.Current()
-	v := &ValidUser{}
-	t.Run("Current user lookup", func(t *testing.T) {
-		err := v.validateCurrentUser()
-		assert.Nil(t, err)
-		// These are the only values assigned as part of this process
-		assert.Equal(t, usr.Username, v.username, "Username assigned")
-		assert.Equal(t, usr.HomeDir, v.homeDir, "HomeDir assigned")
-		assert.Equal(t, usr.Uid, v.uid, "UID assigned")
-		assert.Equal(t, usr.Gid, v.gid, "GID assigned")
+func TestUserContext_validateUser(t *testing.T) {
+	tests := map[string]processTests{
+		"valid current user, no runas enforced": {
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					UserLogin: currentUsr.Username,
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertContext: func(t *testing.T, u UserContext) {
+				assert.Equal(t, currentUsr.Username, u.username, "target username")
+				assert.Equal(t, currentUsr.Uid, u.uid, "target UID")
+				assert.Equal(t, "", u.baseDir, "no basedir should be defined at this point")
+			},
+		},
+		"first checklist fails": {
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "unable to identify (user.Lookup) on , please verify their existence on the system", err.Error())
+			},
+		},
+		"runas enabled, failed validate": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					Enabled: true,
+				},
+			},
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					UserLogin: currentUsr.Username,
+				},
+			},
+			valid: validators{
+				validateRunAs: func(script, tarUsername, curUsername string) (runas.Payload, error) {
+					return runas.Payload{}, errors.New("runas failed")
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "runas failed", err.Error())
+			},
+		},
+		"runas enabled, second checklists fails": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					Enabled: true,
+				},
+			},
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					UserLogin: currentUsr.Username,
+				},
+			},
+			valid: validators{
+				validateRunAs: func(script, tarUsername, curUsername string) (runas.Payload, error) {
+					return runas.Payload{}, nil
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "unable to identify (user.Lookup) on , please verify their existence on the system", err.Error())
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			u := &UserContext{}
+			err := u.validateUser(tt.auth, tt.env, tt.valid)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+
+			if tt.assertContext != nil {
+				tt.assertContext(t, *u)
+			}
+		})
+	}
+}
+
+func TestUserContext_validateCurrentUser(t *testing.T) {
+	t.Run("successfully generated user context", func(t *testing.T) {
+		u := &UserContext{}
+
+		err := u.validateCurrentUser()
+		assert.NoError(t, err)
+
+		usr, _ := user.Current()
+		assert.Equal(t, usr.Username, u.username, "excepted username")
+		assert.Equal(t, usr.Gid, u.gid, "excepted GID")
+		assert.Equal(t, usr.Uid, u.uid, "excepted UID")
 	})
+}
+
+func Test_getRunAsUser(t *testing.T) {
+	tests := []struct {
+		name        string
+		key         string
+		username    string
+		assertError func(*testing.T, error)
+		assertUser  bool
+	}{
+		{
+			name:     "letter only username found",
+			key:      "RUNAS_TARGET_USER",
+			username: "abcxyz",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertUser: true,
+		}, {
+			name: "no key provided",
+			key:  "",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertUser: true,
+		}, {
+			name:     "greater than 32 character name specified",
+			key:      "RUNAS_TARGET_USER",
+			username: "abcdefghijklmnopqrstuvwxyz7890123",
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "invalid username detected", err.Error())
+			},
+		}, {
+			name:     "alphanumeric username found",
+			key:      "RUNAS_TARGET_USER",
+			username: "ab12cd09",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertUser: true,
+		}, {
+			name:     "underscore in username found",
+			key:      "RUNAS_TARGET_USER",
+			username: "user_name01",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertUser: true,
+		}, {
+			name:     "no username found",
+			key:      "RUNAS_TARGET_USER",
+			username: "",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertUser: true,
+		}, {
+			name:     "newline character in username",
+			key:      "RUNAS_TARGET_USER",
+			username: "\nTest",
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "invalid username detected", err.Error())
+			},
+		}, {
+			name:     "spaced found in username",
+			key:      "RUNAS_TARGET_USER",
+			username: "hello world",
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "invalid username detected", err.Error())
+			},
+		}, {
+			name:     "Bash command found in username",
+			key:      "RUNAS_TARGET_USER",
+			username: "$(env)",
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "invalid username detected", err.Error())
+			},
+		}, {
+			name:     "undercore command found in username",
+			key:      "RUNAS_TARGET_USER",
+			username: "user_name01",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.key != "" {
+				os.Setenv(tt.key, tt.username)
+				defer os.Unsetenv(tt.key)
+			}
+
+			got, err := getRunAsUser(tt.key)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+
+			if tt.assertUser {
+				assert.Equal(t, tt.username, got, "unexpected username returned")
+			}
+		})
+	}
 }

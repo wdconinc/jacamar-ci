@@ -4,15 +4,16 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_batch"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_runmechanisms"
 )
 
 type cobaltTests struct {
 	files []string
 	log   string
 
-	mng *mocks.MockManager // batch
-	run *mocks.MockRunMechanism
+	mng *mock_batch.MockManager // batch
+	run *mock_runmechanisms.MockRunMechanism
 
 	prepare func(t *testing.T, s string)
 

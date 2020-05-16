@@ -1,25 +1,22 @@
 package authuser
 
 import (
+	"os/user"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
 )
 
-// checkError checks and reports error in test file.
-func checkError(t *testing.T, e error) {
-	if e != nil {
-		t.Errorf("test infrastructure error encountered: %w", e)
-	}
-}
-
 var testRedEnv envparser.RequiredEnv
-var homeDirValid, dataDirValid, undefinedDirInvalid configure.Auth
+var currentUsr *user.User
 
 func Test_Authorized_Interface(t *testing.T) {
-	v := ValidUser{
+	u := UserContext{
 		username:  "username",
 		homeDir:   "homeDir",
 		uid:       "1000",
@@ -30,33 +27,58 @@ func Test_Authorized_Interface(t *testing.T) {
 		scriptDir: "scriptDir",
 	}
 
-	assert.Equal(t, "username", v.Username(), "Username()")
-	assert.Equal(t, "homeDir", v.HomeDir(), "HomeDir()")
-	assert.Equal(t, "baseDir", v.BaseDir(), "BaseDir()")
-	assert.Equal(t, "buildsDir", v.BuildsDir(), "BuildsDir()")
-	assert.Equal(t, "cacheDir", v.CacheDir(), "CacheDir()")
-	assert.Equal(t, "scriptDir", v.ScriptDir(), "ScriptDir()")
-	assert.Equal(t, envparser.StatefulEnv{"username", "", "", "baseDir", "buildsDir", "cacheDir", "scriptDir"}, v.BuildState(), "BuildState()")
-	assert.Equal(t, "Running as username UID: 1000 GID: 1000\n", v.PrepareNotification(), "PrepareNotification()")
+	assert.Equal(t, "username", u.Username(), "Username()")
+	assert.Equal(t, "homeDir", u.HomeDir(), "HomeDir()")
+	assert.Equal(t, "baseDir", u.BaseDir(), "BaseDir()")
+	assert.Equal(t, "buildsDir", u.BuildsDir(), "BuildsDir()")
+	assert.Equal(t, "cacheDir", u.CacheDir(), "CacheDir()")
+	assert.Equal(t, "scriptDir", u.ScriptDir(), "ScriptDir()")
+	assert.Equal(t, envparser.StatefulEnv{"username", "", "", "baseDir", "buildsDir", "cacheDir", "scriptDir"}, u.BuildState(), "BuildState()")
+	assert.Equal(t, "Running as username UID: 1000 GID: 1000\n", u.PrepareNotification(), "PrepareNotification()")
+}
+
+func Test_CurrentUser(t *testing.T) {
+	// At this time the CurrentUser function should simply defere to calling the
+	// associated method in the user package. Enforce this until future changes may be made.
+	sysUsr, sysErr := user.Current()
+	usr, err := CurrentUser()
+
+	assert.Equal(t, sysUsr, usr)
+	assert.Equal(t, sysErr, err)
+}
+
+func buildMockFullCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
+	m := mock_configure.NewMockConfigurer(ctrl)
+
+	m.EXPECT().Auth().Return(configure.Auth{
+		Enabled:        true,
+		UserWhitelist:  []string{"u1", "u4", "u8"},
+		UserBlacklist:  []string{"u3", "u4", "u8"},
+		GroupWhitelist: []string{"g2", "g5", "g8"},
+		GroupBlacklist: []string{"g7", "g8"},
+	}).AnyTimes()
+	m.EXPECT().General().Return(configure.General{
+		DataDir: "/ci",
+	}).AnyTimes()
+
+	return m
+}
+
+func buildMockMinCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
+	m := mock_configure.NewMockConfigurer(ctrl)
+
+	m.EXPECT().Auth().Return(configure.Auth{
+		Enabled:      true,
+		RunMechanism: "setuid",
+	}).AnyTimes()
+	m.EXPECT().General().Return(configure.General{
+		DataDir: "/ci",
+	}).AnyTimes()
+
+	return m
 }
 
 func init() {
-	homeDirValid = configure.Auth{
-		Enabled:        true,
-		UserWhitelist:  []string{"u1", "u4"},
-		UserBlacklist:  []string{"u3", "u4"},
-		GroupWhitelist: []string{"u2", "u5"},
-		GroupBlacklist: []string{"u7"},
-	}
-
-	dataDirValid = configure.Auth{
-		Enabled: true,
-	}
-
-	undefinedDirInvalid = configure.Auth{
-		Enabled: true,
-	}
-
 	testRedEnv = envparser.RequiredEnv{
 		ConcurrentID:     "0",
 		ProjectSlug:      "group/project",
@@ -64,4 +86,5 @@ func init() {
 		UserLogin:        "tester",
 		JobID:            "123",
 	}
+	currentUsr, _ = user.Current()
 }

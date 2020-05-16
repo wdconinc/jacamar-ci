@@ -5,14 +5,105 @@ import (
 	"runtime"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
+
+type listsTests struct {
+	auth     configure.Auth
+	username string
+	groups   []string
+
+	assertError func(*testing.T, error)
+}
+
+func TestUserContext_validateWBLists(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	full := (buildMockFullCfg(ctrl)).Auth()
+	min := (buildMockMinCfg(ctrl)).Auth()
+
+	tests := map[string]listsTests{
+		"empty configure.Auth options": {
+			auth:     min,
+			username: "user",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"defined in UWL": {
+			auth:     full,
+			username: "u1",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"defined in UWL + UBL": {
+			auth:     full,
+			username: "u4",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"defined in UBL": {
+			auth:     full,
+			username: "u3",
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "u3, is not in the user whitelist and is in the user blacklist", err.Error())
+			},
+		},
+		"defined in GWL (match)": {
+			auth:     full,
+			username: "u5",
+			groups:   []string{"g5"},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"undefined in GWL (nomatch)": {
+			auth:     full,
+			username: "u6",
+			groups:   []string{"g6"},
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "a group whitelist exists, but u6 is not a member of any defined group", err.Error())
+			},
+		},
+		"defined in GBL": {
+			auth:     full,
+			username: "u7",
+			groups:   []string{"g7"},
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "u7, is not on the user whitelist and is in the group blacklist", err.Error())
+			},
+		},
+		"defined in UWL + UBL + GWL + GBL": {
+			auth:     full,
+			username: "u8",
+			groups:   []string{"g8"},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			err := validateWBLists(tt.auth, &user.User{Username: tt.username}, tt.groups)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
+}
 
 func Test_validateShell(t *testing.T) {
 	t.Run("Empty shell list", func(t *testing.T) {
 		err := validateShell([]string{}, "1", "tester")
-		assert.Nil(t, err)
+		assert.NoError(t, err)
 	})
 
 	shells := []string{"/bin/bash", "/bin/zsh", "/bin/nushell"}
@@ -49,46 +140,10 @@ func Test_validateShell(t *testing.T) {
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
 				if err := validateShell(shells, tt.UserUID, tt.name); (err != nil) != tt.wantErr {
-					t.Errorf("ValidUser.validateShell() error = %v, wantErr %v", err, tt.wantErr)
+					t.Errorf("validateShell() error = %v, wantErr %v", err, tt.wantErr)
 				}
 			})
 		}
 
-	}
-}
-
-func TestValidUser_validateWBLists(t *testing.T) {
-	emptylists := configure.Auth{}
-	lists := configure.Auth{
-		UserWhitelist:  []string{"u1", "u4"},
-		UserBlacklist:  []string{"u3", "u4"},
-		GroupWhitelist: []string{"u2", "u5"},
-		GroupBlacklist: []string{"u7"},
-	}
-
-	type args struct {
-		auth       configure.Auth
-		usr        *user.User
-		userGroups []string
-	}
-	tests := []struct {
-		name    string
-		args    args
-		wantErr bool
-	}{
-		{"empty", args{emptylists, &user.User{Username: "u1"}, []string{}}, false},
-		{"uwl", args{lists, &user.User{Username: "u1"}, []string{}}, false},
-		{"uwl+ubl", args{lists, &user.User{Username: "u4"}, []string{}}, false},
-		{"ubl", args{lists, &user.User{Username: "u3"}, []string{}}, true},
-		{"gwl+match", args{lists, &user.User{Username: "u5"}, []string{"u5"}}, false},
-		{"gwl+nomatch", args{lists, &user.User{Username: "u6"}, []string{"u6"}}, true},
-		{"gbl+match", args{lists, &user.User{Username: "u7"}, []string{"u7"}}, true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if err := validateWBLists(tt.args.auth, tt.args.usr, tt.args.userGroups); (err != nil) != tt.wantErr {
-				t.Errorf("ValidUser.validateWBLists() error = %v, wantErr %v", err, tt.wantErr)
-			}
-		})
 	}
 }

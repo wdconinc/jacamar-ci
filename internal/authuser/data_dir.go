@@ -6,37 +6,38 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
-// IdentifyDirectories updates the appropriate directories in the AbbstractConfig (Basedir, BuildsDir, CacheDir),
-// returning an error if encountered in the process. No directories are created as part of this process.
-func (v *ValidUser) identifyDirectories(dataDir string, req envparser.RequiredEnv) error {
-	if v.homeDir == "" || v.username == "" {
-		return fmt.Errorf("incomplete user identification detected, aborting build directory creation")
+// IdentifyDirectories updates the appropriate directories in the UserContext (Basedir, BuildsDir, CacheDir),
+// returning an error if encountered in the process. A fully validated user's context is required before
+// invoking this method. No directories are created as part of this process.
+func (u *UserContext) identifyDirectories(dataDir string, req envparser.RequiredEnv) error {
+	if u.homeDir == "" || u.username == "" {
+		return fmt.Errorf("incomplete user context detected, aborting build directory identification")
 	}
 
 	if dataDir == "$HOME" {
-		v.prepHomeDataDir(req)
+		u.prepHomeDataDir(req)
 		return nil
 	} else if dataDir != "" {
-		v.prepDefinedDataDir(dataDir, req)
+		u.prepDefinedDataDir(dataDir, req)
 		return nil
 	}
 
 	// Missing upstream context for the defined (config.toml) build/cache directory.
-	return fmt.Errorf("undefined authorization 'data_dir' in job configuration unsupported")
+	return fmt.Errorf("undefined 'data_dir' unsupported, please updated your configuration")
 }
 
-func (v *ValidUser) prepHomeDataDir(req envparser.RequiredEnv) {
-	v.baseDir = v.homeDir + "/.jacamar-ci"
-	v.buildsDir = buildDir(v.baseDir)
-	v.cacheDir = cacheDir(v.baseDir, req)
-	v.scriptDir = scriptDir(v.baseDir, req)
+func (u *UserContext) prepHomeDataDir(req envparser.RequiredEnv) {
+	u.baseDir = u.homeDir + "/.jacamar-ci"
+	u.buildsDir = buildDir(u.baseDir)
+	u.cacheDir = cacheDir(u.baseDir, req)
+	u.scriptDir = scriptDir(u.baseDir, req)
 }
 
-func (v *ValidUser) prepDefinedDataDir(dataDir string, req envparser.RequiredEnv) {
-	v.baseDir = dataDir + "/" + v.username
-	v.buildsDir = buildDir(v.baseDir)
-	v.cacheDir = cacheDir(v.baseDir, req)
-	v.scriptDir = scriptDir(v.baseDir, req)
+func (u *UserContext) prepDefinedDataDir(dataDir string, req envparser.RequiredEnv) {
+	u.baseDir = dataDir + "/" + u.username
+	u.buildsDir = buildDir(u.baseDir)
+	u.cacheDir = cacheDir(u.baseDir, req)
+	u.scriptDir = scriptDir(u.baseDir, req)
 }
 
 // buildDir returns target for CI job's DefaultBuildDir

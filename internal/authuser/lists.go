@@ -8,7 +8,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
-// validateShell returns an error if the ValidUser's shell is not
+// validateShell returns an error if the user's shell is not
 // found in the admin defined whitelist. If the list is empty no error is returned.
 func validateShell(shells []string, uid, username string) error {
 	if len(shells) != 0 {
@@ -38,14 +38,14 @@ func validateWBLists(auth configure.Auth, target *user.User, userGroups []string
 	if contains(auth.UserWhitelist, target.Username) {
 		return nil
 	} else if contains(auth.UserBlacklist, target.Username) {
-		return fmt.Errorf("the logged in user, %s, is not in the user whitelist and is in the user blacklist", target.Username)
+		return fmt.Errorf("%s, is not in the user whitelist and is in the user blacklist", target.Username)
 	} else if checkGroupBlacklist(auth.GroupBlacklist, userGroups) {
-		return fmt.Errorf("the logged in user, %s, is not on the user whitelist and is a member of blacklisted", target.Username)
+		return fmt.Errorf("%s, is not on the user whitelist and is in the group blacklist", target.Username)
 	} else if checkGroupWhitelist(auth.GroupWhitelist, userGroups) {
 		return nil
 	}
 
-	return fmt.Errorf("a group whitelist exists, but the user %s is not a member of any group", userGroups)
+	return fmt.Errorf("a group whitelist exists, but %s is not a member of any defined group", target.Username)
 }
 
 // checkGroupWhitelist checks if the user is in any group that is a member of the groups whitelist.

@@ -8,8 +8,8 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_batch"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_runmechanisms"
 )
 
 type slurmTests struct {
@@ -19,8 +19,8 @@ type slurmTests struct {
 	timeout time.Duration
 
 	wantErr bool
-	mng     batch.Manager
-	run     *mocks.MockRunMechanism
+	mng     *mock_batch.MockManager
+	run     *mock_runmechanisms.MockRunMechanism
 
 	assertErrorMsg func(t *testing.T, err error)
 }
@@ -30,8 +30,8 @@ func TestExecutor_Cleanup(t *testing.T) {
 	assert.Nil(t, err, "Cleanup successfully skipped")
 }
 
-func buildMockSlurm(ctrl *gomock.Controller) *mocks.MockRunMechanism {
-	m := mocks.NewMockRunMechanism(ctrl)
+func buildMockSlurm(ctrl *gomock.Controller) *mock_runmechanisms.MockRunMechanism {
+	m := mock_runmechanisms.NewMockRunMechanism(ctrl)
 
 	// sacct commands
 	m.EXPECT().RunReturnOutput(gomock.Eq("sacct 100")).Return("COMPLETED", nil)
@@ -60,7 +60,7 @@ func Test_Mock_Scancel(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	m := mocks.NewMockRunMechanism(ctrl)
+	m := mock_runmechanisms.NewMockRunMechanism(ctrl)
 	m.EXPECT().RunReturnOutput(gomock.Eq("scancel 100")).Return("", nil)
 	m.EXPECT().RunReturnOutput(gomock.Eq("scancel 600")).Return("scancel: error: No job identification provided", errors.New("error"))
 	m.EXPECT().RunReturnOutput(gomock.Eq("scancel 999")).Return("", nil)

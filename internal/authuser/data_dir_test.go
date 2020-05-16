@@ -6,7 +6,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
-func TestValidUser_identifyDirectories(t *testing.T) {
+func TestUserContext_identifyDirectories(t *testing.T) {
 	type fields struct {
 		HomeDir  string
 		UserName string
@@ -79,21 +79,21 @@ func TestValidUser_identifyDirectories(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			v := &ValidUser{
+			u := &UserContext{
 				homeDir:  tt.fields.HomeDir,
 				username: tt.fields.UserName,
 			}
-			if err := v.identifyDirectories(tt.args.dir, tt.args.req); (err != nil) != tt.wantErr {
-				t.Errorf("ValidUser.identifyDirectories() error = %v, wantErr %v", err, tt.wantErr)
+			if err := u.identifyDirectories(tt.args.dir, tt.args.req); (err != nil) != tt.wantErr {
+				t.Errorf("UserContext.identifyDirectories() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
 
-			if v.baseDir != tt.want.baseDir {
-				t.Errorf("ValidUser.identifyDirectories() BaseDir = %v, want %v", v.baseDir, tt.want.baseDir)
-			} else if v.buildsDir != tt.want.buildsDir {
-				t.Errorf("ValidUser.identifyDirectories() BuildsDir = %v, want %v", v.buildsDir, tt.want.buildsDir)
-			} else if v.cacheDir != tt.want.cacheDir {
-				t.Errorf("ValidUser.identifyDirectories() CacheDir = %v, want %v", v.cacheDir, tt.want.cacheDir)
+			if u.baseDir != tt.want.baseDir {
+				t.Errorf("UserContext.identifyDirectories() BaseDir = %v, want %v", u.baseDir, tt.want.baseDir)
+			} else if u.buildsDir != tt.want.buildsDir {
+				t.Errorf("UserContext.identifyDirectories() BuildsDir = %v, want %v", u.buildsDir, tt.want.buildsDir)
+			} else if u.cacheDir != tt.want.cacheDir {
+				t.Errorf("UserContext.identifyDirectories() CacheDir = %v, want %v", u.cacheDir, tt.want.cacheDir)
 			}
 		})
 	}

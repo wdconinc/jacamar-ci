@@ -1,6 +1,6 @@
-// Package authuser (authorize user) maintins the complete authorization flow, leveraing the job's
-// configuration as well as context provided by the custom exector to ensure a ValidUser is
-// defined for the subsequent job.
+// Package authuser (authorize user) maintains the complete authorization flow, leveraing the job's
+// configuration as well as context provided by the custom exector to ensure a fully authorized
+// user is identified for the CI job.
 package authuser
 
 import (
@@ -8,6 +8,7 @@ import (
 	"os/user"
 	"strconv"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/runas"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
@@ -27,9 +28,9 @@ type Authorized interface {
 	PrepareNotification() string
 }
 
-// ValidUser contains authorized user details for the current CI job
-type ValidUser struct {
-	username    string // Local target validated username.
+// UserContext contains validated user details for the current CI job.
+type UserContext struct {
+	username    string // Local target username.
 	homeDir     string // Local job user's home directory.
 	uid         string // Local user identifier.
 	gid         string // Local group identifier.
@@ -41,76 +42,86 @@ type ValidUser struct {
 	scriptDir   string // Location for script generation and command execution.
 }
 
-// Username is the validated local name.
-func (v ValidUser) Username() string {
-	return v.username
+type validators struct {
+	validateRunAs func(script, tarUsername, curUsername string) (runas.Payload, error)
+}
+
+// Username for the valdated user.
+func (u UserContext) Username() string {
+	return u.username
 }
 
 // HomeDir for the validate user.
-func (v ValidUser) HomeDir() string {
-	return v.homeDir
+func (u UserContext) HomeDir() string {
+	return u.homeDir
 }
 
 // IntegerID returns the valid user's UID, GID as integer values.
-func (v ValidUser) IntegerID() (uid int, gid int, err error) {
-	uid, err = strconv.Atoi(v.uid)
+func (u UserContext) IntegerID() (uid int, gid int, err error) {
+	uid, err = strconv.Atoi(u.uid)
 	if err != nil {
-		return -1, -1, fmt.Errorf(fmt.Sprintf("unable to convert valid user's UID (%s)", v.uid))
+		return -1, -1, fmt.Errorf(fmt.Sprintf("unable to convert valid user's UID (%s)", u.uid))
 	}
-	gid, err = strconv.Atoi(v.gid)
+	gid, err = strconv.Atoi(u.gid)
 	if err != nil {
-		return -1, -1, fmt.Errorf(fmt.Sprintf("unable to convert valid user's GID (%s)", v.gid))
+		return -1, -1, fmt.Errorf(fmt.Sprintf("unable to convert valid user's GID (%s)", u.gid))
 	}
 	return
 }
 
 // BaseDir directory for CI job and command interactions.
-func (v ValidUser) BaseDir() string {
-	return v.baseDir
+func (u UserContext) BaseDir() string {
+	return u.baseDir
 }
 
 // BuildsDir is the working directory where the job will be created.
-func (v ValidUser) BuildsDir() string {
-	return v.buildsDir
+func (u UserContext) BuildsDir() string {
+	return u.buildsDir
 }
 
 // CacheDir is the directory where local cache will be stored.
-func (v ValidUser) CacheDir() string {
-	return v.cacheDir
+func (u UserContext) CacheDir() string {
+	return u.cacheDir
 }
 
 // ScriptDir is the directory for script storage and command execution.
-func (v ValidUser) ScriptDir() string {
-	return v.scriptDir
+func (u UserContext) ScriptDir() string {
+	return u.scriptDir
 }
 
 // BuildState populates and return the StatefulEnv.
-func (v ValidUser) BuildState() envparser.StatefulEnv {
+func (u UserContext) BuildState() envparser.StatefulEnv {
 	return envparser.StatefulEnv{
-		Username:  v.username,
-		BaseDir:   v.baseDir,
-		BuildsDir: v.buildsDir,
-		CacheDir:  v.cacheDir,
-		ScriptDir: v.scriptDir,
+		Username:  u.username,
+		BaseDir:   u.baseDir,
+		BuildsDir: u.buildsDir,
+		CacheDir:  u.cacheDir,
+		ScriptDir: u.scriptDir,
 	}
 }
 
 // PrepareNotification returns details on the current job's validated user to
-// used
-func (v ValidUser) PrepareNotification() string {
-	return fmt.Sprintf("Running as %s UID: %s GID: %s\n", v.username, v.uid, v.gid)
+// used in the prepare message.
+func (u UserContext) PrepareNotification() string {
+	return fmt.Sprintf("Running as %s UID: %s GID: %s\n", u.username, u.uid, u.gid)
 }
 
-// NewValidUser processes and identifies a fully validated user for the subsequent CI job. The
-// executors current environments and configured authorization options are used to dictate
-func NewValidUser(auth configure.Auth, env envparser.ExecutorEnv, general configure.General) (valid ValidUser, err error) {
+// CurrentUser returns the current user.
+func CurrentUser() (*user.User, error) {
+	return user.Current()
+}
+
+// NewAuthorizedUser processes and identifies a fully validated user for the GitLab CI job. The
+// current environment and configuration are used to dictate how the user authorization process
+// will be handled. One the process is completed the user context is immutable and should
+// only be accessed through the provided interface.
+func NewAuthorizedUser(cfg configure.Configurer, env envparser.ExecutorEnv) (Authorized, error) {
 	// The StatefulEnv mechanisms are atomic, all required fields must be present if it was used.
 	if env.StatefulEnv.Username != "" {
 		return processFromState(env.StatefulEnv)
 	}
-	return processFlow(auth, env, general)
-}
 
-func CurrentUser() (*user.User, error) {
-	return user.Current()
+	vs := validators{}
+
+	return processFlow(cfg, env, vs)
 }

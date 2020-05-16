@@ -30,7 +30,7 @@ func (c ConcreteArgs) abstractExecutor() (*executors.AbstractExecutor, error) {
 		return nil, err
 	}
 
-	auth, err := authuser.NewValidUser(cfg.Auth(), env, cfg.General())
+	auth, err := authuser.NewAuthorizedUser(cfg, env)
 	if err != nil {
 		return nil, err
 	}

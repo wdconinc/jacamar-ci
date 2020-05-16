@@ -108,8 +108,8 @@ version:
 # https://github.com/golang/mock
 .PHONY: mocks
 mocks:
-	mockgen -source=internal/runmechanisms/runmechanisms.go -destination=internal/mocks/mock_run.go -package=mocks
-	mockgen -source=internal/authuser/authuser.go -destination=internal/mocks/mock_authuser.go -package=mocks
-	mockgen -source=internal/executors/executors.go -destination=internal/mocks/mock_executors.go -package=mocks
-	mockgen -source=internal/configure/configure.go -destination=internal/mocks/mock_configure.go -package=mocks
-	mockgen -source=internal/batch/batch.go -destination=internal/mocks/mock_batch.go -package=mocks
+	mockgen -source=internal/runmechanisms/runmechanisms.go -destination=internal/mocks/mock_runmechanisms/mock_run.go -package=mock_runmechanisms
+	mockgen -source=internal/authuser/authuser.go -destination=internal/mocks/mock_authuser/mock_authuser.go -package=mock_authuser
+	mockgen -source=internal/executors/executors.go -destination=internal/mocks/mock_executors/mock_executors.go -package=mock_executors
+	mockgen -source=internal/configure/configure.go -destination=internal/mocks/mock_configure/mock_configure.go -package=mock_configure
+	mockgen -source=internal/batch/batch.go -destination=internal/mocks/mock_batch/mock_batch.go -package=mock_batch

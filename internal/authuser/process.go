@@ -12,49 +12,53 @@ import (
 )
 
 // processFlow manages all aspects of the user authorization flow, leveraging the supplied configuration as well
-// as context from the custom executor. If successful a ValidUser struct will be returned.
-func processFlow(auth configure.Auth, env envparser.ExecutorEnv, general configure.General) (ValidUser, error) {
-	v := &ValidUser{}
+// as context from the custom executor. The process supporting this will ensure the entire authorization flow
+// is strictly observed, as  such it is recommended to leverage stateful variabels to store key aspects of the
+// user context after a successful authorization. Any issues encountered during this process will results in an
+// error returned. Though steps are taken to return a safe error externally defined scripts/syscalls are made
+// that may return more information than required. It is strongly advised that the error message presented to
+// a CI user only inform them of the general failrues and more details are logged by the privileged user.
+func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid validators) (UserContext, error) {
+	u := &UserContext{}
+
+	auth := cfg.Auth()
 
 	if auth.Enabled {
-		err := v.validateUser(auth, env)
+		err := u.validateUser(auth, env, valid)
 		if err != nil {
-			return ValidUser{}, fmt.Errorf("invalid authorization target user: %w", err)
+			return UserContext{}, fmt.Errorf("invalid authorization target user: %w", err)
 		}
 
-		usr, err := user.Current()
-		if err != nil {
-			return ValidUser{}, fmt.Errorf("unable to identify service user: %w", err)
+		// Root can be a valid GitLab account and should not be allowed to run while auth is enabled
+		// and a non standard runmechanism has been identified we enforce not using it of the current
+		// service account.
+		if err := u.checkUserContext(auth); err != nil {
+			return UserContext{}, err
 		}
 
-		// Root can be a valid GitLab account and should not be allowed to run while auth is enabled.
-		// We also want to avoid letting the service user run jobs.
-		if v.username == "root" || v.uid == "0" || v.username == usr.Username {
-			return ValidUser{}, fmt.Errorf("cannot execute as %s while authorization flow is enabled", v.username)
-		}
 	} else {
-		if err := v.validateCurrentUser(); err != nil {
-			return ValidUser{}, fmt.Errorf("unable to validate current user: %w", err)
+		if err := u.validateCurrentUser(); err != nil {
+			return UserContext{}, fmt.Errorf("unable to validate current user: %w", err)
 		}
 	}
 
-	if err := v.identifyDirectories(general.DataDir, env.RequiredEnv); err != nil {
-		return ValidUser{}, fmt.Errorf("unable to prepare setuid data directory: %v", err)
+	if err := u.identifyDirectories(cfg.General().DataDir, env.RequiredEnv); err != nil {
+		return UserContext{}, fmt.Errorf("unable to identify target directories: %v", err)
 	}
 
-	return *v, nil
+	return *u, nil
 }
 
-// processFromState returns a ValidUser struct by leveraging the stateful variables established during the
+// processFromState returns a UserContext struct by leveraging the stateful variables established during the
 // config stage and provided to subsequent stages by the custom executor. No auth data is reconfirmed
 // as part of this process.
-func processFromState(s envparser.StatefulEnv) (ValidUser, error) {
+func processFromState(s envparser.StatefulEnv) (UserContext, error) {
 	usr, err := user.Lookup(s.Username)
 	if err != nil {
-		return ValidUser{}, fmt.Errorf("unable to perform user lookup: %w", err)
+		return UserContext{}, err
 	}
 
-	return ValidUser{
+	return UserContext{
 		homeDir:     usr.HomeDir,
 		uid:         usr.Uid,
 		gid:         usr.Gid,
@@ -68,54 +72,65 @@ func processFromState(s envparser.StatefulEnv) (ValidUser, error) {
 	}, nil
 }
 
-// validateCurrentUser updates required ValidUser accordingly. This it to be used when auth is not enabled.
-func (v *ValidUser) validateCurrentUser() error {
+// validateCurrentUser updates required UserContext accordingly. This it to be used when auth is not enabled.
+func (u *UserContext) validateCurrentUser() error {
 	usr, err := user.Current()
 	if err != nil {
 		return err
 	}
 
-	v.username = usr.Username
-	v.homeDir = usr.HomeDir
-	v.uid = usr.Uid
-	v.gid = usr.Gid
+	u.username = usr.Username
+	u.homeDir = usr.HomeDir
+	u.uid = usr.Uid
+	u.gid = usr.Gid
 
 	return nil
 }
 
-func (v *ValidUser) validateUser(auth configure.Auth, env envparser.ExecutorEnv) error {
-	gitlabUser := env.RequiredEnv.UserLogin
-	if err := v.checkLists(auth, gitlabUser); err != nil {
+func (u *UserContext) validateUser(auth configure.Auth, env envparser.ExecutorEnv, valid validators) error {
+	u.username = env.RequiredEnv.UserLogin
+	if err := u.checkLists(auth); err != nil {
 		return err
 	}
 
 	if auth.RunAs.Enabled {
-		runAsUser, err := getRunAsUser(auth.RunAs.RunAsVariable)
-		if err != nil {
-			return fmt.Errorf("unable to use provided service account: %v", err)
-		}
-
-		// Currently confirmed user is identified as a validated user requesting a service account.
-		v.requestUser = v.username
-
-		gitlabUser, err = v.validateRunAs(gitlabUser, runAsUser, auth.RunAs.ValidationScript, env.RequiredEnv.JobID)
-		if err != nil {
+		if err := u.processRunAs(auth, valid); err != nil {
 			return err
 		}
 	}
 
 	// Check defined whitelist or blacklist (final uid before job execution).
-	if err := v.checkLists(auth, gitlabUser); err != nil {
+	if err := u.checkLists(auth); err != nil {
 		return err
 	}
 
 	return nil
 }
 
+func (u *UserContext) processRunAs(auth configure.Auth, valid validators) error {
+	target, err := getRunAsUser(auth.RunAs.RunAsVariable)
+	if err != nil {
+		return fmt.Errorf("unable to user provided service account (defined by %s variable): %w", auth.RunAs.RunAsVariable, err)
+	}
+
+	// Currently confirmed user is identified as a validated user requesting a service account.
+	u.requestUser = u.username
+
+	pay, err := valid.validateRunAs(auth.RunAs.ValidationScript, target, u.username)
+	if err != nil {
+		return err
+	}
+
+	u.username = pay.Username
+	u.sharedGroup = pay.Sharedgroup
+
+	return nil
+}
+
 // checkLists verifies all whitelist/blacklist logic is observed. It in turn ensures
-// aspects that the ValidUser has been updated (username, uid, gid, and homedir only).
-func (v *ValidUser) checkLists(auth configure.Auth, gitlabUser string) error {
-	target, groups, err := lookupUser(gitlabUser)
+// aspects that the UserContext has been updated (username, uid, gid, and homedir only).
+func (u *UserContext) checkLists(auth configure.Auth) error {
+	target, groups, err := lookupUser(u.username)
 	if err != nil {
 		return err
 	}
@@ -129,10 +144,9 @@ func (v *ValidUser) checkLists(auth configure.Auth, gitlabUser string) error {
 		return err
 	}
 
-	v.uid = target.Uid
-	v.gid = target.Gid
-	v.username = target.Username
-	v.homeDir = target.HomeDir
+	u.uid = target.Uid
+	u.gid = target.Gid
+	u.homeDir = target.HomeDir
 
 	return nil
 }
@@ -141,12 +155,12 @@ func (v *ValidUser) checkLists(auth configure.Auth, gitlabUser string) error {
 func lookupUser(username string) (usr *user.User, groups []string, err error) {
 	usr, err = user.Lookup(username)
 	if err != nil {
-		return nil, nil, fmt.Errorf("unable to perform user lookup on %s: %w", username, err)
+		return nil, nil, fmt.Errorf("unable to identify (user.Lookup) on %s, please verify their existence on the system", username)
 	}
 
 	groupids, err := usr.GroupIds()
 	if err != nil {
-		return nil, nil, fmt.Errorf("unable to identify groups that user %s is a member of: %w", username, err)
+		return nil, nil, fmt.Errorf("unable to identify groups (usr.GroupIds) that user %s is a member of", username)
 	}
 	for _, gid := range groupids {
 		groupptr, _ := user.LookupGroupId(gid)
@@ -157,16 +171,17 @@ func lookupUser(username string) (usr *user.User, groups []string, err error) {
 	return
 }
 
-func getRunAsUser(runAsKey string) (string, error) {
-	runAsUser := ""
-	if runAsKey != "" {
-		runAsUser = strings.TrimSpace(os.Getenv(runAsKey))
+// getRunAsUser attempts to find a user provided runAsUser in the custom executor
+// provided environment. Nonexistant key/values will not results in an error.
+func getRunAsUser(key string) (username string, err error) {
+	if key != "" {
+		username = strings.TrimSpace(os.Getenv(key))
 	}
-	if err := checkUserName(runAsUser); err != nil {
+	err = checkUserName(username)
+	if err != nil {
 		return "", err
 	}
-
-	return runAsUser, nil
+	return
 }
 
 // checkUsername examines the provided username for validity based
@@ -178,4 +193,19 @@ func checkUserName(in string) error {
 		return nil
 	}
 	return fmt.Errorf("invalid username detected")
+}
+
+func (u *UserContext) checkUserContext(auth configure.Auth) error {
+	if auth.RunMechanism != "" {
+		usr, err := user.Current()
+		if err != nil {
+			return fmt.Errorf("unable to identify service user: %w", err)
+		}
+
+		if u.username == "root" || u.uid == "0" || u.username == usr.Username {
+			return fmt.Errorf("cannot execute as %s while authorization is enforced", u.username)
+		}
+	}
+
+	return nil
 }
