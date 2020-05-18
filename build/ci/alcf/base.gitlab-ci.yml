@@ -1,15 +1,20 @@
-.general-rules:
-    rules:
-    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule"'
-      when: always
-
 .theta-shell:
-  extends:
-  - .general-rules
   tags: [ecp-theta, shell]
 
 .report-status:
   variables:
-    BUILDSTATUS_JOB: "ALCF"
+    BUILDSTATUS_PROJECT: 13829536
+    BUILDSTATUS_JOB: ALCF
+    BUILDSTATUS_APIURL: "https://gitlab.com/api/v4"
+  before_script:
+    - module load miniconda-3
   script:
-    - python3 test/scripts/build-status.py
+    - python ${CI_PROJECT_DIR}/test/scripts/build_status.py
+  dependencies: []
+
+.spacktivate:
+  before_script:
+    - source ${SPACK_ROOT}/spack/share/spack/setup-env.sh
+    - spack env activate -d ${CI_PROJECT_DIR}/test/spack/alcf
+    - spack load go@${GOVERSION} 
+    - go version

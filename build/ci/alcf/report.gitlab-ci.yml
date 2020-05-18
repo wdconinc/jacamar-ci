@@ -1,15 +1,15 @@
-.report:
+.report-stage:
   stage: report
 
 success:
   extends:
     - .theta-shell
-    - .review
+    - .report-stage
     - .report-status
 
 failed:
   extends:
     - .theta-shell
-    - .review
+    - .report-stage
     - .report-status
   when: on_failure

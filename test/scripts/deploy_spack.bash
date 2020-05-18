@@ -20,8 +20,8 @@ mkdir -p $SPACK_ROOT/{opt,cache,mcache,spack}
 pushd $SPACK_ROOT/spack
     git init
     git remote set-url origin https://github.com/spack/spack.git || git remote add origin https://github.com/spack/spack.git
-    git fetch origin --prune +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
-    git checkout -f -q ${SPACK_COMMIT}
+    git fetch origin --quiet --prune +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+    git checkout --force --quiet ${SPACK_COMMIT}
     git rev-parse HEAD
     source share/spack/setup-env.sh
 popd

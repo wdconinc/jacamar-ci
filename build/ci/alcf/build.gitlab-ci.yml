@@ -1,0 +1,26 @@
+.build-stage:
+  stage: build
+
+.binary-artifacts:
+  artifacts:
+    paths:
+      - binaries
+    expire_in: 5 days
+
+build-runner:
+  extends:
+    - .theta-shell
+    - .build-stage
+    - .binary-artifacts
+    - .spacktivate
+  script:
+    - bash test/scripts/build_gitlab-runner.bash
+
+build-jacamar:
+  extends:
+    - .theta-shell
+    - .build-stage
+    - .binary-artifacts
+    - .spacktivate
+  script:
+    - make build

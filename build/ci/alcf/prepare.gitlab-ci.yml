@@ -1,23 +1,28 @@
-.prepare:
+.prepare-stage:
   stage: prepare
 
 pending:
   extends:
     - .theta-shell
-    - .prepare
+    - .prepare-stage
     - .report-status
   before_script:
-    - pip3 install --user requests
+    - module load miniconda-3
+    - pip install --user requests
 
 spack-go:
   extends:
     - .theta-shell
-    - .prepare
+    - .prepare-stage
   before_script:
-    - mkdir -p $$HOME/go
     - source test/scripts/deploy_spack.bash
+    - spack env activate -d ${CI_PROJECT_DIR}/test/spack/alcf
   script:
     - cd $CI_PROJECT_DIR/test/spack/alcf
-    - spack install go@${GOVERSION}
+    - spack install -j 2 go@${GOVERSION}
     - spack load go@${GOVERSION}
-    - go version
+    - mkdir -p $HOME/go
+  artifacts:
+    paths:
+      - test/spack/alcf/spack.lock
+    expire_in: 5 days

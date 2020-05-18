@@ -1,15 +1,25 @@
 stages:
   - prepare
+  - build
   - report
+  - cleanup
 
 include:
   - local: '/build/ci/alcf/base.gitlab-ci.yml'
   - local: '/build/ci/alcf/prepare.gitlab-ci.yml'
+  - local: '/build/ci/alcf/build.gitlab-ci.yml'
   - local: '/build/ci/alcf/report.gitlab-ci.yml'
+  - local: '/build/ci/alcf/cleanup.gitlab-ci.yml'
 
 variables:
-  ANL_THETA_PROJECT_SERVICE_USER: "cschisd"
-  GOPATH=: $$HOME/go
-  GOVERSION: "1.14.2"
-  SPACK_COMMIT: bd3f24afe1e34afd1ea99662c46e7f05b17a47d1
-  SPACK_ROOT: $$HOME/spack-deploy
+  ANL_THETA_PROJECT_SERVICE_USER: cschisd
+  GOPATH: /home/cschisd/go
+  GOVERSION: 1.14.2
+  SPACK_COMMIT: 0c0f11caf681cf8e1405c8579b5dffaec16d360a
+  SPACK_ROOT: /home/cschisd/spack-deploy
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule"'
+      when: always
+

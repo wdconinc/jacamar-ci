@@ -1,10 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env python
 
 import os
 import requests
 
-# In order to improve the readability of this example we've seperated
-# obtaining the target environmental variables from the request.
 project = os.getenv('BUILDSTATUS_PROJECT')
 api = os.getenv('BUILDSTATUS_APIURL')
 token = os.getenv('BUILDSTATUS_TOKEN')
@@ -21,8 +19,14 @@ status = {
     'name': name,
     'target_url': url
 }
-r = requests.post("{}/projects/{}/statuses/{}".format(api, project, sha),
-                headers={'PRIVATE-TOKEN': token},
-                data=status)
-if r.status_code != 201:
-    exit(1)
+
+try:
+    r = requests.post("{}/projects/{}/statuses/{}".format(api, project, sha),
+                    headers={'PRIVATE-TOKEN': token},
+                    data=status)
+except requests.exceptions.Timeout:
+    raise SystemError("Requests error, timeout")
+except requests.exceptions.TooManyRedirects:
+    raise SystemError("Requests error, too many redirects")
+except requests.exceptions.HTTPError as err:
+    raise SystemError(err)
