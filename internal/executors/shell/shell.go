@@ -2,7 +2,6 @@ package shell
 
 import (
 	"errors"
-	"fmt"
 	"os/exec"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
@@ -22,11 +21,7 @@ func (e *executor) Prepare() error {
 }
 
 func (e *executor) Run() error {
-	script, err := executors.ReadJobScript(e.absExec.ScriptPath)
-	if err != nil {
-		return fmt.Errorf("unable to load job script: %s", err)
-	}
-	return e.absExec.RunMech.RunWithOutput(script)
+	return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
 }
 
 func (e *executor) Cleanup() error {

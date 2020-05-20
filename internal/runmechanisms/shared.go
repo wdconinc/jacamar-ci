@@ -22,9 +22,6 @@ func CloneValues(src interface{}, dest interface{}) {
 	}
 }
 
-/*
-	TODO (paulbry) document shared functionality
-*/
 func (a AbstractMechanism) MonitorSignal(cmd *exec.Cmd, done chan bool) {
 	if cmd == nil {
 		return

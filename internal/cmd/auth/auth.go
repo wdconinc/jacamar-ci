@@ -52,7 +52,7 @@ func (c ConcreteArgs) Start() {
 	if err != nil {
 		c.logFailure((c.runMechError(err, absJob.Cfg.Auth().RunMechanism)).Error(), sys)
 	}
-	absJob.RunMech = run
+	absJob.Runner = run
 
 	switch {
 	case c.Prepare != nil:
@@ -79,24 +79,24 @@ func (c ConcreteArgs) configExec(ae *executors.AbstractExecutor) {
 }
 
 func (c ConcreteArgs) prepareExec(ae *executors.AbstractExecutor) {
-	if err := ae.RunMech.RunWithOutput(fmt.Sprintf("exec %s prepare", application)); err != nil {
+	if err := ae.Runner.PipeOutput(fmt.Sprintf("exec %s prepare", application)); err != nil {
 		c.logFailure(err.Error(), ae.Env.SysExitCode)
 	}
 }
 
 func (c ConcreteArgs) runExec(ae *executors.AbstractExecutor) {
 	script := fmt.Sprintf("%s/%s.bash", ae.Auth.ScriptDir(), c.Run.Stage)
-	if err := ae.RunMech.TransferFile(c.Run.Script, script, ae.Auth); err != nil {
+	if err := ae.Runner.TransferFile(c.Run.Script, script, ae.Auth); err != nil {
 		c.logFailure(err.Error(), ae.Env.SysExitCode)
 	}
 
-	if err := ae.RunMech.RunWithOutput(fmt.Sprintf("exec %s run %s %s", application, script, c.Run.Stage)); err != nil {
+	if err := ae.Runner.PipeOutput(fmt.Sprintf("exec %s run %s %s", application, script, c.Run.Stage)); err != nil {
 		c.logFailure(err.Error(), ae.Env.BuildExitCode)
 	}
 }
 
 func (c ConcreteArgs) cleanupExec(ae *executors.AbstractExecutor) {
-	if err := ae.RunMech.RunWithOutput(fmt.Sprintf("exec %s cleanup", application)); err != nil {
+	if err := ae.Runner.PipeOutput(fmt.Sprintf("exec %s cleanup", application)); err != nil {
 		c.logFailure(err.Error(), ae.Env.SysExitCode)
 	}
 }

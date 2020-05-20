@@ -45,7 +45,7 @@ func (c ConcreteArgs) Start() {
 	case c.Prepare != nil:
 		c.prepareExec(absJob, exec)
 	case c.Run != nil:
-		absJob.RunMech.UpdateCmdDir(absJob.Auth.ScriptDir())
+		absJob.Runner.CommandDir(absJob.Auth.ScriptDir())
 		c.runExec(absJob, exec)
 	case c.Cleanup != nil:
 		c.cleanupExec(absJob, exec)

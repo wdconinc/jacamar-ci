@@ -272,7 +272,7 @@ func TestUserContext_validateUser(t *testing.T) {
 		},
 		"first checklist fails": {
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, "unable to identify (user.Lookup) on , please verify their existence on the system", err.Error())
+				assert.EqualError(t, err, "unable to identify (user.Lookup) on , please verify their existence on the system")
 			},
 		},
 		"runas enabled, failed validate": {
@@ -292,7 +292,7 @@ func TestUserContext_validateUser(t *testing.T) {
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, "runas failed", err.Error())
+				assert.EqualError(t, err, "runas failed")
 			},
 		},
 		"runas enabled, second checklists fails": {
@@ -312,7 +312,7 @@ func TestUserContext_validateUser(t *testing.T) {
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, "unable to identify (user.Lookup) on , please verify their existence on the system", err.Error())
+				assert.EqualError(t, err, "unable to identify (user.Lookup) on , please verify their existence on the system")
 			},
 		},
 	}
@@ -375,7 +375,7 @@ func Test_getRunAsUser(t *testing.T) {
 			key:      "RUNAS_TARGET_USER",
 			username: "abcdefghijklmnopqrstuvwxyz7890123",
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, "invalid username detected", err.Error())
+				assert.EqualError(t, err, "invalid username detected")
 			},
 		}, {
 			name:     "alphanumeric username found",
@@ -406,21 +406,21 @@ func Test_getRunAsUser(t *testing.T) {
 			key:      "RUNAS_TARGET_USER",
 			username: "\nTest",
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, "invalid username detected", err.Error())
+				assert.EqualError(t, err, "invalid username detected")
 			},
 		}, {
 			name:     "spaced found in username",
 			key:      "RUNAS_TARGET_USER",
 			username: "hello world",
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, "invalid username detected", err.Error())
+				assert.EqualError(t, err, "invalid username detected")
 			},
 		}, {
 			name:     "Bash command found in username",
 			key:      "RUNAS_TARGET_USER",
 			username: "$(env)",
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, "invalid username detected", err.Error())
+				assert.EqualError(t, err, "invalid username detected")
 			},
 		}, {
 			name:     "undercore command found in username",

@@ -14,7 +14,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/shell"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/slurm"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/bash"
 )
 
 // create utilizes provides command line argument, configurations, and current environment
@@ -36,13 +36,13 @@ func (c ConcreteArgs) abstractExecutor() (*executors.AbstractExecutor, error) {
 	}
 
 	absMech := runmechanisms.NewAbsMech()
-	run := (command.Factory{AbsMech: absMech}).CreateBase(auth)
+	run := (bash.Factory{AbsMech: absMech}).CreateBase(auth)
 
 	return &executors.AbstractExecutor{
-		Cfg:     cfg,
-		Env:     env,
-		Auth:    auth,
-		RunMech: run,
+		Cfg:    cfg,
+		Env:    env,
+		Auth:   auth,
+		Runner: run,
 	}, nil
 }
 

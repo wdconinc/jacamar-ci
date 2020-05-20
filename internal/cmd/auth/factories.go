@@ -10,7 +10,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/authconfig"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/bash"
 )
 
 // abstractExecutor utilizes provided command line argument, configurations, and current
@@ -64,7 +64,7 @@ func (c ConcreteArgs) stageConfig(ae *executors.AbstractExecutor) error {
 	return nil
 }
 
-func (c ConcreteArgs) runMechanism(opt configure.Auth, auth authuser.Authorized) (run runmechanisms.RunMechanism, err error) {
+func (c ConcreteArgs) runMechanism(opt configure.Auth, auth authuser.Authorized) (run runmechanisms.Runner, err error) {
 	absMech := runmechanisms.NewAbsMech()
 	absMech.EnableManageSig()
 
@@ -74,11 +74,11 @@ func (c ConcreteArgs) runMechanism(opt configure.Auth, auth authuser.Authorized)
 
 	switch opt.RunMechanism {
 	case "setuid":
-		return (command.Factory{AbsMech: absMech}).CreateSetuid(auth)
+		return (bash.Factory{AbsMech: absMech}).CreateSetuid(auth)
 	case "sudo":
-		return (command.Factory{AbsMech: absMech}).CreateSudo(auth)
+		return (bash.Factory{AbsMech: absMech}).CreateSudo(auth)
 	default:
-		return (command.Factory{AbsMech: absMech}).CreateStd(), nil
+		return (bash.Factory{AbsMech: absMech}).CreateStd(), nil
 	}
 }
 

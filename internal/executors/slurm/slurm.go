@@ -45,11 +45,7 @@ func (e *executor) Prepare() error {
 
 func (e *executor) Run() error {
 	if e.absExec.Stage != "build_script" {
-		script, err := executors.ReadJobScript(e.absExec.ScriptPath)
-		if err != nil {
-			return fmt.Errorf("unable to load job script: %s", err)
-		}
-		return e.absExec.RunMech.RunWithOutput(script)
+		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
 	}
 	return e.runSlurm()
 }
@@ -59,8 +55,8 @@ func (e *executor) Cleanup() error {
 	return nil
 }
 
-func cancelJob(cmd, jobID string, run runmechanisms.RunMechanism) error {
-	out, err := run.RunReturnOutput(cmd + " " + jobID)
+func cancelJob(cmd, jobID string, run runmechanisms.Runner) error {
+	out, err := run.ReturnOutput(cmd + " " + jobID)
 	if err != nil {
 		return errors.New(out)
 	}
@@ -79,8 +75,8 @@ func (e *executor) runSlurm() error {
 
 // submitJob schedules the job with the underlying Slurm application, capturing the JobID in the process.
 func (e *executor) submitJob() error {
-	sbatchStdin := fmt.Sprintf("%s --output=%s %s %s", e.mng.BatchCmd(), e.outFile, e.mng.UserArgs(), e.absExec.ScriptPath)
-	out, err := e.absExec.RunMech.RunReturnOutput(sbatchStdin)
+	sbatchStdin := fmt.Sprintf("%s --output=%s %s", e.mng.BatchCmd(), e.outFile, e.mng.UserArgs())
+	out, err := e.absExec.Runner.JobScriptReturn(e.absExec.ScriptPath, sbatchStdin)
 	if err != nil {
 		return fmt.Errorf("failed to request Slurm allocation: %s", out)
 	}
@@ -116,7 +112,7 @@ func (e *executor) monitorJob() error {
 		defer wg.Done()
 		select {
 		case <-sig:
-			if err := cancelJob(e.mng.StopCmd(), e.id, e.absExec.RunMech); err != nil {
+			if err := cancelJob(e.mng.StopCmd(), e.id, e.absExec.Runner); err != nil {
 				logger.Warn("Failed to cancel job (%s): %s", e.id, err.Error())
 			}
 		case <-jobDone:
@@ -129,7 +125,7 @@ func (e *executor) monitorJob() error {
 		defer wg.Done()
 		timeOut := time.Duration(completingTimeout)
 		stdin := sacctStdin(e.mng.StateCmd(), e.id)
-		err := obtainSacct(stdin, timeOut, e.sleepTime, e.absExec.RunMech)
+		err := obtainSacct(stdin, timeOut, e.sleepTime, e.absExec.Runner)
 		jobErr <- err
 	}()
 

@@ -38,7 +38,7 @@ func (e *executor) Prepare() error {
 
 func (e *executor) Run() error {
 	if e.absExec.Stage != "build_script" {
-		return e.absExec.RunMech.RunWithOutput("bash " + e.absExec.ScriptPath)
+		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
 	}
 	return e.runCobalt()
 }
@@ -59,8 +59,8 @@ func (e *executor) runCobalt() error {
 }
 
 func (e *executor) submitJob() error {
-	qsubStdin := fmt.Sprintf("%s %s %s", e.mng.BatchCmd(), e.mng.UserArgs(), e.absExec.ScriptPath)
-	out, err := e.absExec.RunMech.RunReturnOutput(qsubStdin)
+	qsubStdin := fmt.Sprintf("%s %s", e.mng.BatchCmd(), e.mng.UserArgs())
+	out, err := e.absExec.Runner.JobScriptReturn(e.absExec.ScriptPath, qsubStdin)
 	if err != nil {
 		return fmt.Errorf("failed to request Cobalt allocation: %s", out)
 	}
@@ -82,8 +82,8 @@ func (e *executor) submitJob() error {
 	return nil
 }
 
-func cancelJob(cmd, jobID string, run runmechanisms.RunMechanism) error {
-	out, err := run.RunReturnOutput(cmd + " " + jobID)
+func cancelJob(cmd, jobID string, run runmechanisms.Runner) error {
+	out, err := run.ReturnOutput(cmd + " " + jobID)
 	if err != nil {
 		return errors.New(out)
 	}
@@ -111,7 +111,7 @@ func (e *executor) monitorJob() error {
 		defer wg.Done()
 		select {
 		case <-sig:
-			if err := cancelJob(e.mng.StopCmd(), e.jobID, e.absExec.RunMech); err != nil {
+			if err := cancelJob(e.mng.StopCmd(), e.jobID, e.absExec.Runner); err != nil {
 				logger.Warn("Failed to cancel job (%s): %s", e.jobID, err.Error())
 			}
 		case <-jobDone:
@@ -121,7 +121,7 @@ func (e *executor) monitorJob() error {
 
 	qstatCmd := fmt.Sprintf("%s %s", e.mng.StateCmd(), e.jobID)
 	for {
-		_, err := e.absExec.RunMech.RunReturnOutput(qstatCmd)
+		_, err := e.absExec.Runner.ReturnOutput(qstatCmd)
 		if err != nil {
 			break
 		}

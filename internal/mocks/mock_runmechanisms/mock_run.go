@@ -10,72 +10,111 @@ import (
 	reflect "reflect"
 )
 
-// MockRunMechanism is a mock of RunMechanism interface
-type MockRunMechanism struct {
+// MockRunner is a mock of Runner interface
+type MockRunner struct {
 	ctrl     *gomock.Controller
-	recorder *MockRunMechanismMockRecorder
+	recorder *MockRunnerMockRecorder
 }
 
-// MockRunMechanismMockRecorder is the mock recorder for MockRunMechanism
-type MockRunMechanismMockRecorder struct {
-	mock *MockRunMechanism
+// MockRunnerMockRecorder is the mock recorder for MockRunner
+type MockRunnerMockRecorder struct {
+	mock *MockRunner
 }
 
-// NewMockRunMechanism creates a new mock instance
-func NewMockRunMechanism(ctrl *gomock.Controller) *MockRunMechanism {
-	mock := &MockRunMechanism{ctrl: ctrl}
-	mock.recorder = &MockRunMechanismMockRecorder{mock}
+// NewMockRunner creates a new mock instance
+func NewMockRunner(ctrl *gomock.Controller) *MockRunner {
+	mock := &MockRunner{ctrl: ctrl}
+	mock.recorder = &MockRunnerMockRecorder{mock}
 	return mock
 }
 
 // EXPECT returns an object that allows the caller to indicate expected use
-func (m *MockRunMechanism) EXPECT() *MockRunMechanismMockRecorder {
+func (m *MockRunner) EXPECT() *MockRunnerMockRecorder {
 	return m.recorder
 }
 
-// RunWithOutput mocks base method
-func (m *MockRunMechanism) RunWithOutput(stdin string) error {
+// JobScriptOutput mocks base method
+func (m *MockRunner) JobScriptOutput(script string, stdin ...interface{}) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RunWithOutput", stdin)
+	varargs := []interface{}{script}
+	for _, a := range stdin {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "JobScriptOutput", varargs...)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
-// RunWithOutput indicates an expected call of RunWithOutput
-func (mr *MockRunMechanismMockRecorder) RunWithOutput(stdin interface{}) *gomock.Call {
+// JobScriptOutput indicates an expected call of JobScriptOutput
+func (mr *MockRunnerMockRecorder) JobScriptOutput(script interface{}, stdin ...interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunWithOutput", reflect.TypeOf((*MockRunMechanism)(nil).RunWithOutput), stdin)
+	varargs := append([]interface{}{script}, stdin...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobScriptOutput", reflect.TypeOf((*MockRunner)(nil).JobScriptOutput), varargs...)
 }
 
-// RunReturnOutput mocks base method
-func (m *MockRunMechanism) RunReturnOutput(stdin string) (string, error) {
+// JobScriptReturn mocks base method
+func (m *MockRunner) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RunReturnOutput", stdin)
+	varargs := []interface{}{script}
+	for _, a := range stdin {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "JobScriptReturn", varargs...)
 	ret0, _ := ret[0].(string)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// RunReturnOutput indicates an expected call of RunReturnOutput
-func (mr *MockRunMechanismMockRecorder) RunReturnOutput(stdin interface{}) *gomock.Call {
+// JobScriptReturn indicates an expected call of JobScriptReturn
+func (mr *MockRunnerMockRecorder) JobScriptReturn(script interface{}, stdin ...interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunReturnOutput", reflect.TypeOf((*MockRunMechanism)(nil).RunReturnOutput), stdin)
+	varargs := append([]interface{}{script}, stdin...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobScriptReturn", reflect.TypeOf((*MockRunner)(nil).JobScriptReturn), varargs...)
 }
 
-// UpdateCmdDir mocks base method
-func (m *MockRunMechanism) UpdateCmdDir(dir string) {
+// PipeOutput mocks base method
+func (m *MockRunner) PipeOutput(stdin string) error {
 	m.ctrl.T.Helper()
-	m.ctrl.Call(m, "UpdateCmdDir", dir)
+	ret := m.ctrl.Call(m, "PipeOutput", stdin)
+	ret0, _ := ret[0].(error)
+	return ret0
 }
 
-// UpdateCmdDir indicates an expected call of UpdateCmdDir
-func (mr *MockRunMechanismMockRecorder) UpdateCmdDir(dir interface{}) *gomock.Call {
+// PipeOutput indicates an expected call of PipeOutput
+func (mr *MockRunnerMockRecorder) PipeOutput(stdin interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateCmdDir", reflect.TypeOf((*MockRunMechanism)(nil).UpdateCmdDir), dir)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PipeOutput", reflect.TypeOf((*MockRunner)(nil).PipeOutput), stdin)
+}
+
+// ReturnOutput mocks base method
+func (m *MockRunner) ReturnOutput(stdin string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReturnOutput", stdin)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReturnOutput indicates an expected call of ReturnOutput
+func (mr *MockRunnerMockRecorder) ReturnOutput(stdin interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReturnOutput", reflect.TypeOf((*MockRunner)(nil).ReturnOutput), stdin)
+}
+
+// CommandDir mocks base method
+func (m *MockRunner) CommandDir(dir string) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "CommandDir", dir)
+}
+
+// CommandDir indicates an expected call of CommandDir
+func (mr *MockRunnerMockRecorder) CommandDir(dir interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CommandDir", reflect.TypeOf((*MockRunner)(nil).CommandDir), dir)
 }
 
 // TransferFile mocks base method
-func (m *MockRunMechanism) TransferFile(src, dest string, au authuser.Authorized) error {
+func (m *MockRunner) TransferFile(src, dest string, au authuser.Authorized) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "TransferFile", src, dest, au)
 	ret0, _ := ret[0].(error)
@@ -83,7 +122,7 @@ func (m *MockRunMechanism) TransferFile(src, dest string, au authuser.Authorized
 }
 
 // TransferFile indicates an expected call of TransferFile
-func (mr *MockRunMechanismMockRecorder) TransferFile(src, dest, au interface{}) *gomock.Call {
+func (mr *MockRunnerMockRecorder) TransferFile(src, dest, au interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferFile", reflect.TypeOf((*MockRunMechanism)(nil).TransferFile), src, dest, au)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferFile", reflect.TypeOf((*MockRunner)(nil).TransferFile), src, dest, au)
 }

@@ -1,11 +1,13 @@
-package command
+package bash
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"os/user"
+	"strings"
 	"syscall"
 	"time"
 
@@ -18,9 +20,17 @@ type mechanism struct {
 	cmd *exec.Cmd
 }
 
-func (m *mechanism) RunWithOutput(stdin string) error {
+func (m *mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
+	return m.PipeOutput(strings.TrimSpace(fmt.Sprint(stdin...) + " " + script))
+}
+
+func (m *mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
+	return m.ReturnOutput(strings.TrimSpace(fmt.Sprint(stdin...) + " " + script))
+}
+
+func (m *mechanism) PipeOutput(stdin string) error {
 	if m.cmd == nil {
-		return fmt.Errorf("command not found unable to execute %s, verify command is properly built", stdin)
+		return errors.New("command (exec.Cmd) not found, verify command is properly built")
 	}
 
 	var cmd *exec.Cmd = &exec.Cmd{}
@@ -37,9 +47,9 @@ func (m *mechanism) RunWithOutput(stdin string) error {
 	return cmd.Run()
 }
 
-func (m *mechanism) RunReturnOutput(stdin string) (string, error) {
+func (m *mechanism) ReturnOutput(stdin string) (string, error) {
 	if m.cmd == nil {
-		return "", fmt.Errorf("command not found unable to execute %s, verify command is properly built before invoking", stdin)
+		return "", errors.New("command (exec.Cmd) not found, verify command is properly built")
 	}
 
 	var cmd *exec.Cmd = &exec.Cmd{}
@@ -57,7 +67,7 @@ func (m *mechanism) RunReturnOutput(stdin string) (string, error) {
 	return string(out), err
 }
 
-func (m *mechanism) UpdateCmdDir(dir string) {
+func (m *mechanism) CommandDir(dir string) {
 	m.cmd.Dir = dir
 }
 
@@ -140,7 +150,7 @@ func (f Factory) CreateSetuid(au authuser.Authorized) (m *mechanism, err error) 
 	}
 
 	m.build("bash", "--login")
-	m.UpdateCmdDir(au.HomeDir())
+	m.CommandDir(au.HomeDir())
 	if err := m.targetValidUser(au); err != nil {
 		return nil, fmt.Errorf("unable to generate setuid command: %w", err)
 	}

@@ -1,4 +1,4 @@
-package command
+package bash
 
 import (
 	"fmt"
@@ -10,6 +10,23 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
+func (m *mechanism) targetValidUser(au authuser.Authorized) error {
+	uid, gid, err := au.IntegerID()
+	if err != nil {
+		return err
+	}
+
+	m.cmd.Env = safeEnv(au)
+	m.cmd.SysProcAttr.Credential = &syscall.Credential{
+		Uid:         uint32(uid),
+		Gid:         uint32(gid),
+		Groups:      []uint32{},
+		NoSetGroups: true,
+	}
+
+	return nil
+}
+
 func changeOwner(file string, au authuser.Authorized) error {
 	uid, gid, err := au.IntegerID()
 	if err != nil {
@@ -20,22 +37,7 @@ func changeOwner(file string, au authuser.Authorized) error {
 	return err
 }
 
-func (m *mechanism) targetValidUser(au authuser.Authorized) error {
-	uid, gid, err := au.IntegerID()
-	if err != nil {
-		return err
-	}
-
-	m.cmd.Env = safeEnv(au)
-	m.cmd.SysProcAttr.Credential = &syscall.Credential{
-		Uid: uint32(uid),
-		Gid: uint32(gid),
-	}
-
-	return nil
-}
-
-func safeEnv(user authuser.Authorized) []string {
+func safeEnv(au authuser.Authorized) []string {
 	var safe []string
 	for _, env := range os.Environ() {
 		if strings.HasPrefix(env, envparser.UserEnvPrefix) || strings.HasPrefix(env, envparser.StatefulEnvPrefix) {
@@ -43,7 +45,7 @@ func safeEnv(user authuser.Authorized) []string {
 		}
 	}
 
-	name := user.Username()
+	name := au.Username()
 	sys, build := envparser.ExitCodes()
 	safe = append(safe, []string{
 		fmt.Sprintf("%s=%d", envparser.SysCodePrefix, sys),

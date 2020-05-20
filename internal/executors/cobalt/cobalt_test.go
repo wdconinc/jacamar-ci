@@ -13,7 +13,7 @@ type cobaltTests struct {
 	log   string
 
 	mng *mock_batch.MockManager // batch
-	run *mock_runmechanisms.MockRunMechanism
+	run *mock_runmechanisms.MockRunner
 
 	prepare func(t *testing.T, s string)
 

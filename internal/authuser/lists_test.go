@@ -52,7 +52,7 @@ func TestUserContext_validateWBLists(t *testing.T) {
 			auth:     full,
 			username: "u3",
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, "u3, is not in the user whitelist and is in the user blacklist", err.Error())
+				assert.EqualError(t, err, "u3, is not in the user whitelist and is in the user blacklist")
 			},
 		},
 		"defined in GWL (match)": {
@@ -68,7 +68,7 @@ func TestUserContext_validateWBLists(t *testing.T) {
 			username: "u6",
 			groups:   []string{"g6"},
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, "a group whitelist exists, but u6 is not a member of any defined group", err.Error())
+				assert.EqualError(t, err, "a group whitelist exists, but u6 is not a member of any defined group")
 			},
 		},
 		"defined in GBL": {
@@ -76,7 +76,7 @@ func TestUserContext_validateWBLists(t *testing.T) {
 			username: "u7",
 			groups:   []string{"g7"},
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, "u7, is not on the user whitelist and is in the group blacklist", err.Error())
+				assert.EqualError(t, err, "u7, is not on the user whitelist and is in the group blacklist")
 			},
 		},
 		"defined in UWL + UBL + GWL + GBL": {

@@ -42,11 +42,11 @@ func sacctState(out string) string {
 
 // obtainSacct uses Slurm's sacct program to obtain the accouting information for both running
 // and completed jobs. The expected stdin will invoke t
-func obtainSacct(stdin string, timeLimit, sleepTime time.Duration, run runmechanisms.RunMechanism) error {
+func obtainSacct(stdin string, timeLimit, sleepTime time.Duration, run runmechanisms.Runner) error {
 	var completing *time.Timer
 
 	time.Sleep(sleepTime) // sleep so that Slurm assigns state and job id
-	out, err := run.RunReturnOutput(stdin)
+	out, err := run.ReturnOutput(stdin)
 Loop:
 	for {
 		if err != nil || strings.TrimSpace(string(out)) == "" {
@@ -55,7 +55,7 @@ Loop:
 
 		switch jobState := sacctState(string(out)); jobState {
 		case "PENDING", "RUNNING":
-			out, err = run.RunReturnOutput(stdin)
+			out, err = run.ReturnOutput(stdin)
 			time.Sleep(sleepTime)
 		case "COMPLETING":
 			if completing == nil {
@@ -66,7 +66,7 @@ Loop:
 			case <-completing.C:
 				return errors.New("slurm job failed, stage stuck in COMPLETING and timed out")
 			default:
-				out, err = run.RunReturnOutput(stdin)
+				out, err = run.ReturnOutput(stdin)
 				time.Sleep(sleepTime)
 			}
 		case "COMPLETED":

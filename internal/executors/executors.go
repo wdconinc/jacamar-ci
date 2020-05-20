@@ -46,7 +46,7 @@ type AbstractExecutor struct {
 	Auth        authuser.Authorized
 	Cfg         configure.Configurer
 	Env         envparser.ExecutorEnv
-	RunMech     runmechanisms.RunMechanism
+	Runner      runmechanisms.Runner
 	Stage       string // Name of the (sub)stage during run_exec currently being run.
 	ScriptPath  string // Path to the generated script during run_exec.
 	ExecOptions string // Contents of the Jacamar configuration, for use outside of authorization.
@@ -180,6 +180,7 @@ func (a *AbstractExecutor) printPrepareMessage() string {
 // cleanupScriptDir ensure post job logic for the scheduler created script direstory and all files
 // found within are properly executed. User defined COPY_SCHEDULER_LOGS is used to determine a new
 // target for the directory.
+// TODO (paulbry) refactor since Jacamar is in userspace.
 func (a *AbstractExecutor) cleanupScriptDir() {
 	scriptDir := a.Auth.ScriptDir()
 	if !(a.Cfg.Options()).General.RetainLogs {
@@ -192,7 +193,7 @@ func (a *AbstractExecutor) cleanupScriptDir() {
 		if !strings.HasSuffix(copyDest, "/") {
 			copyDest = copyDest + "/"
 		}
-		out, err := a.RunMech.RunReturnOutput(fmt.Sprintf("mkdir -p %s && cp -R %s %s", copyDest, scriptDir, copyDest))
+		out, err := a.Runner.ReturnOutput(fmt.Sprintf("mkdir -p %s && cp -R %s %s", copyDest, scriptDir, copyDest))
 		if err != nil {
 			logger.Warn("Error encountered while attempting to copy log directory: %s", out)
 		}

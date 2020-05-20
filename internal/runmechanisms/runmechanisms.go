@@ -11,21 +11,34 @@ const (
 	killDuration = 20 // Default duration.
 )
 
-// RunMechanism implements a supported interface with a goal of allowing commands to be executed by an underlying
-// mechanism that remains consistant across command execution.
-type RunMechanism interface {
-	// RunWithOutput executes the provided stdin. All output from the command is piped directly to stdin/stdout.
-	RunWithOutput(stdin string) error
-	// RunReturnOutput executes the provided stdin. All output from the command is returned as a string.
-	RunReturnOutput(stdin string) (string, error)
-	// UpdateCmdDir changes the directory where command will be executed.
-	UpdateCmdDir(dir string)
+// Runner implements a supported interface with a goal of allowing commands to be executed by an underlying
+// layer remaining consistant across job execution.
+type Runner interface {
+	// JobScriptOutput interacts the underlying mechanism to execute the (GitLab generated) script, integrating
+	// the executor specified stdin. The expected script (file path) is provided and the runner will
+	// ensure that both the target execution layer as well as admin defined run_mechanism are observed.
+	// 	<Runner defined base/environment> $ <stdin> <runner command (optional)> <script>
+	// It is not true in all cases that the runner will interject specific commands that relate
+	// to script execution. All output from the job script's execution will be piped to stdout/stderr.
+	JobScriptOutput(script string, stdin ...interface{}) error
+	// JobScriptReturns functions almost identical to JobScriptOutput but returning stdout/stderr as a string.
+	JobScriptReturn(script string, stdin ...interface{}) (string, error)
+	// WithOutput executes the provided stdin. All output from the command is piped directly to stdout/stderr.
+	// Bypasses the runner command and instead rely solely on the its underlying base/environment
+	// layer to avoid execution on such resources.
+	PipeOutput(stdin string) error
+	// ReturnOutput executes the provided stdin. All output from the command is returned as a string.
+	// Bypasses the runner command and instead rely solely on the its underlying base/environment
+	// layer to avoid execution on such resources.
+	ReturnOutput(stdin string) (string, error)
+	// CommandDir changes the directory where command will be executed.
+	CommandDir(dir string)
 	// TransferFile using the underlying mechanism, transfer a file to a new destination owned by the target
 	// authorized user.
 	TransferFile(src, dest string, au authuser.Authorized) error
 }
 
-// AbstractMechanism organizes configurations for all implement RunMechanism. Each can implement support
+// AbstractMechanism organizes configurations for all Runner interface. Each can implement support
 // for configuration in their own way with no strict enforcement on how they are observed.
 type AbstractMechanism struct {
 	ManageSig   bool // Monitor and manage any incoming signal(7)

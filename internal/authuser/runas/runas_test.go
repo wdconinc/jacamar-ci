@@ -61,14 +61,14 @@ func Test_validationScript(t *testing.T) {
 	tests := map[string]runasTests{
 		"no script provided": {
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, "no validation script defined, please verify your configuration", err.Error())
+				assert.EqualError(t, err, "no validation script defined, please verify your configuration")
 			},
 		},
 		"no current user specified": {
 			script:      filename,
 			tarUsername: "target",
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, err.Error(), "unexpected system error encountered, no current user can be identified")
+				assert.EqualError(t, err, "unexpected system error encountered, no current user can be identified")
 			},
 		},
 		"passing, valid script user + target": {

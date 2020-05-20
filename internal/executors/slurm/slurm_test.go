@@ -20,7 +20,7 @@ type slurmTests struct {
 
 	wantErr bool
 	mng     *mock_batch.MockManager
-	run     *mock_runmechanisms.MockRunMechanism
+	run     *mock_runmechanisms.MockRunner
 
 	assertErrorMsg func(t *testing.T, err error)
 }
@@ -30,18 +30,18 @@ func TestExecutor_Cleanup(t *testing.T) {
 	assert.Nil(t, err, "Cleanup successfully skipped")
 }
 
-func buildMockSlurm(ctrl *gomock.Controller) *mock_runmechanisms.MockRunMechanism {
-	m := mock_runmechanisms.NewMockRunMechanism(ctrl)
+func buildMockSlurm(ctrl *gomock.Controller) *mock_runmechanisms.MockRunner {
+	m := mock_runmechanisms.NewMockRunner(ctrl)
 
 	// sacct commands
-	m.EXPECT().RunReturnOutput(gomock.Eq("sacct 100")).Return("COMPLETED", nil)
-	m.EXPECT().RunReturnOutput(gomock.Eq("sacct 200")).Return("CANCELLED", nil)
-	pending := m.EXPECT().RunReturnOutput(gomock.Eq("sacct 300")).Return("PENDING", nil).MaxTimes(1)
-	running := m.EXPECT().RunReturnOutput(gomock.Eq("sacct 300")).Return("RUNNING", nil).MaxTimes(1).After(pending)
-	m.EXPECT().RunReturnOutput(gomock.Eq("sacct 300")).Return("COMPLETED", nil).After(running)
-	m.EXPECT().RunReturnOutput(gomock.Eq("sacct 600")).Return("", errors.New("failed sacct command"))
-	m.EXPECT().RunReturnOutput(gomock.Eq("sacct 700")).Return("COMPLETING", nil).AnyTimes()
-	m.EXPECT().RunReturnOutput(gomock.Eq("sacct 999")).Return("", nil)
+	m.EXPECT().ReturnOutput(gomock.Eq("sacct 100")).Return("COMPLETED", nil)
+	m.EXPECT().ReturnOutput(gomock.Eq("sacct 200")).Return("CANCELLED", nil)
+	pending := m.EXPECT().ReturnOutput(gomock.Eq("sacct 300")).Return("PENDING", nil).MaxTimes(1)
+	running := m.EXPECT().ReturnOutput(gomock.Eq("sacct 300")).Return("RUNNING", nil).MaxTimes(1).After(pending)
+	m.EXPECT().ReturnOutput(gomock.Eq("sacct 300")).Return("COMPLETED", nil).After(running)
+	m.EXPECT().ReturnOutput(gomock.Eq("sacct 600")).Return("", errors.New("failed sacct command"))
+	m.EXPECT().ReturnOutput(gomock.Eq("sacct 700")).Return("COMPLETING", nil).AnyTimes()
+	m.EXPECT().ReturnOutput(gomock.Eq("sacct 999")).Return("", nil)
 
 	return m
 }
@@ -60,10 +60,10 @@ func Test_Mock_Scancel(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	m := mock_runmechanisms.NewMockRunMechanism(ctrl)
-	m.EXPECT().RunReturnOutput(gomock.Eq("scancel 100")).Return("", nil)
-	m.EXPECT().RunReturnOutput(gomock.Eq("scancel 600")).Return("scancel: error: No job identification provided", errors.New("error"))
-	m.EXPECT().RunReturnOutput(gomock.Eq("scancel 999")).Return("", nil)
+	m := mock_runmechanisms.NewMockRunner(ctrl)
+	m.EXPECT().ReturnOutput(gomock.Eq("scancel 100")).Return("", nil)
+	m.EXPECT().ReturnOutput(gomock.Eq("scancel 600")).Return("scancel: error: No job identification provided", errors.New("error"))
+	m.EXPECT().ReturnOutput(gomock.Eq("scancel 999")).Return("", nil)
 
 	tests := map[string]slurmTests{
 		"scancel successful command": {

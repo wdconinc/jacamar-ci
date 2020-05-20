@@ -24,6 +24,7 @@ LDFLAGS = -X ${INTERNAL_PKG}/version.version=${VERSION} \
 		  -X ${INTERNAL_PKG}/version.buildDate=${BUILDDATE}
 
 BUILDDIR ?= binaries/
+TESTDIR ?= .test/
 
 ifeq ($(PREFIX),)
 	PREFIX := /usr/local
@@ -63,6 +64,7 @@ test-all:
 
 .PHONY: test 
 test:
+	mkdir -p ${TESTDIR}
 	${GOCMD} test -coverprofile ${COVER_REPORT} -cover -timeout 2m -v ./...
 
 .PHONY: test-quality
@@ -94,6 +96,7 @@ coverage:
 clean:
 	${GOCMD} clean
 	rm -rf $(BUILDDIR)
+	rm -rf ${TESTDIR}
 	rm ${COVER_REPORT}
 
 .PHONY: version
