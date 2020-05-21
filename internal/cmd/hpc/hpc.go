@@ -22,7 +22,10 @@ type ConcreteArgs struct {
 func (c ConcreteArgs) Start() {
 	sys, build := envparser.ExitCodes()
 
-	absJob, err := c.abstractExecutor()
+	done := make(chan bool)
+	defer close(done)
+
+	absJob, err := c.abstractExecutor(done)
 	if err != nil {
 		c.logFailure(sys, err.Error())
 	}

@@ -126,3 +126,17 @@ func (mr *MockRunnerMockRecorder) TransferFile(src, dest, au interface{}) *gomoc
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferFile", reflect.TypeOf((*MockRunner)(nil).TransferFile), src, dest, au)
 }
+
+// SigtermReceived mocks base method
+func (m *MockRunner) SigtermReceived() bool {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigtermReceived")
+	ret0, _ := ret[0].(bool)
+	return ret0
+}
+
+// SigtermReceived indicates an expected call of SigtermReceived
+func (mr *MockRunnerMockRecorder) SigtermReceived() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigtermReceived", reflect.TypeOf((*MockRunner)(nil).SigtermReceived))
+}

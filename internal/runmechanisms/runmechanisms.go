@@ -1,6 +1,8 @@
 package runmechanisms
 
 import (
+	"reflect"
+	"sync"
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
@@ -36,27 +38,49 @@ type Runner interface {
 	// TransferFile using the underlying mechanism, transfer a file to a new destination owned by the target
 	// authorized user.
 	TransferFile(src, dest string, au authuser.Authorized) error
+	// SigtermReceived returns a boolean based upon if a SIGTERM has been captured.
+	SigtermReceived() bool
 }
 
 // AbstractMechanism organizes configurations for all Runner interface. Each can implement support
 // for configuration in their own way with no strict enforcement on how they are observed.
 type AbstractMechanism struct {
-	ManageSig   bool // Monitor and manage any incoming signal(7)
-	NotifyChild bool // Notify child processes of SIGTERM prior to kill.
-	KillTimeout time.Duration
+	Mutex        sync.Mutex
+	KillTimeout  time.Duration
+	ManageSig    bool // Monitor and manage any incoming signal(7)
+	NotifyChild  bool // Notify child processes of SIGTERM prior to kill.
+	TermCaptured bool
 }
 
-// EnableManageSig enables signal management, indicating the target RunMechanism
-// should handle incoming SIGTERM, killing the processes after a timeout duration.
-func (a *AbstractMechanism) EnableManageSig() {
-	a.ManageSig = true
+func (a *AbstractMechanism) EnableNotifyChild() {
+	a.Mutex.Lock()
+	a.NotifyChild = true
+	a.Mutex.Unlock()
+}
+
+func CloneValues(src interface{}, dest interface{}) {
+	val := reflect.ValueOf(src)
+	if val.Kind() == reflect.Ptr {
+		starX := val.Elem()
+		y := reflect.New(starX.Type())
+		starY := y.Elem()
+		starY.Set(starX)
+		reflect.ValueOf(dest).Elem().Set(y.Elem())
+	} else {
+		dest = val.Interface()
+	}
 }
 
 // NewAbsMech generate a valid AbstractMechanism structure with application defaults.
-func NewAbsMech() AbstractMechanism {
-	return AbstractMechanism{
-		ManageSig:   false,
-		NotifyChild: true,
-		KillTimeout: killDuration * time.Second,
+func NewAbsMech(done chan bool) *AbstractMechanism {
+	a := &AbstractMechanism{
+		ManageSig:    true,
+		NotifyChild:  false,
+		KillTimeout:  killDuration * time.Second,
+		TermCaptured: false,
 	}
+
+	go a.MonitorSignal(done)
+
+	return a
 }

@@ -16,15 +16,23 @@ import (
 )
 
 type mechanism struct {
-	abs runmechanisms.AbstractMechanism
+	abs *runmechanisms.AbstractMechanism
 	cmd *exec.Cmd
 }
 
 func (m *mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
+	if m.abs.TermCaptured {
+		return errors.New("sigterm captured, job cancled before execution")
+	}
+
 	return m.PipeOutput(strings.TrimSpace(fmt.Sprint(stdin...) + " " + script))
 }
 
 func (m *mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
+	if m.abs.TermCaptured {
+		return "", errors.New("sigterm captured, job cancled before execution")
+	}
+
 	return m.ReturnOutput(strings.TrimSpace(fmt.Sprint(stdin...) + " " + script))
 }
 
@@ -33,16 +41,20 @@ func (m *mechanism) PipeOutput(stdin string) error {
 		return errors.New("command (exec.Cmd) not found, verify command is properly built")
 	}
 
+	m.abs.Mutex.Lock()
 	var cmd *exec.Cmd = &exec.Cmd{}
 	runmechanisms.CloneValues(m.cmd, cmd)
 
-	done := make(chan bool)
-	defer close(done)
-	go m.abs.MonitorSignal(cmd, done)
+	if m.abs.ManageSig {
+		done := make(chan bool)
+		defer close(done)
+		go m.abs.MonitorTermination(cmd, done)
+	}
 
 	cmd.Stdin = bytes.NewBufferString(stdin)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
+	m.abs.Mutex.Unlock()
 
 	return cmd.Run()
 }
@@ -52,16 +64,18 @@ func (m *mechanism) ReturnOutput(stdin string) (string, error) {
 		return "", errors.New("command (exec.Cmd) not found, verify command is properly built")
 	}
 
+	m.abs.Mutex.Lock()
 	var cmd *exec.Cmd = &exec.Cmd{}
 	runmechanisms.CloneValues(m.cmd, cmd)
 
 	if m.abs.ManageSig {
 		done := make(chan bool)
 		defer close(done)
-		go m.abs.MonitorSignal(cmd, done)
+		go m.abs.MonitorTermination(cmd, done)
 	}
-
 	cmd.Stdin = bytes.NewBufferString(stdin)
+	m.abs.Mutex.Unlock()
+
 	out, err := cmd.CombinedOutput()
 
 	return string(out), err
@@ -90,6 +104,10 @@ func (m *mechanism) TransferFile(src, dest string, auth authuser.Authorized) err
 	return nil
 }
 
+func (m *mechanism) SigtermReceived() bool {
+	return m.abs.TermCaptured
+}
+
 func (m *mechanism) build(name string, arg ...string) {
 	cmd := exec.Command(name, arg...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -98,7 +116,7 @@ func (m *mechanism) build(name string, arg ...string) {
 
 // Factory is used to defined requirements and interface to all related methods.
 type Factory struct {
-	AbsMech runmechanisms.AbstractMechanism
+	AbsMech *runmechanisms.AbstractMechanism
 }
 
 // CreateStd generates a base run mechanism that is targed at authorization level command execution.

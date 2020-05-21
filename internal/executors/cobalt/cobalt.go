@@ -3,11 +3,8 @@ package cobalt
 import (
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
-	"os/signal"
 	"sync"
-	"syscall"
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
@@ -104,19 +101,9 @@ func (e *executor) monitorJob() error {
 		}
 	}()
 
-	sig := make(chan os.Signal, 1)
-	defer close(sig)
-	signal.Notify(sig, syscall.SIGTERM)
 	go func() {
 		defer wg.Done()
-		select {
-		case <-sig:
-			if err := cancelJob(e.mng.StopCmd(), e.jobID, e.absExec.Runner); err != nil {
-				logger.Warn("Failed to cancel job (%s): %s", e.jobID, err.Error())
-			}
-		case <-jobDone:
-			break
-		}
+		monitorTermination(jobDone, e.absExec.Runner, e.mng.StopCmd(), e.jobID)
 	}()
 
 	qstatCmd := fmt.Sprintf("%s %s", e.mng.StateCmd(), e.jobID)
@@ -161,4 +148,20 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 	}
 
 	return
+}
+
+func monitorTermination(jobDone chan bool, run runmechanisms.Runner, stopCmd, jobID string) {
+	for {
+		select {
+		case <-jobDone:
+			return
+		default:
+			if run.SigtermReceived() {
+				if err := cancelJob(stopCmd, jobID, run); err != nil {
+					logger.Warn("Failed to cancel job (%s): %s", jobID, err.Error())
+				}
+				return
+			}
+		}
+	}
 }

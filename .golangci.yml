@@ -85,11 +85,11 @@ issues:
     - path: internal/logger/logger.go
       linters:
         - unused
-    - path: internal/runmechanisms/shared.go
+    - path: internal/runmechanisms/runmechanisms.go
       linters:
         - staticcheck
       text: "SA4006"
-    - path: internal/runmechanisms/shared.go
+    - path: internal/runmechanisms/runmechanisms.go
       linters:
         - ineffassign
   max-issues-per-linter: 0

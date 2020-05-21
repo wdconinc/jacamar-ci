@@ -48,7 +48,10 @@ func (c ConcreteArgs) Start() {
 		return
 	}
 
-	run, err := c.runMechanism(absJob.Cfg.Auth(), absJob.Auth)
+	done := make(chan bool)
+	defer close(done)
+
+	run, err := c.runMechanism(absJob.Cfg.Auth(), absJob.Auth, done)
 	if err != nil {
 		c.logFailure((c.runMechError(err, absJob.Cfg.Auth().RunMechanism)).Error(), sys)
 	}

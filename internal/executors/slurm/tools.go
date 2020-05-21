@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
@@ -77,4 +78,20 @@ Loop:
 	}
 
 	return nil
+}
+
+func monitorTermination(done chan bool, run runmechanisms.Runner, stopCmd, id string) {
+	for {
+		select {
+		case <-done:
+			return
+		default:
+			if run.SigtermReceived() {
+				if err := cancelJob(stopCmd, id, run); err != nil {
+					logger.Warn("Failed to cancel job (%s) %s", id, err.Error())
+				}
+				return
+			}
+		}
+	}
 }

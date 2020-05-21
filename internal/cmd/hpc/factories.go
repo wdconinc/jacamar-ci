@@ -19,7 +19,7 @@ import (
 
 // create utilizes provides command line argument, configurations, and current environment
 // to generate valid authorization structure for use by the auth package.
-func (c ConcreteArgs) abstractExecutor() (*executors.AbstractExecutor, error) {
+func (c ConcreteArgs) abstractExecutor(done chan bool) (*executors.AbstractExecutor, error) {
 	cfg, err := c.execConfig()
 	if err != nil {
 		return nil, fmt.Errorf("unable to load configuration file (--configuration): %w", err)
@@ -35,7 +35,7 @@ func (c ConcreteArgs) abstractExecutor() (*executors.AbstractExecutor, error) {
 		return nil, err
 	}
 
-	absMech := runmechanisms.NewAbsMech()
+	absMech := runmechanisms.NewAbsMech(done)
 	run := (bash.Factory{AbsMech: absMech}).CreateBase(auth)
 
 	return &executors.AbstractExecutor{

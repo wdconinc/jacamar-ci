@@ -64,9 +64,9 @@ func (c ConcreteArgs) stageConfig(ae *executors.AbstractExecutor) error {
 	return nil
 }
 
-func (c ConcreteArgs) runMechanism(opt configure.Auth, auth authuser.Authorized) (run runmechanisms.Runner, err error) {
-	absMech := runmechanisms.NewAbsMech()
-	absMech.EnableManageSig()
+func (c ConcreteArgs) runMechanism(opt configure.Auth, auth authuser.Authorized, done chan bool) (run runmechanisms.Runner, err error) {
+	absMech := runmechanisms.NewAbsMech(done)
+	absMech.EnableNotifyChild()
 
 	if opt.RunMechanism == "" && opt.Enabled {
 		return nil, fmt.Errorf("Invalid runner configuration, run_mechanism must be defined in order to support the authorization process")

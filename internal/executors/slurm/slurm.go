@@ -3,11 +3,8 @@ package slurm
 import (
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
-	"os/signal"
 	"sync"
-	"syscall"
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
@@ -105,19 +102,9 @@ func (e *executor) monitorJob() error {
 		}
 	}()
 
-	sig := make(chan os.Signal, 1)
-	defer close(sig)
-	signal.Notify(sig, syscall.SIGTERM)
 	go func() {
 		defer wg.Done()
-		select {
-		case <-sig:
-			if err := cancelJob(e.mng.StopCmd(), e.id, e.absExec.Runner); err != nil {
-				logger.Warn("Failed to cancel job (%s): %s", e.id, err.Error())
-			}
-		case <-jobDone:
-			break
-		}
+		monitorTermination(jobDone, e.absExec.Runner, e.mng.StopCmd(), e.id)
 	}()
 
 	jobErr := make(chan error, 1)
