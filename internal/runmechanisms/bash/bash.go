@@ -128,7 +128,7 @@ func (f Factory) CreateStd() (m *mechanism) {
 		cmd: nil,
 	}
 
-	m.build("bash")
+	m.build("/bin/bash")
 
 	return
 }
@@ -146,7 +146,7 @@ func (f Factory) CreateBase(au authuser.Authorized) (m *mechanism) {
 	m.abs.KillTimeout = 0 * time.Second
 	m.abs.NotifyChild = false
 
-	m.build("env", "-i", fmt.Sprintf("HOME=%s", au.HomeDir()), "bash", "--login")
+	m.build("env", "-i", fmt.Sprintf("HOME=%s", au.HomeDir()), "/bin/bash", "--login")
 
 	return
 }
@@ -158,7 +158,7 @@ func (f Factory) CreateSudo(au authuser.Authorized) (*mechanism, error) {
 }
 
 // CreateSetuid generates a setuid focused run mechanism targeting the authorized user.
-// Upon successful creation a command ($ bash --login) will be defined for future
+// Upon successful creation a command ($ bash) will be defined for future
 // runs, via stdin. Runs are always presented with a controlled command environment. Only
 // custom executor defined variables (e.g. CUSTOM_ENV_) will be replicated.
 func (f Factory) CreateSetuid(au authuser.Authorized) (m *mechanism, err error) {
@@ -167,7 +167,7 @@ func (f Factory) CreateSetuid(au authuser.Authorized) (m *mechanism, err error) 
 		cmd: nil,
 	}
 
-	m.build("bash", "--login")
+	m.build("/bin/bash")
 	m.CommandDir(au.HomeDir())
 	if err := m.targetValidUser(au); err != nil {
 		return nil, fmt.Errorf("unable to generate setuid command: %w", err)

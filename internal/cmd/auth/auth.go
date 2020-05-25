@@ -4,10 +4,14 @@
 package auth
 
 import (
+	"bytes"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
@@ -20,11 +24,6 @@ type ConcreteArgs struct {
 	Run     *arguments.RunCmd
 	Cleanup *arguments.CleanupCmd
 }
-
-const (
-	// TODO (paulbry) create configurable path prefix option
-	application = "jacamar"
-)
 
 // Start initializes the jacamar-auth application process, requires valid command arguments and
 // custom executor provided environmental variables.
@@ -82,7 +81,8 @@ func (c ConcreteArgs) configExec(ae *executors.AbstractExecutor) {
 }
 
 func (c ConcreteArgs) prepareExec(ae *executors.AbstractExecutor) {
-	if err := ae.Runner.PipeOutput(fmt.Sprintf("exec %s prepare", application)); err != nil {
+	cmd := jacamarCmd(ae.Cfg.Auth(), "prepare")
+	if err := ae.Runner.PipeOutput(cmd); err != nil {
 		c.logFailure(err.Error(), ae.Env.SysExitCode)
 	}
 }
@@ -93,13 +93,15 @@ func (c ConcreteArgs) runExec(ae *executors.AbstractExecutor) {
 		c.logFailure(err.Error(), ae.Env.SysExitCode)
 	}
 
-	if err := ae.Runner.PipeOutput(fmt.Sprintf("exec %s run %s %s", application, script, c.Run.Stage)); err != nil {
+	cmd := jacamarCmd(ae.Cfg.Auth(), fmt.Sprintf("run %s %s", script, c.Run.Stage))
+	if err := ae.Runner.PipeOutput(cmd); err != nil {
 		c.logFailure(err.Error(), ae.Env.BuildExitCode)
 	}
 }
 
 func (c ConcreteArgs) cleanupExec(ae *executors.AbstractExecutor) {
-	if err := ae.Runner.PipeOutput(fmt.Sprintf("exec %s cleanup", application)); err != nil {
+	cmd := jacamarCmd(ae.Cfg.Auth(), "cleanup")
+	if err := ae.Runner.PipeOutput(cmd); err != nil {
 		c.logFailure(err.Error(), ae.Env.SysExitCode)
 	}
 }
@@ -111,4 +113,28 @@ func (c ConcreteArgs) logFailure(msg string, code int) {
 		logger.Stderr(msg)
 	}
 	os.Exit(code)
+}
+
+func jacamarCmd(auth configure.Auth, stage string) string {
+	var b bytes.Buffer
+
+	if auth.SourceScript != "" {
+		b.WriteString(fmt.Sprintf("source %s && ", filepath.Clean(auth.SourceScript)))
+	}
+	b.WriteString("exec ")
+
+	if auth.JacamarPath != "" {
+		b.WriteString(filepath.Clean(strings.TrimSpace(auth.JacamarPath)))
+		if !strings.HasSuffix(b.String(), "jacamar") {
+			if !strings.HasSuffix(auth.JacamarPath, "/") {
+				b.WriteString("/")
+			}
+			b.WriteString("jacamar")
+		}
+	} else {
+		b.WriteString("jacamar")
+	}
+
+	b.WriteString(" " + stage)
+	return b.String()
 }

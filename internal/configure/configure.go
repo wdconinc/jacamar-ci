@@ -48,6 +48,9 @@ type Auth struct {
 	GroupBlacklist []string `toml:"groups_blacklist"` // A list of groups that are not allowed to run CI jobs.
 	ShellWhitelist []string `toml:"shell_whitelist"`  // If defined, an authoritative list of acceptable shells that are defined in the user database.
 
+	JacamarPath  string `toml:"jacamar_path"`  // Full path to the Jacamar application, used in constructing the command for job execution.
+	SourceScript string `toml:"source_script"` // Sourced prior to launching Jacamar, if auth is enabled this will be invoked by the target CI user.
+
 	RunAs RunAs `toml:"runas"`
 }
 
