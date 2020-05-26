@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"syscall"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
@@ -19,36 +18,13 @@ func CreateDirectories(au authuser.Authorized) error {
 		return err
 	}
 
-	if err := verifyBaseUsed(au); err != nil {
-		return err
-	}
-
 	return mkdir([]string{au.BaseDir(), au.BuildsDir(), au.CacheDir(), au.ScriptDir()})
-}
-
-// verifyBaseUsed checks all appropriate directtories to ensure that they are
-// found within the secured base directory.
-func verifyBaseUsed(au authuser.Authorized) error {
-	errMsg := "target %s directory not located within the secure folder (%s)"
-
-	if !strings.HasPrefix(au.BuildsDir(), au.BaseDir()) {
-		return fmt.Errorf(errMsg, "build", au.BuildsDir())
-	}
-
-	if !strings.HasPrefix(au.ScriptDir(), au.BaseDir()) {
-		return fmt.Errorf(errMsg, "script", au.ScriptDir())
-	}
-
-	// In the future we may need to support a remote caching directory/mechanism?
-	if !strings.HasPrefix(au.CacheDir(), au.BaseDir()) {
-		return fmt.Errorf(errMsg, "cache", au.CacheDir())
-	}
-
-	return nil
 }
 
 // mkdir creates every directory provided with the package's defined dirPermissions.
 func mkdir(dirs []string) error {
+	syscall.Umask(077) // Enforce 0700 directory creation for user.
+
 	for _, d := range dirs {
 		path := filepath.Clean(d)
 		if err := os.MkdirAll(path, FilePermissions); err != nil {

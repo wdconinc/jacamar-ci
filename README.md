@@ -22,7 +22,7 @@ As such you will need ot create
 ```Console
 git clone https://gitlab.com/ecp-ci/gitlab-runner.git
 cd gitlab-runner
-git checkout -b custom-executor-dev origin/custom-executor-dev
+git checkout -b custom-executor-stable origin/custom-executor-stable
 make build_simple
 ```
 

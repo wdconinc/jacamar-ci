@@ -25,10 +25,10 @@ type dirTests struct {
 	dirs []string
 	path string
 
-	assertError    func(t *testing.T, err error)
-	assertCreation func(t *testing.T, dirs []string)
-
 	mockCurUsrFactory func() (*user.User, error)
+
+	assertError    func(*testing.T, error)
+	assertCreation func(*testing.T, []string)
 }
 
 func mocksFunctional(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
@@ -86,24 +86,6 @@ func TestCreateDirectories(t *testing.T) {
 				assert.Equal(t, err.Error(), "no base directory defined, verify runner configuration")
 			},
 		},
-		"invalid buildsdir, outside base directory path": {
-			au: mocksInvalidBuilds(ctrl),
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
-		"invalid cachedir, outside base directory path": {
-			au: mocksInvalidCache(ctrl),
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
-		"invalid scriptdir, outside base directory path": {
-			au: mocksInvalidScript(ctrl),
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
 		"functional directory creation process": {
 			au:   mocksFunctional(ctrl),
 			dirs: []string{"/var/tmp/ecp", "/var/tmp/ecp/builds"},
@@ -139,8 +121,10 @@ func Test_verifyBasePermissions(t *testing.T) {
 	os.Mkdir("/var/tmp/ecp", FilePermissions)
 	defer os.RemoveAll("/var/tmp/ecp")
 
-	os.Mkdir("/var/tmp/badpermissions", 0706)
-	defer os.RemoveAll("/var/tmp/badpermissions")
+	badPerm := "/var/tmp/badpermissions"
+	os.Mkdir(badPerm, 0706)
+	os.Chmod(badPerm, 0706) // Bypass syscall to umask
+	defer os.RemoveAll(badPerm)
 
 	usr, _ := user.Current()
 
@@ -158,7 +142,7 @@ func Test_verifyBasePermissions(t *testing.T) {
 			},
 		},
 		"invalid permissions (!= 700) found on directory": {
-			path: "/var/tmp/badpermissions",
+			path: badPerm,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},

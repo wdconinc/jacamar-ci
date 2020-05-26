@@ -42,7 +42,7 @@ func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid vali
 		}
 	}
 
-	if err := u.identifyDirectories(cfg.General().DataDir, env.RequiredEnv); err != nil {
+	if err := u.identifyDirectories(cfg.General(), env.RequiredEnv); err != nil {
 		return UserContext{}, fmt.Errorf("unable to identify target directories: %v", err)
 	}
 

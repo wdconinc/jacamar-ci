@@ -1,99 +1,134 @@
 package authuser
 
 import (
+	"os"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
+type dirTest struct {
+	buildEnv string
+	gen      configure.General
+	req      envparser.RequiredEnv
+	user     *UserContext
+
+	assertError       func(*testing.T, error)
+	assertUserContext func(*testing.T, *UserContext)
+}
+
 func TestUserContext_identifyDirectories(t *testing.T) {
-	type fields struct {
-		HomeDir  string
-		UserName string
-	}
-	testFields := fields{
-		HomeDir:  "/home/tester",
-		UserName: "tester",
+	testContext := &UserContext{
+		username: "user",
+		homeDir:  "/home/user",
 	}
 
-	type want struct {
-		baseDir   string
-		buildsDir string
-		cacheDir  string
-	}
-	type args struct {
-		dir string
-		req envparser.RequiredEnv
-	}
-	tests := []struct {
-		name    string
-		fields  fields
-		args    args
-		want    want
-		wantErr bool
-	}{
-		{
-			name:   "Missing UserName",
-			fields: fields{},
-			args: args{
-				dir: "",
-				req: testRedEnv,
+	tests := map[string]dirTest{
+		"undefined username in UserContext": {
+			user: &UserContext{},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "incomplete user context detected, aborting build directory identification")
 			},
-			wantErr: true,
-		}, {
-			name:   "Home directory",
-			fields: testFields,
-			args: args{
-				dir: "$HOME",
-				req: testRedEnv,
+		},
+		"undefined homedir in UserContext": {
+			user: &UserContext{
+				username: "user",
+				homeDir:  "",
 			},
-			want: want{
-				baseDir:   "/home/tester/.jacamar-ci",
-				buildsDir: "/home/tester/.jacamar-ci/builds",
-				cacheDir:  "/home/tester/.jacamar-ci/cache/abc42",
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "incomplete user context detected, aborting build directory identification")
 			},
-			wantErr: false,
-		}, {
-			name:   "Undefined directory",
-			fields: testFields,
-			args: args{
-				dir: "",
-				req: testRedEnv,
+		},
+		"DataDir defined for user's home, no custom builds": {
+			user: testContext,
+			gen: configure.General{
+				DataDir: "$HOME",
 			},
-			want:    want{},
-			wantErr: true,
-		}, {
-			name:   "DataDir directory",
-			fields: testFields,
-			args: args{
-				dir: "/ecp",
-				req: testRedEnv,
+			req: testRedEnv,
+			assertUserContext: func(t *testing.T, u *UserContext) {
+				assert.Equal(t, "/home/user/.jacamar-ci", u.baseDir, "UserContext - baseDir")
+				assert.Equal(t, "/home/user/.jacamar-ci/builds", u.buildsDir, "UserContext - buildsDir")
+				assert.Equal(t, "/home/user/.jacamar-ci/cache/abc42", u.cacheDir, "UserContext - cacheDir")
+				assert.Equal(t, "/home/user/.jacamar-ci/scripts/abc42/123", u.scriptDir, "UserContext - scriptDir")
 			},
-			want: want{
-				baseDir:   "/ecp/tester",
-				buildsDir: "/ecp/tester/builds",
-				cacheDir:  "/ecp/tester/cache/abc42",
+		},
+		"DataDir defined for user's home, custom builds": {
+			user: testContext,
+			gen: configure.General{
+				DataDir:        "$HOME",
+				CustomBuildDir: true,
 			},
-			wantErr: false,
+			req:      testRedEnv,
+			buildEnv: "/custom/dir",
+			assertUserContext: func(t *testing.T, u *UserContext) {
+				assert.Equal(t, "/custom/dir/user/builds", u.buildsDir, "UserContext - buildsDir")
+			},
+		},
+		"DataDir defined for target directory, no custom builds": {
+			user: testContext,
+			gen: configure.General{
+				DataDir: "/ci",
+			},
+			req: testRedEnv,
+			assertUserContext: func(t *testing.T, u *UserContext) {
+				assert.Equal(t, "/ci/user", u.baseDir, "UserContext - baseDir")
+				assert.Equal(t, "/ci/user/builds", u.buildsDir, "UserContext - buildsDir")
+				assert.Equal(t, "/ci/user/cache/abc42", u.cacheDir, "UserContext - cacheDir")
+				assert.Equal(t, "/ci/user/scripts/abc42/123", u.scriptDir, "UserContext - scriptDir")
+			},
+		},
+		"DataDir defined for target directory, custom builds": {
+			user: testContext,
+			gen: configure.General{
+				DataDir:        "/ci",
+				CustomBuildDir: true,
+			},
+			req:      testRedEnv,
+			buildEnv: "/custom/dir",
+			assertUserContext: func(t *testing.T, u *UserContext) {
+				assert.Equal(t, "/custom/dir/user/builds", u.buildsDir, "UserContext - buildsDir")
+			},
+		},
+		"DataDir not defined in configuration": {
+			user: testContext,
+			gen:  configure.General{},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "undefined 'data_dir' unsupported, please updated your configuration")
+			},
+		},
+		"Custom build directory enabled but not used": {
+			user: testContext,
+			gen: configure.General{
+				DataDir:        "/ci",
+				CustomBuildDir: true,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			req: testRedEnv,
+			assertUserContext: func(t *testing.T, u *UserContext) {
+				assert.Equal(t, "/ci/user/builds", u.buildsDir, "UserContext - buildsDir")
+			},
 		},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			u := &UserContext{
-				homeDir:  tt.fields.HomeDir,
-				username: tt.fields.UserName,
-			}
-			if err := u.identifyDirectories(tt.args.dir, tt.args.req); (err != nil) != tt.wantErr {
-				t.Errorf("UserContext.identifyDirectories() error = %v, wantErr %v", err, tt.wantErr)
-				return
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if tt.buildEnv != "" {
+				os.Setenv("CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR", tt.buildEnv)
+				defer os.Unsetenv("CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR")
 			}
 
-			if u.baseDir != tt.want.baseDir {
-				t.Errorf("UserContext.identifyDirectories() BaseDir = %v, want %v", u.baseDir, tt.want.baseDir)
-			} else if u.buildsDir != tt.want.buildsDir {
-				t.Errorf("UserContext.identifyDirectories() BuildsDir = %v, want %v", u.buildsDir, tt.want.buildsDir)
-			} else if u.cacheDir != tt.want.cacheDir {
-				t.Errorf("UserContext.identifyDirectories() CacheDir = %v, want %v", u.cacheDir, tt.want.cacheDir)
+			err := tt.user.identifyDirectories(tt.gen, tt.req)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+			if tt.assertUserContext != nil {
+				tt.assertUserContext(t, tt.user)
 			}
 		})
 	}
