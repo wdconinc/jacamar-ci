@@ -5,6 +5,7 @@ package executors
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -107,22 +108,26 @@ func (a *AbstractExecutor) printPrepareMessage() string {
 // cleanupScriptDir ensure post job logic for the scheduler created script direstory and all files
 // found within are properly executed. User defined COPY_SCHEDULER_LOGS is used to determine a new
 // target for the directory.
-// TODO (paulbry) refactor since Jacamar is in userspace.
 func (a *AbstractExecutor) cleanupScriptDir() {
 	scriptDir := a.Auth.ScriptDir()
-	if !(a.Cfg.Options()).General.RetainLogs {
+	if !a.Cfg.General().RetainLogs {
 		defer os.RemoveAll(scriptDir)
 	}
 
 	// Copying the log file will be managed by the user's shell, all variables are realized.
 	copyDest := os.Getenv(envparser.UserEnvPrefix + "COPY_SCHEDULER_LOGS")
 	if copyDest != "" {
-		if !strings.HasSuffix(copyDest, "/") {
-			copyDest = copyDest + "/"
+		if err := os.Chmod(scriptDir, usertools.FilePermissions); err != nil {
+			logger.Warn("unable to ensure permissionson script directory: %s", err.Error())
 		}
-		out, err := a.Runner.ReturnOutput(fmt.Sprintf("mkdir -p %s && cp -R %s %s", copyDest, scriptDir, copyDest))
+
+		copyDest = filepath.Clean(strings.TrimSpace(copyDest))
+
+		// We rely on executing the command via this method as it allows users
+		// to embed environment variables which will then be properly resolved.
+		out, err := a.Runner.ReturnOutput(fmt.Sprintf("mkdir -p %s && cp -aR %s %s/", copyDest, scriptDir, copyDest))
 		if err != nil {
-			logger.Warn("Error encountered while attempting to copy log directory: %s", out)
+			logger.Warn("error encountered while attempting to copy log directory: %s", out)
 		}
 	}
 }
