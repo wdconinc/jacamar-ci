@@ -46,7 +46,7 @@ func (m *mechanism) PipeOutput(stdin string) error {
 	runmechanisms.CloneValues(m.cmd, cmd)
 
 	if m.abs.ManageSig {
-		done := make(chan bool)
+		done := make(chan struct{})
 		defer close(done)
 		go m.abs.MonitorTermination(cmd, done)
 	}
@@ -69,7 +69,7 @@ func (m *mechanism) ReturnOutput(stdin string) (string, error) {
 	runmechanisms.CloneValues(m.cmd, cmd)
 
 	if m.abs.ManageSig {
-		done := make(chan bool)
+		done := make(chan struct{})
 		defer close(done)
 		go m.abs.MonitorTermination(cmd, done)
 	}

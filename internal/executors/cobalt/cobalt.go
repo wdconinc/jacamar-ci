@@ -92,7 +92,7 @@ func (e *executor) monitorJob() error {
 	var wg sync.WaitGroup
 	wg.Add(2) // outputfiles
 
-	jobDone := make(chan bool, 1)
+	jobDone := make(chan struct{})
 	go func() {
 		defer wg.Done()
 		// TODO (paulbry) make maxwait combination NFSTimeout + Scheduler Wait
@@ -150,7 +150,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 	return
 }
 
-func monitorTermination(jobDone chan bool, run runmechanisms.Runner, stopCmd, jobID string) {
+func monitorTermination(jobDone chan struct{}, run runmechanisms.Runner, stopCmd, jobID string) {
 	for {
 		select {
 		case <-jobDone:

@@ -19,7 +19,7 @@ import (
 
 // abstractExecutor utilizes provides command line argument, configurations, and current environment
 // to generate valid authorization structure for use by the auth package.
-func (c ConcreteArgs) abstractExecutor(done chan bool) (*executors.AbstractExecutor, error) {
+func (c ConcreteArgs) abstractExecutor(done chan struct{}) (*executors.AbstractExecutor, error) {
 	cfg, err := c.newConfigurer()
 	if err != nil {
 		return nil, fmt.Errorf("unable to load configuration file (--configuration): %w", err)
@@ -83,7 +83,7 @@ func (c ConcreteArgs) newExecutor(ae *executors.AbstractExecutor) (executors.Exe
 }
 
 // newRunner generates and returns a valid interface for job level CI execution.
-func (c ConcreteArgs) newRunner(auth authuser.Authorized, done chan bool) runmechanisms.Runner {
+func (c ConcreteArgs) newRunner(auth authuser.Authorized, done chan struct{}) runmechanisms.Runner {
 	// TODO (paulbry) expand to support other job level run mechanism.
 	absMech := runmechanisms.NewAbsMech(done)
 	return (bash.Factory{AbsMech: absMech}).CreateBase(auth)

@@ -17,10 +17,9 @@ import (
 )
 
 type factoryTests struct {
-	c    ConcreteArgs
-	env  envparser.ExecutorEnv
-	opt  configure.Auth
-	done chan bool
+	c   ConcreteArgs
+	env envparser.ExecutorEnv
+	opt configure.Auth
 
 	cfg  *mock_configure.MockConfigurer
 	auth *mock_authuser.MockAuthorized
@@ -256,13 +255,13 @@ func TestConcreteArgs_runMechanism(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			done := make(chan bool)
+			done := make(chan struct{})
 			defer close(done)
 
 			// TODO (paulbry) establish a plan for testing the resulting Runner interface,
 			// at this time there isn't a clear method provided that will work across a range
 			// of testing environments.
-			_, err := tt.c.newRunner(tt.opt, tt.auth, tt.done)
+			_, err := tt.c.newRunner(tt.opt, tt.auth, done)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

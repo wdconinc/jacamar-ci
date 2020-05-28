@@ -117,7 +117,7 @@ func TestConcreteArgs_abstractExecutor(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			done := make(chan bool)
+			done := make(chan struct{})
 			defer close(done)
 
 			buildEnv()

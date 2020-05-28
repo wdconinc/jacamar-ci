@@ -5,7 +5,6 @@ go 1.14
 require (
 	github.com/BurntSushi/toml v0.3.1
 	github.com/alexflint/go-arg v1.3.0
-	github.com/bcicen/grmon v0.0.0-20190725134940-6c3770b6af49
 	github.com/golang/mock v1.4.3
 	github.com/kr/pretty v0.1.0 // indirect
 	github.com/radovskyb/watcher v1.0.7

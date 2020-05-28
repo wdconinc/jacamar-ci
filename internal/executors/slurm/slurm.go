@@ -93,7 +93,7 @@ func (e *executor) monitorJob() error {
 	var wg sync.WaitGroup
 	wg.Add(3) // outputfile + sacct
 
-	jobDone := make(chan bool)
+	jobDone := make(chan struct{})
 	go func() {
 		defer wg.Done()
 		// TODO (paulbry) make maxwait combination NFSTimeout + Scheduler Wait

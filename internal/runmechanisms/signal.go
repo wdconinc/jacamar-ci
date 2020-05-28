@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-func (a *AbstractMechanism) MonitorSignal(done chan bool) {
+func (a *AbstractMechanism) MonitorSignal(done chan struct{}) {
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM)
 
@@ -23,7 +23,7 @@ func (a *AbstractMechanism) MonitorSignal(done chan bool) {
 	}
 }
 
-func (a *AbstractMechanism) MonitorTermination(cmd *exec.Cmd, done chan bool) {
+func (a *AbstractMechanism) MonitorTermination(cmd *exec.Cmd, done chan struct{}) {
 	if cmd == nil {
 		return
 	}
@@ -34,7 +34,9 @@ func (a *AbstractMechanism) MonitorTermination(cmd *exec.Cmd, done chan bool) {
 			return
 		default:
 			if a.TermCaptured {
+				a.Mutex.Lock()
 				a.manaageTermination(cmd.Process)
+				a.Mutex.Unlock()
 				return
 			}
 			break

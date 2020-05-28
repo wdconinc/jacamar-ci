@@ -25,7 +25,7 @@ type Manager interface {
 	NFSTimeout(string)
 	UpdateJobScript(string) error
 	CheckIllegalArgs() string
-	TailFiles([]string, chan bool, time.Duration) error
+	TailFiles([]string, chan struct{}, time.Duration) error
 }
 
 // Settings represents generic details that can apply to all job's that are planned

@@ -61,7 +61,7 @@ func (c ConcreteArgs) stageConfig(ae *executors.AbstractExecutor) error {
 	return nil
 }
 
-func (c ConcreteArgs) newRunner(opt configure.Auth, auth authuser.Authorized, done chan bool) (run runmechanisms.Runner, err error) {
+func (c ConcreteArgs) newRunner(opt configure.Auth, auth authuser.Authorized, done chan struct{}) (run runmechanisms.Runner, err error) {
 	absMech := runmechanisms.NewAbsMech(done)
 	absMech.EnableNotifyChild()
 

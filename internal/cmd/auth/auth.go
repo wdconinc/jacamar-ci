@@ -47,7 +47,7 @@ func (c ConcreteArgs) Start() {
 		return
 	}
 
-	done := make(chan bool)
+	done := make(chan struct{})
 	defer close(done)
 
 	run, err := c.newRunner(absJob.Cfg.Auth(), absJob.Auth, done)

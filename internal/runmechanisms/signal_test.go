@@ -13,7 +13,7 @@ type signalTests struct {
 	a   *AbstractMechanism
 	cmd *exec.Cmd
 
-	mockInteraction func(*exec.Cmd, chan bool, *AbstractMechanism)
+	mockInteraction func(*exec.Cmd, chan struct{}, *AbstractMechanism)
 
 	assertCommand func(*testing.T, *exec.Cmd)
 	assertAbsMech func(*testing.T, *AbstractMechanism)
@@ -23,7 +23,7 @@ func TestAbstractMechanism_MonitorSignal(t *testing.T) {
 	tests := map[string]signalTests{
 		"completed (done) without signal received": {
 			a: &AbstractMechanism{},
-			mockInteraction: func(cmd *exec.Cmd, done chan bool, a *AbstractMechanism) {
+			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractMechanism) {
 				time.Sleep(10 * time.Second)
 				close(done)
 			},
@@ -33,7 +33,7 @@ func TestAbstractMechanism_MonitorSignal(t *testing.T) {
 		},
 		"signal identified, TermCaptured (use notifyProcess)": {
 			a: &AbstractMechanism{},
-			mockInteraction: func(cmd *exec.Cmd, done chan bool, a *AbstractMechanism) {
+			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractMechanism) {
 				time.Sleep(10 * time.Second)
 				proc := &os.Process{
 					Pid: os.Getpid(),
@@ -48,7 +48,7 @@ func TestAbstractMechanism_MonitorSignal(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			done := make(chan bool)
+			done := make(chan struct{})
 			if tt.mockInteraction != nil {
 				go tt.mockInteraction(tt.cmd, done, tt.a)
 			}
@@ -73,7 +73,7 @@ func TestAbstractMechanism_MonitorTermination(t *testing.T) {
 			cmd: &exec.Cmd{
 				Process: nil,
 			},
-			mockInteraction: func(cmd *exec.Cmd, done chan bool, a *AbstractMechanism) {
+			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractMechanism) {
 				time.Sleep(10 * time.Second)
 				a.Mutex.Lock()
 				a.TermCaptured = true
@@ -83,7 +83,7 @@ func TestAbstractMechanism_MonitorTermination(t *testing.T) {
 		"completed (done) without signal received": {
 			a:   &AbstractMechanism{},
 			cmd: &exec.Cmd{},
-			mockInteraction: func(cmd *exec.Cmd, done chan bool, a *AbstractMechanism) {
+			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractMechanism) {
 				time.Sleep(10 * time.Second)
 				close(done)
 			},
@@ -92,7 +92,7 @@ func TestAbstractMechanism_MonitorTermination(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			done := make(chan bool)
+			done := make(chan struct{})
 			if tt.mockInteraction != nil {
 				go tt.mockInteraction(tt.cmd, done, tt.a)
 			}

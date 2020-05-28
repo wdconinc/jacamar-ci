@@ -74,7 +74,7 @@ func CloneValues(src interface{}, dest interface{}) {
 }
 
 // NewAbsMech generate a valid AbstractMechanism structure with application defaults.
-func NewAbsMech(done chan bool) *AbstractMechanism {
+func NewAbsMech(done chan struct{}) *AbstractMechanism {
 	a := &AbstractMechanism{
 		ManageSig:    true,
 		NotifyChild:  false,

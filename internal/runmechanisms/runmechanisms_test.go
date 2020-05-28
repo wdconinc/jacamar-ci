@@ -23,7 +23,7 @@ func Test_CloneValues(t *testing.T) {
 
 func Test_NewAbsMech(t *testing.T) {
 	t.Run("enforce new abstract mechanism (expected) default behavior", func(t *testing.T) {
-		done := make(chan bool)
+		done := make(chan struct{})
 		a := NewAbsMech(done)
 
 		assert.True(t, a.ManageSig, "ManageSig expected default is true")

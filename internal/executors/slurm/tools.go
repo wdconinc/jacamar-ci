@@ -80,7 +80,7 @@ Loop:
 	return nil
 }
 
-func monitorTermination(done chan bool, run runmechanisms.Runner, stopCmd, id string) {
+func monitorTermination(done chan struct{}, run runmechanisms.Runner, stopCmd, id string) {
 	for {
 		select {
 		case <-done:

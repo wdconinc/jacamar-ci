@@ -21,12 +21,12 @@ type tailTests struct {
 	maxwait   time.Duration
 	filenames []string
 
-	done         chan bool
+	done         chan struct{}
 	manageFile   func(string)
 	closeChannel bool
 
 	assertError      func(t *testing.T, err error)
-	mockWatchFactory func(file string, done chan bool)
+	mockWatchFactory func(file string, done chan struct{})
 }
 
 func Test_TailFiles(t *testing.T) {
@@ -36,7 +36,7 @@ func Test_TailFiles(t *testing.T) {
 	tests := map[string]tailTests{
 		"no filenames provided": {
 			filenames: []string{},
-			done:      make(chan bool),
+			done:      make(chan struct{}),
 			maxwait:   tenSec,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err, "no filenames should not results in any error")
@@ -44,7 +44,7 @@ func Test_TailFiles(t *testing.T) {
 		},
 		"valid + invalid filename provided": {
 			filenames: []string{f.Name(), "/random/file/123.txt"},
-			done:      make(chan bool),
+			done:      make(chan struct{}),
 			maxwait:   tenSec,
 			assertError: func(t *testing.T, err error) {
 				assert.Equal(t, err.Error(), "unable to locate /random/file/123.txt before timeout")
@@ -52,7 +52,7 @@ func Test_TailFiles(t *testing.T) {
 		},
 		"invalid time duration (maxtime) provided": {
 			filenames: []string{},
-			done:      make(chan bool),
+			done:      make(chan struct{}),
 			maxwait:   -1,
 			assertError: func(t *testing.T, err error) {
 				assert.Equal(t, err.Error(), "invalid maxwait time (-1ns) provided, must be >= 0")
@@ -60,7 +60,7 @@ func Test_TailFiles(t *testing.T) {
 		},
 		"no maxtime configured + invlid filename": {
 			filenames: []string{"/random/file/123.txt"},
-			done:      make(chan bool),
+			done:      make(chan struct{}),
 			maxwait:   0,
 			assertError: func(t *testing.T, err error) {
 				assert.Equal(t, err.Error(), "unable to locate /random/file/123.txt before timeout")
@@ -68,12 +68,12 @@ func Test_TailFiles(t *testing.T) {
 		},
 		"invoke empty watchFactory": {
 			filenames: []string{f.Name()},
-			done:      make(chan bool),
+			done:      make(chan struct{}),
 			maxwait:   0,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
-			mockWatchFactory: func(file string, done chan bool) {
+			mockWatchFactory: func(file string, done chan struct{}) {
 				return
 			},
 		},
@@ -81,6 +81,7 @@ func Test_TailFiles(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			defer close(tt.done)
 			if tt.mockWatchFactory != nil {
 				watchFactory = tt.mockWatchFactory
 			}
@@ -153,15 +154,15 @@ func Test_watch(t *testing.T) {
 	tests := map[string]tailTests{
 		"no filename provided": {
 			file: "",
-			done: make(chan bool, 1),
+			done: make(chan struct{}),
 		},
 		"invalid filename provided": {
 			file: "/random/file/123.txt",
-			done: make(chan bool, 1),
+			done: make(chan struct{}),
 		},
 		"valid file provided and removed unexpectedly": {
 			file: f.Name(),
-			done: make(chan bool, 1),
+			done: make(chan struct{}),
 			manageFile: func(filename string) {
 				time.Sleep(twoSec)
 				os.Remove(filename)
@@ -169,7 +170,7 @@ func Test_watch(t *testing.T) {
 		},
 		"valid file provided and contents written": {
 			file: f.Name(),
-			done: make(chan bool, 1),
+			done: make(chan struct{}),
 			manageFile: func(filename string) {
 				time.Sleep(twoSec)
 				f2, _ := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 700)
