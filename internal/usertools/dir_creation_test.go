@@ -13,17 +13,9 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 )
 
-func Test_ConfirmHelperConst(t *testing.T) {
-	// At no point should we change this value!
-	if FilePermissions != 0700 {
-		t.Errorf("Invalid change to dirPermissions constatnt")
-	}
-}
-
 type dirTests struct {
-	au   *mock_authuser.MockAuthorized
-	dirs []string
-	path string
+	dir string
+	au  *mock_authuser.MockAuthorized
 
 	mockCurUsrFactory func() (*user.User, error)
 
@@ -33,43 +25,28 @@ type dirTests struct {
 
 func mocksFunctional(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BaseDir().Return("/var/tmp/ecp").AnyTimes()
-	m.EXPECT().BuildsDir().Return("/var/tmp/ecp/builds").AnyTimes()
-	m.EXPECT().CacheDir().Return("/var/tmp/ecp/cache").AnyTimes()
-	m.EXPECT().ScriptDir().Return("/var/tmp/ecp/script").AnyTimes()
+	m.EXPECT().BaseDir().Return("/var/tmp/ci").AnyTimes()
+	m.EXPECT().BuildsDir().Return("/var/tmp/ci/builds").AnyTimes()
+	m.EXPECT().CacheDir().Return("/var/tmp/ci/cache").AnyTimes()
+	m.EXPECT().ScriptDir().Return("/var/tmp/ci/script").AnyTimes()
 	return m
 }
 
 func mocksEmptyBase(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().BaseDir().Return("").MaxTimes(1)
+	m.EXPECT().BuildsDir().Return("/var/tmp/ci/builds").MaxTimes(1)
+	m.EXPECT().CacheDir().Return("/var/tmp/ci/cache").MaxTimes(1)
+	m.EXPECT().ScriptDir().Return("/var/tmp/ci/script").MaxTimes(1)
 	return m
 }
 
 func mocksInvalidBuilds(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BaseDir().Return("/var/tmp/ecp").AnyTimes()
-	m.EXPECT().BuildsDir().Return("/var/tmp/invalid/builds").AnyTimes()
-	m.EXPECT().CacheDir().Return("/var/tmp/ecp/cache").AnyTimes()
-	m.EXPECT().ScriptDir().Return("/var/tmp/ecp/script").AnyTimes()
-	return m
-}
-
-func mocksInvalidCache(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BaseDir().Return("/var/tmp/ecp").AnyTimes()
-	m.EXPECT().BuildsDir().Return("/var/tmp/ecp/builds").AnyTimes()
-	m.EXPECT().CacheDir().Return("/var/tmp/invalid/cache").AnyTimes()
-	m.EXPECT().ScriptDir().Return("/var/tmp/ecp/script").AnyTimes()
-	return m
-}
-
-func mocksInvalidScript(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BaseDir().Return("/var/tmp/ecp").AnyTimes()
-	m.EXPECT().BuildsDir().Return("/var/tmp/ecp/builds").AnyTimes()
-	m.EXPECT().CacheDir().Return("/var/tmp/ecp/cache").AnyTimes()
-	m.EXPECT().ScriptDir().Return("/var/tmp/invalid/script").AnyTimes()
+	m.EXPECT().BaseDir().Return("/var/tmp/ci").AnyTimes()
+	m.EXPECT().BuildsDir().Return("/var/tmp").AnyTimes()
+	m.EXPECT().CacheDir().Return("/var/tmp/ci/cache").AnyTimes()
+	m.EXPECT().ScriptDir().Return("/var/tmp/ci/script").AnyTimes()
 	return m
 }
 
@@ -77,27 +54,32 @@ func TestCreateDirectories(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	defer os.RemoveAll("/var/tmp/ecp")
+	defer os.RemoveAll("/var/tmp/ci")
 
 	tests := map[string]dirTests{
 		"undefined basedir": {
 			au: mocksEmptyBase(ctrl),
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, err.Error(), "no base directory defined, verify runner configuration")
+				assert.EqualError(t, err, "no base directory defined, verify runner configuration")
 			},
 		},
 		"functional directory creation process": {
-			au:   mocksFunctional(ctrl),
-			dirs: []string{"/var/tmp/ecp", "/var/tmp/ecp/builds"},
+			au: mocksFunctional(ctrl),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 			assertCreation: func(t *testing.T, dirs []string) {
 				for _, d := range dirs {
-					if err := verifyBasePermissions(d); err != nil {
-						t.Errorf("invalid directory created: %s", d)
-					}
+					info, err := os.Stat(d)
+					assert.NoError(t, err, "")
+					assert.Equal(t, "drwx------", info.Mode().String())
 				}
+			},
+		},
+		"invalid custom builds directory defined": {
+			au: mocksInvalidBuilds(ctrl),
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
 			},
 		},
 	}
@@ -109,17 +91,22 @@ func TestCreateDirectories(t *testing.T) {
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
-
 			if tt.assertCreation != nil {
-				tt.assertCreation(t, tt.dirs)
+				dirs := []string{
+					tt.au.BaseDir(),
+					tt.au.BuildsDir(),
+					tt.au.CacheDir(),
+					tt.au.ScriptDir(),
+				}
+				tt.assertCreation(t, dirs)
 			}
 		})
 	}
 }
 
 func Test_verifyBasePermissions(t *testing.T) {
-	os.Mkdir("/var/tmp/ecp", FilePermissions)
-	defer os.RemoveAll("/var/tmp/ecp")
+	os.Mkdir("/var/tmp/ci", FilePermissions)
+	defer os.RemoveAll("/var/tmp/ci")
 
 	badPerm := "/var/tmp/badpermissions"
 	os.Mkdir(badPerm, 0706)
@@ -130,31 +117,31 @@ func Test_verifyBasePermissions(t *testing.T) {
 
 	tests := map[string]dirTests{
 		"correct directory permissions found": {
-			path: "/var/tmp/ecp",
+			dir: "/var/tmp/ci",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
 		"home directory specified": {
-			path: usr.HomeDir,
+			dir: usr.HomeDir,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
 		"invalid permissions (!= 700) found on directory": {
-			path: badPerm,
+			dir: badPerm,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
 		},
 		"empty target directory specified": {
-			path: "",
+			dir: "",
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, err.Error(), "no base directory defined, verify runner configuration")
+				assert.EqualError(t, err, "no base directory defined, verify runner configuration")
 			},
 		},
 		"invalid current user detected": {
-			path: "/var/tmp/ecp",
+			dir: "/var/tmp/ci",
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
@@ -163,12 +150,18 @@ func Test_verifyBasePermissions(t *testing.T) {
 			},
 		},
 		"invalid ownership detected": {
-			path: "/var/tmp/ecp",
+			dir: "/var/tmp/ci",
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, err.Error(), "invalid ownership detected on directory /var/tmp/ecp, this must be manually addressed before jobs can continue")
+				assert.EqualError(t, err, "invalid ownership detected on directory /var/tmp/ci, this must be manually addressed before jobs can continue")
 			},
 			mockCurUsrFactory: func() (*user.User, error) {
 				return &user.User{Uid: "42"}, nil
+			},
+		},
+		"nested directory does not exist": {
+			dir: "/var/tmp/ci/builds/test",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 		},
 	}
@@ -181,7 +174,7 @@ func Test_verifyBasePermissions(t *testing.T) {
 				curUserFactory = authuser.CurrentUser
 			}
 
-			err := verifyBasePermissions(tt.path)
+			err := verifyBasePermissions(tt.dir)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -196,13 +189,13 @@ func Test_mkdir(t *testing.T) {
 
 	tests := map[string]dirTests{
 		"target directory successfully created": {
-			dirs: []string{tarPath},
+			dir: tarPath,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
 		"target directory already exists": {
-			dirs: []string{tarPath},
+			dir: tarPath,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -211,7 +204,7 @@ func Test_mkdir(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := mkdir(tt.dirs)
+			err := mkdir(tt.dir)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

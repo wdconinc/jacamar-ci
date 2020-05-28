@@ -1,4 +1,4 @@
-package hpc
+package jacamar
 
 import (
 	"fmt"
@@ -17,15 +17,15 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/bash"
 )
 
-// create utilizes provides command line argument, configurations, and current environment
+// abstractExecutor utilizes provides command line argument, configurations, and current environment
 // to generate valid authorization structure for use by the auth package.
 func (c ConcreteArgs) abstractExecutor(done chan bool) (*executors.AbstractExecutor, error) {
-	cfg, err := c.execConfig()
+	cfg, err := c.newConfigurer()
 	if err != nil {
 		return nil, fmt.Errorf("unable to load configuration file (--configuration): %w", err)
 	}
 
-	env, err := ExecutorEnv(c.stateReq())
+	env, err := NewExecutorEnv(c.stateReq())
 	if err != nil {
 		return nil, err
 	}
@@ -35,8 +35,7 @@ func (c ConcreteArgs) abstractExecutor(done chan bool) (*executors.AbstractExecu
 		return nil, err
 	}
 
-	absMech := runmechanisms.NewAbsMech(done)
-	run := (bash.Factory{AbsMech: absMech}).CreateBase(auth)
+	run := c.newRunner(auth, done)
 
 	return &executors.AbstractExecutor{
 		Cfg:    cfg,
@@ -46,15 +45,48 @@ func (c ConcreteArgs) abstractExecutor(done chan bool) (*executors.AbstractExecu
 	}, nil
 }
 
-// ExecutorEnv parses the current application's environment and returns a validated ExecutorEnv
+// newConfigurer generates and returns a valid interface for job level CI execution.
+func (c ConcreteArgs) newConfigurer() (configure.Configurer, error) {
+	if c.Config != nil {
+		return authconfig.NewAuthConfig(c.Config.Configuration)
+	} else if c.Cleanup != nil && c.Cleanup.Configuration != "" {
+		return authconfig.NewAuthConfig(c.Cleanup.Configuration)
+	}
+	return execconfig.NewExecConfig(configure.EnvVariable)
+}
+
+// NewExecutorEnv parses the current application's environment and returns a validated ExecutorEnv
 // structure. With the exception of the config stage, stateful environmental variables are
 // required. Any deivation from expectation will result in a system error.
-func ExecutorEnv(stateful bool) (env envparser.ExecutorEnv, err error) {
+func NewExecutorEnv(stateful bool) (env envparser.ExecutorEnv, err error) {
 	env, err = envparser.Fetcher(stateful)
 	if err != nil {
-		return envparser.ExecutorEnv{}, fmt.Errorf("failure to load environment provided by custom executor, %w", err)
+		return envparser.ExecutorEnv{}, fmt.Errorf("unable to parse runner environment: %w", err)
 	}
 	return
+}
+
+// newExecutor generates and returns a valid interface for job level CI execution.
+func (c ConcreteArgs) newExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
+	switch (ae.Cfg.General()).Executor {
+	case "shell":
+		return shell.NewExecutor(ae), nil
+	case "cobalt":
+		return cobalt.NewExecutor(ae), nil
+	case "lsf":
+		return lsf.NewExecutor(ae), nil
+	case "slurm":
+		return slurm.NewExecutor(ae), nil
+	default:
+		return nil, fmt.Errorf("unrecognized executor type defined in configuration")
+	}
+}
+
+// newRunner generates and returns a valid interface for job level CI execution.
+func (c ConcreteArgs) newRunner(auth authuser.Authorized, done chan bool) runmechanisms.Runner {
+	// TODO (paulbry) expand to support other job level run mechanism.
+	absMech := runmechanisms.NewAbsMech(done)
+	return (bash.Factory{AbsMech: absMech}).CreateBase(auth)
 }
 
 // stageConfig updates the AbstraceExecutor with valid stage specific details.
@@ -72,31 +104,7 @@ func (c ConcreteArgs) stageConfig(ae *executors.AbstractExecutor) {
 	}
 }
 
-func (c ConcreteArgs) execConfig() (configure.Configurer, error) {
-	if c.Config != nil {
-		return authconfig.NewAuthConfig(c.Config.Configuration)
-	} else if c.Cleanup != nil && c.Cleanup.Configuration != "" {
-		return authconfig.NewAuthConfig(c.Cleanup.Configuration)
-	}
-	return execconfig.NewExecConfig(configure.EnvVariable)
-}
-
-// executor generates and returns a valid interface.
-func (c ConcreteArgs) executor(ae *executors.AbstractExecutor) (executors.Executor, error) {
-	switch (ae.Cfg.General()).Executor {
-	case "shell":
-		return shell.NewExecutor(ae), nil
-	case "cobalt":
-		return cobalt.NewExecutor(ae), nil
-	case "lsf":
-		return lsf.NewExecutor(ae), nil
-	case "slurm":
-		return slurm.NewExecutor(ae), nil
-	default:
-		return nil, fmt.Errorf("unrecognized executor type defined in configuration")
-	}
-}
-
+// stateReq determines based upon stage if job (stateful) variables should be relied upon.
 func (c ConcreteArgs) stateReq() bool {
 	if c.Config != nil {
 		return false

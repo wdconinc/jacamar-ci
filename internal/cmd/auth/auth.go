@@ -32,12 +32,12 @@ func (c ConcreteArgs) Start() {
 
 	absJob, err := c.abstractExecutor()
 	if err != nil {
-		c.logFailure(err.Error(), sys)
+		c.logError(sys, err.Error())
 	}
 
 	err = c.stageConfig(absJob)
 	if err != nil {
-		c.logFailure(err.Error(), sys)
+		c.logError(sys, err.Error())
 	}
 	absJob.Env.SysExitCode = sys
 	absJob.Env.BuildExitCode = build
@@ -50,9 +50,9 @@ func (c ConcreteArgs) Start() {
 	done := make(chan bool)
 	defer close(done)
 
-	run, err := c.runMechanism(absJob.Cfg.Auth(), absJob.Auth, done)
+	run, err := c.newRunner(absJob.Cfg.Auth(), absJob.Auth, done)
 	if err != nil {
-		c.logFailure((c.runMechError(err, absJob.Cfg.Auth().RunMechanism)).Error(), sys)
+		c.logError(sys, (c.runMechError(err, absJob.Cfg.Auth().RunMechanism)).Error())
 	}
 	absJob.Runner = run
 
@@ -64,53 +64,59 @@ func (c ConcreteArgs) Start() {
 	case c.Cleanup != nil:
 		c.cleanupExec(absJob)
 	default:
-		c.logFailure("Invalid subcommand - See $ jacamar-auth --help", sys)
+		c.logError(sys, "Invalid subcommand - See $ jacamar-auth --help")
 	}
 }
 
 func (c ConcreteArgs) configExec(ae *executors.AbstractExecutor) {
 	ec, err := ae.Cfg.PrepareState(false)
 	if err != nil {
-		c.logFailure(err.Error(), ae.Env.SysExitCode)
+		c.logError(ae.Env.SysExitCode, err.Error())
 	}
 	ae.ExecOptions = ec
 
 	if err := ae.Config(); err != nil {
-		c.logFailure(err.Error(), ae.Env.SysExitCode)
+		c.logError(ae.Env.SysExitCode, err.Error())
 	}
 }
 
 func (c ConcreteArgs) prepareExec(ae *executors.AbstractExecutor) {
 	cmd := jacamarCmd(ae.Cfg.Auth(), "prepare")
 	if err := ae.Runner.PipeOutput(cmd); err != nil {
-		c.logFailure(err.Error(), ae.Env.SysExitCode)
+		os.Exit(ae.Env.SysExitCode)
 	}
 }
 
 func (c ConcreteArgs) runExec(ae *executors.AbstractExecutor) {
 	script := fmt.Sprintf("%s/%s.bash", ae.Auth.ScriptDir(), c.Run.Stage)
 	if err := ae.Runner.TransferFile(c.Run.Script, script, ae.Auth); err != nil {
-		c.logFailure(err.Error(), ae.Env.SysExitCode)
+		c.logError(ae.Env.SysExitCode, strings.Join([]string{"failure to transfer script", c.Run.Script, "during stage", c.Run.Stage}, " "))
 	}
 
 	cmd := jacamarCmd(ae.Cfg.Auth(), fmt.Sprintf("run %s %s", script, c.Run.Stage))
 	if err := ae.Runner.PipeOutput(cmd); err != nil {
-		c.logFailure(err.Error(), ae.Env.BuildExitCode)
+		os.Exit(ae.Env.BuildExitCode)
 	}
 }
 
 func (c ConcreteArgs) cleanupExec(ae *executors.AbstractExecutor) {
-	cmd := jacamarCmd(ae.Cfg.Auth(), "cleanup")
-	if err := ae.Runner.PipeOutput(cmd); err != nil {
-		c.logFailure(err.Error(), ae.Env.SysExitCode)
+	ae.Runner.CommandDir(ae.Auth.HomeDir()) // Avoid potential issues with missing datadir.
+
+	stdin := jacamarCmd(ae.Cfg.Auth(), "cleanup")
+	if err := ae.Runner.PipeOutput(stdin); err != nil {
+		os.Exit(ae.Env.SysExitCode)
 	}
 }
 
-func (c ConcreteArgs) logFailure(msg string, code int) {
+func (c ConcreteArgs) logError(code int, msg string) {
 	if c.Run != nil || c.Prepare != nil {
-		logger.Warn(msg)
+		logger.Warn("Error encountered during authorization: %s", msg)
 	} else {
-		logger.Stderr(msg)
+		logger.Stderr("Error encountered during authorization: %s", msg)
+	}
+
+	if c.Cleanup != nil {
+		os.Exit(0)
 	}
 	os.Exit(code)
 }

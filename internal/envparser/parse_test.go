@@ -2,9 +2,20 @@ package envparser
 
 import (
 	"os"
-	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
+
+type envTests struct {
+	targetEnv map[string]string
+	stateReq  bool
+
+	assertExecutorEnv func(*testing.T, ExecutorEnv)
+	assertRequiredEnv func(*testing.T, *RequiredEnv)
+	assertExitStatus  func(*testing.T, int, int)
+	assertError       func(*testing.T, error)
+}
 
 func setEnv(m map[string]string) {
 	for key, value := range m {
@@ -19,53 +30,46 @@ func unsetEnv(m map[string]string) {
 }
 
 func TestExitCodes(t *testing.T) {
-	tests := []struct {
-		name          string
-		targetEnv     map[string]string
-		wantSysExit   int
-		wantBuildExit int
-	}{
-		{
-			name:          "Missing variables",
-			wantSysExit:   2,
-			wantBuildExit: 1,
-		}, {
-			name:          "Missing build failure",
-			targetEnv:     map[string]string{"SYSTEM_FAILURE_EXIT_CODE": "22"},
-			wantSysExit:   22,
-			wantBuildExit: 1,
-		}, {
-			name:          "Working environment",
-			targetEnv:     map[string]string{"BUILD_FAILURE_EXIT_CODE": "11", "SYSTEM_FAILURE_EXIT_CODE": "22"},
-			wantSysExit:   22,
-			wantBuildExit: 11,
+	tests := map[string]envTests{
+		"No exit status variables defined in environment": {
+			assertExitStatus: func(t *testing.T, build, sys int) {
+				assert.Equal(t, 1, build, "Default build failure exit code expected")
+				assert.Equal(t, 2, sys, "Default system failure exit code expected")
+			},
+		},
+		"Missing build exit code failure": {
+			targetEnv: map[string]string{"SYSTEM_FAILURE_EXIT_CODE": "22"},
+			assertExitStatus: func(t *testing.T, build, sys int) {
+				assert.Equal(t, 1, build, "Default build failure exit code expected")
+				assert.Equal(t, 22, sys)
+			},
+		},
+		"Working environment, both build & system codes defined": {
+			targetEnv: map[string]string{"BUILD_FAILURE_EXIT_CODE": "11", "SYSTEM_FAILURE_EXIT_CODE": "22"},
+			assertExitStatus: func(t *testing.T, build, sys int) {
+				assert.Equal(t, 11, build)
+				assert.Equal(t, 22, sys)
+			},
 		},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
 			setEnv(tt.targetEnv)
-			gotSysExit, gotBuildExit := ExitCodes()
-			if gotSysExit != tt.wantSysExit {
-				t.Errorf("exitCodes() gotSysExit = %v, want %v", gotSysExit, tt.wantSysExit)
+			defer unsetEnv(tt.targetEnv)
+
+			sys, build := ExitCodes()
+
+			if tt.assertExitStatus != nil {
+				tt.assertExitStatus(t, build, sys)
 			}
-			if gotBuildExit != tt.wantBuildExit {
-				t.Errorf("exitCodes() gotBuildExit = %v, want %v", gotBuildExit, tt.wantBuildExit)
-			}
-			unsetEnv(tt.targetEnv)
 		})
 	}
 }
 
 func TestFetcher(t *testing.T) {
-	tests := []struct {
-		name      string
-		stateReq  bool
-		targetEnv map[string]string
-		want      ExecutorEnv
-		wantErr   bool
-	}{
-		{
-			name:     "Test environment",
+	tests := map[string]envTests{
+		"Complete test environment provided (stateful + required variables)": {
 			stateReq: true,
 			targetEnv: map[string]string{
 				UserEnvPrefix + "CI_CONCURRENT_PROJECT_ID": "0",
@@ -78,38 +82,45 @@ func TestFetcher(t *testing.T) {
 				UserEnvPrefix + "CI_PROJECT_VISIBILITY":    "private",
 				"BUILD_FAILURE_EXIT_CODE":                  "1",
 				StatefulEnvPrefix + "AUTH_USERNAME":        "tester",
-				StatefulEnvPrefix + "BASE_DIR":             "/ecp",
-				StatefulEnvPrefix + "BUILDS_DIR":           "/ecp/builds",
-				StatefulEnvPrefix + "CACHE_DIR":            "/ecp/cache",
-				StatefulEnvPrefix + "SCRIPT_DIR":           "/ecp/script",
+				StatefulEnvPrefix + "BASE_DIR":             "/ci",
+				StatefulEnvPrefix + "BUILDS_DIR":           "/ci/builds",
+				StatefulEnvPrefix + "CACHE_DIR":            "/ci/cache",
+				StatefulEnvPrefix + "SCRIPT_DIR":           "/ci/script",
 			},
-			want: ExecutorEnv{
-				RequiredEnv: RequiredEnv{
-					ConcurrentID:     "0",
-					ProjectSlug:      "slug/test",
-					RunnerShortToken: "abc",
-					UserLogin:        "test",
-					JobID:            "123",
-				},
-				StatefulEnv: StatefulEnv{
-					Username:  "tester",
-					BaseDir:   "/ecp",
-					BuildsDir: "/ecp/builds",
-					CacheDir:  "/ecp/cache",
-					ScriptDir: "/ecp/script",
-				},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
-			wantErr: false,
-		}, {
-			name:      "Missing variables",
+			assertExecutorEnv: func(t *testing.T, env ExecutorEnv) {
+				expected := ExecutorEnv{
+					RequiredEnv: RequiredEnv{
+						ConcurrentID:     "0",
+						ProjectSlug:      "slug/test",
+						RunnerShortToken: "abc",
+						UserLogin:        "test",
+						JobID:            "123",
+					},
+					StatefulEnv: StatefulEnv{
+						Username:  "tester",
+						BaseDir:   "/ci",
+						BuildsDir: "/ci/builds",
+						CacheDir:  "/ci/cache",
+						ScriptDir: "/ci/script",
+					},
+				}
+				assert.Equal(t, expected, env)
+			},
+		},
+		"Missing variables in CI environment": {
 			stateReq:  false,
 			targetEnv: map[string]string{},
-			want: ExecutorEnv{
-				RequiredEnv: RequiredEnv{},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "missing required variable CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID, "+errSuffix)
 			},
-			wantErr: true,
-		}, {
-			name:     "Missing stateful",
+			assertExecutorEnv: func(t *testing.T, env ExecutorEnv) {
+				assert.Equal(t, ExecutorEnv{}, env)
+			},
+		},
+		"Missing stateful variables in CI environment": {
 			stateReq: true,
 			targetEnv: map[string]string{
 				UserEnvPrefix + "CI_CONCURRENT_PROJECT_ID": "0",
@@ -122,82 +133,71 @@ func TestFetcher(t *testing.T) {
 				UserEnvPrefix + "CI_PROJECT_VISIBILITY":    "private",
 				"BUILD_FAILURE_EXIT_CODE":                  "1",
 			},
-			want: ExecutorEnv{
-				RequiredEnv: RequiredEnv{
-					ConcurrentID:     "0",
-					ProjectSlug:      "slug/test",
-					RunnerShortToken: "abc",
-					UserLogin:        "test",
-					JobID:            "123",
-				},
-				StatefulEnv: StatefulEnv{},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "missing stateful variable JACAMAR_CI_BASE_DIR, "+errSuffix)
 			},
-			wantErr: true,
 		},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
 			setEnv(tt.targetEnv)
-			got, err := Fetcher(tt.stateReq)
-			if (err != nil) != tt.wantErr {
-				t.Errorf("Fetcher() error = %v, wantErr %v", err, tt.wantErr)
-				return
+			defer unsetEnv(tt.targetEnv)
+
+			env, err := Fetcher(tt.stateReq)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
 			}
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("Fetcher() = %v, want %v", got, tt.want)
+			if tt.assertExecutorEnv != nil {
+				tt.assertExecutorEnv(t, env)
 			}
-			unsetEnv(tt.targetEnv)
 		})
 	}
 }
 
 func TestRequiredEnv_keyVarMapping(t *testing.T) {
-	type args struct {
-		env map[string]string
-	}
-	tests := []struct {
-		name    string
-		args    args
-		want    RequiredEnv
-		wantErr bool
-	}{
-		{
-			name: "Missing variables",
-			args: args{
-				env: map[string]string{},
+	tests := map[string]envTests{
+		"Missing variables in the provided environment": {
+			targetEnv: map[string]string{},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "missing required variable CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID, "+errSuffix)
 			},
-			want:    RequiredEnv{},
-			wantErr: true,
-		}, {
-			name: "All variables",
-			args: args{
-				env: map[string]string{
-					UserEnvPrefix + "CI_CONCURRENT_PROJECT_ID": "0",
-					UserEnvPrefix + "CI_PROJECT_PATH_SLUG":     "slug/test",
-					UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN":    "abc",
-					UserEnvPrefix + "GITLAB_USER_LOGIN":        "test",
-					UserEnvPrefix + "CI_JOB_ID":                "123",
-				},
+		},
+		"All required variables provided": {
+			targetEnv: map[string]string{
+				UserEnvPrefix + "CI_CONCURRENT_PROJECT_ID": "0",
+				UserEnvPrefix + "CI_PROJECT_PATH_SLUG":     "slug/test",
+				UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN":    "abc",
+				UserEnvPrefix + "GITLAB_USER_LOGIN":        "test",
+				UserEnvPrefix + "CI_JOB_ID":                "123",
 			},
-			want: RequiredEnv{
-				ConcurrentID:     "0",
-				ProjectSlug:      "slug/test",
-				RunnerShortToken: "abc",
-				UserLogin:        "test",
-				JobID:            "123",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
-			wantErr: false,
+			assertRequiredEnv: func(t *testing.T, r *RequiredEnv) {
+				expected := RequiredEnv{
+					ConcurrentID:     "0",
+					ProjectSlug:      "slug/test",
+					RunnerShortToken: "abc",
+					UserLogin:        "test",
+					JobID:            "123",
+				}
+				assert.Equal(t, expected, *r)
+			},
 		},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
 			r := &RequiredEnv{}
-			if err := r.keyVarMapping(tt.args.env); (err != nil) != tt.wantErr {
-				t.Errorf("RequiredEnv.keyVarMapping() error = %v, wantErr %v", err, tt.wantErr)
-				return
+			err := r.keyVarMapping(tt.targetEnv)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
 			}
-			if !reflect.DeepEqual(*r, tt.want) {
-				t.Errorf("keyVarMapping() = %v, want %v", r, tt.want)
+			if tt.assertRequiredEnv != nil {
+				tt.assertRequiredEnv(t, r)
 			}
 		})
 	}

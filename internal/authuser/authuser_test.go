@@ -33,7 +33,15 @@ func Test_Authorized_Interface(t *testing.T) {
 	assert.Equal(t, "buildsDir", u.BuildsDir(), "BuildsDir()")
 	assert.Equal(t, "cacheDir", u.CacheDir(), "CacheDir()")
 	assert.Equal(t, "scriptDir", u.ScriptDir(), "ScriptDir()")
-	assert.Equal(t, envparser.StatefulEnv{"username", "", "", "baseDir", "buildsDir", "cacheDir", "scriptDir"}, u.BuildState(), "BuildState()")
+	assert.Equal(t, envparser.StatefulEnv{
+		BaseDir:     "baseDir",
+		BuildsDir:   "buildsDir",
+		CacheDir:    "cacheDir",
+		RequestUser: "",
+		ScriptDir:   "scriptDir",
+		SharedGroup: "",
+		Username:    "username",
+	}, u.BuildState(), "BuildState()")
 	assert.Equal(t, "Running as username UID: 1000 GID: 1000\n", u.PrepareNotification(), "PrepareNotification()")
 }
 

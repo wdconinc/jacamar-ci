@@ -1,11 +1,12 @@
 package auth
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/hpc"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/jacamar"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/authconfig"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
@@ -17,14 +18,14 @@ import (
 // environment to generate valid authorization structure for use by the auth package.
 // No ValidUser is identified as part of this process and must be initiated separately.
 func (c ConcreteArgs) abstractExecutor() (*executors.AbstractExecutor, error) {
-	cfg, err := c.authConfig()
+	cfg, err := c.newConfigurer()
 	if err != nil {
-		return nil, fmt.Errorf("Unable to load configuration file (--configuration): %w", err)
+		return nil, fmt.Errorf("unable to load configuration file (--configuration): %w", err)
 	}
 
-	env, err := hpc.ExecutorEnv(c.stateReq())
+	env, err := jacamar.NewExecutorEnv(c.stateReq())
 	if err != nil {
-		return nil, fmt.Errorf("Unable to parse runner environment: %w", err)
+		return nil, err
 	}
 
 	auth, err := authuser.NewAuthorizedUser(cfg, env)
@@ -39,7 +40,7 @@ func (c ConcreteArgs) abstractExecutor() (*executors.AbstractExecutor, error) {
 	}, nil
 }
 
-func (c ConcreteArgs) authConfig() (configure.Configurer, error) {
+func (c ConcreteArgs) newConfigurer() (configure.Configurer, error) {
 	if c.Config != nil {
 		return authconfig.NewAuthConfig(c.Config.Configuration)
 	} else if c.Cleanup != nil && c.Cleanup.Configuration != "" {
@@ -49,36 +50,38 @@ func (c ConcreteArgs) authConfig() (configure.Configurer, error) {
 }
 
 func (c ConcreteArgs) stageConfig(ae *executors.AbstractExecutor) error {
-	// Downscope state
+	// Always downscope the current configuration to provide to potentially
+	// user scoped Jacamar application.
 	state, err := ae.Cfg.PrepareState(true)
 	if err != nil {
-		return fmt.Errorf("")
+		return errors.New("unable to PreapseState for specified configuration (--configuration), please verify encoding")
 	}
 	os.Setenv(configure.EnvVariable, state)
-
-	if c.Run != nil {
-		ae.Stage = c.Run.Stage
-		ae.ScriptPath = c.Run.Script
-	}
 
 	return nil
 }
 
-func (c ConcreteArgs) runMechanism(opt configure.Auth, auth authuser.Authorized, done chan bool) (run runmechanisms.Runner, err error) {
+func (c ConcreteArgs) newRunner(opt configure.Auth, auth authuser.Authorized, done chan bool) (run runmechanisms.Runner, err error) {
 	absMech := runmechanisms.NewAbsMech(done)
 	absMech.EnableNotifyChild()
 
-	if opt.RunMechanism == "" && opt.Enabled {
-		return nil, fmt.Errorf("Invalid runner configuration, run_mechanism must be defined in order to support the authorization process")
+	tar := opt.RunMechanism
+	if tar == "" && opt.Enabled {
+		return nil, fmt.Errorf("invalid runner configuration, run_mechanism must be defined in order to support the authorization process")
+	} else if tar == "" {
+		// We should only revert to the standard (default) run_mechanism if auth is not enabled.
+		tar = runmechanisms.DefaultRunner
 	}
 
-	switch opt.RunMechanism {
+	switch tar {
 	case "setuid":
 		return (bash.Factory{AbsMech: absMech}).CreateSetuid(auth)
 	case "sudo":
 		return (bash.Factory{AbsMech: absMech}).CreateSudo(auth)
-	default:
+	case runmechanisms.DefaultRunner:
 		return (bash.Factory{AbsMech: absMech}).CreateStd(), nil
+	default:
+		return nil, errors.New("invalid runner configuration, ensure supported run_mechanism is defined")
 	}
 }
 
@@ -95,7 +98,7 @@ func (c ConcreteArgs) stateReq() bool {
 // avoid exposing information as part of the CI process.
 func (c ConcreteArgs) authError(err error, username string) error {
 	if c.Cleanup == nil {
-		return fmt.Errorf("Error encountered during user authorization, %s cannot use this runner currently", username)
+		return fmt.Errorf("error encountered during user authorization, %s cannot use this runner currently", username)
 	}
 	return fmt.Errorf("error during NewValidUser() process, %w", err)
 }
@@ -107,9 +110,9 @@ func (c ConcreteArgs) runMechError(err error, mech string) error {
 	if c.Cleanup == nil {
 		// run_mechanism is not a required configuration.
 		if mech == "" {
-			mech = "standard"
+			mech = runmechanisms.DefaultRunner
 		}
-		return fmt.Errorf("Error encountered while attempting to initialize %s run mechanism", mech)
+		return fmt.Errorf("error encountered while attempting to initialize %s run mechanism", mech)
 	}
 	return fmt.Errorf("error during runMechanism() creation, %w", err)
 }

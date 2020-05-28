@@ -14,36 +14,37 @@ import (
 // CreateDirectories manages the CI directory creation process for a validated user
 // and target directory structures.
 func CreateDirectories(au authuser.Authorized) error {
-	if err := verifyBasePermissions(au.BaseDir()); err != nil {
-		return err
+	directories := []string{
+		au.BaseDir(),
+		au.BuildsDir(),
+		au.CacheDir(),
+		au.ScriptDir(),
 	}
 
-	return mkdir([]string{au.BaseDir(), au.BuildsDir(), au.CacheDir(), au.ScriptDir()})
-}
-
-// mkdir creates every directory provided with the package's defined dirPermissions.
-func mkdir(dirs []string) error {
-	syscall.Umask(077) // Enforce 0700 directory creation for user.
-
-	for _, d := range dirs {
-		path := filepath.Clean(d)
-		if err := os.MkdirAll(path, FilePermissions); err != nil {
+	for _, dir := range directories {
+		// It is worth verifying the permissions for each and every directory
+		// to account for potential
+		if err := verifyBasePermissions(dir); err != nil {
+			return err
+		}
+		if err := mkdir(dir); err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 
 var curUserFactory = authuser.CurrentUser
 
-// verifyBasePermissions ensures that is an existing base directory is found, permissions
-// and ownership is validated.
-func verifyBasePermissions(path string) error {
-	if path == "" {
+// verifyBasePermissions ensures that if an existing directory is found, permissions
+// and ownership are validated.
+func verifyBasePermissions(dir string) error {
+	if dir == "" {
 		return errors.New("no base directory defined, verify runner configuration")
 	}
 
-	info, err := os.Stat(path)
+	info, err := os.Stat(dir)
 	if err != nil && !os.IsNotExist(err) {
 		return err
 	} else if os.IsNotExist(err) {
@@ -57,11 +58,23 @@ func verifyBasePermissions(path string) error {
 
 	uid, _ := strconv.Atoi(usr.Uid)
 	if info.Sys().(*syscall.Stat_t).Uid != uint32(uid) {
-		return fmt.Errorf("invalid ownership detected on directory %s, this must be manually addressed before jobs can continue", path)
+		return fmt.Errorf("invalid ownership detected on directory %s, this must be manually addressed before jobs can continue", dir)
 	}
 
 	if info.Mode().String() != "drwx------" {
-		return fmt.Errorf("invalid permissions detected on directory %s (%s), this must be manually addressed before jobs can continue", path, info.Mode().String())
+		return fmt.Errorf("invalid permissions detected on directory %s (%s), this must be manually addressed before jobs can continue", dir, info.Mode().String())
+	}
+
+	return nil
+}
+
+// mkdir creates every directory provided with the package's defined dirPermissions.
+func mkdir(dir string) error {
+	syscall.Umask(FileUmask) // Enforce 0700 directory creation for user.
+
+	path := filepath.Clean(dir)
+	if err := os.MkdirAll(path, FilePermissions); err != nil {
+		return err
 	}
 
 	return nil

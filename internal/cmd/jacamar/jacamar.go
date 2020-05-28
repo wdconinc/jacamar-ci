@@ -1,4 +1,4 @@
-package hpc
+package jacamar
 
 import (
 	"os"
@@ -7,6 +7,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 )
 
 // ConcreteArgs implements the sub-commands found in the arguments package.
@@ -27,7 +28,7 @@ func (c ConcreteArgs) Start() {
 
 	absJob, err := c.abstractExecutor(done)
 	if err != nil {
-		c.logFailure(sys, err.Error())
+		c.logError(sys, err.Error())
 	}
 
 	c.stageConfig(absJob)
@@ -39,9 +40,9 @@ func (c ConcreteArgs) Start() {
 		return
 	}
 
-	exec, err := c.executor(absJob)
+	exec, err := c.newExecutor(absJob)
 	if err != nil {
-		c.logFailure(sys, err.Error())
+		c.logError(sys, err.Error())
 	}
 
 	switch {
@@ -53,20 +54,20 @@ func (c ConcreteArgs) Start() {
 	case c.Cleanup != nil:
 		c.cleanupExec(absJob, exec)
 	default:
-		c.logFailure(sys, "Invalid subcommand - See $ jacamar --help")
+		c.logError(sys, "Invalid subcommand - See $ jacamar --help")
 
 	}
 }
 
 func (c ConcreteArgs) configExec(ae *executors.AbstractExecutor) {
 	if err := ae.Config(); err != nil {
-		c.logFailure(ae.Env.SysExitCode, err.Error())
+		c.logError(ae.Env.SysExitCode, err.Error())
 	}
 }
 
 func (c ConcreteArgs) prepareExec(ae *executors.AbstractExecutor, exec executors.Executor) {
 	if err := ae.Prepare(exec); err != nil {
-		c.logFailure(ae.Env.SysExitCode, "Job prepartion stage error: %s", err.Error())
+		c.logError(ae.Env.SysExitCode, err.Error())
 	}
 }
 
@@ -74,21 +75,33 @@ func (c ConcreteArgs) runExec(ae *executors.AbstractExecutor, exec executors.Exe
 	defer os.Remove(ae.ScriptPath)
 
 	if err := ae.Run(exec); err != nil {
-		c.logFailure(ae.Env.SysExitCode, "Job execution error during %s run stage: %s", ae.Stage, err.Error())
+		c.logError(ae.Env.SysExitCode, err.Error())
 	}
 }
 
 func (c ConcreteArgs) cleanupExec(ae *executors.AbstractExecutor, exec executors.Executor) {
+	if err := usertools.PreCleanupVerification(ae.Auth); err != nil {
+		c.logError(ae.Env.SysExitCode, err.Error())
+	}
+
 	if err := ae.Cleanup(exec); err != nil {
-		c.logFailure(ae.Env.SysExitCode, "Job cleanup error: %s", err.Error())
+		// Cleanup only fails when the executor's specific cleanup phase fail, any other
+		// job failure that is inadvertently caught by this stage has already been correctly
+		// reported.
+		logger.Stderr("Job cleanup error: %s", err.Error())
+		os.Exit(ae.Env.SysExitCode)
 	}
 }
 
-func (c ConcreteArgs) logFailure(code int, msg string, a ...interface{}) {
+func (c ConcreteArgs) logError(code int, msg string) {
 	if c.Run != nil || c.Prepare != nil {
-		logger.Warn(msg, a)
+		logger.Warn("Error encountered during job: %s", msg)
 	} else {
-		logger.Stderr(msg, a)
+		logger.Stderr("Error encountered during job: %s", msg)
+	}
+
+	if c.Cleanup != nil {
+		os.Exit(0)
 	}
 	os.Exit(code)
 }

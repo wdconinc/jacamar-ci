@@ -9,6 +9,8 @@ import (
 )
 
 const (
+	// DefaultRunner is the default run mechanism that should be used.
+	DefaultRunner = "standard"
 	// TODO (paulbry) This should be configurable.
 	killDuration = 20 // Default duration.
 )

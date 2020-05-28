@@ -5,7 +5,7 @@ import (
 	grmon "github.com/bcicen/grmon/agent"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/hpc"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/jacamar"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/version"
 )
@@ -31,11 +31,11 @@ func main() {
 		grmon.Start()
 	}
 
-	cmdHPC := hpc.ConcreteArgs{
+	cmdJacamar := jacamar.ConcreteArgs{
 		Config:  op.Config,
 		Prepare: op.Prepare,
 		Run:     op.Run,
 		Cleanup: op.Cleanup,
 	}
-	cmdHPC.Start()
+	cmdJacamar.Start()
 }

@@ -33,7 +33,7 @@ func (c Config) LoadContents(contents string) (configure.Options, error) {
 }
 
 // PrepareState creates an encoded TOML (string) for usage as
-// a environmental variable provided to another process. Indicate
+// a environment variable provided to another process. Indicate
 // if configuration should be downscoped prior to encoding.
 func (c Config) PrepareState(scope bool) (string, error) {
 	if scope {

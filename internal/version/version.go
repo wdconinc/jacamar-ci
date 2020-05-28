@@ -20,3 +20,8 @@ Go Version: %s
 Built: %s
 `, version, gitCommit, gitBranch, goVersion, buildDate)
 }
+
+// Version returns Jacamar's current build version.
+func Version() string {
+	return version
+}

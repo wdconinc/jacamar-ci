@@ -20,12 +20,20 @@ const (
 // Configurer implements an interface for loading and interacting with the the executor's
 // configuration and subsequent Options structure.
 type Configurer interface {
+	// LoadFile loads the specified TOML file and decodes the contents into the Options struct.
 	LoadFile(string) (Options, error)
+	// LoadContents decodes the already read contents of a TOML file into the Options struct.
 	LoadContents(string) (Options, error)
+	// PrepareState creates an encoded TOML (string) for usage as a environment variable
+	// to be provided to another process.
 	PrepareState(bool) (string, error)
+	// Options returns the structure of a decoded configuration.
 	Options() Options
+	// General return the structure of a decoded configuration.
 	General() General
+	// Auth return the structure of a decoded configuration.
 	Auth() Auth
+	// Batch return the structure of a decoded configuration.
 	Batch() Batch
 }
 

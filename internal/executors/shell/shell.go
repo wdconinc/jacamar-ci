@@ -14,7 +14,7 @@ type executor struct {
 func (e *executor) Prepare() error {
 	_, err := exec.LookPath("bash")
 	if err != nil {
-		return errors.New("unable to located Bash in the test environment")
+		return errors.New("unable to located Bash in the CI environment")
 	}
 
 	return nil

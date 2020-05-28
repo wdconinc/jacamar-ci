@@ -1,6 +1,10 @@
 // Package envparser manages the analyzing and retrieving of the current
 // application's environment in order to obtain context proved by the
-// GitLab Runner's custom executor.
+// GitLab Runner's custom executor. The ideal scenario involves fetching
+// the ExecutorEnv structure as early as possible during the job's
+// prepartion phase. Any missing required variables can lead to unexpected
+// errors that should be avoided by strictly observing any error
+// raised as part of this package.
 package envparser
 
 import (
@@ -12,36 +16,51 @@ import (
 )
 
 const (
-	UserEnvPrefix     = "CUSTOM_ENV_" // prefix for user influence environmental variables
+	// UserEnvPrefix is the expected runner defined prefix for all environment variables
+	// provided to the custom executor driver.
+	UserEnvPrefix = "CUSTOM_ENV_"
+	// StatefulEnvPrefix is the required application defined prefix for stateful (e.g. job)
+	// environment variables.
 	StatefulEnvPrefix = "JACAMAR_CI_"
-	UserVarTagName    = "key"
-	RequiredKey       = "required"
-	SysCodePrefix     = "SYSTEM_FAILURE_EXIT_CODE"
-	BuildCodePrefix   = "BUILD_FAILURE_EXIT_CODE"
+	// UserVarTagName defines the structure tag used to identify the associated environment
+	// variable set by the runner.
+	UserVarTagName = "key"
+	// RequiredKey defines the structure tag indicating if an environment variable is
+	// required. This should be observed, jobs without required variables must be failed.
+	RequiredKey = "required"
+	// SysCodePrefix is the environment variable key for the preferred system failure exit status.
+	SysCodePrefix = "SYSTEM_FAILURE_EXIT_CODE"
+	// BuildCodePrefix is the environment variable key for the preferred build failure exit status.
+	BuildCodePrefix = "BUILD_FAILURE_EXIT_CODE"
+	errSuffix       = "this error is not caused by the configuration of your CI job and should be reported to the developer if it continues."
 )
 
 // RequiredEnv identifies and separate required variables from the CustomEnv
 // provided by the executor for easy retrival.
 type RequiredEnv struct {
 	ConcurrentID     string `key:"CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID"`
+	JobID            string `key:"CUSTOM_ENV_CI_JOB_ID"`
 	ProjectSlug      string `key:"CUSTOM_ENV_CI_PROJECT_PATH_SLUG"`
 	RunnerShortToken string `key:"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN"`
 	UserLogin        string `key:"CUSTOM_ENV_GITLAB_USER_LOGIN"`
-	JobID            string `key:"CUSTOM_ENV_CI_JOB_ID"`
 }
 
 // StatefulEnv maintains variables provided back to the runner during the configuration
 // that are then made available to subsequent stages.
 type StatefulEnv struct {
-	Username    string `key:"JACAMAR_CI_AUTH_USERNAME" required:"true"` // ValidUser.UserName
-	RequestUser string `key:"JACAMAR_CI_REQUEST_USER" required:"false"` // ValidUser.RequestUser
-	SharedGroup string `key:"JACAMAR_CI_SHARED_GROUP" required:"false"` // ValidUser.SharedGroup
 	BaseDir     string `key:"JACAMAR_CI_BASE_DIR" required:"true"`      // ValidUser.BaseDir
 	BuildsDir   string `key:"JACAMAR_CI_BUILDS_DIR" required:"true"`    // ValidUser.BuildsDir
 	CacheDir    string `key:"JACAMAR_CI_CACHE_DIR" required:"true"`     // ValidUser.CacheDir
+	RequestUser string `key:"JACAMAR_CI_REQUEST_USER" required:"false"` // ValidUser.RequestUser
 	ScriptDir   string `key:"JACAMAR_CI_SCRIPT_DIR" required:"true"`    // ValidUser.ScriptDir
+	SharedGroup string `key:"JACAMAR_CI_SHARED_GROUP" required:"false"` // ValidUser.SharedGroup
+	Username    string `key:"JACAMAR_CI_AUTH_USERNAME" required:"true"` // ValidUser.UserName
 }
 
+// ExecutorEnv maintains a view of all environment variables that are necessary for
+// the completion of a CI job. Please note that all variables provided to the driver
+// from the GitLab runner should remain available throughout the duration of the
+// process and can still be obtained using traditional means (e.g. os.Getenv()).
 type ExecutorEnv struct {
 	SysExitCode   int // Signal system failure by exiting the process with the error code specified
 	BuildExitCode int // Signal build failure by exiting the process with the error code specified
@@ -49,8 +68,10 @@ type ExecutorEnv struct {
 	StatefulEnv
 }
 
-// Fetcher retrieves all appropriate environmental variables provided by the
-// custom executor.
+// Fetcher retrieves expected environment variables (required and stateful) and
+// returns them via the ExecutorEnv struct. If any missing variables are detected
+// an error message is returned. Both the build and system failures codes are NOT
+// fetched as part of this process.
 func Fetcher(stateReq bool) (ExecutorEnv, error) {
 	je := ExecutorEnv{
 		RequiredEnv: RequiredEnv{},
@@ -99,7 +120,7 @@ func ExitCodes() (sysExit, buildExit int) {
 	return
 }
 
-// envByPrefix returns all environmental variables, removing the identifying prefix
+// envByPrefix returns all environment variables, removing the identifying prefix
 func envByPrefix(prefix string) map[string]string {
 	m := make(map[string]string)
 	ce := os.Environ()
@@ -122,7 +143,7 @@ func (r *RequiredEnv) keyVarMapping(env map[string]string) error {
 		tag := field.Tag.Get(UserVarTagName)
 		val := env[tag]
 		if val == "" {
-			return fmt.Errorf("missing required variable %s", tag)
+			return fmt.Errorf("missing required variable %s, %s", tag, errSuffix)
 		}
 		r.setRequiredEnv(field.Name, val)
 	}
@@ -146,7 +167,7 @@ func (s *StatefulEnv) keyVarMapping(env map[string]string) error {
 		val := env[tag]
 		if val == "" {
 			if req == "true" {
-				return fmt.Errorf("missing stateful variable %s", tag)
+				return fmt.Errorf("missing stateful variable %s, %s", tag, errSuffix)
 			}
 			continue
 		}
