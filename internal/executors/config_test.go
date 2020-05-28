@@ -29,7 +29,7 @@ func Test_configJSON(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, fmt.Sprintf("{\"builds_dir\":\"/builds\",\"cache_dir\":\"/cache\",\"builds_dir_is_shared\":true,\"hostname\":\"%s\",\"stateful_env\":{\"JACAMAR_CI_AUTH_USERNAME\":\"user\",\"JACAMAR_CI_BASE_DIR\":\"/base\",\"JACAMAR_CI_BUILDS_DIR\":\"/builds\",\"JACAMAR_CI_CACHE_DIR\":\"/cache\",\"JACAMAR_CI_CONFIG_STR\":\"toml\",\"JACAMAR_CI_SCRIPT_DIR\":\"/script\"},\"Driver\":{\"name\":\"Jacamar CI\",\"version\":\"\"}}", host), s)
+				assert.Equal(t, fmt.Sprintf("{\"builds_dir\":\"/builds\",\"cache_dir\":\"/cache\",\"builds_dir_is_shared\":true,\"hostname\":\"%s\",\"stateful_env\":{\"JACAMAR_CI_AUTH_USERNAME\":\"user\",\"JACAMAR_CI_BASE_DIR\":\"/base\",\"JACAMAR_CI_BUILDS_DIR\":\"/builds\",\"JACAMAR_CI_CACHE_DIR\":\"/cache\",\"JACAMAR_CI_CONFIG_STR\":\"toml\",\"JACAMAR_CI_SCRIPT_DIR\":\"/script\"},\"driver\":{\"name\":\"Jacamar CI\",\"version\":\"\"}}", host), s)
 			},
 		},
 	}
