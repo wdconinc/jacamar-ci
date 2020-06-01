@@ -1,0 +1,9 @@
+[general]
+executor = "shell"
+retain_logs = true
+data_dir = "$HOME"
+
+[auth]
+enabled = true
+run_mechanism = "setuid"
+user_blacklist = ["user"]

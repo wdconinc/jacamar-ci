@@ -1,0 +1,152 @@
+_cfg-env:
+  variables:
+    configs: /builds/ecp-ci/jacamar-ci/test/pavilion/gitlab/configs
+    scripts: /builds/ecp-ci/jacamar-ci/test/pavilion/gitlab/scripts
+  run:
+    env:
+      CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
+      CUSTOM_ENV_CI_PROJECT_PATH_SLUG: slug/test
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: short-token
+      CUSTOM_ENV_GITLAB_USER_LOGIN: user
+      CUSTOM_ENV_CI_JOB_ID: 123
+
+_job-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /home/user/.jacamar-ci
+      JACAMAR_CI_BUILDS_DIR: /home/user/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache/short-token
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/short-token/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBhY2NvdW50aW5nX2xvZ3MgPSAiIgogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGVuYWJsZWQgPSB0cnVlCiAgcnVuX21lY2hhbmlzbSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9naXRsYWIvc2NyaXB0cyIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCg==
+
+basic:
+  summary: Verify Jacamar-Auth binary and version.
+  run:
+    cmds:
+      - jacamar-auth --help
+      - jacamar-auth --version
+
+###############################################################################
+# config_exec
+###############################################################################
+
+config-setuid-valid:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism.
+  run:
+    cmds:
+      - 'chmod -R 700 {{configs}}' # avoid permissions failure
+      - 'jacamar-auth config --configuration {{configs}}/user_authorized_setuid.toml'
+
+config-not-found:
+  summary: Pass an invalid configuration file.
+  run:
+    cmds:
+      - jacamar-auth config --configuration /invalid/file/defined/config.toml
+  results:
+    regex:
+      - key: result
+        regex: 'unable to identify file'
+        action: store_true
+
+config-blacklist:
+  inherits_from: _cfg-env
+  summary: CI user blacklisted by configuration.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/user_blacklisted.toml'
+  results:
+    regex:
+      - key: result
+        regex: 'error encountered during user authorization'
+        action: store_true
+
+###############################################################################
+# prepare_exec
+###############################################################################
+
+prepare-no-state:
+  summary: Lack required stateful variables during config job.
+  run:
+    cmds:
+      - jacamar-auth prepare
+  results:
+    regex:
+      - key: result
+        regex: 'missing configuration, expected in runner environment'
+        action: store_true
+
+prepare-setuid-valid:
+  inherits_from: _job-env
+  summary: User's job environment prepared successfully.
+  run:
+    cmds:
+      - rm -rf /home/user/.jacamar-ci # remove if test is re-run
+      - jacamar-auth prepare
+  results:
+    regex:
+      - key: result
+        regex: 'uid=\\d*\\(user\\)'
+        action: store_true
+
+###############################################################################
+# run_exec
+###############################################################################
+
+run-setuid-valid:
+  inherits_from: _job-env
+  summary: User's job environment run successfully.
+  run:
+    cmds:
+      # We need to create the necessary directories because no Jacamar
+      # will run during the prepare stage.
+      - mkdir -p $JACAMAR_CI_SCRIPT_DIR && chown -R user:user /home/user
+      - touch /tmp/test.bash
+      - jacamar-auth run /tmp/test.bash stage
+  results:
+    regex:
+      - key: result
+        regex: 'uid=\\d*\\(user\\)'
+        action: store_true
+
+###############################################################################
+# cleanup_exec
+###############################################################################
+
+cleanup-blacklist-user:
+  inherits_from: _job-env
+  summary: CI user blacklisted by configuration, cleanup_exec detailed warning.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/user_blacklisted.toml'
+  results:
+    regex:
+      - key: result
+        regex: 'user, is not in the user whitelist and is in the user blacklist'
+        action: store_true
+
+cleanup-blacklist-group:
+  inherits_from: _job-env
+  summary: CI user blacklisted by configuration, cleanup_exec detailed warning.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/user_group_blacklisted.toml'
+  results:
+    regex:
+      - key: result
+        regex: 'user, is not on the user whitelist and is in the group blacklist'
+        action: store_true
+
+cleanup-setuid-valid:
+  inherits_from: _job-env
+  summary: User's job environment cleanup successfully.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/user_authorized_setuid.toml'
+  results:
+    regex:
+      - key: result
+        regex: 'uid=\\d*\\(user\\)'
+        action: store_true

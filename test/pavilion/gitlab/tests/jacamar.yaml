@@ -1,0 +1,49 @@
+_cfg-env:
+  variables:
+    configs: /builds/ecp-ci/jacamar-ci/test/pavilion/gitlab/configs
+    scripts: /builds/ecp-ci/jacamar-ci/test/pavilion/gitlab/scripts
+  run:
+    env:
+      CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
+      CUSTOM_ENV_CI_PROJECT_PATH_SLUG: slug/test
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: short-token
+      CUSTOM_ENV_GITLAB_USER_LOGIN: user
+      CUSTOM_ENV_CI_JOB_ID: 123
+
+_job-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /home/user/.jacamar-ci
+      JACAMAR_CI_BUILDS_DIR: /home/user/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache/short-token
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/short-token/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSBmYWxzZQoKW2JhdGNoXQogIGFyZ3VtZW50c192YXJpYWJsZSA9ICIiCiAgYWNjb3VudGluZ19sb2dzID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBlbmFibGVkID0gZmFsc2UKICBydW5fbWVjaGFuaXNtID0gIiIKICBqYWNhbWFyX3BhdGggPSAiIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIFthdXRoLnJ1bmFzXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIK
+
+basic:
+  summary: Verify Jacamar binary and version.
+  run:
+    cmds:
+      - jacamar --help
+      - jacamar --version
+
+config-setuid-valid:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism.
+  run:
+    cmds:
+      - 'chmod -R 700 {{configs}}' # avoid permissions failure
+      - 'jacamar config --configuration {{configs}}/standard_shell.toml'
+
+config-blacklist:
+  inherits_from: _cfg-env
+  summary: CI user blacklisted by configuration.
+  run:
+    cmds:
+      - 'jacamar config --configuration {{configs}}/user_blacklisted.toml'
+  results:
+    regex:
+      - key: result
+        regex: 'user, is not in the user whitelist and is in the user blacklist'
+        action: store_true

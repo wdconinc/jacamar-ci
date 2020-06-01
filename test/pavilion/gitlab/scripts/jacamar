@@ -1,0 +1,4 @@
+#!/bin/bash
+# Mock for testing setuid/authorization flow only.
+
+id

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
@@ -98,6 +99,7 @@ func (m *mechanism) TransferFile(src, dest string, auth authuser.Authorized) err
 	}
 
 	if err := os.Rename(src, dest); err != nil {
+		logger.Warn("Error during file transfer: %s", err.Error())
 		return err
 	}
 

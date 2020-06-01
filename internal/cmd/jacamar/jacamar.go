@@ -60,6 +60,12 @@ func (c ConcreteArgs) Start() {
 }
 
 func (c ConcreteArgs) configExec(ae *executors.AbstractExecutor) {
+	ec, err := ae.Cfg.PrepareState(false)
+	if err != nil {
+		c.logError(ae.Env.SysExitCode, err.Error())
+	}
+	ae.ExecOptions = ec
+
 	if err := ae.Config(); err != nil {
 		c.logError(ae.Env.SysExitCode, err.Error())
 	}
