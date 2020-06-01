@@ -83,7 +83,6 @@ prepare-setuid-valid:
   summary: User's job environment prepared successfully.
   run:
     cmds:
-      - rm -rf /home/user/.jacamar-ci # remove if test is re-run
       - jacamar-auth prepare
   results:
     regex:
@@ -103,7 +102,7 @@ run-setuid-valid:
       # We need to create the necessary directories because no Jacamar
       # will run during the prepare stage.
       - mkdir -p $JACAMAR_CI_SCRIPT_DIR && chown -R user:user /home/user
-      - touch /tmp/test.bash
+      - touch /tmp/test.bash && echo date >> /tmp/test.bash
       - jacamar-auth run /tmp/test.bash stage
   results:
     regex:
