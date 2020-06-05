@@ -51,7 +51,7 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			assertUserContext: func(t *testing.T, u *UserContext) {
 				assert.Equal(t, "/home/user/.jacamar-ci", u.baseDir, "UserContext - baseDir")
 				assert.Equal(t, "/home/user/.jacamar-ci/builds", u.buildsDir, "UserContext - buildsDir")
-				assert.Equal(t, "/home/user/.jacamar-ci/cache", u.cacheDir, "UserContext - cacheDir")
+				assert.Equal(t, "/home/user/.jacamar-ci/cache/abc42", u.cacheDir, "UserContext - cacheDir")
 				assert.Equal(t, "/home/user/.jacamar-ci/scripts/abc42/123", u.scriptDir, "UserContext - scriptDir")
 			},
 		},
@@ -76,7 +76,7 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			assertUserContext: func(t *testing.T, u *UserContext) {
 				assert.Equal(t, "/ci/user", u.baseDir, "UserContext - baseDir")
 				assert.Equal(t, "/ci/user/builds", u.buildsDir, "UserContext - buildsDir")
-				assert.Equal(t, "/ci/user/cache", u.cacheDir, "UserContext - cacheDir")
+				assert.Equal(t, "/ci/user/cache/abc42", u.cacheDir, "UserContext - cacheDir")
 				assert.Equal(t, "/ci/user/scripts/abc42/123", u.scriptDir, "UserContext - scriptDir")
 			},
 		},
@@ -111,6 +111,20 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			req: testRedEnv,
 			assertUserContext: func(t *testing.T, u *UserContext) {
 				assert.Equal(t, "/ci/user/builds", u.buildsDir, "UserContext - buildsDir")
+			},
+		},
+		"Shared cache directory enabled and datadir correctly defined": {
+			user: testContext,
+			gen: configure.General{
+				DataDir:        "/ci",
+				SharedCacheDir: true,
+			},
+			req: testRedEnv,
+			assertUserContext: func(t *testing.T, u *UserContext) {
+				assert.Equal(t, "/ci/user", u.baseDir, "UserContext - baseDir")
+				assert.Equal(t, "/ci/user/builds", u.buildsDir, "UserContext - buildsDir")
+				assert.Equal(t, "/ci/user/cache", u.cacheDir, "UserContext - cacheDir")
+				assert.Equal(t, "/ci/user/scripts/abc42/123", u.scriptDir, "UserContext - scriptDir")
 			},
 		},
 	}
