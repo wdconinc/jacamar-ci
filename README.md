@@ -21,9 +21,9 @@ make
 make install PREFIX=/usr/local
 ```
 
-Though the upstream runner support the custom executor there are several
-changes we've made to the GitLab Runner not available in the upstream version.
-As such you will need ot create
+Though the official GitLab Runner supports the custom executor there are several
+enhancements we've made that are not available in the upstream version.
+As such you will also need our forked version of the runner when using Jacamar:
 
 ```Console
 git clone https://gitlab.com/ecp-ci/gitlab-runner.git
@@ -32,17 +32,13 @@ git checkout -b custom-executor-stable origin/custom-executor-stable
 make build_simple
 ```
 
-Following the above command will create a `gitlab-runner` binary in the
-`out/binaries/` directory. For testing purposes this may be easier to manage.
-However, it is possible to also create a GitLab Runner RPM by instead using the
-`make package-rpm-hpc TARGET=x86_64` command. This will leverage the
-[RPMBUID](https://rpm-packaging-guide.github.io/) process. Upon completion
-the RPM can be found under the `out/rpm/` directory.
+Following the above commands will create a `gitlab-runner` binary in the
+`out/binaries/` directory.
 
 ## Configuration
 
-If you've administered a GitLab Runner before [configuration](https://docs.gitlab.com/runner/configuration/advanced-configuration.html)
-may be a familiar topic. With Jacamar it is no different as it not only relies upon
+If you've administered a GitLab Runner before, the [configuration](https://docs.gitlab.com/runner/configuration/advanced-configuration.html)
+will be familiar. With Jacamar it is no different as it not only relies upon
 specific management of the upstream runner but also its own configuration. Both
 configuration leverage [TOML](https://github.com/toml-lang/toml).
 
@@ -68,8 +64,11 @@ configuration leverage [TOML](https://github.com/toml-lang/toml).
     cleanup_args = ["cleanup"]
 ```
 
-You will notice a Jacamar specific configuration is required to account for a
-plethora of configuration options:
+### Jacamar
+
+You will notice a Jacamar specific configuration is required
+(`--configuration /etc/gitlab-runner/custom-config.toml`)
+to account for a plethora of configuration options:
 
 ```TOML
 [general]
