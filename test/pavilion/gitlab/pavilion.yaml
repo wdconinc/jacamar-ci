@@ -1,11 +1,11 @@
 config_dirs:
-  - /builds/ecp-ci/jacamar-ci/test/pavilion/gitlab
+  - $CI_PROJECT_DIR/test/pavilion/gitlab
 user_config: false
-working_dir:  /builds/ecp-ci/jacamar-ci/test/pavilion/gitlab/working_dir
+working_dir:  $CI_PROJECT_DIR/test/pavilion/gitlab/working_dir
 umask: 077
 build_threads: 2
 log_format: '{asctime}, {levelname}, {hostname}, {name}: {message}'
 log_level: info
-result_log: /builds/ecp-ci/jacamar-ci/test/pavilion/gitlab/working_dir/results.log
-exception_log: /builds/ecp-ci/jacamar-ci/test/pavilion/gitlab/working_dir/exceptions.log
+result_log: $CI_PROJECT_DIR/test/pavilion/gitlab/working_dir/results.log
+exception_log: $CI_PROJECT_DIR/test/pavilion/gitlab/working_dir/exceptions.log
 wget_timeout: 2

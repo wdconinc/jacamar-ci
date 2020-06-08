@@ -1,93 +1,78 @@
 package jacamar
 
 import (
+	"fmt"
 	"os"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/authconfig"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/execconfig"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/bash"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 )
 
-// ConcreteArgs implements the sub-commands found in the arguments package.
-type ConcreteArgs struct {
-	Config  *arguments.ConfigCmd
-	Prepare *arguments.PrepareCmd
-	Run     *arguments.RunCmd
-	Cleanup *arguments.CleanupCmd
-}
-
 // Start initializes the jacamar-ci application process, requires valid command arguments and
-// custom executor provided environmental variables.
-func (c ConcreteArgs) Start() {
+// custom executor provided environmental variables to be present.
+func Start(c arguments.ConcreteArgs) {
 	sys, build := envparser.ExitCodes()
 
 	done := make(chan struct{})
 	defer close(done)
 
-	absJob, err := c.abstractExecutor(done)
+	ae, err := abstractExecutor(c, done)
 	if err != nil {
-		c.logError(sys, err.Error())
+		preparations.StdError(c, sys, err.Error())
 	}
-
-	c.stageConfig(absJob)
-	absJob.Env.SysExitCode = sys
-	absJob.Env.BuildExitCode = build
+	ae.Env.SysExitCode = sys
+	ae.Env.BuildExitCode = build
 
 	if c.Config != nil {
-		c.configExec(absJob)
+		preparations.ConfigExec(ae, c)
 		return
 	}
 
-	exec, err := c.newExecutor(absJob)
+	exec, err := preparations.NewExecutor(ae)
 	if err != nil {
-		c.logError(sys, err.Error())
+		preparations.StdError(c, sys, err.Error())
 	}
 
 	switch {
 	case c.Prepare != nil:
-		c.prepareExec(absJob, exec)
+		prepareExec(ae, exec, c)
 	case c.Run != nil:
-		absJob.Runner.CommandDir(absJob.Auth.ScriptDir())
-		c.runExec(absJob, exec)
+		ae.Runner.CommandDir(ae.Auth.ScriptDir())
+		runExec(ae, exec, c)
 	case c.Cleanup != nil:
-		c.cleanupExec(absJob, exec)
+		cleanupExec(ae, exec, c)
 	default:
-		c.logError(sys, "Invalid subcommand - See $ jacamar --help")
-
+		preparations.StdError(c, sys, "Invalid subcommand - See $ jacamar --help")
 	}
 }
 
-func (c ConcreteArgs) configExec(ae *executors.AbstractExecutor) {
-	ec, err := ae.Cfg.PrepareState(false)
-	if err != nil {
-		c.logError(ae.Env.SysExitCode, err.Error())
-	}
-	ae.ExecOptions = ec
-
-	if err := ae.Config(); err != nil {
-		c.logError(ae.Env.SysExitCode, err.Error())
-	}
-}
-
-func (c ConcreteArgs) prepareExec(ae *executors.AbstractExecutor, exec executors.Executor) {
+func prepareExec(ae *executors.AbstractExecutor, exec executors.Executor, c arguments.ConcreteArgs) {
 	if err := ae.Prepare(exec); err != nil {
-		c.logError(ae.Env.SysExitCode, err.Error())
+		preparations.StdError(c, ae.Env.SysExitCode, err.Error())
 	}
 }
 
-func (c ConcreteArgs) runExec(ae *executors.AbstractExecutor, exec executors.Executor) {
+func runExec(ae *executors.AbstractExecutor, exec executors.Executor, c arguments.ConcreteArgs) {
 	defer os.Remove(ae.ScriptPath)
 
 	if err := ae.Run(exec); err != nil {
-		c.logError(ae.Env.SysExitCode, err.Error())
+		preparations.StdError(c, ae.Env.SysExitCode, err.Error())
 	}
 }
 
-func (c ConcreteArgs) cleanupExec(ae *executors.AbstractExecutor, exec executors.Executor) {
+func cleanupExec(ae *executors.AbstractExecutor, exec executors.Executor, c arguments.ConcreteArgs) {
 	if err := usertools.PreCleanupVerification(ae.Auth); err != nil {
-		c.logError(ae.Env.SysExitCode, err.Error())
+		preparations.StdError(c, ae.Env.SysExitCode, err.Error())
 	}
 
 	if err := ae.Cleanup(exec); err != nil {
@@ -99,15 +84,56 @@ func (c ConcreteArgs) cleanupExec(ae *executors.AbstractExecutor, exec executors
 	}
 }
 
-func (c ConcreteArgs) logError(code int, msg string) {
-	if c.Run != nil || c.Prepare != nil {
-		logger.Warn("Error encountered during job: %s", msg)
-	} else {
-		logger.Stderr("Error encountered during job: %s", msg)
+// abstractExecutor utilizes provided command line arguments, configurations, and current environment
+// to populate a valid authorization structure.
+func abstractExecutor(c arguments.ConcreteArgs, done chan struct{}) (*executors.AbstractExecutor, error) {
+	ae := &executors.AbstractExecutor{}
+	err := jobContext(ae, c)
+	if err != nil {
+		return nil, err
 	}
 
-	if c.Cleanup != nil {
-		os.Exit(0)
+	ae.Auth, err = authuser.NewAuthorizedUser(ae.Cfg, ae.Env)
+	if err != nil {
+		return nil, err
 	}
-	os.Exit(code)
+
+	ae.Runner = newRunner(ae.Auth, done)
+
+	return ae, err
+}
+
+// jobContext updates the AbstractExecutor struct with available context provided by
+// the custom executor.
+func jobContext(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) (err error) {
+	ae.Cfg, err = newConfigurer(c)
+	if err != nil {
+		return fmt.Errorf("unable to load configuration file (--configuration): %w", err)
+	}
+
+	ae.Env, err = preparations.NewExecutorEnv(preparations.StateReq(c))
+	if err != nil {
+		return err
+	}
+
+	preparations.StageConfig(ae, c)
+
+	return nil
+}
+
+// newConfigurer generates and returns a valid interface for job level CI execution.
+func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
+	if c.Config != nil {
+		return authconfig.NewAuthConfig(c.Config.Configuration)
+	} else if c.Cleanup != nil && c.Cleanup.Configuration != "" {
+		return authconfig.NewAuthConfig(c.Cleanup.Configuration)
+	}
+	return execconfig.NewExecConfig(configure.EnvVariable)
+}
+
+// newRunner generates and returns a valid interface for job level CI execution.
+func newRunner(auth authuser.Authorized, done chan struct{}) runmechanisms.Runner {
+	// TODO (paulbry) expand to support other job level run mechanism.
+	absMech := runmechanisms.NewAbsMech(done)
+	return (bash.Factory{AbsMech: absMech}).CreateBase(auth)
 }

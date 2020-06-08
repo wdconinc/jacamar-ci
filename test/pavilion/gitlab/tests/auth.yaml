@@ -37,7 +37,6 @@ config-setuid-valid:
   summary: Load a basic valid configuration with a setuid run mechanism.
   run:
     cmds:
-      - 'chmod -R 700 {{configs}}' # avoid permissions failure
       - 'jacamar-auth config --configuration {{configs}}/user_authorized_setuid.toml'
 
 config-not-found:
@@ -46,10 +45,13 @@ config-not-found:
     cmds:
       - jacamar-auth config --configuration /invalid/file/defined/config.toml
   results:
-    regex:
-      - key: result
-        regex: 'unable to identify file'
-        action: store_true
+    parse:
+      regex:
+        - key: output
+          regex: 'unable to identify file'
+          action: store_true
+    evaluate:
+      result: 'output'
 
 config-blacklist:
   inherits_from: _cfg-env
@@ -58,10 +60,13 @@ config-blacklist:
     cmds:
       - 'jacamar-auth config --configuration {{configs}}/user_blacklisted.toml'
   results:
-    regex:
-      - key: result
-        regex: 'error encountered during user authorization'
-        action: store_true
+    parse:
+      regex:
+        - key: output
+          regex: '^.*user cannot use this runner currently'
+          action: store_true
+    evaluate:
+      result: 'output'
 
 ###############################################################################
 # prepare_exec
@@ -73,10 +78,13 @@ prepare-no-state:
     cmds:
       - jacamar-auth prepare
   results:
-    regex:
-      - key: result
-        regex: 'missing configuration, expected in runner environment'
-        action: store_true
+    parse:
+      regex:
+        - key: output
+          regex: 'missing configuration, expected in runner environment'
+          action: store_true
+    evaluate:
+      result: 'output'
 
 prepare-setuid-valid:
   inherits_from: _job-env
@@ -85,10 +93,13 @@ prepare-setuid-valid:
     cmds:
       - jacamar-auth prepare
   results:
-    regex:
-      - key: result
-        regex: 'uid=\\d*\\(user\\)'
-        action: store_true
+    parse:
+      regex:
+        - key: output
+          regex: 'uid=\\d*\\(user\\)'
+          action: store_true
+    evaluate:
+      result: 'output'
 
 ###############################################################################
 # run_exec
@@ -105,10 +116,13 @@ run-setuid-valid:
       - touch /tmp/test.bash && echo date >> /tmp/test.bash
       - jacamar-auth run /tmp/test.bash stage
   results:
-    regex:
-      - key: result
-        regex: 'uid=\\d*\\(user\\)'
-        action: store_true
+    parse:
+      regex:
+        - key: output
+          regex: 'uid=\\d*\\(user\\)'
+          action: store_true
+    evaluate:
+      result: 'output'
 
 ###############################################################################
 # cleanup_exec
@@ -121,10 +135,13 @@ cleanup-blacklist-user:
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/user_blacklisted.toml'
   results:
-    regex:
-      - key: result
-        regex: 'user, is not in the user whitelist and is in the user blacklist'
-        action: store_true
+    parse:
+      regex:
+        - key: output
+          regex: 'user, is not in the user whitelist and is in the user blacklist'
+          action: store_true
+    evaluate:
+      result: 'output'
 
 cleanup-blacklist-group:
   inherits_from: _job-env
@@ -133,10 +150,13 @@ cleanup-blacklist-group:
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/user_group_blacklisted.toml'
   results:
-    regex:
-      - key: result
-        regex: 'user, is not on the user whitelist and is in the group blacklist'
-        action: store_true
+    parse:
+      regex:
+        - key: output
+          regex: 'user, is not on the user whitelist and is in the group blacklist'
+          action: store_true
+    evaluate:
+      result: 'output'
 
 cleanup-setuid-valid:
   inherits_from: _job-env
@@ -145,7 +165,10 @@ cleanup-setuid-valid:
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/user_authorized_setuid.toml'
   results:
-    regex:
-      - key: result
-        regex: 'uid=\\d*\\(user\\)'
-        action: store_true
+    parse: 
+      regex:
+        - key: output
+          regex: 'uid=\\d*\\(user\\)'
+          action: store_true
+    evaluate:
+      result: 'output'

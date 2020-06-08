@@ -21,3 +21,11 @@ type RunCmd struct {
 type CleanupCmd struct {
 	Configuration string `arg:"" help:"Target configuration for the runner, expected full path to TOML compliant file. Resupplying to cleanup can assist in better identifying error messages that may have lead to early failures in the config stage."`
 }
+
+// ConcreteArgs organizes all supported subcommands.
+type ConcreteArgs struct {
+	Config  *ConfigCmd
+	Prepare *PrepareCmd
+	Run     *RunCmd
+	Cleanup *CleanupCmd
+}

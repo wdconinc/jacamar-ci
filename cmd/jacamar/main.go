@@ -23,11 +23,10 @@ func main() {
 	var op args
 	arg.MustParse(&op)
 
-	cmdJacamar := jacamar.ConcreteArgs{
+	jacamar.Start(arguments.ConcreteArgs{
 		Config:  op.Config,
 		Prepare: op.Prepare,
 		Run:     op.Run,
 		Cleanup: op.Cleanup,
-	}
-	cmdJacamar.Start()
+	})
 }

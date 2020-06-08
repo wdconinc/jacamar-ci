@@ -2,21 +2,21 @@
   stage: pavilion
 
 .pavilion-reqs:
-  image: registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:2.1.2
+  image: registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:dde1d79
   needs:
     - binaries-x86
   before_script:
     - export PATH=$CI_PROJECT_DIR/binaries:$PATH
     - cd test/pavilion/gitlab
+    - chmod -R 700 configs # Avoid permissions failure.
 
 .pavilion-artifacts:
   artifacts:
     name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
     paths:
-      - test/pavilion/gitlab/working_dir/pav.log
-      - test/pavilion/gitlab/working_dir/results.log
-      - test/pavilion/gitlab/working_dir/exceptions.log
+      - test/pavilion/gitlab/working_dir
     expire_in: 5 days
+    when: on_failure
 
 test-jacamar:
   extends:

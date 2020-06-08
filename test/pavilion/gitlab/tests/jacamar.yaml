@@ -19,7 +19,7 @@ _job-env:
       JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache/short-token
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/short-token/123
       JACAMAR_CI_AUTH_USERNAME: user
-      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSBmYWxzZQoKW2JhdGNoXQogIGFyZ3VtZW50c192YXJpYWJsZSA9ICIiCiAgYWNjb3VudGluZ19sb2dzID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBlbmFibGVkID0gZmFsc2UKICBydW5fbWVjaGFuaXNtID0gIiIKICBqYWNhbWFyX3BhdGggPSAiIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIFthdXRoLnJ1bmFzXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIK
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBhY2NvdW50aW5nX2xvZ3MgPSAiIgogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGVuYWJsZWQgPSB0cnVlCiAgcnVuX21lY2hhbmlzbSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9naXRsYWIvc2NyaXB0cyIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCg==
 
 basic:
   summary: Verify Jacamar binary and version.
@@ -33,7 +33,6 @@ config-setuid-valid:
   summary: Load a basic valid configuration with a setuid run mechanism.
   run:
     cmds:
-      - 'chmod -R 700 {{configs}}' # avoid permissions failure
       - 'jacamar config --configuration {{configs}}/standard_shell.toml'
 
 config-blacklist:
@@ -43,7 +42,10 @@ config-blacklist:
     cmds:
       - 'jacamar config --configuration {{configs}}/user_blacklisted.toml'
   results:
-    regex:
-      - key: result
-        regex: 'user, is not in the user whitelist and is in the user blacklist'
-        action: store_true
+    parse:
+      regex:
+        - key: output
+          regex: '^.*user, is not in the user whitelist and is in the user blacklist$'
+          action: store_true
+    evaluate:
+      result: 'output'

@@ -44,11 +44,16 @@ type RunAs struct {
 	RunAsVariable    string `toml:"user_variable"`     // Defines the name of the variable the RunAs user will be passed in as from the .gitlab-ci.yml file.
 }
 
+// Logging represents configuration of how the jacamar-auth application
+// will log relevant job level information.
+type Logging struct {
+	Enabled bool `toml:"enabled"` // Allow for system logging of key results from the jacamar-auth application.
+}
+
 // Auth represents authorization process configuration for establishing a local
 // target account that is associated with the GitLab user who trigger the job.
 type Auth struct {
-	Enabled      bool   `toml:"enabled"`       // Ensure the UID for the subsequent job is linked to the CI trigger user
-	RunMechanism string `toml:"run_mechanism"` // Target mechanism for execution of all CI scripts and generated commands through the auth mechanisms.
+	RunAs RunAs `toml:"runas"`
 
 	UserWhitelist  []string `toml:"user_whitelist"`   // An authoritative list of users who can execute CI jobs.
 	UserBlacklist  []string `toml:"user_blacklist"`   // A list of usernames that are not allowed to run CI jobs. More authoritative than group lists, but can be overridden by UserWhitelist.
@@ -56,10 +61,12 @@ type Auth struct {
 	GroupBlacklist []string `toml:"groups_blacklist"` // A list of groups that are not allowed to run CI jobs.
 	ShellWhitelist []string `toml:"shell_whitelist"`  // If defined, an authoritative list of acceptable shells that are defined in the user database.
 
+	RunMechanism string `toml:"run_mechanism"` // Target mechanism for execution of all CI scripts and generated commands through the auth mechanisms.
 	JacamarPath  string `toml:"jacamar_path"`  // Full path to the Jacamar application, used in constructing the command for job execution.
 	SourceScript string `toml:"source_script"` // Sourced prior to launching Jacamar, if auth is enabled this will be invoked by the target CI user.
+	Enabled      bool   `toml:"enabled"`       // Ensure the UID for the subsequent job is linked to the CI trigger user
 
-	RunAs RunAs `toml:"runas"`
+	Logging Logging `toml:"logging"`
 }
 
 // Batch represents configuration related to HPC schedulers.
