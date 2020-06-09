@@ -88,7 +88,6 @@ func init() {
 		},
 		Batch: configure.Batch{
 			ArgumentsVariable: "SCHEDULER_PARAMETERS",
-			AccountingLogs:    "/logs",
 			CommandDelay:      "30s",
 			NFSTimeout:        "1m",
 		},

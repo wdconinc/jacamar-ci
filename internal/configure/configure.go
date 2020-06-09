@@ -72,7 +72,6 @@ type Auth struct {
 // Batch represents configuration related to HPC schedulers.
 type Batch struct {
 	ArgumentsVariable string `toml:"arguments_variable"` // Expected CI variable for user provided arguments for job submission (default: SCHEDULER_PARAMETERS).
-	AccountingLogs    string `toml:"accounting_logs"`    // Directory for all scheduler accounting logs (e.g. /var/log/pbs), if expected by the underlying system.
 	CommandDelay      string `toml:"command_delay"`      // Sleep time for all command line interactions with the underlying scheduler, this is a duration string (default: 30s).
 	NFSTimeout        string `toml:"nfs_timeout"`        //  Largest possible delay expected from NFS for files, this is a duration string (e.g. 1m).
 	SchedulerBin      string `toml:"scheduler_bin"`      // Directory path used as prefix for all jop submission commands (e.g. /usr/scheduler/bin).
