@@ -4,6 +4,8 @@
 package usertools
 
 import (
+	"os"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 )
 
@@ -21,6 +23,13 @@ func PreCleanupVerification(a authuser.Authorized) error {
 	dirs := []string{a.BaseDir(), a.ScriptDir(), a.BuildsDir(), a.CacheDir()}
 	for _, d := range dirs {
 		if err := verifyBasePermissions(d); err != nil {
+			return err
+		}
+
+		// The verifyBasePermissions() will return a nil if a directory doesn't
+		// exist. In our case we will want to generate an error.
+		_, err := os.Stat(d)
+		if err != nil && os.IsNotExist(err) {
 			return err
 		}
 	}

@@ -8,7 +8,9 @@
   before_script:
     - export PATH=$CI_PROJECT_DIR/binaries:$PATH
     - cd test/pavilion/gitlab
-    - chmod -R 700 configs # Avoid permissions failure.
+    # Avoid permissions related failures.
+    - chmod -R 777 scripts ../shared/scripts
+    - chmod -R 700 configs
 
 .pavilion-artifacts:
   artifacts:
@@ -24,7 +26,7 @@ test-jacamar:
     - .pavilion-stage
     - .pavilion-artifacts
   script:
-    - pav run jacamar && pav wait
+    - pav run jacamar && pav wait -s
     - pav status | if grep -q FAIL; then exit 1; fi
   
 test-jacamar-auth:
@@ -33,5 +35,5 @@ test-jacamar-auth:
     - .pavilion-stage
     - .pavilion-artifacts
   script:
-    - pav run auth && pav wait
+    - pav run auth && pav wait -s
     - pav status | if grep -q FAIL; then exit 1; fi

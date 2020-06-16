@@ -12,4 +12,3 @@ binaries-x86:
     paths:
       - binaries/
     expire_in: 5 days
-    

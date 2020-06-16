@@ -1,4 +1,4 @@
-.theta-shell:
+.shell-runner:
   tags: [ecp-theta, shell]
 
 .report-status:
@@ -15,6 +15,11 @@
 .spacktivate:
   before_script:
     - source ${SPACK_ROOT}/spack/share/spack/setup-env.sh
-    - spack env activate -d ${CI_PROJECT_DIR}/test/spack/alcf
+    - spack env activate -d ${CI_PROJECT_DIR}/test/spack/${CI_FACILITY}
     - spack load go@${GOVERSION} 
     - go version
+
+.spack-prep:
+  before_script:
+    - source test/scripts/deploy_spack.bash
+    - spack env activate -d ${CI_PROJECT_DIR}/test/spack/${CI_FACILITY}

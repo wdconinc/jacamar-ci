@@ -3,7 +3,7 @@
 
 remove-spack:
   extends:
-    - .theta-shell
+    - .shell-runner
     - .cleanup-stage
   script:
     - ls -la ${SPACK_ROOT}

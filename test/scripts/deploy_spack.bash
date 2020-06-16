@@ -16,6 +16,7 @@ if [ -z $SPACK_COMMIT ]; then
 fi
 
 mkdir -p $SPACK_ROOT/{opt,cache,mcache,spack}
+chmod 700 $SPACK_ROOT
 
 pushd $SPACK_ROOT/spack
     git init

@@ -121,7 +121,7 @@ type Factory struct {
 	AbsMech *runmechanisms.AbstractMechanism
 }
 
-// CreateStd generates a base run mechanism that is targed at authorization level command execution.
+// CreateStd generates a run mechanism that is targed at authorization level command execution.
 // Upon successful creation a command ($ bash) will be defined for future run, via stdin. No setuid
 // (or similar) mechanism are enabled and the current environment is replicated in the command.
 func (f Factory) CreateStd() (m *mechanism) {
@@ -135,7 +135,7 @@ func (f Factory) CreateStd() (m *mechanism) {
 	return
 }
 
-// CreateBase generates a base run mechanism that is targed at job level command/script execution.
+// CreateBase generates a run mechanism that is targed at job level command/script execution.
 // Upon successful creation a command ($ env -i HOME=? bash --login) will be defined for future
 // runs, via stdin. Runs are always presented with a completely clean bash login shell.
 func (f Factory) CreateBase(au authuser.Authorized) (m *mechanism) {

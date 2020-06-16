@@ -3,10 +3,13 @@
 
 cover.out
 
-gitlab-runner/
 binaries/
 cmd/jacamar/jacamar
 cmd/jacamar-auth/jacamar-auth
+env/
+gitlab-runner/
+pavilion2/
+
 
 test/spack/*/.spack-env/
 test/spack/*/spack.lock

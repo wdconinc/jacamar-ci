@@ -1,7 +1,7 @@
 _cfg-env:
   variables:
-    configs: /builds/ecp-ci/jacamar-ci/test/pavilion/gitlab/configs
-    scripts: /builds/ecp-ci/jacamar-ci/test/pavilion/gitlab/scripts
+    configs: $CI_PROJECT_DIR/test/pavilion/gitlab/configs
+    scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
   run:
     env:
       CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
@@ -10,7 +10,7 @@ _cfg-env:
       CUSTOM_ENV_GITLAB_USER_LOGIN: user
       CUSTOM_ENV_CI_JOB_ID: 123
 
-_job-env:
+_user-authorized-setuid:
   inherits_from: _cfg-env
   run:
     env:
@@ -19,7 +19,18 @@ _job-env:
       JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache/short-token
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/short-token/123
       JACAMAR_CI_AUTH_USERNAME: user
-      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBhY2NvdW50aW5nX2xvZ3MgPSAiIgogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGVuYWJsZWQgPSB0cnVlCiAgcnVuX21lY2hhbmlzbSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9naXRsYWIvc2NyaXB0cyIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCg==
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAgc2hhcmVkX2NhY2hlX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBydW5fbWVjaGFuaXNtID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL2dpdGxhYi9zY3JpcHRzIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIGVuYWJsZWQgPSB0cnVlCiAgW2F1dGgucnVuYXNdCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
+
+_job-dir-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /var/tmp/user
+      JACAMAR_CI_BUILDS_DIR: /var/tmp/user/builds
+      JACAMAR_CI_CACHE_DIR: /var/tmp/user/cache/short-token
+      JACAMAR_CI_SCRIPT_DIR: /var/tmp/user/scripts/short-token/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_CONFIG_STR:  W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCiAgc2hhcmVkX2NhY2hlX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBhY2NvdW50aW5nX2xvZ3MgPSAiIgogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIHJ1bl9tZWNoYW5pc20gPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vZ2l0bGFiL3NjcmlwdHMiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQo=
 
 basic:
   summary: Verify Jacamar-Auth binary and version.
@@ -38,6 +49,35 @@ config-setuid-valid:
   run:
     cmds:
       - 'jacamar-auth config --configuration {{configs}}/user_authorized_setuid.toml'
+  results:
+    parse:
+      regex:
+        - key: username
+          regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+          action: store_true
+        - key: builds_dir
+          regex: '"JACAMAR_CI_BASE_DIR":"/home/user/.jacamar-ci"'
+          action: store_true
+    evaluate:
+      result: 'builds_dir and username'
+
+config-dir-valid:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with setuid and a data_dir defined, custom allowed.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/dir_authorized_setuid.toml'
+  results:
+    parse:
+      regex:
+        - key: username
+          regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+          action: store_true
+        - key: builds_dir
+          regex: '"JACAMAR_CI_BASE_DIR":"/var/tmp/user"'
+          action: store_true
+    evaluate:
+      result: 'builds_dir and username'
 
 config-not-found:
   summary: Pass an invalid configuration file.
@@ -53,7 +93,7 @@ config-not-found:
     evaluate:
       result: 'output'
 
-config-blacklist:
+config-user-blacklist:
   inherits_from: _cfg-env
   summary: CI user blacklisted by configuration.
   run:
@@ -61,9 +101,44 @@ config-blacklist:
       - 'jacamar-auth config --configuration {{configs}}/user_blacklisted.toml'
   results:
     parse:
+      # Expect restricted error message.
       regex:
         - key: output
           regex: '^.*user cannot use this runner currently'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+config-group-blacklist:
+  inherits_from: _cfg-env
+  summary: CI group blacklisted by configuration.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/user_group_blacklisted.toml'
+  results:
+    parse:
+      # Expect restricted error message.
+      regex:
+        - key: output
+          regex: '^.*user cannot use this runner currently'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+config-user-root:
+  inherits_from: _cfg-env
+  summary: GitLab trigger user is root, with auth/setuid enabled
+  run:
+    env:
+      CUSTOM_ENV_GITLAB_USER_LOGIN: root
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/user_authorized_setuid.toml'  
+  results:
+    parse:
+      # Expect restricted error message.
+      regex:
+        - key: output
+          regex: '^.*root cannot use this runner currently'
           action: store_true
     evaluate:
       result: 'output'
@@ -87,7 +162,7 @@ prepare-no-state:
       result: 'output'
 
 prepare-setuid-valid:
-  inherits_from: _job-env
+  inherits_from: _user-authorized-setuid
   summary: User's job environment prepared successfully.
   run:
     cmds:
@@ -106,7 +181,7 @@ prepare-setuid-valid:
 ###############################################################################
 
 run-setuid-valid:
-  inherits_from: _job-env
+  inherits_from: _user-authorized-setuid
   summary: User's job environment run successfully.
   run:
     cmds:
@@ -129,37 +204,57 @@ run-setuid-valid:
 ###############################################################################
 
 cleanup-blacklist-user:
-  inherits_from: _job-env
+  inherits_from: _user-authorized-setuid
   summary: CI user blacklisted by configuration, cleanup_exec detailed warning.
   run:
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/user_blacklisted.toml'
   results:
     parse:
+      # Expect expanded error message.
       regex:
         - key: output
-          regex: 'user, is not in the user whitelist and is in the user blacklist'
+          regex: '^.*user, is not in the user whitelist and is in the user blacklist$'
           action: store_true
     evaluate:
       result: 'output'
 
 cleanup-blacklist-group:
-  inherits_from: _job-env
+  inherits_from: _user-authorized-setuid
   summary: CI user blacklisted by configuration, cleanup_exec detailed warning.
   run:
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/user_group_blacklisted.toml'
   results:
     parse:
+      # Expect expanded error message.
       regex:
         - key: output
-          regex: 'user, is not on the user whitelist and is in the group blacklist'
+          regex: '^.*user, is not on the user whitelist and is in the group blacklist$'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+cleanup-user-root:
+  inherits_from: _cfg-env
+  summary: GitLab trigger user is root, with auth/setuid enabled
+  run:
+    env:
+      CUSTOM_ENV_GITLAB_USER_LOGIN: root
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/user_authorized_setuid.toml'  
+  results:
+    parse:
+      # Expect expanded error message.
+      regex:
+        - key: output
+          regex: '^.*cannot execute as root while authorization is enforced$'
           action: store_true
     evaluate:
       result: 'output'
 
 cleanup-setuid-valid:
-  inherits_from: _job-env
+  inherits_from: _user-authorized-setuid
   summary: User's job environment cleanup successfully.
   run:
     cmds:
@@ -172,3 +267,13 @@ cleanup-setuid-valid:
           action: store_true
     evaluate:
       result: 'output'
+
+cleanup-always-exit0:
+  # We do not want cleanup failures to be confused with configuration failure.
+  summary: Cleanup should only fail if the cleanup itself fails.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup'
+  results:
+      evaluate:
+        result: 'return_value == 0'

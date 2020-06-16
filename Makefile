@@ -116,3 +116,13 @@ mocks:
 	mockgen -source=internal/executors/executors.go -destination=internal/mocks/mock_executors/mock_executors.go -package=mock_executors
 	mockgen -source=internal/configure/configure.go -destination=internal/mocks/mock_configure/mock_configure.go -package=mock_configure
 	mockgen -source=internal/batch/batch.go -destination=internal/mocks/mock_batch/mock_batch.go -package=mock_batch
+
+# Install Pavilion for testing requirements.
+.PHONY: prep-pavilion
+prep-pavilion:
+	@rm -rf pavilion2
+	@git clone https://github.com/hpc/pavilion2.git
+	@pushd pavilion2
+	@git checkout -fq 242efc2ceca55fefce8c1416d9618cbb02a3969a
+	@git submodule update --init --recursive
+	@popd

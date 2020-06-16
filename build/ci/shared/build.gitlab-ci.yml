@@ -9,7 +9,7 @@
 
 build-runner:
   extends:
-    - .theta-shell
+    - .shell-runner
     - .build-stage
     - .binary-artifacts
     - .spacktivate
@@ -18,7 +18,7 @@ build-runner:
 
 build-jacamar:
   extends:
-    - .theta-shell
+    - .shell-runner
     - .build-stage
     - .binary-artifacts
     - .spacktivate

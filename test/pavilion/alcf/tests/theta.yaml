@@ -1,0 +1,97 @@
+_cfg-env:
+  variables:
+    configs: $CI_PROJECT_DIR/test/pavilion/alcf/configs
+    scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
+  run:
+    env:
+      CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
+      CUSTOM_ENV_CI_PROJECT_PATH_SLUG: slug/test
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: short-token
+      CUSTOM_ENV_GITLAB_USER_LOGIN: cschisd
+      CUSTOM_ENV_CI_JOB_ID: 123
+
+_job-home-env:
+  inherits_from: _cfg-env
+  variables:
+    root_base: /home/cschisd/.jacamar-ci
+    root_script: /home/cschisd/.jacamar-ci/scripts/short-token/123
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /home/cschisd/.jacamar-ci
+      JACAMAR_CI_BUILDS_DIR: /home/cschisd/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /home/cschisd/.jacamar-ci/cache/short-token
+      JACAMAR_CI_SCRIPT_DIR: /home/cschisd/.jacamar-ci/scripts/short-token/123
+      JACAMAR_CI_AUTH_USERNAME: cschisd
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAiY29iYWx0IgogIGRhdGFfZGlyID0gIiRIT01FIgogIHJldGFpbl9sb2dzID0gdHJ1ZQogIGN1c3RvbV9idWlsZF9kaXIgPSBmYWxzZQogIHNoYXJlZF9jYWNoZV9kaXIgPSBmYWxzZQoKW2JhdGNoXQogIGFyZ3VtZW50c192YXJpYWJsZSA9ICJURVNUX0NPQkFMVF9QQVJBTVMiCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiNjBzIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgcnVuX21lY2hhbmlzbSA9ICIiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQo=
+
+###############################################################################
+# config_exec
+###############################################################################
+
+config-cobalt-home:
+  inherits_from: _cfg-env
+  summary: Load a valid cobalt executor configuration targeting home directory.
+  run:
+    cmds:
+      - 'jacamar config --configuration {{configs}}/home_basic_cobalt.toml'
+
+###############################################################################
+# prepare_exec
+###############################################################################
+
+prepare-home-dir:
+  inherits_from: _job-home-env
+  summary: User's home directory prepared for job.
+  run:
+    cmds:
+      - 'jacamar prepare'
+      - 'namei -l $JACAMAR_CI_BASE_DIR'
+      - 'namei -l $JACAMAR_CI_BUILDS_DIR'
+      - 'namei -l $JACAMAR_CI_CACHE_DIR'
+      - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
+  # We don't need to confirm permissions, only the folder existence as we 
+  # rely on the $HOME directory permissions.
+
+###############################################################################
+# run_exec
+###############################################################################
+
+run-bad-parameters:
+  inherits_from: _job-home-env
+  summary: Run failing job script.
+  run:
+    env:
+      TEST_COBALT_PARAMS: --bad-arg
+    cmds:
+      - mkdir -p {{root_script}} && chmod 700 {{root_base}}
+      - cp {{scripts}}/job-hostname.bash {{root_script}}
+      - 'jacamar run {{root_script}}/job-hostname.bash build_script'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'failed to request Cobalt allocation'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+run-fail-script:
+  inherits_from: _job-home-env
+  summary: Run failing job script.
+  run:
+    cmds:
+      - export TEST_COBALT_PARAMS="-A CSC251HISD01 -n 1 -t 3 -q debug-flat-quad"
+      - mkdir -p {{root_script}} && chmod 700 {{root_base}}
+      - cp {{scripts}}/job-failure.bash {{root_script}}
+      - 'jacamar run {{root_script}}/job-failure.bash build_script'
+  results:
+    parse:
+      regex:
+        - key: submitted
+          regex: 'Submitted batch job\\s[0-9]*'
+          action: store_true
+        - key: status
+          regex: 'unable to find successful exit code in CobaltLog'
+          action: store_true
+    evaluate:
+      result: 'submitted and status'

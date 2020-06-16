@@ -3,13 +3,13 @@
 
 success:
   extends:
-    - .theta-shell
+    - .shell-runner
     - .report-stage
     - .report-status
 
 failed:
   extends:
-    - .theta-shell
+    - .shell-runner
     - .report-stage
     - .report-status
   when: on_failure

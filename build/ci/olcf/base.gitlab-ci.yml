@@ -1,0 +1,33 @@
+.shell-runner:
+  tags: [nobatch]
+
+.report-status:
+  variables:
+    BUILDSTATUS_PROJECT: 13829536
+    BUILDSTATUS_JOB: OLCF
+    BUILDSTATUS_APIURL: "https://gitlab.com/api/v4"
+  before_script:
+    - ml py-virtualenv
+    - python3 -m venv env
+    - source env/bin/activate
+  script:
+    - python3 ${CI_PROJECT_DIR}/test/scripts/build_status.py
+  dependencies: []
+  cache:
+    key: python-requests
+    paths:
+      - env/
+    policy: pull
+
+.spacktivate:
+  before_script:
+    - source ${SPACK_ROOT}/spack/share/spack/setup-env.sh
+    - spack env activate -d ${CI_PROJECT_DIR}/test/spack/${CI_FACILITY}
+    - spack load go@${GOVERSION} 
+    - go version
+
+.spack-prep:
+  before_script:
+    - source test/scripts/deploy_spack.bash
+    - spack repo add test/spack/repo
+    - spack env activate -d ${CI_PROJECT_DIR}/test/spack/${CI_FACILITY}

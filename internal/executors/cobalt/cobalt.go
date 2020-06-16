@@ -122,7 +122,7 @@ func (e *executor) monitorJob() error {
 
 	es, err := exitStatus(e.logFile)
 	if err != nil {
-		return fmt.Errorf("unable to identify job's final exit status: %w", err)
+		return fmt.Errorf("unable to identify job's final exit status (): %w", err)
 	}
 	fmt.Println(es)
 
