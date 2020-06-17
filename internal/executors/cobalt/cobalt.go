@@ -8,15 +8,21 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
+const (
+	summaryVar = envparser.UserEnvPrefix + "COBALT_SUMMARIZE_ERRORS"
+)
+
 type executor struct {
 	absExec   *executors.AbstractExecutor
 	mng       batch.Manager
-	outFiles  []string
+	outLog    string
+	errLog    string
 	logFile   string
 	jobID     string
 	sleepTime time.Duration // Sleep between scheduler integrations.
@@ -70,9 +76,9 @@ func (e *executor) submitJob() error {
 	fmt.Printf("Submitted batch job %s\n", e.jobID)
 
 	// generate expected output/error files
-	e.outFiles = append(e.outFiles, fmt.Sprintf("%s/%s.output", e.absExec.Auth.ScriptDir(), e.jobID))
-	e.outFiles = append(e.outFiles, fmt.Sprintf("%s/%s.error", e.absExec.Auth.ScriptDir(), e.jobID))
-	createFiles(e.outFiles)
+	e.outLog = fmt.Sprintf("%s/%s.output", e.absExec.Auth.ScriptDir(), e.jobID)
+	e.errLog = fmt.Sprintf("%s/%s.error", e.absExec.Auth.ScriptDir(), e.jobID)
+	createFiles([]string{e.outLog, e.errLog})
 
 	e.logFile = fmt.Sprintf("%s/%s.cobaltlog", e.absExec.Auth.ScriptDir(), e.jobID)
 
@@ -96,7 +102,7 @@ func (e *executor) monitorJob() error {
 	go func() {
 		defer wg.Done()
 		// TODO (paulbry) make maxwait combination NFSTimeout + Scheduler Wait
-		if err := e.mng.TailFiles(e.outFiles, jobDone, 45000000000); err != nil {
+		if err := e.mng.TailFiles([]string{e.outLog, e.errLog}, jobDone, 45000000000); err != nil {
 			logger.Warn("Unable to monitor files, job output distrusted: %s", err.Error())
 		}
 	}()
@@ -120,6 +126,7 @@ func (e *executor) monitorJob() error {
 	close(jobDone)
 	wg.Wait()
 
+	summarizeErrors(e.errLog, e.jobID)
 	es, err := exitStatus(e.logFile)
 	if err != nil {
 		return fmt.Errorf("unable to identify job's final exit status (): %w", err)

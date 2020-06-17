@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"io/ioutil"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -57,4 +58,20 @@ func exitStatus(log string) (es string, err error) {
 	}
 
 	return "1", errors.New("unable to find successful exit code in CobaltLog")
+}
+
+func summarizeErrors(log, id string) {
+	key := strings.TrimSpace(strings.ToLower(os.Getenv(summaryVar)))
+
+	if key == "true" || key == "1" {
+		data, err := ioutil.ReadFile(log)
+		if err != nil {
+			logger.Warn(strings.Join([]string{"Unable to read", log, "for error summary", err.Error()}, " "))
+		}
+
+		if len(data) != 0 {
+			logger.Notify(strings.Join([]string{"Cobalt job (", id, ") error summary:"}, " "))
+			logger.Stdout(string(data))
+		}
+	}
 }
