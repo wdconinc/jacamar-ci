@@ -28,7 +28,7 @@ As such you will also need our forked version of the runner when using Jacamar:
 ```Console
 git clone https://gitlab.com/ecp-ci/gitlab-runner.git
 cd gitlab-runner
-git checkout -b custom-executor-stable origin/custom-executor-stable
+git checkout -b custom-executor-dev origin/custom-executor-dev
 make build_simple
 ```
 

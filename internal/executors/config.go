@@ -18,7 +18,7 @@ type proj struct {
 	Cache    string            `json:"cache_dir"`            // The base directory where local cache will be stored.
 	Share    bool              `json:"builds_dir_is_shared"` // Defines whether the environment is shared between concurrent job or not.
 	Hostname string            `json:"hostname"`             // The hostname to associate with job’s “metadata” stored by Runner. If undefined, the hostname is not set.
-	State    map[string]string `json:"stateful_env"`         // Environmental variables (key/value pairs) to mantaine a custom state throughout the job.
+	State    map[string]string `json:"job_env"`              // Environmental variables (key/value pairs) to mantaine a custom state throughout the job.
 	Driver   map[string]string `json:"driver"`               // Information relating to Jacamar (driver) and current version.
 }
 
