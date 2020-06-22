@@ -23,7 +23,7 @@ LDFLAGS = -X ${INTERNAL_PKG}/version.version=${VERSION} \
 		  -X ${INTERNAL_PKG}/version.goVersion=${GOVERSION} \
 		  -X ${INTERNAL_PKG}/version.buildDate=${BUILDDATE}
 
-BUILDDIR ?= binaries/
+BUILDDIR ?= binaries
 TESTDIR ?= .test/
 
 ifeq ($(PREFIX),)
@@ -41,8 +41,8 @@ all: build install
 .PHONY: build
 build:
 	mkdir -p ${BUILDDIR}
-	CGO_ENABLED=1 ${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
-	CGO_ENABLED=1 ${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
+	CGO_ENABLED=1 ${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}/jacamar cmd/jacamar/main.go
+	CGO_ENABLED=1 ${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}/jacamar-auth cmd/jacamar-auth/main.go
 
 .PHONY: build-docs
 build-docs:
@@ -51,8 +51,8 @@ build-docs:
 .PHONY: install
 install:
 	install -d $(INSTALL_PREFIX)/bin
-	install -m 755 ${BUILDDIR}jacamar $(INSTALL_PREFIX)/bin
-	install -m 755 ${BUILDDIR}jacamar-auth $(INSTALL_PREFIX)/bin
+	install -m 755 ${BUILDDIR}/jacamar $(INSTALL_PREFIX)/bin
+	install -m 755 ${BUILDDIR}/jacamar-auth $(INSTALL_PREFIX)/bin
 
 #
 # Testing

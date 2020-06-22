@@ -9,12 +9,14 @@ RUN yum update -y \
         wget \
         git \
         rpm-build \
+        rpmlint \
+        rpmdevtools \
     && yum clean all
 
 # https://golang.org/dl/
-ARG GO_VERSION="1.14.2"
+ARG GO_VERSION="1.14.4"
 ARG GO_ARCH="amd64"
-ARG GO_SHA="6272d6e940ecb71ea5636ddb5fab3933e087c1356173c61f4a803895e947ebb3"
+ARG GO_SHA="aed845e4185a0b2a3c3d5e1d0a35491702c55889192bb9c30e67a3de6849c067"
 ARG GO_URL="https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz"
 
 ENV GOPATH /go

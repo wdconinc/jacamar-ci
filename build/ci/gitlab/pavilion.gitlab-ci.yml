@@ -4,7 +4,7 @@
 .pavilion-reqs:
   image: registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:dde1d79
   needs:
-    - binaries-x86
+    - binaries-x86_64
   before_script:
     - export PATH=$CI_PROJECT_DIR/binaries:$PATH
     - cd test/pavilion/gitlab
