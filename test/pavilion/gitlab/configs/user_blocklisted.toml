@@ -6,4 +6,4 @@ data_dir = "$HOME"
 [auth]
 enabled = true
 run_mechanism = "setuid"
-groups_blacklist = ["user"]
+user_blocklist = ["user"]

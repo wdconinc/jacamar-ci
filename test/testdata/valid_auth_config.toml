@@ -7,11 +7,11 @@ data_dir = "/ecp"
 [auth]
 enabled = true
 run_mechanism = "setuid"
-user_whitelist = ["u1"]
-user_blacklist = ["g1", "g2"]
-groups_whitelist = ["u2"]
-groups_blacklist = ["g3"]
-shell_whitelist = ["/bin/bash"]
+user_allowlist = ["u1"]
+user_blocklist = ["g1", "g2"]
+groups_allowlist = ["u2"]
+groups_blocklist = ["g3"]
+shell_allowlist = ["/bin/bash"]
 
     [auth.runas]
     enabled = true

@@ -55,11 +55,11 @@ type Logging struct {
 type Auth struct {
 	RunAs RunAs `toml:"runas"`
 
-	UserWhitelist  []string `toml:"user_whitelist"`   // An authoritative list of users who can execute CI jobs.
-	UserBlacklist  []string `toml:"user_blacklist"`   // A list of usernames that are not allowed to run CI jobs. More authoritative than group lists, but can be overridden by UserWhitelist.
-	GroupWhitelist []string `toml:"groups_whitelist"` // A list of groups that are allowed to run CI jobs. Least authoritative
-	GroupBlacklist []string `toml:"groups_blacklist"` // A list of groups that are not allowed to run CI jobs.
-	ShellWhitelist []string `toml:"shell_whitelist"`  // If defined, an authoritative list of acceptable shells that are defined in the user database.
+	UserAllowlist  []string `toml:"user_allowlist"`   // An authoritative list of users who can execute CI jobs.
+	UserBlocklist  []string `toml:"user_blocklist"`   // A list of usernames that are not allowed to run CI jobs. More authoritative than group lists, but can be overridden by UserAllowlist.
+	GroupAllowlist []string `toml:"groups_allowlist"` // A list of groups that are allowed to run CI jobs. Least authoritative.
+	GroupBlocklist []string `toml:"groups_blocklist"` // A list of groups that are not allowed to run CI jobs.
+	ShellAllowlist []string `toml:"shell_allowlist"`  // If defined, an authoritative list of acceptable shells that are defined in the user database.
 
 	RunMechanism string `toml:"run_mechanism"` // Target mechanism for execution of all CI scripts and generated commands through the auth mechanisms.
 	JacamarPath  string `toml:"jacamar_path"`  // Full path to the Jacamar application, used in constructing the command for job execution.

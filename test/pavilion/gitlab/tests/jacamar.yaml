@@ -86,17 +86,17 @@ config-custom-dir:
     evaluate:
       result: 'builds_dir'
 
-config-user-blacklist:
+config-user-blocklist:
   inherits_from: _cfg-env
-  summary: CI user blacklisted by configuration.
+  summary: CI user blocklisted by configuration.
   run:
     cmds:
-      - 'jacamar config --configuration {{configs}}/user_blacklisted.toml'
+      - 'jacamar config --configuration {{configs}}/user_blocklisted.toml'
   results:
     parse:
       regex:
         - key: output
-          regex: '^.*user, is not in the user whitelist and is in the user blacklist$'
+          regex: '^.*user, is not in the user allowlist and is in the user blocklist$'
           action: store_true
     evaluate:
       result: 'output'
@@ -178,17 +178,17 @@ run-fail-script:
 # cleanup_exec
 ###############################################################################
 
-cleanup-group-blacklist:
+cleanup-group-blocklist:
   inherits_from: _cfg-env
-  summary: CI group blacklisted by configuration.
+  summary: CI group blocklisted by configuration.
   run:
     cmds:
-      - 'jacamar cleanup --configuration {{configs}}/user_group_blacklisted.toml'
+      - 'jacamar cleanup --configuration {{configs}}/user_group_blocklisted.toml'
   results:
     parse:
       regex:
         - key: output
-          regex: '^.*user, is not on the user whitelist and is in the group blacklist$'
+          regex: '^.*user, is not on the user allowlist and is in the group blocklist$'
           action: store_true
     evaluate:
       result: 'output'
@@ -240,7 +240,7 @@ cleanup-verify-script:
   summary: Check job cleanup and log retention.
   run:
     env:
-      CUSTOM_ENV_COPY_SCHEDULER_LOGS: /root/.jacamar-ci/logs
+      CUSTOM_ENV_COPY_SCHEDULER_LOGS: /root/logs
     cmds:
       # We need to manually prepare a test environment since order cannot
       # be guaranteed until future changes to Pavilion.

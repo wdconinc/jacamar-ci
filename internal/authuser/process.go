@@ -99,7 +99,7 @@ func (u *UserContext) validateUser(auth configure.Auth, env envparser.ExecutorEn
 		}
 	}
 
-	// Check defined whitelist or blacklist (final uid before job execution).
+	// Check defined allowlist or blocklist (final uid before job execution).
 	if err := u.checkLists(auth); err != nil {
 		return err
 	}
@@ -127,7 +127,7 @@ func (u *UserContext) processRunAs(auth configure.Auth, valid validators) error 
 	return nil
 }
 
-// checkLists verifies all whitelist/blacklist logic is observed. It in turn ensures
+// checkLists verifies all allowlist/blocklist logic is observed. It in turn ensures
 // aspects that the UserContext has been updated (username, uid, gid, and homedir only).
 func (u *UserContext) checkLists(auth configure.Auth) error {
 	target, groups, err := lookupUser(u.username)
@@ -135,12 +135,12 @@ func (u *UserContext) checkLists(auth configure.Auth) error {
 		return err
 	}
 
-	// verify shell whitelist
-	if err := validateShell(auth.ShellWhitelist, target.Uid, target.Username); err != nil {
+	// verify shell allowlist
+	if err := validateShell(auth.ShellAllowlist, target.Uid, target.Username); err != nil {
 		return err
 	}
 
-	if err := validateWBLists(auth, target, groups); err != nil {
+	if err := validateABLists(auth, target, groups); err != nil {
 		return err
 	}
 

@@ -60,10 +60,10 @@ func buildMockFullCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 
 	m.EXPECT().Auth().Return(configure.Auth{
 		Enabled:        true,
-		UserWhitelist:  []string{"u1", "u4", "u8"},
-		UserBlacklist:  []string{"u3", "u4", "u8"},
-		GroupWhitelist: []string{"g2", "g5", "g8"},
-		GroupBlacklist: []string{"g7", "g8"},
+		UserAllowlist:  []string{"u1", "u4", "u8"},
+		UserBlocklist:  []string{"u3", "u4", "u8"},
+		GroupAllowlist: []string{"g2", "g5", "g8"},
+		GroupBlocklist: []string{"g7", "g8"},
 	}).AnyTimes()
 	m.EXPECT().General().Return(configure.General{
 		DataDir: "/ci",

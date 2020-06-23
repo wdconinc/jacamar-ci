@@ -19,7 +19,7 @@ type listsTests struct {
 	assertError func(*testing.T, error)
 }
 
-func TestUserContext_validateWBLists(t *testing.T) {
+func TestUserContext_validateABLists(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -34,28 +34,28 @@ func TestUserContext_validateWBLists(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
-		"defined in UWL": {
+		"defined in user allowlist": {
 			auth:     full,
 			username: "u1",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
-		"defined in UWL + UBL": {
+		"defined in user allowlist + user blocklist": {
 			auth:     full,
 			username: "u4",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
-		"defined in UBL": {
+		"defined in user blocklist": {
 			auth:     full,
 			username: "u3",
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "u3, is not in the user whitelist and is in the user blacklist")
+				assert.EqualError(t, err, "u3, is not in the user allowlist and is in the user blocklist")
 			},
 		},
-		"defined in GWL (match)": {
+		"defined in group allowlist (match)": {
 			auth:     full,
 			username: "u5",
 			groups:   []string{"g5"},
@@ -63,23 +63,23 @@ func TestUserContext_validateWBLists(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
-		"undefined in GWL (nomatch)": {
+		"undefined in group allowlist (nomatch)": {
 			auth:     full,
 			username: "u6",
 			groups:   []string{"g6"},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "a group whitelist exists, but u6 is not a member of any defined group")
+				assert.EqualError(t, err, "a group allowlist exists, but u6 is not a member of any defined group")
 			},
 		},
-		"defined in GBL": {
+		"defined in group blocklist": {
 			auth:     full,
 			username: "u7",
 			groups:   []string{"g7"},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "u7, is not on the user whitelist and is in the group blacklist")
+				assert.EqualError(t, err, "u7, is not on the user allowlist and is in the group blocklist")
 			},
 		},
-		"defined in UWL + UBL + GWL + GBL": {
+		"defined in user allowlist + user blocklist + group allowlist + group bloclist": {
 			auth:     full,
 			username: "u8",
 			groups:   []string{"g8"},
@@ -91,7 +91,7 @@ func TestUserContext_validateWBLists(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := validateWBLists(tt.auth, &user.User{Username: tt.username}, tt.groups)
+			err := validateABLists(tt.auth, &user.User{Username: tt.username}, tt.groups)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

@@ -75,11 +75,11 @@ func init() {
 		Auth: configure.Auth{
 			Enabled:        true,
 			RunMechanism:   "setuid",
-			UserWhitelist:  []string{"u1"},
-			UserBlacklist:  []string{"g1", "g2"},
-			GroupWhitelist: []string{"u2"},
-			GroupBlacklist: []string{"g3"},
-			ShellWhitelist: []string{"/bin/bash"},
+			UserAllowlist:  []string{"u1"},
+			UserBlocklist:  []string{"g1", "g2"},
+			GroupAllowlist: []string{"u2"},
+			GroupBlocklist: []string{"g3"},
+			ShellAllowlist: []string{"/bin/bash"},
 			RunAs: configure.RunAs{
 				Enabled:          true,
 				ValidationScript: "valid.bash",

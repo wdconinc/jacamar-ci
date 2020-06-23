@@ -93,12 +93,12 @@ config-not-found:
     evaluate:
       result: 'output'
 
-config-user-blacklist:
+config-user-blocklist:
   inherits_from: _cfg-env
-  summary: CI user blacklisted by configuration.
+  summary: CI user blocklisted by configuration.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/user_blacklisted.toml'
+      - 'jacamar-auth config --configuration {{configs}}/user_blocklisted.toml'
   results:
     parse:
       # Expect restricted error message.
@@ -109,12 +109,12 @@ config-user-blacklist:
     evaluate:
       result: 'output'
 
-config-group-blacklist:
+config-group-blocklist:
   inherits_from: _cfg-env
-  summary: CI group blacklisted by configuration.
+  summary: CI group blocklisted by configuration.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/user_group_blacklisted.toml'
+      - 'jacamar-auth config --configuration {{configs}}/user_group_blocklisted.toml'
   results:
     parse:
       # Expect restricted error message.
@@ -203,34 +203,34 @@ run-setuid-valid:
 # cleanup_exec
 ###############################################################################
 
-cleanup-blacklist-user:
+cleanup-blocklist-user:
   inherits_from: _user-authorized-setuid
-  summary: CI user blacklisted by configuration, cleanup_exec detailed warning.
+  summary: CI user blocklisted by configuration, cleanup_exec detailed warning.
   run:
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/user_blacklisted.toml'
+      - 'jacamar-auth cleanup --configuration {{configs}}/user_blocklisted.toml'
   results:
     parse:
       # Expect expanded error message.
       regex:
         - key: output
-          regex: '^.*user, is not in the user whitelist and is in the user blacklist$'
+          regex: '^.*user, is not in the user allowlist and is in the user blocklist$'
           action: store_true
     evaluate:
       result: 'output'
 
-cleanup-blacklist-group:
+cleanup-blocklist-group:
   inherits_from: _user-authorized-setuid
-  summary: CI user blacklisted by configuration, cleanup_exec detailed warning.
+  summary: CI user blocklisted by configuration, cleanup_exec detailed warning.
   run:
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/user_group_blacklisted.toml'
+      - 'jacamar-auth cleanup --configuration {{configs}}/user_group_blocklisted.toml'
   results:
     parse:
       # Expect expanded error message.
       regex:
         - key: output
-          regex: '^.*user, is not on the user whitelist and is in the group blacklist$'
+          regex: '^.*user, is not on the user allowlist and is in the group blocklist$'
           action: store_true
     evaluate:
       result: 'output'

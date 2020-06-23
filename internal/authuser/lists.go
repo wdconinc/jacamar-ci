@@ -9,7 +9,7 @@ import (
 )
 
 // validateShell returns an error if the user's shell is not
-// found in the admin defined whitelist. If the list is empty no error is returned.
+// found in the admin defined allowlist. If the list is empty no error is returned.
 func validateShell(shells []string, uid, username string) error {
 	if len(shells) != 0 {
 		userShell, err := pwshell.FetchShell(uid)
@@ -28,50 +28,50 @@ func validateShell(shells []string, uid, username string) error {
 	return nil
 }
 
-// validateWBLists manage the whitelist/blacklist implementation. All lists are established in the job configuration:
-// 	- user_whitelist: An authoritative list of users who can execute CI jobs.
-// 	- user_blacklist: A list of usernames that are not allowed to run CI jobs. More authoritative than group lists, but can be overridden by UserWhitelist.
-// 	- groups_whitelist: A list of groups that are allowed to run CI jobs. Least authoritative
-// 	- groups_blacklist: A list of groups that are not allowed to run CI jobs.
+// validateABLists manage the allowlist/blocklist implementation. All lists are established in the job configuration:
+// 	- user_allowlist: An authoritative list of users who can execute CI jobs.
+// 	- user_blocklist: A list of usernames that are not allowed to run CI jobs. More authoritative than group lists, but can be overridden by user allowlist.
+// 	- groups_allowlist: A list of groups that are allowed to run CI jobs. Least authoritative
+// 	- groups_blocklist: A list of groups that are not allowed to run CI jobs.
 // If any defined list would prevent the target user from executing a job, an error will be returned.
-func validateWBLists(auth configure.Auth, target *user.User, userGroups []string) error {
-	if contains(auth.UserWhitelist, target.Username) {
+func validateABLists(auth configure.Auth, target *user.User, userGroups []string) error {
+	if contains(auth.UserAllowlist, target.Username) {
 		return nil
-	} else if contains(auth.UserBlacklist, target.Username) {
-		return fmt.Errorf("%s, is not in the user whitelist and is in the user blacklist", target.Username)
-	} else if checkGroupBlacklist(auth.GroupBlacklist, userGroups) {
-		return fmt.Errorf("%s, is not on the user whitelist and is in the group blacklist", target.Username)
-	} else if checkGroupWhitelist(auth.GroupWhitelist, userGroups) {
+	} else if contains(auth.UserBlocklist, target.Username) {
+		return fmt.Errorf("%s, is not in the user allowlist and is in the user blocklist", target.Username)
+	} else if checkGroupBlocklist(auth.GroupBlocklist, userGroups) {
+		return fmt.Errorf("%s, is not on the user allowlist and is in the group blocklist", target.Username)
+	} else if checkGroupAllowlist(auth.GroupAllowlist, userGroups) {
 		return nil
 	}
 
-	return fmt.Errorf("a group whitelist exists, but %s is not a member of any defined group", target.Username)
+	return fmt.Errorf("a group allowlist exists, but %s is not a member of any defined group", target.Username)
 }
 
-// checkGroupWhitelist checks if the user is in any group that is a member of the groups whitelist.
-func checkGroupWhitelist(groupWhitelist, userGroups []string) bool {
-	if len(groupWhitelist) == 0 {
+// checkGroupAllowlist checks if the user is in any group that is a member of the groups allowlist.
+func checkGroupAllowlist(groupAllowlist, userGroups []string) bool {
+	if len(groupAllowlist) == 0 {
 		return true
 	}
 
 	for _, userGroup := range userGroups {
-		if contains(groupWhitelist, userGroup) {
+		if contains(groupAllowlist, userGroup) {
 			return true
 		}
 	}
 	return false
 }
 
-// checkGroupBlacklist checks if the user is any group that is a member of the groups blacklist,
+// checkGroupBlocklist checks if the user is any group that is a member of the groups blocklist,
 // return all shared groups.
-func checkGroupBlacklist(groupBlacklist, userGroups []string) bool {
-	if len(groupBlacklist) == 0 {
+func checkGroupBlocklist(groupBlocklist, userGroups []string) bool {
+	if len(groupBlocklist) == 0 {
 		return false
 	}
 
 	var sharedGroups []string
 	for _, userGroup := range userGroups {
-		if contains(groupBlacklist, userGroup) {
+		if contains(groupBlocklist, userGroup) {
 			sharedGroups = append(sharedGroups, userGroup)
 		}
 	}

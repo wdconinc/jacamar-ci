@@ -87,7 +87,7 @@ func Test_processFlow(t *testing.T) {
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, "invalid authorization target user: a group whitelist exists, but root is not a member of any defined group", err.Error())
+				assert.Equal(t, "invalid authorization target user: a group allowlist exists, but root is not a member of any defined group", err.Error())
 			},
 		},
 		"valid ": {
