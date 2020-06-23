@@ -227,8 +227,6 @@ cleanup-missing-directories:
 
 _job-home-save:
   inherits_from: _job-home-env
-  variables:
-    root_script: /root/.jacamar-ci/scripts/short-token/456
   run:
     env:
       CUSTOM_ENV_CI_JOB_ID: 456
@@ -244,8 +242,9 @@ cleanup-verify-script:
     cmds:
       # We need to manually prepare a test environment since order cannot
       # be guaranteed until future changes to Pavilion.
-      - mkdir -p {{root_script}} && chmod 700 {{root_script}}
-      - touch {{root_script}}/{output,error}
+      - mkdir -p ${JACAMAR_CI_BASE_DIR} ${JACAMAR_CI_SCRIPT_DIR} ${JACAMAR_CI_CACHE_DIR} ${JACAMAR_CI_BUILDS_DIR}
+      - chmod -R 700 ${JACAMAR_CI_BASE_DIR}
+      - touch ${JACAMAR_CI_SCRIPT_DIR}/{output,error}
       - 'jacamar cleanup'
       - echo "logs moved $(ls -l ${CUSTOM_ENV_COPY_SCHEDULER_LOGS}/456 | grep -v ^l | wc -l)"
       - echo "logs retained $(ls -l ${JACAMAR_CI_SCRIPT_DIR} | grep -v ^l | wc -l)"
