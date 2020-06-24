@@ -4,8 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"strings"
 	"syscall"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 type Payload struct {
@@ -54,12 +58,21 @@ func validationScript(script, tarUsername, curUsername string) (Payload, error) 
 // and  false (!=0) along with any stdout.
 func invokeRunAsScript(script, verifier, username string) (bool, []byte) {
 	var cmd *exec.Cmd
-
 	if verifier != "" {
 		cmd = exec.Command(script, verifier, username)
 	} else {
 		cmd = exec.Command(script, username)
 	}
+
+	// We want to avoid passing potential tokens to more process than necessary.
+	var tarEnv []string
+	for _, val := range os.Environ() {
+		if !strings.HasPrefix(val, envparser.UserEnvPrefix) {
+			tarEnv = append(tarEnv, val)
+		}
+	}
+	cmd.Env = tarEnv
+
 	return runCommand(cmd)
 }
 

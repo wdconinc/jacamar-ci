@@ -44,6 +44,12 @@ type RunAs struct {
 	RunAsVariable    string `toml:"user_variable"`     // Defines the name of the variable the RunAs user will be passed in as from the .gitlab-ci.yml file.
 }
 
+// Federation represents configuration of the Federation auth flow.
+type Federation struct {
+	Enabled          bool   `toml:"enabled"`           // Use a specified Federation user as setuid target.
+	ValidationScript string `toml:"validation_script"` // Specifies the path to a script where the Federation user and auth token will be validated against.
+}
+
 // Logging represents configuration of how the jacamar-auth application
 // will log relevant job level information.
 type Logging struct {
@@ -53,7 +59,8 @@ type Logging struct {
 // Auth represents authorization process configuration for establishing a local
 // target account that is associated with the GitLab user who trigger the job.
 type Auth struct {
-	RunAs RunAs `toml:"runas"`
+	RunAs      RunAs      `toml:"runas"`
+	Federation Federation `toml:"federation"`
 
 	UserAllowlist  []string `toml:"user_allowlist"`   // An authoritative list of users who can execute CI jobs.
 	UserBlocklist  []string `toml:"user_blocklist"`   // A list of usernames that are not allowed to run CI jobs. More authoritative than group lists, but can be overridden by UserAllowlist.

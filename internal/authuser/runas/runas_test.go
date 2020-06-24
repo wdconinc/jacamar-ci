@@ -114,7 +114,7 @@ func Test_validationScript(t *testing.T) {
 			script:      filename,
 			curUsername: "jsonError",
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, "invalid JSON returned by validate auth script, please contact your administrator", err.Error())
+				assert.EqualError(t, err, "invalid JSON returned by validate auth script, please contact your administrator")
 			},
 		},
 		"passing, shared group provided": {
@@ -126,6 +126,16 @@ func Test_validationScript(t *testing.T) {
 			assertPayload: func(t *testing.T, pay Payload) {
 				assert.Equal(t, "newUser", pay.Username)
 				assert.Equal(t, "test", pay.Sharedgroup)
+			},
+		},
+		"passing, no payload or target username provided": {
+			script:      filename,
+			curUsername: "norunas",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertPayload: func(t *testing.T, pay Payload) {
+				assert.Equal(t, "norunas", pay.Username)
 			},
 		},
 	}
