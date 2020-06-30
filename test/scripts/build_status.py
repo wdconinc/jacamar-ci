@@ -24,6 +24,7 @@ try:
     r = requests.post("{}/projects/{}/statuses/{}".format(api, project, sha),
                     headers={'PRIVATE-TOKEN': token},
                     data=status)
+    print(r.text)
 except requests.exceptions.Timeout:
     raise SystemError("Requests error, timeout")
 except requests.exceptions.TooManyRedirects:

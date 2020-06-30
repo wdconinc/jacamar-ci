@@ -3,7 +3,7 @@
 
 .prep-pav:
   before_script:
-    - ml py-virtualenv
+    - ml py-virtualenv python/3.7.0
     - make prep-pavilion
     - export PATH=$PATH:${CI_PROJECT_DIR}/pavilion2/bin:${CI_PROJECT_DIR}/binaries
 

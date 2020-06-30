@@ -7,11 +7,12 @@
     BUILDSTATUS_JOB: OLCF
     BUILDSTATUS_APIURL: "https://gitlab.com/api/v4"
   before_script:
-    - ml py-virtualenv
-    - python3 -m venv env
+    - ml py-virtualenv python/3.7.0
+    - python -m venv env
     - source env/bin/activate
+    - pip install requests
   script:
-    - python3 ${CI_PROJECT_DIR}/test/scripts/build_status.py
+    - python ${CI_PROJECT_DIR}/test/scripts/build_status.py
   dependencies: []
   cache:
     key: python-requests
@@ -29,5 +30,5 @@
 .spack-prep:
   before_script:
     - source test/scripts/deploy_spack.bash
-    - spack repo add test/spack/repo
+    - spack repo add test/spack/repo || echo ""
     - spack env activate -d ${CI_PROJECT_DIR}/test/spack/${CI_FACILITY}

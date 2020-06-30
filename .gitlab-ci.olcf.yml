@@ -1,6 +1,7 @@
 stages:
   - prepare
   - build
+  - test
   - report
   - cleanup
 
@@ -8,6 +9,7 @@ include:
   - local: '/build/ci/olcf/base.gitlab-ci.yml'
   - local: '/build/ci/shared/prepare.gitlab-ci.yml'
   - local: '/build/ci/shared/build.gitlab-ci.yml'
+  - local: '/build/ci/olcf/test.gitlab-ci.yml'
   - local: '/build/ci/shared/report.gitlab-ci.yml'
   - local: '/build/ci/shared/cleanup.gitlab-ci.yml'
 
