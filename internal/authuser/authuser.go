@@ -8,6 +8,7 @@ import (
 	"os/user"
 	"strconv"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/federation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/runas"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -44,6 +45,7 @@ type UserContext struct {
 
 type validators struct {
 	validateRunAs func(script, tarUsername, curUsername string) (runas.Payload, error)
+	validateFed   func(script, authToken, fedUsername string) (federation.Payload, error)
 }
 
 // Username for the valdated user.
@@ -121,7 +123,10 @@ func NewAuthorizedUser(cfg configure.Configurer, env envparser.ExecutorEnv) (Aut
 		return processFromState(env.StatefulEnv)
 	}
 
-	vs := validators{}
+	vs := validators{
+		validateRunAs: runas.ValidationFactory(),
+		validateFed:   federation.ValidationFactory(),
+	}
 
 	return processFlow(cfg, env, vs)
 }

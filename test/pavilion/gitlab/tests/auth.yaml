@@ -143,6 +143,59 @@ config-user-root:
     evaluate:
       result: 'output'
 
+config-valid-federation:
+  inherits_from: _cfg-env
+  summary: Validate federation user against script, user overrode by payload.
+  run:
+    env:
+      CUSTOM_ENV_GITLAB_AUTH_TOKEN: override
+      CUSTOM_ENV_GITLAB_FEDERATED_USERNAME: fedUser
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/federation_enabled.toml'
+  results:
+    parse:
+      regex:
+        - key: username
+          regex: '"JACAMAR_CI_AUTH_USERNAME":"overuser"'
+          action: store_true
+    evaluate:
+      result: 'username'
+
+config-valid-runas:
+  inherits_from: _cfg-env
+  summary: Validate runas user against script, using user defined target.
+  run:
+    env:
+      CUSTOM_ENV_RUNAS_TARGET: passtest
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/runas_enabled.toml'
+  results:
+    parse:
+      regex:
+        - key: username
+          regex: '"JACAMAR_CI_AUTH_USERNAME":"passtest"'
+          action: store_true
+    evaluate:
+      result: 'username'
+
+config-complete-authflow:
+  inherits_from: _cfg-env
+  summary: Validate federation and runas via scripts, successful flow desired.
+  run:
+    env:
+      CUSTOM_ENV_GITLAB_AUTH_TOKEN: abc123
+      CUSTOM_ENV_GITLAB_FEDERATED_USERNAME: fedUser
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/complete_auth_flow.toml'
+  results:
+    parse:
+      regex:
+        - key: username
+          regex: '"JACAMAR_CI_AUTH_USERNAME":"newuser"'
+          action: store_true
+    evaluate:
+      result: 'username'
+
 ###############################################################################
 # prepare_exec
 ###############################################################################
@@ -277,3 +330,39 @@ cleanup-always-exit0:
   results:
       evaluate:
         result: 'return_value == 0'
+
+cleanup-fail-federation:
+  inherits_from: _cfg-env
+  summary: Failed federation validation.
+  run:
+    env:
+      CUSTOM_ENV_GITLAB_AUTH_TOKEN: jsonError
+      CUSTOM_ENV_GITLAB_FEDERATED_USERNAME: fedUser
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'invalid authorization target user: invalid JSON returned by validate auth script'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+
+cleanup-fail-runas:
+  inherits_from: _cfg-env
+  summary: Failed federation validation.
+  run:
+    env:
+      CUSTOM_ENV_RUNAS_TARGET: failtest
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'invalid authorization target user: no federated username provided'
+          action: store_true
+    evaluate:
+      result: 'output'

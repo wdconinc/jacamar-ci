@@ -93,6 +93,12 @@ func (u *UserContext) validateUser(auth configure.Auth, env envparser.ExecutorEn
 		return err
 	}
 
+	if auth.Federation.Enabled {
+		if err := u.processFederation(auth, valid); err != nil {
+			return err
+		}
+	}
+
 	if auth.RunAs.Enabled {
 		if err := u.processRunAs(auth, valid); err != nil {
 			return err
@@ -108,7 +114,7 @@ func (u *UserContext) validateUser(auth configure.Auth, env envparser.ExecutorEn
 }
 
 func (u *UserContext) processRunAs(auth configure.Auth, valid validators) error {
-	target, err := getRunAsUser(auth.RunAs.RunAsVariable)
+	target, err := getRunAsUser(envparser.UserEnvPrefix + auth.RunAs.RunAsVariable)
 	if err != nil {
 		return fmt.Errorf("unable to user provided service account (defined by %s variable): %w", auth.RunAs.RunAsVariable, err)
 	}
@@ -123,6 +129,21 @@ func (u *UserContext) processRunAs(auth configure.Auth, valid validators) error 
 
 	u.username = pay.Username
 	u.sharedGroup = pay.Sharedgroup
+
+	return nil
+}
+
+func (u *UserContext) processFederation(auth configure.Auth, valid validators) error {
+	// TODO (paulbry) updated after payload changes.
+	token := os.Getenv(envparser.UserEnvPrefix + "GITLAB_AUTH_TOKEN")
+	fedUser := strings.TrimSpace(os.Getenv(envparser.UserEnvPrefix + "GITLAB_FEDERATED_USERNAME"))
+
+	pay, err := valid.validateFed(auth.Federation.ValidationScript, token, fedUser)
+	if err != nil {
+		return err
+	}
+
+	u.username = pay.Username
 
 	return nil
 }

@@ -14,4 +14,8 @@ RUN apt-get update && apt-get install -qy git rsyslog && \
     cd .. && \
     rm -rf pavilion2 && \
     bash -c pav --help && \
-    adduser -q user && adduser -q teser
+    adduser -q user && \
+    adduser -q teser && \
+    adduser -q passtest && \
+    adduser -q overuser && \
+    adduser -q newuser

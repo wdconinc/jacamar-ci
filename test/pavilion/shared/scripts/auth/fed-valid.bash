@@ -1,0 +1,20 @@
+#!/bin/bash
+
+token=${GITLAB_AUTH_TOKEN}
+user="$1"
+
+if [ "$user" == "fedUser" ] ; then
+	if [ "$token" == "abc123" ] ; then
+		echo '{"username": "user"}'
+		exit 0
+	elif [ "$token" == "jsonError" ]; then
+		echo '"username": 123}'
+		exit 0
+	elif [ "$token" == "override" ]; then
+		echo '{"username": "overuser"}'
+		exit 0
+	fi
+	exit 1
+fi
+
+exit 1
