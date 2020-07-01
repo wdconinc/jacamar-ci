@@ -1,0 +1,15 @@
+.report-stage:
+  stage: report
+
+success:
+  extends:
+    - .shell-runner
+    - .report-stage
+    - .report-status
+
+failed:
+  extends:
+    - .shell-runner
+    - .report-stage
+    - .report-status
+  when: on_failure

@@ -1,0 +1,10 @@
+[general]
+name = "Complete config"
+executor = "batch"
+retain_logs = true
+
+[batch]
+arguments_variable = "SCHEDULER_PARAMETERS"
+accounting_logs = "/logs"
+command_delay = "30s"
+nfs_timeout = "1m"

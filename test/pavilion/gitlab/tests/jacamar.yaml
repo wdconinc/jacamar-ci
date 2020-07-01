@@ -1,0 +1,261 @@
+_cfg-env:
+  variables:
+    configs: $CI_PROJECT_DIR/test/pavilion/gitlab/configs
+    scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
+  run:
+    env:
+      CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
+      CUSTOM_ENV_CI_PROJECT_PATH_SLUG: slug/test
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: short-token
+      CUSTOM_ENV_GITLAB_USER_LOGIN: user
+      CUSTOM_ENV_CI_JOB_ID: 123
+
+# Note, since we targeting a container for these tests and not looking at Jacamar-Auth
+# the user will simply remain as root. This would be the behavior if you did not
+# run a job through authorization with setuid enabled.
+
+_job-home-env:
+  inherits_from: _cfg-env
+  variables:
+    root_script: /root/.jacamar-ci/scripts/short-token/123
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /root/.jacamar-ci
+      JACAMAR_CI_BUILDS_DIR: /root/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /root/.jacamar-ci/cache/short-token
+      JACAMAR_CI_SCRIPT_DIR: /root/.jacamar-ci/scripts/short-token/123
+      JACAMAR_CI_AUTH_USERNAME: root
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBhY2NvdW50aW5nX2xvZ3MgPSAiIgogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGVuYWJsZWQgPSB0cnVlCiAgcnVuX21lY2hhbmlzbSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9naXRsYWIvc2NyaXB0cyIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCg==
+
+_job-dir-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /var/tmp/root
+      JACAMAR_CI_BUILDS_DIR: /var/tmp/root/builds
+      JACAMAR_CI_CACHE_DIR: /var/tmp/root/cache/short-token
+      JACAMAR_CI_SCRIPT_DIR: /var/tmp/root/scripts/short-token/123
+      JACAMAR_CI_AUTH_USERNAME: root
+      JACAMAR_CI_CONFIG_STR:  W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCiAgc2hhcmVkX2NhY2hlX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBhY2NvdW50aW5nX2xvZ3MgPSAiIgogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIHJ1bl9tZWNoYW5pc20gPSAiIgogIGphY2FtYXJfcGF0aCA9ICIiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
+
+_invalid_cfg_str:
+  inherits_from: _job-home-env
+  run:
+    env:
+      JACAMAR_CI_CONFIG_STR: INVALID123
+
+basic:
+  summary: Verify Jacamar binary and version.
+  run:
+    cmds:
+      - jacamar --help
+      - jacamar --version
+
+###############################################################################
+# config_exec
+###############################################################################
+
+config-shell-home:
+  inherits_from: _cfg-env
+  summary: Load a valid shell executor configuration targeting home directory.
+  run:
+    cmds:
+      - 'jacamar config --configuration {{configs}}/job_home_env.toml'
+
+config-shell-dir:
+  inherits_from: _cfg-env
+  summary: Load a valid shell executor configuration targeting data_dir directory.
+  run:
+    cmds:
+      - 'jacamar config --configuration {{configs}}/custom_shell.toml'
+
+config-custom-dir:
+  inherits_from: _cfg-env
+  summary: Load a valid shell executor configuration targeting data_dir directory.
+  run:
+    env:
+      CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR: /custom/builds/dir
+    cmds:
+      - 'jacamar config --configuration {{configs}}/custom_shell.toml'
+  results:
+    parse:
+      regex:
+        - key: builds_dir
+          regex: '"builds_dir":"/custom/builds/dir/root/builds"'
+          action: store_true
+    evaluate:
+      result: 'builds_dir'
+
+config-user-blocklist:
+  inherits_from: _cfg-env
+  summary: CI user blocklisted by configuration.
+  run:
+    cmds:
+      - 'jacamar config --configuration {{configs}}/user_blocklisted.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: '^.*user, is not in the user allowlist and is in the user blocklist$'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+###############################################################################
+# prepare_exec
+###############################################################################
+
+prepare-home-dir:
+  inherits_from: _job-home-env
+  summary: User's home directory prepared for job.
+  run:
+    cmds:
+      - 'jacamar prepare'
+      - 'namei -l $JACAMAR_CI_BASE_DIR'
+      - 'namei -l $JACAMAR_CI_BUILDS_DIR'
+      - 'namei -l $JACAMAR_CI_CACHE_DIR'
+      - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
+  # We don't need to confirm permissions, only the folder existence as we 
+  # rely on the $HOME directory permissions.
+
+prepare-data-dir:
+  inherits_from: _job-dir-env
+  summary: Admin defined data directory prepared for job.
+  run:
+    cmds:
+      - 'jacamar prepare'
+      - 'namei -l $JACAMAR_CI_BASE_DIR'
+      - 'namei -l $JACAMAR_CI_BUILDS_DIR'
+      - 'namei -l $JACAMAR_CI_CACHE_DIR'
+      - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
+  results:
+    parse:
+      regex:
+        - key: base_dir
+          regex: 'drwx------ root root root'
+          action: store_true
+    evaluate:
+      result: base_dir
+
+###############################################################################
+# run_exec
+# TODO (paulbry) mkdir commands here can be removed after Pavilion 2.3
+###############################################################################
+
+run-clean-env:
+  inherits_from: _job-home-env
+  summary: Existing environment variables should be cleansed before execution.
+  run:
+    cmds:
+      - mkdir -p /root/.jacamar-ci/scripts/short-token/123
+      - export FOO="BAR"
+      - cp {{scripts}}/job-env.bash {{root_script}}
+      - echo "env | grep FOO && exit 1 || echo "PASS"" >> {{root_script}}/job-env.bash
+      - 'jacamar run {{root_script}}/job-env.bash build_script'
+
+run-pass-script:
+  inherits_from: _job-home-env
+  summary: Run passing job script.
+  run:
+    cmds:
+      - mkdir -p /root/.jacamar-ci/scripts/short-token/123
+      - cp {{scripts}}/job-pass.bash {{root_script}}
+      - 'jacamar run {{root_script}}/job-pass.bash build_script'
+
+run-fail-script:
+  inherits_from: _job-home-env
+  summary: Run failing job script.
+  run:
+    cmds:
+      - mkdir -p /root/.jacamar-ci/scripts/short-token/123
+      - cp {{scripts}}/job-failure.bash {{root_script}}
+      - 'jacamar run {{root_script}}/job-failure.bash build_script'
+  results:
+      evaluate:
+        result: 'return_value == 2'
+
+###############################################################################
+# cleanup_exec
+###############################################################################
+
+cleanup-group-blocklist:
+  inherits_from: _cfg-env
+  summary: CI group blocklisted by configuration.
+  run:
+    cmds:
+      - 'jacamar cleanup --configuration {{configs}}/user_group_blocklisted.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: '^.*user, is not on the user allowlist and is in the group blocklist$'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+cleanup-invalid-cfg-encoding:
+  inherits_from: _invalid_cfg_str
+  summary: Incorrectly encoded configuration string provided.
+  run:
+    cmds:
+      - 'jacamar cleanup'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'unable to load configuration file'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+cleanup-missing-directories:
+  inherits_from: _job-dir-env
+  summary: Cleanup requires
+  run:
+    env:
+      JACAMAR_CI_BUILDS_DIR: /dir/not/found
+    cmds:
+      - 'jacamar cleanup'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: '^.*no such file or directory$'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+_job-home-save:
+  inherits_from: _job-home-env
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 456
+      JACAMAR_CI_SCRIPT_DIR: /root/.jacamar-ci/scripts/short-token/456
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAgc2hhcmVkX2NhY2hlX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBydW5fbWVjaGFuaXNtID0gIiIKICBqYWNhbWFyX3BhdGggPSAiIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLnJ1bmFzXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCg==
+
+cleanup-verify-script:
+  inherits_from: _job-home-save
+  summary: Check job cleanup and log retention.
+  run:
+    env:
+      CUSTOM_ENV_COPY_SCHEDULER_LOGS: /root/logs
+    cmds:
+      # We need to manually prepare a test environment since order cannot
+      # be guaranteed until future changes to Pavilion.
+      - mkdir -p ${JACAMAR_CI_BASE_DIR} ${JACAMAR_CI_SCRIPT_DIR} ${JACAMAR_CI_CACHE_DIR} ${JACAMAR_CI_BUILDS_DIR}
+      - chmod -R 700 ${JACAMAR_CI_BASE_DIR}
+      - touch ${JACAMAR_CI_SCRIPT_DIR}/{output,error}
+      - 'jacamar cleanup'
+      - echo "logs moved $(ls -l ${CUSTOM_ENV_COPY_SCHEDULER_LOGS}/456 | grep -v ^l | wc -l)"
+      - echo "logs retained $(ls -l ${JACAMAR_CI_SCRIPT_DIR} | grep -v ^l | wc -l)"
+  results:
+    parse:
+      regex:
+        - key: logs
+          regex: 'logs moved\\s*[2-4]'
+          action: store_true
+        - key: retain
+          regex: 'logs retained\\s*[2-4]'
+          action: store_true
+    evaluate:
+      result: 'logs and retain'

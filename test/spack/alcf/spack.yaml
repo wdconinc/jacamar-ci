@@ -1,0 +1,50 @@
+###############################################################################
+spack:
+###############################################################################
+  compilers:
+  - compiler:
+      environment: {unset: []}
+      modules:
+        - gcc/8.3.0
+      flags: {}
+      paths:
+        cc: gcc
+        cxx: g++
+        f77: gfortran
+        fc: gfortran
+      target: any
+      spec: gcc@8.3.0
+      operating_system: cnl6
+      extra_rpaths: []
+###############################################################################
+  config:
+    install_tree: $HOME/spack-deploy/opt
+    build_stage:
+      - $spack/var/spack/stage
+    verify_ssl: true
+    checksum: true
+    source_cache: $HOME/spack-deploy/cache
+    misc_cache: $HOME/spack-deploy/mcache
+###############################################################################
+  packages:
+    git:
+      version: [2.12.3]
+      paths:
+        git@2.12.3: /usr
+      buildable: true
+      target: []
+      compiler: []
+      providers: {}
+      modules: {}
+    all:
+      target: [x86_64]
+      compiler: [gcc@8.3.0]
+      modules: {}
+      buildable: true
+      version: []
+      paths: {}
+      providers: {}
+###############################################################################
+  specs: []
+  concretization: separately
+###############################################################################

@@ -1,0 +1,11 @@
+.review-stage:
+  stage: review
+
+coverage:
+  extends:
+    - .debian-go
+    - .review-stage
+  script:
+    - go tool cover -func=cover.out
+  needs:
+    - gotest

@@ -1,0 +1,6 @@
+[general]
+name = "Valid"
+executor = "batch"
+
+[batch]
+arguments_variable = "SCHEDULER_PARAMETERS"

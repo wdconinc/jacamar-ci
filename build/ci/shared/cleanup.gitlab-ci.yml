@@ -1,0 +1,13 @@
+.cleanup-stage:
+  stage: cleanup
+
+remove-spack:
+  extends:
+    - .shell-runner
+    - .cleanup-stage
+  script:
+    - ls -la ${SPACK_ROOT}
+    - sleep 120
+    - rm -rf ${SPACK_ROOT}
+  when: manual
+  dependencies: []

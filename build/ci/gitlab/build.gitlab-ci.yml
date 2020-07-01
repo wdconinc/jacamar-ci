@@ -1,0 +1,32 @@
+.build-stage:
+  stage: build
+
+binaries-x86_64:
+  extends:
+    - .debian-go
+    - .build-stage
+  script:
+    - make version
+    - make all VERSION=$(shell cat VERSION)-ci.${CI_JOB_ID}
+  artifacts:
+    paths:
+      - binaries/
+    expire_in: 5 days
+
+rpm-x86_64:
+  image: registry.gitlab.com/ecp-ci/jacamar-ci/centos8-builder:1.14.4
+  extends:
+    - .build-stage
+  before_script:
+    # https://github.com/rpm-software-management/rpmlint/issues/198
+    - yum install -y glibc-langpack-en
+  script:
+    - rpmlint build/package/RPM/jacamar.spec
+    # TODO (paulbry) this should end up in the Makefile but I'll wait on this
+    # until the repo is publicly available to avoid credentials.
+    - rpmdev-setuptree
+    - export VERSION=$(cat VERSION).ci.${CI_COMMIT_SHORT_SHA}
+    - cp ${CI_PROJECT_DIR}/build/package/RPM/jacamar.spec ${HOME}/rpmbuild/SPECS/jacamar.spec
+    - cp -R ${CI_PROJECT_DIR} ${HOME}/rpmbuild/BUILD/jacamar-${VERSION}
+    - cd ${HOME}/rpmbuild
+    - rpmbuild -ba SPECS/jacamar.spec --define "_version ${VERSION}"

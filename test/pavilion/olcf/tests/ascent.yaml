@@ -1,0 +1,30 @@
+_cfg-env:
+  variables:
+    configs: $CI_PROJECT_DIR/test/pavilion/olcf/configs
+    scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
+  run:
+    env:
+      CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
+      CUSTOM_ENV_CI_PROJECT_PATH_SLUG: slug/test
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: short-token
+      CUSTOM_ENV_GITLAB_USER_LOGIN: cschisd
+      CUSTOM_ENV_CI_JOB_ID: 123
+
+basic:
+  summary: Verify Jacamar/Runner binary and version.
+  run:
+    cmds:
+      - jacamar --help
+      - jacamar --version
+      - gitlab-runner --version
+
+###############################################################################
+# config_exec
+###############################################################################
+
+config-cobalt-home:
+  inherits_from: _cfg-env
+  summary: Load a valid cobalt executor configuration targeting home directory.
+  run:
+    cmds:
+      - 'jacamar config --configuration {{configs}}/home_basic_lsf.toml'

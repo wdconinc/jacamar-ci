@@ -1,0 +1,21 @@
+.test-stage:
+  stage: test
+
+quality:
+  extends:
+    - .debian-go
+    - .test-stage
+  script:
+    - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v${GOLANGCI_VERSION}
+    - make test-quality
+
+gotest:
+  extends:
+    - .debian-go
+    - .test-stage
+  script:
+    - make test
+  artifacts:
+    paths:
+      - cover.out
+    expire_in: 5 days

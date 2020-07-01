@@ -1,0 +1,4 @@
+[general]
+executor = "shell"
+data_dir = "/var/tmp"
+custom_build_dir = true

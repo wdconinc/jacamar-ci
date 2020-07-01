@@ -1,0 +1,26 @@
+stages:
+  - prepare
+  - build
+  - test
+  - report
+  - cleanup
+
+include:
+  - local: '/build/ci/olcf/base.gitlab-ci.yml'
+  - local: '/build/ci/shared/prepare.gitlab-ci.yml'
+  - local: '/build/ci/shared/build.gitlab-ci.yml'
+  - local: '/build/ci/olcf/test.gitlab-ci.yml'
+  - local: '/build/ci/shared/report.gitlab-ci.yml'
+  - local: '/build/ci/shared/cleanup.gitlab-ci.yml'
+
+variables:
+  CI_FACILITY: olcf
+  GOPATH: /ccsopen/home/pbryant/go
+  GOVERSION: 1.14.4
+  SPACK_COMMIT: 1501de59ed74802f48e32b0657fc6c95997b264a
+  SPACK_ROOT: /ccsopen/home/pbryant/ci/spack-deploy
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule"'
+      when: always

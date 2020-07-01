@@ -1,0 +1,29 @@
+.test-stage:
+  stage: test
+
+.prep-pav:
+  before_script:
+    - ml py-virtualenv python/3.7.0
+    - make prep-pavilion
+    - export PATH=$PATH:${CI_PROJECT_DIR}/pavilion2/bin:${CI_PROJECT_DIR}/binaries
+
+.pavilion-artifacts:
+  artifacts:
+    name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
+    paths:
+      - test/pavilion/${CI_FACILITY}/working_dir
+    expire_in: 3 days
+    #when: on_failure
+    when: always
+
+ascent-lsf:
+  extends:
+    - .test-stage
+    - .shell-runner
+    - .prep-pav
+    - .pavilion-artifacts
+  script:
+    - cd ${CI_PROJECT_DIR}/test/pavilion/${CI_FACILITY}
+    # Avoid permissions related failures.
+    - chmod -R 700 configs ../shared/scripts
+    - pav run ascent && pav wait -s
