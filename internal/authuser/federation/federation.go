@@ -46,7 +46,7 @@ func validationScript(script, authToken, fedUsername string) (Payload, error) {
 		return Payload{}, err
 	}
 
-	// Preform overrides if present in payload.
+	// Perform overrides if present in payload.
 	if pay.Username == "" {
 		pay.Username = fedUsername
 	}
