@@ -13,7 +13,7 @@ var fullOptions, prepOptions configure.Options
 func TestNewAuthConfig(t *testing.T) {
 	validCfg := "../../../test/testdata/valid_auth_config.toml"
 	if err := os.Chmod(validCfg, 0600); err != nil {
-		t.Errorf("error during test prepartion: %w", err)
+		t.Errorf("error during test preparation: %w", err)
 	}
 
 	t.Run("Complete/valid auth config file", func(t *testing.T) {
@@ -53,7 +53,7 @@ func Test_verifyPermissions(t *testing.T) {
 	permFile := "/var/tmp/permissions.toml"
 	file, _ := os.Create(permFile)
 	if err := os.Chmod(permFile, 0606); err != nil {
-		t.Errorf("error during test prepartion: %w", err)
+		t.Errorf("error during test preparation: %w", err)
 	}
 	file.Close()
 	defer os.Remove(permFile)

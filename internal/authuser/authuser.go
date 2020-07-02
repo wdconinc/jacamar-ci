@@ -16,7 +16,7 @@ import (
 
 // Authorized implements an interface allowing read-only access to a user's details.
 // Once established in the authorization flow process the information is to remain
-// consistant throughout the life of the job.
+// consistent throughout the life of the job.
 type Authorized interface {
 	Username() string
 	HomeDir() string

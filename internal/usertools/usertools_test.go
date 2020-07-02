@@ -43,7 +43,7 @@ func Test_PreCleanupVerification(t *testing.T) {
 				assert.Error(t, err)
 			},
 		},
-		"permissions issues on base direcotry": {
+		"permissions issues on base directory": {
 			au: mockPermissions(ctrl),
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)

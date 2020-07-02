@@ -1,5 +1,5 @@
 // Package execconfig (authorization configuration) maintains the implementation of
-// the configure.Configurer interface specifcally for the jacamar-ci appplication.
+// the configure.Configurer interface specifically for the jacamar-ci appplication.
 package execconfig
 
 import (

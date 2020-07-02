@@ -16,7 +16,7 @@ const (
 )
 
 // Runner implements a supported interface with a goal of allowing commands to be executed by an underlying
-// layer remaining consistant across job execution.
+// layer remaining consistent across job execution.
 type Runner interface {
 	// JobScriptOutput interacts the underlying mechanism to execute the (GitLab generated) script, integrating
 	// the executor specified stdin. The expected script (file path) is provided and the runner will

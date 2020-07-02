@@ -2,7 +2,7 @@
 // application's environment in order to obtain context proved by the
 // GitLab Runner's custom executor. The ideal scenario involves fetching
 // the ExecutorEnv structure as early as possible during the job's
-// prepartion phase. Any missing required variables can lead to unexpected
+// preparation phase. Any missing required variables can lead to unexpected
 // errors that should be avoided by strictly observing any error
 // raised as part of this package.
 package envparser

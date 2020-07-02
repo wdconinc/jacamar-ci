@@ -20,7 +20,7 @@ import (
 // Executor is the interface that manages the runnable operations associated with the GitLab Runner's
 // custom-executor. Realization of this interfaces requires execution of the implemented stages, further
 // documented online (https://docs.gitlab.com/runner/executors/custom.html). Each stage will be called
-// at least once, with the Run occuring multiple time for each generates script.
+// at least once, with the Run occurring multiple time for each generates script.
 type Executor interface {
 	// Prepare implements the runner's associated stage (prepare_exec). This should focus on preparing
 	// the system(s) for running scripts that will be provided in subsequent stages. Some executors

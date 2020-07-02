@@ -25,7 +25,7 @@ func createFiles(files []string) {
 	}
 }
 
-// qsubJobID parses the output from a successfull qsub command in order
+// qsubJobID parses the output from a successful qsub command in order
 // to identify the jobid. Verifies jobid by confirming integer conversion
 func qsubJobID(out string) (string, error) {
 	out = strings.TrimSpace(out)
