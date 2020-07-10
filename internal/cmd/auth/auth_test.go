@@ -238,9 +238,6 @@ func Test_runMechanism(t *testing.T) {
 			done := make(chan struct{})
 			defer close(done)
 
-			// TODO (paulbry) establish a plan for testing the resulting Runner interface,
-			// at this time there isn't a clear method provided that will work across a range
-			// of testing environments.
 			_, err := newRunner(tt.opt, tt.auth, done)
 
 			if tt.assertError != nil {
@@ -289,23 +286,6 @@ func TestConcreteArgs_authError(t *testing.T) {
 		err := authError(c, msg, "user")
 		assert.EqualError(t, err, "error encountered during user authorization, user cannot use this runner currently")
 	})
-}
-
-func Test_cleanupExec(t *testing.T) {
-	type args struct {
-		ae *executors.AbstractExecutor
-	}
-	tests := []struct {
-		name string
-		args args
-	}{
-		// TODO: Add test cases.
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			cleanupExec(tt.args.ae)
-		})
-	}
 }
 
 func init() {

@@ -20,32 +20,46 @@ const (
 	ANSIClear     = "\033[0K"
 )
 
-// Stdout prints a message (no color) to stdout.
-func Stdout(msg string, a ...interface{}) {
+// Messenger is the interface to conveying key user information to the
+// current CI job log via stdout/stderr to the GitLab runner. Messages
+// of sufficient lever can be wrapped in appropriate ANSI characters to
+// increase visibility to the user.
+type Messenger interface {
+	// Stdout prints a message (no color) to stdout.
+	Stdout(string, ...interface{})
+	// Stderr prints a message (no color) to stderr.
+	Stderr(string, ...interface{})
+	// Warn prints a message (yellow text) to stdout.
+	Warn(string, ...interface{})
+	// Notify printer a message (bold green text) to stdout.
+	Notify(string, ...interface{})
+	// Error prints a message (bold red text) to stderr.
+	Error(string, ...interface{})
+}
+
+type jobLog struct{}
+
+func (j jobLog) Stdout(msg string, a ...interface{}) {
 	msg = fmt.Sprintf(msg, a...)
 	printStdout(msg)
 }
 
-// Stderr prints a message (no color) to stderr.
-func Stderr(msg string, a ...interface{}) {
+func (j jobLog) Stderr(msg string, a ...interface{}) {
 	msg = fmt.Sprintf(msg, a...)
 	printStderr(msg)
 }
 
-// Warn prints a message (yellow text) to stdout.
-func Warn(msg string, a ...interface{}) {
+func (j jobLog) Warn(msg string, a ...interface{}) {
 	msg = ANSIYellow + fmt.Sprintf(msg, a...) + ANSIReset
 	printStdout(msg)
 }
 
-// Notify printer a message (bold green text) to stdout.
-func Notify(msg string, a ...interface{}) {
+func (j jobLog) Notify(msg string, a ...interface{}) {
 	msg = ANSIBoldGreen + fmt.Sprintf(msg, a...) + ANSIReset
 	printStdout(msg)
 }
 
-// Error prints a message (bold red text) to stderr.
-func Error(msg string, a ...interface{}) {
+func (j jobLog) Error(msg string, a ...interface{}) {
 	msg = ANSIBoldRed + fmt.Sprintf(msg, a...) + ANSIReset
 	printStderr(msg)
 }
@@ -58,8 +72,20 @@ func printStderr(msg string) {
 	fmt.Fprintln(os.Stderr, msg)
 }
 
+// NewMessenger generates a functional Messenger interface that should be used
+// to convey details/messages to the job log.
+func NewMessenger() Messenger {
+	// We currently do not surface any options that would influence this process.
+	return jobLog{}
+}
+
+// Logger is the interface for interacting the with the configured system logger.
+// Any message conveyed to the interface will be provided sufficient context prior
+// to logging.
 type Logger interface {
+	// Info logs to the system at an INFO level.
 	Info(string)
+	// Warning logs to the system at a WARN level.
 	Warning(string)
 }
 

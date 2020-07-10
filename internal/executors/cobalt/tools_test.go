@@ -6,13 +6,22 @@ import (
 	"os"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logger"
 )
 
 func Test_createFiles(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logger.NewMockMessenger(ctrl)
+	m.EXPECT().Warn("Error while attempting to create file (%s): %s", "/invalid/file/name", "open /invalid/file/name: no such file or directory").Times(1)
+
 	tests := map[string]cobaltTests{
-		"create files": {
+		"create files successfully": {
 			files: []string{"/tmp/file1", "/tmp/file2"},
+			msg:   m,
 			assertSlice: func(t *testing.T, s []string) {
 				for _, f := range s {
 					info, err := os.Stat(f)
@@ -21,11 +30,15 @@ func Test_createFiles(t *testing.T) {
 				}
 			},
 		},
+		"error encountered while attempting to create files": {
+			files: []string{"/invalid/file/name"},
+			msg:   m,
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			createFiles(tt.files)
+			createFiles(tt.files, tt.msg)
 
 			if tt.assertSlice != nil {
 				tt.assertSlice(t, tt.files)
@@ -138,10 +151,6 @@ Thu Jan 1 12:00:00 2020 +0000 (UTC) Info: task completed normally with an exit c
 }
 
 func Test_summarizeErrors(t *testing.T) {
-	// We want to verify that the target workflow will not lead to
-	// unexpected errors / panics.
-	// TODO (paulbry) handle logger via interface and mock?
-
 	emptyLog, err := ioutil.TempFile(os.TempDir(), "*.error")
 	if err != nil {
 		log.Fatal("failed to create temp file", err)
@@ -155,28 +164,41 @@ func Test_summarizeErrors(t *testing.T) {
 	defer os.Remove(errorLog.Name())
 	errorLog.Write([]byte("cobalt error...\nanother error..."))
 
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logger.NewMockMessenger(ctrl)
+	m.EXPECT().Warn("Unable to read /no/file/found/error.log for error summary open /no/file/found/error.log: no such file or directory").Times(1)
+	m.EXPECT().Notify("Cobalt job ( 123 ) error summary:").Times(1)
+	m.EXPECT().Stderr("cobalt error...\nanother error...").Times(1)
+
 	tests := []struct {
 		name string
 		log  string
 		id   string
 		env  string
+		msg  *mock_logger.MockMessenger
 	}{
 		{
 			name: "no error log file found, env true",
 			log:  "/no/file/found/error.log",
 			env:  "true",
+			msg:  m,
 		}, {
 			name: "empty error log, env true",
 			log:  emptyLog.Name(),
 			env:  "1",
+			msg:  m,
 		}, {
 			name: "defined error log, env false",
 			log:  errorLog.Name(),
+			msg:  m,
 		}, {
 			name: "defined error log, env true",
 			id:   "123",
 			log:  errorLog.Name(),
 			env:  "true",
+			msg:  m,
 		},
 	}
 	for _, tt := range tests {
@@ -186,7 +208,7 @@ func Test_summarizeErrors(t *testing.T) {
 				defer os.Unsetenv(summaryVar)
 			}
 
-			summarizeErrors(tt.log, tt.id)
+			summarizeErrors(tt.log, tt.id, tt.msg)
 		})
 	}
 }

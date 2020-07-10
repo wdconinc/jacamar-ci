@@ -29,7 +29,7 @@ func (e *executor) Run() error {
 	bsubStdin := fmt.Sprintf("%s -I %s", e.mng.BatchCmd(), e.mng.UserArgs())
 
 	// Wait for configured NFS timeout window.
-	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout)
+	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
 
 	return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, bsubStdin)
 }
@@ -49,7 +49,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 			BatchCmd:    "bsub",
 			IllegalArgs: []string{"-e", "-o", "-eo", "-I"},
 		}
-		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch())
+		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
 	}
 
 	return

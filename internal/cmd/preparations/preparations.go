@@ -78,16 +78,15 @@ func StateReq(c arguments.ConcreteArgs) bool {
 
 // StdError output provided message using mechanism appropriate
 // to the current stage. Exits using the error code provided.
-func StdError(c arguments.ConcreteArgs, code int, msg string) {
+func StdError(c arguments.ConcreteArgs, code int, message string, msg logger.Messenger) {
 	prefix := "Error encountered during job: %s"
 	if c.Run != nil || c.Prepare != nil {
-		logger.Warn(prefix, msg)
+		msg.Warn(prefix, message)
 	} else {
-		logger.Stderr(prefix, msg)
+		msg.Stderr(prefix, message)
 	}
 
 	if c.Cleanup != nil {
-		// TODO (paulbry) establish workflow to capture cleanup failures.
 		os.Exit(0)
 	}
 	os.Exit(code)
@@ -104,12 +103,12 @@ func ConfigExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 
 	ec, err := ae.Cfg.PrepareState(req)
 	if err != nil {
-		StdError(c, ae.Env.SysExitCode, "unable to PreapseState for specified configuration (--configuration), please verify encoding")
+		StdError(c, ae.Env.SysExitCode, "unable to PreapseState for specified configuration (--configuration), please verify encoding", ae.Msg)
 	}
 	os.Setenv(configure.EnvVariable, ec)
 	ae.ExecOptions = ec
 
 	if err := ae.Config(); err != nil {
-		StdError(c, ae.Env.SysExitCode, err.Error())
+		StdError(c, ae.Env.SysExitCode, err.Error(), ae.Msg)
 	}
 }

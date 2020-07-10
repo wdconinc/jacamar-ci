@@ -28,16 +28,18 @@ var sysLogging bool // If logging has been enabled in the configuration.
 // Start initializes the jacamar-auth application process, requires valid command arguments and
 // custom executor provided environmental variables.
 func Start(c arguments.ConcreteArgs) {
-	ae := &executors.AbstractExecutor{}
+	ae := &executors.AbstractExecutor{
+		Msg: logger.NewMessenger(),
+	}
 	sys, build := envparser.ExitCodes()
 
 	if err := jobContext(ae, c); err != nil {
-		preparations.StdError(c, sys, fmt.Sprintf("unable to establish system logging: %v", err))
+		preparations.StdError(c, sys, fmt.Sprintf("unable to establish system logging: %v", err), ae.Msg)
 	}
 
 	sLog, err := abstractExecutor(ae, c)
 	if err != nil {
-		preparations.StdError(c, sys, err.Error())
+		preparations.StdError(c, sys, err.Error(), ae.Msg)
 	}
 	ae.Env.SysExitCode = sys
 	ae.Env.BuildExitCode = build
@@ -55,7 +57,7 @@ func Start(c arguments.ConcreteArgs) {
 		if sysLogging {
 			sLog.Warning(err.Error())
 		}
-		preparations.StdError(c, ae.Env.SysExitCode, runMechError(c, err, ae.Cfg.Auth().RunMechanism).Error())
+		preparations.StdError(c, ae.Env.SysExitCode, runMechError(c, err, ae.Cfg.Auth().RunMechanism).Error(), ae.Msg)
 	}
 	ae.Runner = run
 
@@ -67,7 +69,7 @@ func Start(c arguments.ConcreteArgs) {
 	case c.Cleanup != nil:
 		cleanupExec(ae)
 	default:
-		preparations.StdError(c, ae.Env.SysExitCode, "Invalid subcommand - See $ jacamar-auth --help")
+		preparations.StdError(c, ae.Env.SysExitCode, "Invalid subcommand - See $ jacamar-auth --help", ae.Msg)
 	}
 }
 
@@ -80,11 +82,11 @@ func prepareExec(ae *executors.AbstractExecutor) {
 
 func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, sLog logger.Logger) {
 	script := fmt.Sprintf("%s/%s.bash", ae.Auth.ScriptDir(), c.Run.Stage)
-	if err := ae.Runner.TransferFile(c.Run.Script, script, ae.Auth); err != nil {
+	if err := ae.Runner.TransferFile(c.Run.Script, script, ae.Auth, ae.Msg); err != nil {
 		if sysLogging {
 			sLog.Warning(err.Error())
 		}
-		preparations.StdError(c, ae.Env.SysExitCode, strings.Join([]string{"failure to transfer script", c.Run.Script, "during stage", c.Run.Stage}, " "))
+		preparations.StdError(c, ae.Env.SysExitCode, strings.Join([]string{"failure to transfer script", c.Run.Script, "during stage", c.Run.Stage}, " "), ae.Msg)
 	}
 
 	cmd := jacamarCmd(ae.Cfg.Auth(), fmt.Sprintf("run %s %s", script, c.Run.Stage))

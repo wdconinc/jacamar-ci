@@ -7,13 +7,15 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func Test_Printers(t *testing.T) {
+func Test_Messengers(t *testing.T) {
+	msg := NewMessenger()
+
 	t.Run("Testing printing functions", func(t *testing.T) {
-		Stdout("hello stdout")
-		Stderr("hello stderr")
-		Warn("hello %s", "warning")
-		Notify("hello notification")
-		Error("hello %s\n", "error")
+		msg.Stdout("hello stdout")
+		msg.Stderr("hello stderr")
+		msg.Warn("hello %s", "warning")
+		msg.Notify("hello notification")
+		msg.Error("hello %s\n", "error")
 	})
 }
 

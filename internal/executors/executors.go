@@ -20,7 +20,7 @@ import (
 // Executor is the interface that manages the runnable operations associated with the GitLab Runner's
 // custom-executor. Realization of this interfaces requires execution of the implemented stages, further
 // documented online (https://docs.gitlab.com/runner/executors/custom.html). Each stage will be called
-// at least once, with the Run occurring multiple time for each generates script.
+// at least once, with the Run occurring multiple time for each generated script.
 type Executor interface {
 	// Prepare implements the runner's associated stage (prepare_exec). This should focus on preparing
 	// the system(s) for running scripts that will be provided in subsequent stages. Some executors
@@ -36,14 +36,17 @@ type Executor interface {
 	Cleanup() error
 }
 
-// AbstractExecutor organizes all aspects of a job execution regardless of the target executor interface that
-// may ultimately be used and dependent on the configuration a runner admin has specified. The assignments to
-// somethese variables is directly related to the stage the executor is launched.
+// AbstractExecutor organizes all aspects of job execution regardless of the target executor interface that
+// may ultimately be used and is dependent on the configuration a runner admin has specified. The assignments to
+// some variables is directly related to the stage the executor is launched. Additionally, the existence of
+// every possible interface is done to ensure that executors, regardless of type, are provided with a
+// complete set of tools to realize their requirements.
 type AbstractExecutor struct {
 	Auth        authuser.Authorized
 	Cfg         configure.Configurer
 	Env         envparser.ExecutorEnv
 	Runner      runmechanisms.Runner
+	Msg         logger.Messenger
 	Stage       string // Name of the (sub)stage during run_exec currently being run.
 	ScriptPath  string // Path to the generated script during run_exec.
 	ExecOptions string // Contents of the Jacamar configuration, for use outside of authorization.
@@ -118,7 +121,7 @@ func (a *AbstractExecutor) cleanupScriptDir() {
 	copyDest := os.Getenv(envparser.UserEnvPrefix + "COPY_SCHEDULER_LOGS")
 	if copyDest != "" {
 		if err := os.Chmod(scriptDir, usertools.FilePermissions); err != nil {
-			logger.Warn("unable to ensure permissionson script directory: %s", err.Error())
+			a.Msg.Warn("unable to ensure permissionson script directory: %s", err.Error())
 		}
 
 		copyDest = filepath.Clean(strings.TrimSpace(copyDest))
@@ -127,7 +130,7 @@ func (a *AbstractExecutor) cleanupScriptDir() {
 		// to embed environment variables which will then be properly resolved.
 		out, err := a.Runner.ReturnOutput(fmt.Sprintf("mkdir -p %s && cp -aR %s %s/", copyDest, scriptDir, copyDest))
 		if err != nil {
-			logger.Warn("error encountered while attempting to copy log directory: %s", out)
+			a.Msg.Warn("error encountered while attempting to copy log directory: %s", out)
 		}
 	}
 }

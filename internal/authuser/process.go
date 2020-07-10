@@ -134,7 +134,6 @@ func (u *UserContext) processRunAs(auth configure.Auth, valid validators) error 
 }
 
 func (u *UserContext) processFederation(auth configure.Auth, valid validators) error {
-	// TODO (paulbry) updated after payload changes.
 	token := os.Getenv(envparser.UserEnvPrefix + "GITLAB_AUTH_TOKEN")
 	fedUser := strings.TrimSpace(os.Getenv(envparser.UserEnvPrefix + "GITLAB_FEDERATED_USERNAME"))
 

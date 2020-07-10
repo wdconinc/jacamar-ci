@@ -75,7 +75,7 @@ func loadGitLabCfg(file string) (gitlabCfg, error) {
 	return glCfg, nil
 }
 
-func generateJacamarCfg(cur runnerConfig) (configure.Options, error) {
+func generateJacamarCfg(cur runnerConfig, msg logger.Messenger) (configure.Options, error) {
 	var opt configure.Options
 
 	opt.General.Name = cur.Name
@@ -89,7 +89,7 @@ func generateJacamarCfg(cur runnerConfig) (configure.Options, error) {
 				opt.General.Executor = strings.ToLower(cur.BatchSystem)
 			} else {
 				opt.General.Executor = "cobalt || lsf || slurm"
-				logger.Warn("Unable to identify specific batch system for executor, please address manually ([genera].executor)")
+				msg.Warn("Unable to identify specific batch system for executor, please address manually ([genera].executor)")
 			}
 			opt.Batch.ArgumentsVariable = cur.BatchSchedulerParameters
 			opt.Batch.NFSTimeout = cur.NFSTimeout
@@ -97,7 +97,7 @@ func generateJacamarCfg(cur runnerConfig) (configure.Options, error) {
 			opt.General.RetainLogs = cur.RetainSchedulerLogs
 
 			if cur.BatchRequiredSpecs != "" {
-				logger.Warn("BatchRequiredSpecs is not currently supported by Jacamar, please notify developers if this is required.")
+				msg.Warn("BatchRequiredSpecs is not currently supported by Jacamar, please notify developers if this is required.")
 			}
 		}
 	} else {
@@ -107,7 +107,7 @@ func generateJacamarCfg(cur runnerConfig) (configure.Options, error) {
 	// handle data_dir
 	opt.General.DataDir = cur.SetUIDDataDir
 	if opt.General.DataDir == "" {
-		logger.Warn("A data directory must be specified in order for Jacamar CI to function, please address manually ([genera].data_dir)")
+		msg.Warn("A data directory must be specified in order for Jacamar CI to function, please address manually ([genera].data_dir)")
 	}
 
 	// setuid
@@ -167,19 +167,21 @@ func createFile(cfg configure.Options) (string, error) {
 }
 
 func main() {
+	msg := logger.NewMessenger()
+
 	flag.Parse()
 	if flag.NArg() != 1 {
-		logger.Error("Missing required source toml file excepted as argument (e.g. /etc/gitlab-runner/config.toml)")
+		msg.Error("Missing required source toml file excepted as argument (e.g. /etc/gitlab-runner/config.toml)")
 		os.Exit(1)
 	}
 
 	glCfg, err := loadGitLabCfg(flag.Arg(0))
 	if err != nil {
-		logger.Error(err.Error())
+		msg.Error(err.Error())
 		os.Exit(1)
 	}
 
-	logger.Notify("\nCurrently configured runners\n")
+	msg.Notify("\nCurrently configured runners\n")
 	for i, r := range glCfg.Runners {
 		fmt.Println(fmt.Sprintf("%d - %s", i, r.Name))
 	}
@@ -188,22 +190,22 @@ func main() {
 	var in int
 	_, err = fmt.Scanf("%d", &in)
 	if err != nil {
-		logger.Error(err.Error())
+		msg.Error(err.Error())
 		os.Exit(1)
 	}
 
-	logger.Notify("\nBeginning translation process...")
-	jacamarCfg, err := generateJacamarCfg(*glCfg.Runners[in])
+	msg.Notify("\nBeginning translation process...")
+	jacamarCfg, err := generateJacamarCfg(*glCfg.Runners[in], msg)
 	if err != nil {
-		logger.Error(err.Error())
+		msg.Error(err.Error())
 		os.Exit(1)
 	}
-	logger.Notify("Process completed\n")
+	msg.Notify("Process completed\n")
 
 	fileName, err := createFile(jacamarCfg)
 	if err != nil {
-		logger.Error(err.Error())
+		msg.Error(err.Error())
 		os.Exit(1)
 	}
-	logger.Notify("Configuration file created: " + fileName)
+	msg.Notify("Configuration file created: " + fileName)
 }

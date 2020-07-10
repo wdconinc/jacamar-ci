@@ -42,7 +42,6 @@ func safeEnv(au authuser.Authorized) []string {
 	for _, env := range os.Environ() {
 		if strings.HasPrefix(env, envparser.UserEnvPrefix) || strings.HasPrefix(env, envparser.StatefulEnvPrefix) {
 			if strings.HasPrefix(env, envparser.UserEnvPrefix+"GITLAB_AUTH_TOKEN") {
-				// TODO (paulbry) remove after payload enhanced
 				continue
 			}
 			safe = append(safe, env)

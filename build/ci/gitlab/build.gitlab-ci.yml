@@ -22,8 +22,6 @@ rpm-x86_64:
     - yum install -y glibc-langpack-en
   script:
     - rpmlint build/package/RPM/jacamar.spec
-    # TODO (paulbry) this should end up in the Makefile but I'll wait on this
-    # until the repo is publicly available to avoid credentials.
     - rpmdev-setuptree
     - export VERSION=$(cat VERSION).ci.${CI_COMMIT_SHORT_SHA}
     - cp ${CI_PROJECT_DIR}/build/package/RPM/jacamar.spec ${HOME}/rpmbuild/SPECS/jacamar.spec

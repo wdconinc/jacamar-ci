@@ -20,7 +20,6 @@ type Payload struct {
 }
 
 func ValidationFactory() func(string, string, string) (Payload, error) {
-	// TODO (paulbry) account for some level of configurability to support plugins.
 	return validationScript
 }
 

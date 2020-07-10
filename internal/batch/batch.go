@@ -22,10 +22,10 @@ type Manager interface {
 	StateCmd() string
 	StopCmd() string
 	UserArgs() string
-	NFSTimeout(string)
+	NFSTimeout(string, logger.Messenger)
 	UpdateJobScript(string) error
 	CheckIllegalArgs() string
-	TailFiles([]string, chan struct{}, time.Duration) error
+	TailFiles([]string, chan struct{}, time.Duration, logger.Messenger) error
 }
 
 // Settings represents generic details that can apply to all job's that are planned
@@ -64,12 +64,11 @@ func (j Job) UserArgs() string {
 // NFSTimeout checks the validity of the duration string supplied and pauses the current
 // routine for  that period of time. Please note this is a measure to account for the
 // differences presented by site network file systems.
-func (j Job) NFSTimeout(duration string) {
-	// TODO (paulbry) investigate options that will offer a better solution?
+func (j Job) NFSTimeout(duration string, msg logger.Messenger) {
 	if duration != "" {
 		timeout, err := time.ParseDuration(duration)
 		if err != nil {
-			logger.Warn("Invalid nfs_timeout configuration (%s) specified by runner configuration: %s", duration, err.Error())
+			msg.Warn("Invalid nfs_timeout configuration (%s) specified by runner configuration: %s", duration, err.Error())
 		}
 		time.Sleep(timeout)
 	}
@@ -125,7 +124,7 @@ func PrefixSchedulerPath(app, path string) string {
 
 // IdentifyUserArgs parses an environment provided by the custom executor.
 // Will observer default SCHEDULER_PARAMETER value and warn users if nothing is found.
-func identifyUserArgs(key string) []string {
+func identifyUserArgs(key string, msg logger.Messenger) []string {
 	if key == "" {
 		// Default to "SCHEDULER_PARAMETERS" unless admin defined value is present
 		key = "SCHEDULER_PARAMETERS"
@@ -133,18 +132,18 @@ func identifyUserArgs(key string) []string {
 
 	args := os.Getenv(key)
 	if len(args) == 0 {
-		logger.Warn("No %s variable detected, please check your CI job if this is unexpected.", key)
+		msg.Warn("No %s variable detected, please check your CI job if this is unexpected.", key)
 	}
 
 	return strings.Split(args, " ")
 }
 
-func NewBatchJob(s Settings, opt configure.Batch) Manager {
+func NewBatchJob(s Settings, opt configure.Batch, msg logger.Messenger) Manager {
 	return Job{
 		batchCmd:    PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
 		stateCmd:    PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
 		stopCmd:     PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
 		illegalArgs: s.IllegalArgs,
-		userArgs:    identifyUserArgs(opt.ArgumentsVariable),
+		userArgs:    identifyUserArgs(opt.ArgumentsVariable, msg),
 	}
 }

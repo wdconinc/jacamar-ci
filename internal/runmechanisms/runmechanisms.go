@@ -6,13 +6,13 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 )
 
 const (
 	// DefaultRunner is the default run mechanism that should be used.
 	DefaultRunner = "standard"
-	// TODO (paulbry) This should be configurable.
-	killDuration = 20 // Default duration.
+	killDuration  = 20 // Default duration.
 )
 
 // Runner implements a supported interface with a goal of allowing commands to be executed by an underlying
@@ -39,7 +39,7 @@ type Runner interface {
 	CommandDir(dir string)
 	// TransferFile using the underlying mechanism, transfer a file to a new destination owned by the target
 	// authorized user.
-	TransferFile(src, dest string, au authuser.Authorized) error
+	TransferFile(src, dest string, au authuser.Authorized, msg logger.Messenger) error
 	// SigtermReceived returns a boolean based upon if a SIGTERM has been captured.
 	SigtermReceived() bool
 }

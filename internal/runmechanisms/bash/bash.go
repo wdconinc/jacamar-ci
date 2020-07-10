@@ -86,7 +86,7 @@ func (m *mechanism) CommandDir(dir string) {
 	m.cmd.Dir = dir
 }
 
-func (m *mechanism) TransferFile(src, dest string, auth authuser.Authorized) error {
+func (m *mechanism) TransferFile(src, dest string, auth authuser.Authorized, msg logger.Messenger) error {
 	usr, err := user.Current()
 	if err != nil {
 		return err
@@ -99,7 +99,7 @@ func (m *mechanism) TransferFile(src, dest string, auth authuser.Authorized) err
 	}
 
 	if err := os.Rename(src, dest); err != nil {
-		logger.Warn("Error during file transfer: %s", err.Error())
+		msg.Warn("Error during file transfer: %s", err.Error())
 		return err
 	}
 

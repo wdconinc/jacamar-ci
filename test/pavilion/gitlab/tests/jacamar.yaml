@@ -138,7 +138,6 @@ prepare-data-dir:
 
 ###############################################################################
 # run_exec
-# TODO (paulbry) mkdir commands here can be removed after Pavilion 2.3
 ###############################################################################
 
 run-clean-env:
