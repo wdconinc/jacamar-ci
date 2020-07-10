@@ -38,11 +38,10 @@ const (
 // RequiredEnv identifies and separate required variables from the CustomEnv
 // provided by the executor for easy retrival.
 type RequiredEnv struct {
-	ConcurrentID     string `key:"CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID"`
-	JobID            string `key:"CUSTOM_ENV_CI_JOB_ID"`
-	ProjectSlug      string `key:"CUSTOM_ENV_CI_PROJECT_PATH_SLUG"`
-	RunnerShortToken string `key:"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN"`
-	UserLogin        string `key:"CUSTOM_ENV_GITLAB_USER_LOGIN"`
+	ConcurrentID string `key:"CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID"`
+	JobID        string `key:"CUSTOM_ENV_CI_JOB_ID"`
+	ProjectSlug  string `key:"CUSTOM_ENV_CI_PROJECT_PATH_SLUG"`
+	UserLogin    string `key:"CUSTOM_ENV_GITLAB_USER_LOGIN"`
 }
 
 // StatefulEnv maintains variables provided back to the runner during the configuration

@@ -117,7 +117,6 @@ func NewLogger(stage string, cfg configure.Configurer, req envparser.RequiredEnv
 		logwriter: logwriter,
 		job: context{
 			ID:       req.JobID,
-			Short:    req.RunnerShortToken,
 			Name:     cfg.General().Name,
 			Stage:    stage,
 			Hostname: host,

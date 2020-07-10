@@ -6,7 +6,6 @@ _cfg-env:
     env:
       CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
       CUSTOM_ENV_CI_PROJECT_PATH_SLUG: slug/test
-      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: short-token
       CUSTOM_ENV_GITLAB_USER_LOGIN: cschisd
       CUSTOM_ENV_CI_JOB_ID: 123
 
@@ -14,13 +13,13 @@ _job-home-env:
   inherits_from: _cfg-env
   variables:
     root_base: /home/cschisd/.jacamar-ci
-    root_script: /home/cschisd/.jacamar-ci/scripts/short-token/123
+    root_script: /home/cschisd/.jacamar-ci/scripts/123
   run:
     env:
       JACAMAR_CI_BASE_DIR: /home/cschisd/.jacamar-ci
       JACAMAR_CI_BUILDS_DIR: /home/cschisd/.jacamar-ci/builds
-      JACAMAR_CI_CACHE_DIR: /home/cschisd/.jacamar-ci/cache/short-token
-      JACAMAR_CI_SCRIPT_DIR: /home/cschisd/.jacamar-ci/scripts/short-token/123
+      JACAMAR_CI_CACHE_DIR: /home/cschisd/.jacamar-ci/cache
+      JACAMAR_CI_SCRIPT_DIR: /home/cschisd/.jacamar-ci/scripts/123
       JACAMAR_CI_AUTH_USERNAME: cschisd
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAiY29iYWx0IgogIGRhdGFfZGlyID0gIiRIT01FIgogIHJldGFpbl9sb2dzID0gdHJ1ZQogIGN1c3RvbV9idWlsZF9kaXIgPSBmYWxzZQogIHNoYXJlZF9jYWNoZV9kaXIgPSBmYWxzZQoKW2JhdGNoXQogIGFyZ3VtZW50c192YXJpYWJsZSA9ICJURVNUX0NPQkFMVF9QQVJBTVMiCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiNjBzIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgcnVuX21lY2hhbmlzbSA9ICIiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQo=
 

@@ -51,8 +51,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			assertUserContext: func(t *testing.T, u *UserContext) {
 				assert.Equal(t, "/home/user/.jacamar-ci", u.baseDir, "UserContext - baseDir")
 				assert.Equal(t, "/home/user/.jacamar-ci/builds", u.buildsDir, "UserContext - buildsDir")
-				assert.Equal(t, "/home/user/.jacamar-ci/cache/abc42", u.cacheDir, "UserContext - cacheDir")
-				assert.Equal(t, "/home/user/.jacamar-ci/scripts/abc42/123", u.scriptDir, "UserContext - scriptDir")
+				assert.Equal(t, "/home/user/.jacamar-ci/cache", u.cacheDir, "UserContext - cacheDir")
+				assert.Equal(t, "/home/user/.jacamar-ci/scripts/123", u.scriptDir, "UserContext - scriptDir")
 			},
 		},
 		"DataDir defined for user's home, custom builds": {
@@ -76,8 +76,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			assertUserContext: func(t *testing.T, u *UserContext) {
 				assert.Equal(t, "/ci/user", u.baseDir, "UserContext - baseDir")
 				assert.Equal(t, "/ci/user/builds", u.buildsDir, "UserContext - buildsDir")
-				assert.Equal(t, "/ci/user/cache/abc42", u.cacheDir, "UserContext - cacheDir")
-				assert.Equal(t, "/ci/user/scripts/abc42/123", u.scriptDir, "UserContext - scriptDir")
+				assert.Equal(t, "/ci/user/cache", u.cacheDir, "UserContext - cacheDir")
+				assert.Equal(t, "/ci/user/scripts/123", u.scriptDir, "UserContext - scriptDir")
 			},
 		},
 		"DataDir defined for target directory, custom builds": {
@@ -116,15 +116,14 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 		"Shared cache directory enabled and datadir correctly defined": {
 			user: testContext,
 			gen: configure.General{
-				DataDir:        "/ci",
-				SharedCacheDir: true,
+				DataDir: "/ci",
 			},
 			req: testRedEnv,
 			assertUserContext: func(t *testing.T, u *UserContext) {
 				assert.Equal(t, "/ci/user", u.baseDir, "UserContext - baseDir")
 				assert.Equal(t, "/ci/user/builds", u.buildsDir, "UserContext - buildsDir")
 				assert.Equal(t, "/ci/user/cache", u.cacheDir, "UserContext - cacheDir")
-				assert.Equal(t, "/ci/user/scripts/abc42/123", u.scriptDir, "UserContext - scriptDir")
+				assert.Equal(t, "/ci/user/scripts/123", u.scriptDir, "UserContext - scriptDir")
 			},
 		},
 	}

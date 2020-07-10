@@ -93,11 +93,10 @@ func TestFetcher(t *testing.T) {
 			assertExecutorEnv: func(t *testing.T, env ExecutorEnv) {
 				expected := ExecutorEnv{
 					RequiredEnv: RequiredEnv{
-						ConcurrentID:     "0",
-						ProjectSlug:      "slug/test",
-						RunnerShortToken: "abc",
-						UserLogin:        "test",
-						JobID:            "123",
+						ConcurrentID: "0",
+						ProjectSlug:  "slug/test",
+						UserLogin:    "test",
+						JobID:        "123",
 					},
 					StatefulEnv: StatefulEnv{
 						Username:  "tester",
@@ -177,11 +176,10 @@ func TestRequiredEnv_keyVarMapping(t *testing.T) {
 			},
 			assertRequiredEnv: func(t *testing.T, r *RequiredEnv) {
 				expected := RequiredEnv{
-					ConcurrentID:     "0",
-					ProjectSlug:      "slug/test",
-					RunnerShortToken: "abc",
-					UserLogin:        "test",
-					JobID:            "123",
+					ConcurrentID: "0",
+					ProjectSlug:  "slug/test",
+					UserLogin:    "test",
+					JobID:        "123",
 				}
 				assert.Equal(t, expected, *r)
 			},

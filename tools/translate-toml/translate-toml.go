@@ -15,10 +15,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 )
 
-type cacheConfig struct {
-	Shared bool `toml:"Shared"`
-}
-
 type customBuildDir struct {
 	Enabled bool `toml:"enabled"`
 }
@@ -27,7 +23,6 @@ type runnerSettings struct {
 	Executor string `toml:"executor"`
 
 	CustomBuildDir *customBuildDir `toml:"custom_build_dir"`
-	Cache          *cacheConfig    `toml:"cache"`
 }
 
 type runnerConfig struct {
@@ -142,9 +137,6 @@ func generateJacamarCfg(cur runnerConfig) (configure.Options, error) {
 	// misc
 	if cur.CustomBuildDir != nil {
 		opt.General.CustomBuildDir = cur.CustomBuildDir.Enabled
-	}
-	if cur.Cache != nil {
-		opt.General.SharedCacheDir = cur.Cache.Shared
 	}
 
 	return opt, nil

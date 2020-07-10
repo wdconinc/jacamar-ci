@@ -6,7 +6,6 @@ _cfg-env:
     env:
       CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
       CUSTOM_ENV_CI_PROJECT_PATH_SLUG: slug/test
-      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: short-token
       CUSTOM_ENV_GITLAB_USER_LOGIN: cschisd
       CUSTOM_ENV_CI_JOB_ID: 123
 

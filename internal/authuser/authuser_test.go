@@ -88,11 +88,10 @@ func buildMockMinCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 
 func init() {
 	testRedEnv = envparser.RequiredEnv{
-		ConcurrentID:     "0",
-		ProjectSlug:      "group/project",
-		RunnerShortToken: "abc42",
-		UserLogin:        "tester",
-		JobID:            "123",
+		ConcurrentID: "0",
+		ProjectSlug:  "group/project",
+		UserLogin:    "tester",
+		JobID:        "123",
 	}
 	currentUsr, _ = user.Current()
 }

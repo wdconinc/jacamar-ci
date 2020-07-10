@@ -6,7 +6,6 @@ _cfg-env:
     env:
       CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
       CUSTOM_ENV_CI_PROJECT_PATH_SLUG: slug/test
-      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: short-token
       CUSTOM_ENV_GITLAB_USER_LOGIN: user
       CUSTOM_ENV_CI_JOB_ID: 123
 
@@ -17,13 +16,13 @@ _cfg-env:
 _job-home-env:
   inherits_from: _cfg-env
   variables:
-    root_script: /root/.jacamar-ci/scripts/short-token/123
+    root_script: /root/.jacamar-ci/scripts/123
   run:
     env:
       JACAMAR_CI_BASE_DIR: /root/.jacamar-ci
       JACAMAR_CI_BUILDS_DIR: /root/.jacamar-ci/builds
-      JACAMAR_CI_CACHE_DIR: /root/.jacamar-ci/cache/short-token
-      JACAMAR_CI_SCRIPT_DIR: /root/.jacamar-ci/scripts/short-token/123
+      JACAMAR_CI_CACHE_DIR: /root/.jacamar-ci/cache
+      JACAMAR_CI_SCRIPT_DIR: /root/.jacamar-ci/scripts/123
       JACAMAR_CI_AUTH_USERNAME: root
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBhY2NvdW50aW5nX2xvZ3MgPSAiIgogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGVuYWJsZWQgPSB0cnVlCiAgcnVuX21lY2hhbmlzbSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9naXRsYWIvc2NyaXB0cyIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCg==
 
@@ -33,8 +32,8 @@ _job-dir-env:
     env:
       JACAMAR_CI_BASE_DIR: /var/tmp/root
       JACAMAR_CI_BUILDS_DIR: /var/tmp/root/builds
-      JACAMAR_CI_CACHE_DIR: /var/tmp/root/cache/short-token
-      JACAMAR_CI_SCRIPT_DIR: /var/tmp/root/scripts/short-token/123
+      JACAMAR_CI_CACHE_DIR: /var/tmp/root/cache
+      JACAMAR_CI_SCRIPT_DIR: /var/tmp/root/scripts/123
       JACAMAR_CI_AUTH_USERNAME: root
       JACAMAR_CI_CONFIG_STR:  W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCiAgc2hhcmVkX2NhY2hlX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBhY2NvdW50aW5nX2xvZ3MgPSAiIgogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIHJ1bl9tZWNoYW5pc20gPSAiIgogIGphY2FtYXJfcGF0aCA9ICIiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
 
@@ -147,7 +146,7 @@ run-clean-env:
   summary: Existing environment variables should be cleansed before execution.
   run:
     cmds:
-      - mkdir -p /root/.jacamar-ci/scripts/short-token/123
+      - mkdir -p /root/.jacamar-ci/scripts/123
       - export FOO="BAR"
       - cp {{scripts}}/job-env.bash {{root_script}}
       - echo "env | grep FOO && exit 1 || echo "PASS"" >> {{root_script}}/job-env.bash
@@ -158,7 +157,7 @@ run-pass-script:
   summary: Run passing job script.
   run:
     cmds:
-      - mkdir -p /root/.jacamar-ci/scripts/short-token/123
+      - mkdir -p /root/.jacamar-ci/scripts/123
       - cp {{scripts}}/job-pass.bash {{root_script}}
       - 'jacamar run {{root_script}}/job-pass.bash build_script'
 
@@ -167,7 +166,7 @@ run-fail-script:
   summary: Run failing job script.
   run:
     cmds:
-      - mkdir -p /root/.jacamar-ci/scripts/short-token/123
+      - mkdir -p /root/.jacamar-ci/scripts/123
       - cp {{scripts}}/job-failure.bash {{root_script}}
       - 'jacamar run {{root_script}}/job-failure.bash build_script'
   results:
@@ -230,7 +229,7 @@ _job-home-save:
   run:
     env:
       CUSTOM_ENV_CI_JOB_ID: 456
-      JACAMAR_CI_SCRIPT_DIR: /root/.jacamar-ci/scripts/short-token/456
+      JACAMAR_CI_SCRIPT_DIR: /root/.jacamar-ci/scripts/456
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAgc2hhcmVkX2NhY2hlX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBydW5fbWVjaGFuaXNtID0gIiIKICBqYWNhbWFyX3BhdGggPSAiIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLnJ1bmFzXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCg==
 
 cleanup-verify-script:

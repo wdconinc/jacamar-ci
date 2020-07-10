@@ -33,7 +33,7 @@ func (u *UserContext) identifyDirectories(gen configure.General, req envparser.R
 func (u *UserContext) prepHomeDataDir(gen configure.General, req envparser.RequiredEnv) {
 	u.baseDir = u.homeDir + "/.jacamar-ci"
 	u.buildsDir = buildDir(u.baseDir)
-	u.cacheDir = cacheDir(u.baseDir, gen.SharedCacheDir, req)
+	u.cacheDir = cacheDir(u.baseDir)
 	u.scriptDir = scriptDir(u.baseDir, req)
 
 	if gen.CustomBuildDir {
@@ -48,7 +48,7 @@ func (u *UserContext) prepHomeDataDir(gen configure.General, req envparser.Requi
 func (u *UserContext) prepDefinedDataDir(gen configure.General, req envparser.RequiredEnv) {
 	u.baseDir = strings.TrimSpace(gen.DataDir) + "/" + u.username
 	u.buildsDir = buildDir(u.baseDir)
-	u.cacheDir = cacheDir(u.baseDir, gen.SharedCacheDir, req)
+	u.cacheDir = cacheDir(u.baseDir)
 	u.scriptDir = scriptDir(u.baseDir, req)
 
 	if gen.CustomBuildDir {
@@ -67,19 +67,15 @@ func buildDir(base string) string {
 }
 
 // cacheDir returns target for CI job's DefaultCacheDir
-// <base_dir>/cache/<CI_RUNNER_SHORT_TOKEN> - runner script will create the rest of the path
-func cacheDir(base string, shared bool, req envparser.RequiredEnv) (path string) {
-	path = strings.Join([]string{base, "/cache"}, "")
-	if !shared {
-		path = strings.Join([]string{path, "/", req.RunnerShortToken}, "")
-	}
-	return
+// <base_dir>/cache
+func cacheDir(base string) string {
+	return strings.Join([]string{base, "/cache"}, "")
 }
 
 // scriptDir returns target for CI job's DefaultCacheDir
-// <base_dir>/scripts/<CI_RUNNER_SHORT_TOKEN>/<CI_JOB_ID>
+// <base_dir>/scripts/<CI_JOB_ID>
 func scriptDir(base string, req envparser.RequiredEnv) string {
-	return strings.Join([]string{base, "/scripts/", req.RunnerShortToken, "/", req.JobID}, "")
+	return strings.Join([]string{base, "/scripts/", req.JobID}, "")
 }
 
 func customBuildsDir(home string) string {
