@@ -73,9 +73,9 @@ func cacheDir(base string) string {
 }
 
 // scriptDir returns target for CI job's DefaultCacheDir
-// <base_dir>/scripts/<CI_JOB_ID>
+// <base_dir>/scripts/<project-path>/<CI_JOB_ID>
 func scriptDir(base string, req envparser.RequiredEnv) string {
-	return strings.Join([]string{base, "/scripts/", req.JobID}, "")
+	return strings.Join([]string{base, "/scripts/", req.ProjectSlug, "/", req.JobID}, "")
 }
 
 func customBuildsDir(home string) string {
