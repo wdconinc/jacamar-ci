@@ -202,8 +202,6 @@ func newRunner(opt configure.Auth, auth authuser.Authorized, done chan struct{})
 	switch tar {
 	case "setuid":
 		return (bash.Factory{AbsMech: absMech}).CreateSetuid(auth)
-	case "sudo":
-		return (bash.Factory{AbsMech: absMech}).CreateSudo(auth)
 	case runmechanisms.DefaultRunner:
 		return (bash.Factory{AbsMech: absMech}).CreateStd(), nil
 	default:

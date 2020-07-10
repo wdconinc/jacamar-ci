@@ -153,12 +153,6 @@ func (f Factory) CreateBase(au authuser.Authorized) (m *mechanism) {
 	return
 }
 
-// CreateSudo ???
-// TODO (paulbry) implement and document
-func (f Factory) CreateSudo(au authuser.Authorized) (*mechanism, error) {
-	return nil, fmt.Errorf("support for sudo run_mechanism not implemented at this time")
-}
-
 // CreateSetuid generates a setuid focused run mechanism targeting the authorized user.
 // Upon successful creation a command ($ bash) will be defined for future
 // runs, via stdin. Runs are always presented with a controlled command environment. Only

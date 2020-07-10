@@ -232,16 +232,6 @@ func Test_runMechanism(t *testing.T) {
 				assert.Error(t, err)
 			},
 		},
-		"configuration, sudo run mechanism": {
-			// TODO (paulbry) update once support for sudo finalized.
-			opt: configure.Auth{
-				Enabled:      true,
-				RunMechanism: "sudo",
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "support for sudo run_mechanism not implemented at this time")
-			},
-		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
