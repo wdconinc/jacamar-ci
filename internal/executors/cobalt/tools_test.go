@@ -8,14 +8,15 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 )
 
 func Test_createFiles(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	m := mock_logger.NewMockMessenger(ctrl)
+	m := mock_logging.NewMockMessenger(ctrl)
 	m.EXPECT().Warn("Error while attempting to create file (%s): %s", "/invalid/file/name", "open /invalid/file/name: no such file or directory").Times(1)
 
 	tests := map[string]cobaltTests{
@@ -167,7 +168,7 @@ func Test_summarizeErrors(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	m := mock_logger.NewMockMessenger(ctrl)
+	m := mock_logging.NewMockMessenger(ctrl)
 	m.EXPECT().Warn("Unable to read /no/file/found/error.log for error summary open /no/file/found/error.log: no such file or directory").Times(1)
 	m.EXPECT().Notify("Cobalt job ( 123 ) error summary:").Times(1)
 	m.EXPECT().Stderr("cobalt error...\nanother error...").Times(1)
@@ -177,7 +178,7 @@ func Test_summarizeErrors(t *testing.T) {
 		log  string
 		id   string
 		env  string
-		msg  *mock_logger.MockMessenger
+		msg  logging.Messenger
 	}{
 		{
 			name: "no error log file found, env true",

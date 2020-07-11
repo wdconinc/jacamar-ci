@@ -12,7 +12,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/execconfig"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/bash"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
@@ -22,7 +22,7 @@ import (
 // custom executor provided environmental variables to be present.
 func Start(c arguments.ConcreteArgs) {
 	sys, build := envparser.ExitCodes()
-	msg := logger.NewMessenger()
+	msg := logging.NewMessenger()
 
 	done := make(chan struct{})
 	defer close(done)

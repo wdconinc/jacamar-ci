@@ -7,7 +7,7 @@ package mock_runmechanisms
 import (
 	gomock "github.com/golang/mock/gomock"
 	authuser "gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	logger "gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	logging "gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	reflect "reflect"
 )
 
@@ -115,7 +115,7 @@ func (mr *MockRunnerMockRecorder) CommandDir(dir interface{}) *gomock.Call {
 }
 
 // TransferFile mocks base method
-func (m *MockRunner) TransferFile(src, dest string, au authuser.Authorized, msg logger.Messenger) error {
+func (m *MockRunner) TransferFile(src, dest string, au authuser.Authorized, msg logging.Messenger) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "TransferFile", src, dest, au, msg)
 	ret0, _ := ret[0].(error)

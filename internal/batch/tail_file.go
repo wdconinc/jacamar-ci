@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/radovskyb/watcher"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 var watchFactory = watch
@@ -18,7 +18,7 @@ var watchFactory = watch
 // channel done sent. Expected maxtime is the configured nfs_timeout (time duration string) and
 // identified the maximum time that could be required for the files to be available for tailing.
 // Output from these files is piped to stdout.
-func (j Job) TailFiles(filenames []string, done chan struct{}, maxwait time.Duration, msg logger.Messenger) error {
+func (j Job) TailFiles(filenames []string, done chan struct{}, maxwait time.Duration, msg logging.Messenger) error {
 	if maxwait < 0 {
 		return fmt.Errorf("invalid maxwait time (%v) provided, must be >= 0", maxwait)
 	}
@@ -68,7 +68,7 @@ func fileExists(filename string) bool {
 
 // watch uses the defined watcher library to examine the provided file for any
 // changes and print them to standard out.
-func watch(filename string, done chan struct{}, msg logger.Messenger) {
+func watch(filename string, done chan struct{}, msg logging.Messenger) {
 	w := watcher.New()
 
 	w.SetMaxEvents(1)

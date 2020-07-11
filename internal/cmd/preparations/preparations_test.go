@@ -8,8 +8,9 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 )
 
 type prepTests struct {
@@ -17,7 +18,7 @@ type prepTests struct {
 	ae      *executors.AbstractExecutor
 	code    int
 	message string
-	msg     *mock_logger.MockMessenger
+	msg     logging.Messenger
 
 	reqBool        bool
 	assertError    func(*testing.T, error)
@@ -175,7 +176,7 @@ func TestStdError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	m := mock_logger.NewMockMessenger(ctrl)
+	m := mock_logging.NewMockMessenger(ctrl)
 	m.EXPECT().Stderr("Error encountered during job: %s", "cleanup").Times(1)
 	m.EXPECT().Stderr("Error encountered during job: %s", "config").Times(1)
 	m.EXPECT().Warn("Error encountered during job: %s", "prepare").Times(1)

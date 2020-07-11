@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 const (
@@ -39,7 +39,7 @@ type Runner interface {
 	CommandDir(dir string)
 	// TransferFile using the underlying mechanism, transfer a file to a new destination owned by the target
 	// authorized user.
-	TransferFile(src, dest string, au authuser.Authorized, msg logger.Messenger) error
+	TransferFile(src, dest string, au authuser.Authorized, msg logging.Messenger) error
 	// SigtermReceived returns a boolean based upon if a SIGTERM has been captured.
 	SigtermReceived() bool
 }

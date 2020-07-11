@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
@@ -86,7 +86,7 @@ func (m *mechanism) CommandDir(dir string) {
 	m.cmd.Dir = dir
 }
 
-func (m *mechanism) TransferFile(src, dest string, auth authuser.Authorized, msg logger.Messenger) error {
+func (m *mechanism) TransferFile(src, dest string, auth authuser.Authorized, msg logging.Messenger) error {
 	usr, err := user.Current()
 	if err != nil {
 		return err

@@ -10,12 +10,12 @@ import (
 	"strconv"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 // createFiles takes a list of files (prefer full path) and generates
 // and empty file. Errors are printed as warnings.
-func createFiles(files []string, msg logger.Messenger) {
+func createFiles(files []string, msg logging.Messenger) {
 	for _, file := range files {
 		file := file
 		_, err := os.OpenFile(file, os.O_CREATE, 0700)
@@ -60,7 +60,7 @@ func exitStatus(log string) (es string, err error) {
 	return "1", errors.New("unable to find successful exit code in CobaltLog")
 }
 
-func summarizeErrors(log, id string, msg logger.Messenger) {
+func summarizeErrors(log, id string, msg logging.Messenger) {
 	key := strings.TrimSpace(strings.ToLower(os.Getenv(summaryVar)))
 
 	if key == "true" || key == "1" {

@@ -18,7 +18,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/authconfig"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/bash"
 )
@@ -29,7 +29,7 @@ var sysLogging bool // If logging has been enabled in the configuration.
 // custom executor provided environmental variables.
 func Start(c arguments.ConcreteArgs) {
 	ae := &executors.AbstractExecutor{
-		Msg: logger.NewMessenger(),
+		Msg: logging.NewMessenger(),
 	}
 	sys, build := envparser.ExitCodes()
 
@@ -80,7 +80,7 @@ func prepareExec(ae *executors.AbstractExecutor) {
 	}
 }
 
-func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, sLog logger.Logger) {
+func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, sLog logging.Logger) {
 	script := fmt.Sprintf("%s/%s.bash", ae.Auth.ScriptDir(), c.Run.Stage)
 	if err := ae.Runner.TransferFile(c.Run.Script, script, ae.Auth, ae.Msg); err != nil {
 		if sysLogging {
@@ -134,14 +134,14 @@ func jacamarCmd(auth configure.Auth, stage string) string {
 // identified Logger interface. This same interface is returned  upon completion but should remian
 // exclusively used as part of this package. Any error message returned has been cleared for the
 // CI log depending on the current stage. No Runner interface is identified during this process.
-func abstractExecutor(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) (sLog logger.Logger, err error) {
+func abstractExecutor(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) (sLog logging.Logger, err error) {
 	if err = jobContext(ae, c); err != nil {
 		return sLog, err
 	}
 
 	if ae.Cfg.Auth().Logging.Enabled {
 		sysLogging = true
-		sLog, err = logger.NewLogger(ae.Stage, ae.Cfg, ae.Env.RequiredEnv)
+		sLog, err = logging.NewLogger(ae.Stage, ae.Cfg, ae.Env.RequiredEnv)
 		if err != nil {
 			return sLog, fmt.Errorf("failed to establish system logging: %w", err)
 		}

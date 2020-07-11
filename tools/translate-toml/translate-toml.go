@@ -12,7 +12,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 type customBuildDir struct {
@@ -75,7 +75,7 @@ func loadGitLabCfg(file string) (gitlabCfg, error) {
 	return glCfg, nil
 }
 
-func generateJacamarCfg(cur runnerConfig, msg logger.Messenger) (configure.Options, error) {
+func generateJacamarCfg(cur runnerConfig, msg logging.Messenger) (configure.Options, error) {
 	var opt configure.Options
 
 	opt.General.Name = cur.Name
@@ -167,7 +167,7 @@ func createFile(cfg configure.Options) (string, error) {
 }
 
 func main() {
-	msg := logger.NewMessenger()
+	msg := logging.NewMessenger()
 
 	flag.Parse()
 	if flag.NArg() != 1 {

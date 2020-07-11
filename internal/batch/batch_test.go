@@ -7,7 +7,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 )
 
 type batchTests struct {
@@ -15,7 +15,7 @@ type batchTests struct {
 	settings Settings
 	batch    configure.Batch
 	arg      string
-	msg      *mock_logger.MockMessenger
+	msg      *mock_logging.MockMessenger
 
 	prepFile func(t *testing.T, s string)
 
@@ -76,7 +76,7 @@ func Test_NewBatchJob(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	m := mock_logger.NewMockMessenger(ctrl)
+	m := mock_logging.NewMockMessenger(ctrl)
 	m.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").Times(1)
 
 	tests := map[string]batchTests{
@@ -137,7 +137,7 @@ func TestJob_NFSTimeout(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	m := mock_logger.NewMockMessenger(ctrl)
+	m := mock_logging.NewMockMessenger(ctrl)
 	m.EXPECT().Warn("Invalid nfs_timeout configuration (%s) specified by runner configuration: %s", "string", "time: invalid duration string").Times(1)
 
 	tests := map[string]batchTests{

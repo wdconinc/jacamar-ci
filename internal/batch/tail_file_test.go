@@ -9,8 +9,8 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 )
 
 const (
@@ -23,14 +23,14 @@ type tailTests struct {
 	file      string
 	maxwait   time.Duration
 	filenames []string
-	msg       logger.Messenger
+	msg       logging.Messenger
 
 	done         chan struct{}
 	manageFile   func(string)
 	closeChannel bool
 
 	assertError      func(*testing.T, error)
-	mockWatchFactory func(string, chan struct{}, logger.Messenger)
+	mockWatchFactory func(string, chan struct{}, logging.Messenger)
 }
 
 func Test_TailFiles(t *testing.T) {
@@ -77,7 +77,7 @@ func Test_TailFiles(t *testing.T) {
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
-			mockWatchFactory: func(file string, done chan struct{}, msg logger.Messenger) {
+			mockWatchFactory: func(file string, done chan struct{}, msg logging.Messenger) {
 				return
 			},
 		},
@@ -91,7 +91,7 @@ func Test_TailFiles(t *testing.T) {
 			}
 
 			j := Job{}
-			err := j.TailFiles(tt.filenames, tt.done, tt.maxwait, logger.NewMessenger())
+			err := j.TailFiles(tt.filenames, tt.done, tt.maxwait, logging.NewMessenger())
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -156,9 +156,9 @@ func Test_watch(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	noFile := mock_logger.NewMockMessenger(ctrl)
+	noFile := mock_logging.NewMockMessenger(ctrl)
 	noFile.EXPECT().Warn("open /random/file/123.txt: no such file or directory").AnyTimes()
-	helloWorld := mock_logger.NewMockMessenger(ctrl)
+	helloWorld := mock_logging.NewMockMessenger(ctrl)
 	helloWorld.EXPECT().Stdout("Hello").Times(1)
 	helloWorld.EXPECT().Stdout("World!").Times(1)
 
@@ -187,7 +187,7 @@ func Test_watch(t *testing.T) {
 			file: f2.Name(),
 			done: make(chan struct{}),
 			// Simulating the w.Error event cannot be done predictably.
-			msg: logger.NewMessenger(),
+			msg: logging.NewMessenger(),
 			manageFile: func(filename string) {
 				time.Sleep(twoSec)
 				os.Remove(filename)

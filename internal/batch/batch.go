@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 )
 
@@ -22,10 +22,10 @@ type Manager interface {
 	StateCmd() string
 	StopCmd() string
 	UserArgs() string
-	NFSTimeout(string, logger.Messenger)
+	NFSTimeout(string, logging.Messenger)
 	UpdateJobScript(string) error
 	CheckIllegalArgs() string
-	TailFiles([]string, chan struct{}, time.Duration, logger.Messenger) error
+	TailFiles([]string, chan struct{}, time.Duration, logging.Messenger) error
 }
 
 // Settings represents generic details that can apply to all job's that are planned
@@ -64,7 +64,7 @@ func (j Job) UserArgs() string {
 // NFSTimeout checks the validity of the duration string supplied and pauses the current
 // routine for  that period of time. Please note this is a measure to account for the
 // differences presented by site network file systems.
-func (j Job) NFSTimeout(duration string, msg logger.Messenger) {
+func (j Job) NFSTimeout(duration string, msg logging.Messenger) {
 	if duration != "" {
 		timeout, err := time.ParseDuration(duration)
 		if err != nil {
@@ -124,7 +124,7 @@ func PrefixSchedulerPath(app, path string) string {
 
 // IdentifyUserArgs parses an environment provided by the custom executor.
 // Will observer default SCHEDULER_PARAMETER value and warn users if nothing is found.
-func identifyUserArgs(key string, msg logger.Messenger) []string {
+func identifyUserArgs(key string, msg logging.Messenger) []string {
 	if key == "" {
 		// Default to "SCHEDULER_PARAMETERS" unless admin defined value is present
 		key = "SCHEDULER_PARAMETERS"
@@ -138,7 +138,7 @@ func identifyUserArgs(key string, msg logger.Messenger) []string {
 	return strings.Split(args, " ")
 }
 
-func NewBatchJob(s Settings, opt configure.Batch, msg logger.Messenger) Manager {
+func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) Manager {
 	return Job{
 		batchCmd:    PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
 		stateCmd:    PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),

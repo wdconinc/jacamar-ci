@@ -12,7 +12,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 )
@@ -46,7 +46,7 @@ type AbstractExecutor struct {
 	Cfg         configure.Configurer
 	Env         envparser.ExecutorEnv
 	Runner      runmechanisms.Runner
-	Msg         logger.Messenger
+	Msg         logging.Messenger
 	Stage       string // Name of the (sub)stage during run_exec currently being run.
 	ScriptPath  string // Path to the generated script during run_exec.
 	ExecOptions string // Contents of the Jacamar configuration, for use outside of authorization.

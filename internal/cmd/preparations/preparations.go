@@ -18,7 +18,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/lsf"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/shell"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/slurm"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 // NewExecutorEnv parses the current application's environment and returns a validated ExecutorEnv
@@ -78,7 +78,7 @@ func StateReq(c arguments.ConcreteArgs) bool {
 
 // StdError output provided message using mechanism appropriate
 // to the current stage. Exits using the error code provided.
-func StdError(c arguments.ConcreteArgs, code int, message string, msg logger.Messenger) {
+func StdError(c arguments.ConcreteArgs, code int, message string, msg logging.Messenger) {
 	prefix := "Error encountered during job: %s"
 	if c.Run != nil || c.Prepare != nil {
 		msg.Warn(prefix, message)

@@ -6,7 +6,7 @@ package mock_batch
 
 import (
 	gomock "github.com/golang/mock/gomock"
-	logger "gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	logging "gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	reflect "reflect"
 	time "time"
 )
@@ -91,7 +91,7 @@ func (mr *MockManagerMockRecorder) UserArgs() *gomock.Call {
 }
 
 // NFSTimeout mocks base method
-func (m *MockManager) NFSTimeout(arg0 string, arg1 logger.Messenger) {
+func (m *MockManager) NFSTimeout(arg0 string, arg1 logging.Messenger) {
 	m.ctrl.T.Helper()
 	m.ctrl.Call(m, "NFSTimeout", arg0, arg1)
 }
@@ -131,7 +131,7 @@ func (mr *MockManagerMockRecorder) CheckIllegalArgs() *gomock.Call {
 }
 
 // TailFiles mocks base method
-func (m *MockManager) TailFiles(arg0 []string, arg1 chan struct{}, arg2 time.Duration, arg3 logger.Messenger) error {
+func (m *MockManager) TailFiles(arg0 []string, arg1 chan struct{}, arg2 time.Duration, arg3 logging.Messenger) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "TailFiles", arg0, arg1, arg2, arg3)
 	ret0, _ := ret[0].(error)

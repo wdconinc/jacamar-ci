@@ -1,4 +1,8 @@
-package logger
+// Package logging maintins interface for two core supproted types of logging
+// that occur within Jacamar. First is communication with the job log that is
+// handled via a Messenger. Secondly is the optionally configured system
+// logging that is provided via the Logger.
+package logging
 
 import (
 	"encoding/json"
