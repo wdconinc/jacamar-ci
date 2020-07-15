@@ -183,7 +183,10 @@ func lookupUser(username string) (usr *user.User, groups []string, err error) {
 		return nil, nil, fmt.Errorf("unable to identify groups (usr.GroupIds) that user %s is a member of", username)
 	}
 	for _, gid := range groupids {
-		groupptr, _ := user.LookupGroupId(gid)
+		groupptr, err := user.LookupGroupId(gid)
+		if err != nil {
+			return nil, []string{}, fmt.Errorf("unable to lookup group id %s: %w", gid, err)
+		}
 		group := *groupptr
 		groups = append(groups, group.Name)
 	}

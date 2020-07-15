@@ -114,20 +114,6 @@ func (mr *MockRunnerMockRecorder) CommandDir(dir interface{}) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CommandDir", reflect.TypeOf((*MockRunner)(nil).CommandDir), dir)
 }
 
-// TransferFile mocks base method
-func (m *MockRunner) TransferFile(src, dest string, au authuser.Authorized, msg logging.Messenger) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "TransferFile", src, dest, au, msg)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// TransferFile indicates an expected call of TransferFile
-func (mr *MockRunnerMockRecorder) TransferFile(src, dest, au, msg interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferFile", reflect.TypeOf((*MockRunner)(nil).TransferFile), src, dest, au, msg)
-}
-
 // SigtermReceived mocks base method
 func (m *MockRunner) SigtermReceived() bool {
 	m.ctrl.T.Helper()
@@ -140,4 +126,18 @@ func (m *MockRunner) SigtermReceived() bool {
 func (mr *MockRunnerMockRecorder) SigtermReceived() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigtermReceived", reflect.TypeOf((*MockRunner)(nil).SigtermReceived))
+}
+
+// TransferFile mocks base method
+func (m *MockRunner) TransferFile(src, dest string, au authuser.Authorized, msg logging.Messenger) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TransferFile", src, dest, au, msg)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// TransferFile indicates an expected call of TransferFile
+func (mr *MockRunnerMockRecorder) TransferFile(src, dest, au, msg interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferFile", reflect.TypeOf((*MockRunner)(nil).TransferFile), src, dest, au, msg)
 }

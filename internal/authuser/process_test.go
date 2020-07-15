@@ -22,10 +22,11 @@ type processTests struct {
 	valid validators
 	auth  configure.Auth
 
-	cfg *mock_configure.MockConfigurer
+	cfg configure.Configurer
 
-	assertError   func(*testing.T, error)
-	assertContext func(*testing.T, UserContext)
+	assertError      func(*testing.T, error)
+	assertContext    func(*testing.T, UserContext)
+	assertAuthorized func(*testing.T, Authorized)
 }
 
 func buildMockNoCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
