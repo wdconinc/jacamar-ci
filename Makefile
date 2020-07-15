@@ -117,6 +117,7 @@ mocks:
 	mockgen -source=internal/configure/configure.go -destination=internal/mocks/mock_configure/mock_configure.go -package=mock_configure
 	mockgen -source=internal/batch/batch.go -destination=internal/mocks/mock_batch/mock_batch.go -package=mock_batch
 	mockgen -source=internal/logging/logging.go -destination=internal/mocks/mock_logging/mock_logging.go -package=mock_logging
+	mockgen -source=internal/command/command.go -destination=internal/mocks/mock_command/mock_command.go -package=mock_command
 
 # Install Pavilion for testing requirements.
 .PHONY: prep-pavilion

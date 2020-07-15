@@ -1,4 +1,4 @@
-package runmechanisms
+package command
 
 import (
 	"os"
@@ -10,37 +10,37 @@ import (
 )
 
 type signalTests struct {
-	a   *AbstractMechanism
+	a   *AbstractCommander
 	cmd *exec.Cmd
 
-	mockInteraction func(*exec.Cmd, chan struct{}, *AbstractMechanism)
+	mockInteraction func(*exec.Cmd, chan struct{}, *AbstractCommander)
 
 	assertCommand func(*testing.T, *exec.Cmd)
-	assertAbsMech func(*testing.T, *AbstractMechanism)
+	assertAbsMech func(*testing.T, *AbstractCommander)
 }
 
-func TestAbstractMechanism_MonitorSignal(t *testing.T) {
+func TestAbstractCommander_MonitorSignal(t *testing.T) {
 	tests := map[string]signalTests{
 		"completed (done) without signal received": {
-			a: &AbstractMechanism{},
-			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractMechanism) {
+			a: &AbstractCommander{},
+			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
 				time.Sleep(10 * time.Second)
 				close(done)
 			},
-			assertAbsMech: func(t *testing.T, a *AbstractMechanism) {
+			assertAbsMech: func(t *testing.T, a *AbstractCommander) {
 				assert.False(t, a.TermCaptured)
 			},
 		},
 		"signal identified, TermCaptured (use notifyProcess)": {
-			a: &AbstractMechanism{},
-			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractMechanism) {
+			a: &AbstractCommander{},
+			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
 				time.Sleep(10 * time.Second)
 				proc := &os.Process{
 					Pid: os.Getpid(),
 				}
 				notifyProcess(proc)
 			},
-			assertAbsMech: func(t *testing.T, a *AbstractMechanism) {
+			assertAbsMech: func(t *testing.T, a *AbstractCommander) {
 				assert.True(t, a.TermCaptured)
 			},
 		},
@@ -62,18 +62,18 @@ func TestAbstractMechanism_MonitorSignal(t *testing.T) {
 	}
 }
 
-func TestAbstractMechanism_MonitorTermination(t *testing.T) {
+func TestAbstractCommander_MonitorTermination(t *testing.T) {
 	tests := map[string]signalTests{
 		"nil command argument provided": {
-			a:   &AbstractMechanism{},
+			a:   &AbstractCommander{},
 			cmd: nil,
 		},
 		"nil process argument provided": {
-			a: &AbstractMechanism{},
+			a: &AbstractCommander{},
 			cmd: &exec.Cmd{
 				Process: nil,
 			},
-			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractMechanism) {
+			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
 				time.Sleep(10 * time.Second)
 				a.Mutex.Lock()
 				a.TermCaptured = true
@@ -81,9 +81,9 @@ func TestAbstractMechanism_MonitorTermination(t *testing.T) {
 			},
 		},
 		"completed (done) without signal received": {
-			a:   &AbstractMechanism{},
+			a:   &AbstractCommander{},
 			cmd: &exec.Cmd{},
-			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractMechanism) {
+			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
 				time.Sleep(10 * time.Second)
 				close(done)
 			},

@@ -15,7 +15,7 @@
   image: golang:1.14.4
   variables:
     CGO_ENABLED: 1 
-    GOLANGCI_VERSION: "1.24.0"
+    GOLANGCI_VERSION: "1.28.3"
   before_script:
     - apt-get update && apt install -y musl-dev
     - go version

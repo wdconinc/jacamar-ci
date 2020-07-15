@@ -7,6 +7,8 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/authconfig"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/execconfig"
@@ -14,7 +16,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/bash"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 )
 
@@ -100,8 +102,7 @@ func abstractExecutor(c arguments.ConcreteArgs, done chan struct{}) (*executors.
 		return nil, err
 	}
 
-	ae.Runner = newRunner(ae.Auth, done)
-
+	ae.Runner, err = newRunner(ae.Auth, done)
 	return ae, err
 }
 
@@ -134,7 +135,11 @@ func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
 }
 
 // newRunner generates and returns a valid interface for job level CI execution.
-func newRunner(auth authuser.Authorized, done chan struct{}) runmechanisms.Runner {
-	absMech := runmechanisms.NewAbsMech(done)
-	return (bash.Factory{AbsMech: absMech}).CreateBase(auth)
+func newRunner(auth authuser.Authorized, done chan struct{}) (runmechanisms.Runner, error) {
+	absCmdr := command.NewAbsCmdr(done)
+	cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateBaseShell(auth)
+	if err != nil {
+		return nil, err
+	}
+	return basic.NewMechanism(cmdr), nil
 }

@@ -14,13 +14,15 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/authconfig"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/bash"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 )
 
 var sysLogging bool // If logging has been enabled in the configuration.
@@ -190,22 +192,30 @@ func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
 }
 
 func newRunner(opt configure.Auth, auth authuser.Authorized, done chan struct{}) (run runmechanisms.Runner, err error) {
-	absMech := runmechanisms.NewAbsMech(done)
-	absMech.EnableNotifyChild()
+	absCmdr := command.NewAbsCmdr(done)
+	absCmdr.EnableNotifyChild()
 
 	tar := opt.RunMechanism
 	if tar == "" && opt.Enabled {
 		return nil, fmt.Errorf("invalid runner configuration, run_mechanism must be defined in order to support the authorization process")
 	} else if tar == "" {
 		// We should only revert to the standard (default) run_mechanism if auth is not enabled.
-		tar = runmechanisms.DefaultRunner
+		tar = command.DefaultMechanism
 	}
 
 	switch tar {
 	case "setuid":
-		return (bash.Factory{AbsMech: absMech}).CreateSetuid(auth)
-	case runmechanisms.DefaultRunner:
-		return (bash.Factory{AbsMech: absMech}).CreateStd(), nil
+		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateSetuidShell(auth)
+		if err != nil {
+			return nil, err
+		}
+		return basic.NewMechanism(cmdr), nil
+	case command.DefaultMechanism:
+		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateStdShell()
+		if err != nil {
+			return nil, err
+		}
+		return basic.NewMechanism(cmdr), nil
 	default:
 		return nil, errors.New("invalid runner configuration, ensure supported run_mechanism is defined")
 	}
@@ -227,7 +237,7 @@ func runMechError(c arguments.ConcreteArgs, err error, mech string) error {
 	if c.Cleanup == nil {
 		// run_mechanism is not a required configuration.
 		if mech == "" {
-			mech = runmechanisms.DefaultRunner
+			mech = command.DefaultMechanism
 		}
 		return fmt.Errorf("error encountered while attempting to initialize %s run mechanism", mech)
 	}

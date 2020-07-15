@@ -1,6 +1,7 @@
 package bash
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -10,14 +11,19 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
-func (m *mechanism) targetValidUser(au authuser.Authorized) error {
+func (s *shell) targetValidUser(au authuser.Authorized) error {
 	uid, gid, err := au.IntegerID()
 	if err != nil {
 		return err
 	}
 
-	m.cmd.Env = safeEnv(au)
-	m.cmd.SysProcAttr.Credential = &syscall.Credential{
+	if s.cmd == nil || s.cmd.SysProcAttr == nil {
+		return errors.New("required cmd structure is nil, ensure proper generation in build()")
+	}
+
+	s.cmd.Env = safeEnv(au)
+
+	s.cmd.SysProcAttr.Credential = &syscall.Credential{
 		Uid:         uint32(uid),
 		Gid:         uint32(gid),
 		Groups:      []uint32{},
@@ -27,20 +33,11 @@ func (m *mechanism) targetValidUser(au authuser.Authorized) error {
 	return nil
 }
 
-func changeOwner(file string, au authuser.Authorized) error {
-	uid, gid, err := au.IntegerID()
-	if err != nil {
-		return err
-	}
-
-	err = os.Chown(file, uid, gid)
-	return err
-}
-
 func safeEnv(au authuser.Authorized) []string {
 	var safe []string
 	for _, env := range os.Environ() {
 		if strings.HasPrefix(env, envparser.UserEnvPrefix) || strings.HasPrefix(env, envparser.StatefulEnvPrefix) {
+			// Federated server still provides an auth token via environment variables.
 			if strings.HasPrefix(env, envparser.UserEnvPrefix+"GITLAB_AUTH_TOKEN") {
 				continue
 			}
@@ -50,6 +47,7 @@ func safeEnv(au authuser.Authorized) []string {
 
 	name := au.Username()
 	sys, build := envparser.ExitCodes()
+
 	safe = append(safe, []string{
 		fmt.Sprintf("%s=%d", envparser.SysCodePrefix, sys),
 		fmt.Sprintf("%s=%d", envparser.BuildCodePrefix, build),
