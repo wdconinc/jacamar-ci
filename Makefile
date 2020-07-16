@@ -11,7 +11,7 @@ INTERNAL_PKG = ${PKG}/internal
 GOCMD ?= go
 COVER_REPORT := cover.out
 
-GITCOMMIT := $(shell git log --pretty=format:'%h' -n 1)
+GITCOMMIT := $(shell git log --pretty=format:'%h' -n 1)$(shell git diff --quiet || echo '%')
 GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD)
 GOVERSION := $(shell go version | cut -c12- | awk '{ gsub (" ", "-", $$0); print}')
 BUILDDATE := $(shell date -u +"%Y-%m-%dT%T%z")
