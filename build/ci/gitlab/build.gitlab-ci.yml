@@ -14,7 +14,7 @@ binaries-x86_64:
     expire_in: 5 days
 
 rpm-x86_64:
-  image: registry.gitlab.com/ecp-ci/jacamar-ci/centos8-builder:1.14.4
+  image: registry.gitlab.com/ecp-ci/jacamar-ci/centos8-builder:1.14.6
   extends:
     - .build-stage
   before_script:
