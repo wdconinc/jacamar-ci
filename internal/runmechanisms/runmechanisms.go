@@ -12,7 +12,7 @@ type Runner interface {
 	// JobScriptOutput interacts the underlying mechanism to execute the (GitLab generated)
 	// script, integrating the executor specified stdin. The expected script (file path)
 	// is provided and the runner will ensure that both the target execution layer as well as
-	// admin defined run_mechanism are observed:
+	// admin defined downscope is observed:
 	// 		<Commander defined environment> $ <stdin> <runner command (optional)> <script>
 	// It is not true in all cases that the Runner will interject specific commands that
 	// relate to script execution. All output from the job script's execution will be piped

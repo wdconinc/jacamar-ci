@@ -200,22 +200,22 @@ func Test_runMechanism(t *testing.T) {
 				Enabled: true,
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid runner configuration, run_mechanism must be defined in order to support the authorization process")
+				assert.EqualError(t, err, "invalid runner configuration, downscope must be defined in order to support the authorization process")
 			},
 		},
-		"miss spelled run_mechanism in configuration with authorization enabled": {
+		"misspelled downscope in configuration with authorization enabled": {
 			opt: configure.Auth{
-				Enabled:      true,
-				RunMechanism: "setgid",
+				Enabled:   true,
+				Downscope: "setgid",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid runner configuration, ensure supported run_mechanism is defined")
+				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
 			},
 		},
 		"configuration, setuid run mechanism": {
 			opt: configure.Auth{
-				Enabled:      true,
-				RunMechanism: "setuid",
+				Enabled:   true,
+				Downscope: "setuid",
 			},
 			auth: pass,
 			assertError: func(t *testing.T, err error) {
@@ -224,8 +224,8 @@ func Test_runMechanism(t *testing.T) {
 		},
 		"configuration, setuid run mechanism, error encountered": {
 			opt: configure.Auth{
-				Enabled:      true,
-				RunMechanism: "setuid",
+				Enabled:   true,
+				Downscope: "setuid",
 			},
 			auth: fail,
 			assertError: func(t *testing.T, err error) {

@@ -30,7 +30,7 @@ func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid vali
 		}
 
 		// Root can be a valid GitLab account and should not be allowed to run while auth is enabled
-		// and a non standard runmechanism has been identified we enforce not using it of the current
+		// and a non standard downscope has been identified we enforce not using it of the current
 		// service account.
 		if err := u.checkUserContext(auth); err != nil {
 			return UserContext{}, err
@@ -219,7 +219,7 @@ func checkUserName(in string) error {
 }
 
 func (u *UserContext) checkUserContext(auth configure.Auth) error {
-	if auth.RunMechanism != "" {
+	if auth.Downscope != "" {
 		usr, err := user.Current()
 		if err != nil {
 			return fmt.Errorf("unable to identify service user: %w", err)

@@ -24,7 +24,8 @@ _job-home-env:
       JACAMAR_CI_CACHE_DIR: /root/.jacamar-ci/cache
       JACAMAR_CI_SCRIPT_DIR: /root/.jacamar-ci/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: root
-      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBhY2NvdW50aW5nX2xvZ3MgPSAiIgogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGVuYWJsZWQgPSB0cnVlCiAgcnVuX21lY2hhbmlzbSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9naXRsYWIvc2NyaXB0cyIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCg==
+      # test/pavilion/gitlab/config/user_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vZ2l0bGFiL3NjcmlwdHMiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
 
 _job-dir-env:
   inherits_from: _cfg-env
@@ -35,7 +36,8 @@ _job-dir-env:
       JACAMAR_CI_CACHE_DIR: /var/tmp/root/cache
       JACAMAR_CI_SCRIPT_DIR: /var/tmp/root/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: root
-      JACAMAR_CI_CONFIG_STR:  W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCiAgc2hhcmVkX2NhY2hlX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBhY2NvdW50aW5nX2xvZ3MgPSAiIgogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIHJ1bl9tZWNoYW5pc20gPSAiIgogIGphY2FtYXJfcGF0aCA9ICIiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
+      # test/pavilion/gitlab/config/dir_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR:  W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vZ2l0bGFiL3NjcmlwdHMiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
 
 _invalid_cfg_str:
   inherits_from: _job-home-env
@@ -59,14 +61,14 @@ config-shell-home:
   summary: Load a valid shell executor configuration targeting home directory.
   run:
     cmds:
-      - 'jacamar config --configuration {{configs}}/job_home_env.toml'
+      - 'jacamar config --configuration {{configs}}/general/job_home_env.toml'
 
 config-shell-dir:
   inherits_from: _cfg-env
   summary: Load a valid shell executor configuration targeting data_dir directory.
   run:
     cmds:
-      - 'jacamar config --configuration {{configs}}/custom_shell.toml'
+      - 'jacamar config --configuration {{configs}}/general/custom_shell.toml'
 
 config-custom-dir:
   inherits_from: _cfg-env
@@ -75,7 +77,7 @@ config-custom-dir:
     env:
       CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR: /custom/builds/dir
     cmds:
-      - 'jacamar config --configuration {{configs}}/custom_shell.toml'
+      - 'jacamar config --configuration {{configs}}/general/custom_shell.toml'
   results:
     parse:
       regex:
@@ -90,7 +92,7 @@ config-user-blocklist:
   summary: CI user blocklisted by configuration.
   run:
     cmds:
-      - 'jacamar config --configuration {{configs}}/user_blocklisted.toml'
+      - 'jacamar config --configuration {{configs}}/auth/user_blocklisted.toml'
   results:
     parse:
       regex:
@@ -181,7 +183,7 @@ cleanup-group-blocklist:
   summary: CI group blocklisted by configuration.
   run:
     cmds:
-      - 'jacamar cleanup --configuration {{configs}}/user_group_blocklisted.toml'
+      - 'jacamar cleanup --configuration {{configs}}/auth/user_group_blocklisted.toml'
   results:
     parse:
       regex:

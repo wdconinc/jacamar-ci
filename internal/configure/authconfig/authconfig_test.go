@@ -74,7 +74,7 @@ func init() {
 		},
 		Auth: configure.Auth{
 			Enabled:        true,
-			RunMechanism:   "setuid",
+			Downscope:      "setuid",
 			UserAllowlist:  []string{"u1"},
 			UserBlocklist:  []string{"g1", "g2"},
 			GroupAllowlist: []string{"u2"},

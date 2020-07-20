@@ -18,7 +18,8 @@ _user-authorized-setuid:
       JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
-      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAgc2hhcmVkX2NhY2hlX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBydW5fbWVjaGFuaXNtID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL2dpdGxhYi9zY3JpcHRzIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIGVuYWJsZWQgPSB0cnVlCiAgW2F1dGgucnVuYXNdCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
+      # test/pavilion/gitlab/config/user_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vZ2l0bGFiL3NjcmlwdHMiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
 
 _job-dir-env:
   inherits_from: _cfg-env
@@ -29,7 +30,8 @@ _job-dir-env:
       JACAMAR_CI_CACHE_DIR: /var/tmp/user/cache
       JACAMAR_CI_SCRIPT_DIR: /var/tmp/user/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
-      JACAMAR_CI_CONFIG_STR:  W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCiAgc2hhcmVkX2NhY2hlX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBhY2NvdW50aW5nX2xvZ3MgPSAiIgogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIHJ1bl9tZWNoYW5pc20gPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vZ2l0bGFiL3NjcmlwdHMiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQo=
+      # test/pavilion/gitlab/config/dir_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR:  W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vZ2l0bGFiL3NjcmlwdHMiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
 
 basic:
   summary: Verify Jacamar-Auth binary and version.
@@ -47,7 +49,7 @@ config-setuid-valid:
   summary: Load a basic valid configuration with a setuid run mechanism.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/user_authorized_setuid.toml'
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'
   results:
     parse:
       regex:
@@ -65,7 +67,7 @@ config-dir-valid:
   summary: Load a basic valid configuration with setuid and a data_dir defined, custom allowed.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/dir_authorized_setuid.toml'
+      - 'jacamar-auth config --configuration {{configs}}/auth/dir_authorized_setuid.toml'
   results:
     parse:
       regex:
@@ -97,7 +99,7 @@ config-user-blocklist:
   summary: CI user blocklisted by configuration.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/user_blocklisted.toml'
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_blocklisted.toml'
   results:
     parse:
       # Expect restricted error message.
@@ -113,7 +115,7 @@ config-group-blocklist:
   summary: CI group blocklisted by configuration.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/user_group_blocklisted.toml'
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_group_blocklisted.toml'
   results:
     parse:
       # Expect restricted error message.
@@ -131,7 +133,7 @@ config-user-root:
     env:
       CUSTOM_ENV_GITLAB_USER_LOGIN: root
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/user_authorized_setuid.toml'  
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'  
   results:
     parse:
       # Expect restricted error message.
@@ -260,7 +262,7 @@ cleanup-blocklist-user:
   summary: CI user blocklisted by configuration, cleanup_exec detailed warning.
   run:
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/user_blocklisted.toml'
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_blocklisted.toml'
   results:
     parse:
       # Expect expanded error message.
@@ -276,7 +278,7 @@ cleanup-blocklist-group:
   summary: CI user blocklisted by configuration, cleanup_exec detailed warning.
   run:
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/user_group_blocklisted.toml'
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_group_blocklisted.toml'
   results:
     parse:
       # Expect expanded error message.
@@ -294,7 +296,7 @@ cleanup-user-root:
     env:
       CUSTOM_ENV_GITLAB_USER_LOGIN: root
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/user_authorized_setuid.toml'  
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'  
   results:
     parse:
       # Expect expanded error message.
@@ -310,7 +312,7 @@ cleanup-setuid-valid:
   summary: User's job environment cleanup successfully.
   run:
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/user_authorized_setuid.toml'
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
   results:
     parse: 
       regex:

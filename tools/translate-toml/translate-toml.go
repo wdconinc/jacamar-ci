@@ -115,7 +115,7 @@ func generateJacamarCfg(cur runnerConfig, msg logging.Messenger) (configure.Opti
 	// any "authorization" like processes would take place.
 	if cur.SetUID {
 		opt.Auth.Enabled = true
-		opt.Auth.RunMechanism = "setuid"
+		opt.Auth.Downscope = "setuid"
 
 		// runas
 		opt.Auth.RunAs.Enabled = cur.SetUIDRunAs

@@ -5,7 +5,7 @@ custom_build_dir = true
 
 [auth]
 enabled = true
-run_mechanism = "setuid"
+downscope = "setuid"
 jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/gitlab/scripts"
 
 [auth.federation]

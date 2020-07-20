@@ -59,7 +59,7 @@ func Start(c arguments.ConcreteArgs) {
 		if sysLogging {
 			sLog.Warning(err.Error())
 		}
-		preparations.StdError(c, ae.Env.SysExitCode, runMechError(c, err, ae.Cfg.Auth().RunMechanism).Error(), ae.Msg)
+		preparations.StdError(c, ae.Env.SysExitCode, runMechError(c, err, ae.Cfg.Auth().Downscope).Error(), ae.Msg)
 	}
 	ae.Runner = run
 
@@ -195,11 +195,11 @@ func newRunner(opt configure.Auth, auth authuser.Authorized, done chan struct{})
 	absCmdr := command.NewAbsCmdr(done)
 	absCmdr.EnableNotifyChild()
 
-	tar := opt.RunMechanism
+	tar := opt.Downscope
 	if tar == "" && opt.Enabled {
-		return nil, fmt.Errorf("invalid runner configuration, run_mechanism must be defined in order to support the authorization process")
+		return nil, fmt.Errorf("invalid runner configuration, downscope must be defined in order to support the authorization process")
 	} else if tar == "" {
-		// We should only revert to the standard (default) run_mechanism if auth is not enabled.
+		// We should only revert to the standard (default) downscope if auth is not enabled.
 		tar = command.DefaultMechanism
 	}
 
@@ -217,7 +217,7 @@ func newRunner(opt configure.Auth, auth authuser.Authorized, done chan struct{})
 		}
 		return basic.NewMechanism(cmdr), nil
 	default:
-		return nil, errors.New("invalid runner configuration, ensure supported run_mechanism is defined")
+		return nil, errors.New("invalid runner configuration, ensure supported downscope is defined")
 	}
 }
 
@@ -235,7 +235,7 @@ func authError(c arguments.ConcreteArgs, err error, username string) error {
 // the CI process.
 func runMechError(c arguments.ConcreteArgs, err error, mech string) error {
 	if c.Cleanup == nil {
-		// run_mechanism is not a required configuration.
+		// downscope is not a required configuration.
 		if mech == "" {
 			mech = command.DefaultMechanism
 		}

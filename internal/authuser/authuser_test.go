@@ -73,8 +73,8 @@ func buildMockFullCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 func buildMockMinCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	m := mock_configure.NewMockConfigurer(ctrl)
 	m.EXPECT().Auth().Return(configure.Auth{
-		Enabled:      true,
-		RunMechanism: "setuid",
+		Enabled:   true,
+		Downscope: "setuid",
 	}).AnyTimes()
 	m.EXPECT().General().Return(configure.General{
 		DataDir: "/ci",

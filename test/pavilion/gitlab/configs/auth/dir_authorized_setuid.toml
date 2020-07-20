@@ -1,9 +1,9 @@
 [general]
 executor = "shell"
-retain_logs = true
-data_dir = "$HOME"
+data_dir = "/var/tmp"
+custom_build_dir = true
 
 [auth]
 enabled = true
-run_mechanism = "setuid"
+downscope = "setuid"
 jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/gitlab/scripts"

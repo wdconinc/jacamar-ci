@@ -78,7 +78,7 @@ data_dir = "/ecp"
 
 [auth]
 enabled = true
-run_mechanism = "setuid"
+downscope = "setuid"
 ```
 
 Please see the [configuration wiki](https://gitlab.com/ecp-ci/jacamar-ci/-/wikis/configurations)

@@ -5,5 +5,5 @@ data_dir = "$HOME"
 
 [auth]
 enabled = true
-run_mechanism = "setuid"
-groups_blocklist = ["user"]
+downscope = "setuid"
+user_blocklist = ["user"]

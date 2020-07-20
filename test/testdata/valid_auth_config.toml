@@ -6,7 +6,7 @@ data_dir = "/ecp"
 
 [auth]
 enabled = true
-run_mechanism = "setuid"
+downscope = "setuid"
 user_allowlist = ["u1"]
 user_blocklist = ["g1", "g2"]
 groups_allowlist = ["u2"]
