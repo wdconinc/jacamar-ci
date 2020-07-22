@@ -1,0 +1,49 @@
+# Copyright 2013-2020 Lawrence Livermore National Security, LLC and other
+# Spack Project Developers. See the top-level COPYRIGHT file for details.
+#
+# SPDX-License-Identifier: (Apache-2.0 OR MIT)
+
+import os
+import re
+from spack import *
+
+
+class JacamarCi(MakefilePackage):
+    """HPC focused CI/CD driver for the GitLab custom executor."""
+
+    homepage = "https://gitlab.com/ecp-ci/jacamar-ci"
+    url      = "https://gitlab.com/ecp-ci/jacamar-ci/-/archive/v0.1.0/jacamar-ci-v0.1.0.tar.gz"
+    git      = "https://gitlab.com/ecp-ci/jacamar-ci.git"
+
+    maintainers = ['paulbry']
+    executables = ['jacamar', 'jacamar-auth']
+
+    version('develop', branch='develop')
+    version('0.1.0', sha256='314d256deac9d9c7c7f6fa897a1c2ae9b5748ba5b6d926193c6ec429533a7f5a')
+
+    depends_on('go@1.14:', type=('build'))
+    depends_on('gitlab-runner+jacamar', type=('run'))
+    
+    conflicts('platform=darwin', msg='Jacamar CI does not support MacOS')
+    
+    @classmethod
+    def determine_spec_details(cls, prefix, exes_in_prefix):
+        exe_to_path = dict(
+            (os.path.basename(p), p) for p in exes_in_prefix
+        )
+        if 'jacamar' not in exe_to_path:
+            return None
+
+        jacamar = spack.util.executable.Executable(exe_to_path['jacamar'])
+        output = jacamar('--version', output=str)
+        if output:
+            match = re.search(r'Version:\s*(\S+)', output)
+            if match:
+                version_str = match.group(1)
+                return Spec('jacamar@{0}'.format(version_str))
+
+    def build(self, spec, prefix):
+        make('build', 'VERSION={0}'.format(spec.version))
+    
+    def install(self, spec, prefix):
+        make('install', 'PREFIX={0}'.format(prefix))

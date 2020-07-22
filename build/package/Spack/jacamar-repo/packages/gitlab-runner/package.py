@@ -1,0 +1,51 @@
+# Copyright 2013-2020 Lawrence Livermore National Security, LLC and other
+# Spack Project Developers. See the top-level COPYRIGHT file for details.
+#
+# SPDX-License-Identifier: (Apache-2.0 OR MIT)
+
+import os
+import re
+from spack import *
+
+class GitlabRunner(MakefilePackage):
+    """GitLab Runner is the open source project that is used to run your CI/CD jobs and send the results back to GitLab."""
+
+    homepage = "https://gitlab.com/gitlab-org/gitlab-runner"
+    url      = "https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v13.2.1/gitlab-runner-v13.2.1.tar.gz"
+
+    maintainers = ['paulbry']
+    executables = ['gitlab-runner']
+
+    version('13.2.1', sha256='98ab212244a6c11294c1fe4ca15ef37e6935f6056a30e51404cddf8e2f9f2655')
+    version('13.2.0', sha256='da822db4761c8e18a424c6e58d2b9c8fc47bfcd03e72bff51b3e7ce239aee72f')
+
+    depends_on('go@1.13:', type=('build'))
+    depends_on('git', type=('run'))
+    depends_on('tar', type=('run'))
+    
+    variant('jacamar', default=False, description='Support for Jacamar custom executor driver.')
+    patch('jacamar.patch', when='+jacamar')
+
+    @classmethod
+    def determine_spec_details(cls, prefix, exes_in_prefix):
+        exe_to_path = dict(
+            (os.path.basename(p), p) for p in exes_in_prefix
+        )
+        if 'gitlab-runner' not in exe_to_path:
+            return None
+
+        runner = spack.util.executable.Executable(exe_to_path['gitlab-runner'])
+        output = runner('--version', output=str)
+        if output:
+            match = re.search(r'Version:\s*(\S+)', output)
+            if match:
+                version_str = match.group(1)
+                return Spec('gitlab-runner@{0}'.format(version_str))
+
+    def build(self, spec, prefix):
+        make('runner-bin-host', 'VERSION={0}'.format(spec.version))
+    
+    def install(self, spec, prefix):
+        mkdirp(prefix.bin)
+        cp = which("cp")
+        cp('-f', 'out/binaries/gitlab-runner', prefix.bin)
