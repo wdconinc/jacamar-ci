@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 )
@@ -78,13 +79,21 @@ func (j Job) NFSTimeout(duration string, msg logging.Messenger) {
 // ensuring the script will result in the setting's appropriate shell for the
 // subsequent job.
 func (j Job) UpdateJobScript(file string) error {
+	// NOTE: This will be refactored after we have corrected the handling of
+	// job scripts via environment variables.
 	in, err := ioutil.ReadFile(file)
 	if err != nil {
 		return err
 	}
 	l := strings.Split(string(in), "\n")
-	if strings.HasSuffix(l[0], "bash") {
-		l[0] = l[0] + " --login"
+	if !envparser.NoBashProfile() || !envparser.EtcProfileOnly() {
+		if strings.HasSuffix(l[0], "bash") {
+			l[0] = l[0] + " --login"
+		}
+	} else if envparser.EtcProfileOnly() {
+		l = append(l, "")
+		copy(l[2:], l[1:])
+		l[1] = "source /etc/profile"
 	}
 
 	out := strings.Join(l, "\n")
