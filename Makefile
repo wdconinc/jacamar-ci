@@ -5,48 +5,46 @@ SHELL := bash
 MAKEFLAGS += --warn-undefined-variables
 MAKEFLAGS += --no-builtin-rules
 
+# Project & structure variables.
 PKG = gitlab.com/ecp-ci/jacamar-ci
 INTERNAL_PKG = ${PKG}/internal
-
-GOCMD ?= go
 COVER_REPORT := cover.out
+BUILDDIR ?= binaries
+TESTDIR ?= .test/
+ifeq ($(PREFIX),)
+	PREFIX := /usr/local
+endif
+INSTALL_PREFIX := $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
 
+# Version variables.
 GITCOMMIT := $(shell git log --pretty=format:'%h' -n 1)$(shell git diff --quiet || echo '%')
 GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD)
 GOVERSION := $(shell go version | cut -c12- | awk '{ gsub (" ", "-", $$0); print}')
 BUILDDATE := $(shell date -u +"%Y-%m-%dT%T%z")
 VERSION ?= $(shell cat VERSION)-pre.${GITCOMMIT}
 
+# Go variables.
+GOCMD := go
 LDFLAGS = -X ${INTERNAL_PKG}/version.version=${VERSION} \
 		  -X ${INTERNAL_PKG}/version.gitCommit=${GITCOMMIT} \
 		  -X ${INTERNAL_PKG}/version.gitBranch=${GITBRANCH} \
 		  -X ${INTERNAL_PKG}/version.goVersion=${GOVERSION} \
-		  -X ${INTERNAL_PKG}/version.buildDate=${BUILDDATE}
-
-BUILDDIR ?= binaries
-TESTDIR ?= .test/
-
-ifeq ($(PREFIX),)
-	PREFIX := /usr/local
-endif
-INSTALL_PREFIX := $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
+		  -X ${INTERNAL_PKG}/version.buildDate=${BUILDDATE} \
+		  -s \
+		  -w
+export CGO_ENABLED := 1
 
 #
 # Build & Install
 #
-
 .PHONY: all
 all: build install
 
 .PHONY: build
 build:
 	mkdir -p ${BUILDDIR}
-	CGO_ENABLED=1 ${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}/jacamar cmd/jacamar/main.go
-	CGO_ENABLED=1 ${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}/jacamar-auth cmd/jacamar-auth/main.go
-
-.PHONY: build-docs
-build-docs:
-	${GOCMD}
+	${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}/jacamar cmd/jacamar/main.go
+	${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}/jacamar-auth cmd/jacamar-auth/main.go
 
 .PHONY: install
 install:
@@ -57,7 +55,6 @@ install:
 #
 # Testing
 #
-
 .PHONY: test-all
 test-all:
 	test test-quality
@@ -82,16 +79,15 @@ test-quality:
 		-E maligned \
 		-E nakedret \
 		-E unparam \
-		-D errcheck \
-
-#
-# Misc.
-#
+		-E errcheck
 
 .PHONY: coverage
 coverage:
 	${GOCMD} tool cover -func=${COVER_REPORT}
 
+#
+# Misc.
+#
 .PHONY: clean
 clean:
 	${GOCMD} clean
@@ -107,8 +103,7 @@ version:
 	@echo Go Version: ${GOVERSION}
 	@echo Built: ${BUILDDATE}
 
-# Rebuild all mocks
-# https://github.com/golang/mock
+# Rebuild all mocks (https://github.com/golang/mock)
 .PHONY: mocks
 mocks:
 	mockgen -source=internal/runmechanisms/runmechanisms.go -destination=internal/mocks/mock_runmechanisms/mock_run.go -package=mock_runmechanisms

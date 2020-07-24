@@ -7,6 +7,7 @@ package logging
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"log/syslog"
 	"os"
 	"strings"
@@ -120,11 +121,17 @@ type system struct {
 }
 
 func (s system) Info(msg string) {
-	s.logwriter.Info(s.job.buildJSON(msg))
+	if err := s.logwriter.Info(s.job.buildJSON(msg)); err != nil {
+		// Revert to default logging, do not expose information.
+		log.Println("Error encountered during system logging:", err.Error())
+	}
 }
 
 func (s system) Warning(msg string) {
-	s.logwriter.Warning(s.job.buildJSON(msg))
+	if err := s.logwriter.Warning(s.job.buildJSON(msg)); err != nil {
+		// Revert to default logging, do not expose information.
+		log.Println("Error encountered during system logging:", err.Error())
+	}
 }
 
 // NewLogger builds the appropriate Logger interface for the Jacamar-Auth application

@@ -43,7 +43,10 @@ class JacamarCi(MakefilePackage):
                 return Spec('jacamar@{0}'.format(version_str))
 
     def build(self, spec, prefix):
-        make('build', 'VERSION={0}'.format(spec.version))
+        if spec.version == Version('develop'):
+            make('build') 
+        else:
+            make('build', 'VERSION={0}'.format(spec.version))
     
     def install(self, spec, prefix):
         make('install', 'PREFIX={0}'.format(prefix))
