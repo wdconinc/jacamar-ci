@@ -15,6 +15,7 @@ type envTests struct {
 	assertRequiredEnv func(*testing.T, *RequiredEnv)
 	assertExitStatus  func(*testing.T, int, int)
 	assertError       func(*testing.T, error)
+	assertBoolean     func(*testing.T, bool)
 }
 
 func setEnv(m map[string]string) {

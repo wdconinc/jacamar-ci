@@ -2,27 +2,42 @@ package bash
 
 import (
 	"errors"
+	"os"
 	"os/exec"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_command"
 )
 
 type bashTests struct {
-	script  string
-	abscmdr *command.AbstractCommander
-	s       *shell
-	auth    *mock_authuser.MockAuthorized
-	cmdr    *mock_command.MockCommander
+	script    string
+	abscmdr   *command.AbstractCommander
+	s         *shell
+	auth      *mock_authuser.MockAuthorized
+	cmdr      *mock_command.MockCommander
+	targetEnv map[string]string
 
 	assertError   func(*testing.T, error)
 	assertCommand func(*testing.T, *exec.Cmd)
 	assertShell   func(*testing.T, *shell)
 	assertString  func(*testing.T, string)
+}
+
+func setEnv(m map[string]string) {
+	for key, value := range m {
+		os.Setenv(key, value)
+	}
+}
+
+func unsetEnv(m map[string]string) {
+	for key := range m {
+		os.Unsetenv(key)
+	}
 }
 
 func mockAuth_WorkingID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
@@ -178,7 +193,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().HomeDir().Return("/home/user").Times(1)
+	m.EXPECT().HomeDir().Return("/home/user").Times(3)
 
 	tests := map[string]bashTests{
 		"avoid panic by catching improper factory": {
@@ -199,10 +214,47 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 				assert.Equal(t, ep, s.cmd.Path)
 			},
 		},
+		"base command generated, no Bash profiled enabled": {
+			targetEnv: map[string]string{
+				envparser.UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE": "true",
+			},
+			auth:    m,
+			abscmdr: command.NewAbsCmdr(done),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertShell: func(t *testing.T, s *shell) {
+				assert.NotNil(t, s.cmd)
+				// Specifying --noprofile will result in no PATH.
+				out, err := s.ReturnOutput("env | grep PATH | echo pass")
+				assert.NoError(t, err)
+				assert.Equal(t, "pass\n", out)
+			},
+		},
+		"base command generated, source /etc/profile only": {
+			targetEnv: map[string]string{
+				envparser.UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY": "true",
+			},
+			auth:    m,
+			abscmdr: command.NewAbsCmdr(done),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertShell: func(t *testing.T, s *shell) {
+				assert.NotNil(t, s.cmd)
+				// Source /etc/project will establish a PATH.
+				out, err := s.ReturnOutput("env | grep PATH")
+				assert.NoError(t, err)
+				assert.NotEmpty(t, out)
+			},
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			setEnv(tt.targetEnv)
+			defer unsetEnv(tt.targetEnv)
+
 			f := Factory{tt.abscmdr}
 			s, err := f.CreateBaseShell(tt.auth)
 
