@@ -25,7 +25,7 @@ class GitlabRunner(MakefilePackage):
     
     variant('jacamar', default=False, description='Support for Jacamar custom executor driver.')
     patch('jacamar_3c47631ae.patch', when='+jacamar',
-          sha256='1481ab2e41306169181afab2fa983efbce95b8fbb81d864579f14dac1dfac88d')
+          sha256='4e19aae04b0231f4591bd78f84f5f9280b24915e1a3f2418ce055088c1923c1a')
     
     variant('federation', default=False, description='Support for the ECP Federated runner registration process.')
     patch('federation_b4abe98c0.patch', when='+federation',

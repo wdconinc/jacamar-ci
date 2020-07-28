@@ -57,7 +57,7 @@ index 24a970a8c..05c3e16c4 100644
  }
  
  func (e *executor) Prepare(options common.ExecutorPrepareOptions) error {
-@@ -202,10 +208,22 @@ func (e *executor) prepareCommand(ctx context.Context, opts prepareCommandOpts)
+@@ -202,10 +208,23 @@ func (e *executor) prepareCommand(ctx context.Context, opts prepareCommandOpts)
  		ForceKillTimeout:    e.config.GetForceKillTimeout(),
  	}
  
@@ -74,6 +74,7 @@ index 24a970a8c..05c3e16c4 100644
 +	cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("TRUSTED_CI_JOB_TOKEN=%s", e.Build.Token))
 +	cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("TRUSTED_CI_SERVER_URL=%s", e.Build.Runner.URL))
 +	cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("TRUSTED_CI_CONCURRENT_PROJECT_ID=%d", e.Build.ProjectRunnerID))
++   cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("TRUSTED_CI_RUNNER_SHORT_TOKEN=%s", e.Build.Runner.ShortDescription()))
 +	cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("TRUSTED_CI_BUILDS_DIR=%s", e.Build.BuildDir))
 +	cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("TRUSTED_CI_CACHE_DIR=%s", e.Build.CacheDir))
 +
