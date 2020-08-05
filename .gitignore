@@ -9,6 +9,7 @@ cmd/jacamar-auth/jacamar-auth
 env/
 pavilion2/
 __pycache__/
+*.pyc
 
 test/spack/*/.spack-env/
 test/spack/*/spack.lock
