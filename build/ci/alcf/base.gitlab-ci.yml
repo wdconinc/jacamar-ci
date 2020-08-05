@@ -1,25 +1,116 @@
-.shell-runner:
-  tags: [ecp-theta, shell]
+stages:
+  - prep
+  - build
+  - test
 
-.report-status:
+variables:
+  SPACK_ROOT: "/projects/CSC251HISD01/multi-platform-spack"
+  SPACK_COMMIT: "afaae7085592b5f788dc51eeb3081476a8ce6d47"
+  ANL_THETA_PROJECT_SERVICE_USER: "cschisd"
+
+workflow:
+  # Will ensure that the CI pipeline will 'only' run when initiated via the
+  # the web GUI (CI / CD -> Pipelines -> Run Pipeline).
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+      when: always
+
+# Set up these general platform 1 shell runner arguments
+# We can use this section in multiple jobs below  
+.runner_shell:
   variables:
-    BUILDSTATUS_PROJECT: 13829536
-    BUILDSTATUS_JOB: ALCF
-    BUILDSTATUS_APIURL: "https://gitlab.com/api/v4"
+  tags: [shell, anl-ci, ecp-theta]
+
+# Set up these general platform 2 batch runner arguments
+# We can use this section in multiple jobs below
+.runner_batch:
+  # We are leveraging the GitLab Batch runner and as
+  # such we will need to provide the job submission parameters.
+  variables:
+    ANL_THETA_SCHEDULER_PARAMETERS: "-A CSC251HISD01 -n 1  -t 10 -q debug-cache-quad"
+  tags: [batch, anl-ci, ecp-theta]
+
+.source_spack:
   before_script:
-    - module load miniconda-3
+    - source ${PROJECT_SPACE}/spack/share/spack/setup-env.sh
+
+# Share this common section of code across jobs/machines
+.build_spack_stage:
+  extends:
+    - .source_spack
+  stage: build
   script:
-    - python ${CI_PROJECT_DIR}/test/scripts/build_status.py
-  dependencies: []
+    - spack env list
+    - spack env activate myapps
+    - spack install lulesh +openmp~mpi os=cnl7 target=haswell
+    - spack env deactivate
+    - spack env activate myopenspeedshop
+    - module unload PrgEnv-intel
+    - module load gcc/7.3.0
+    - spack install openspeedshop %gcc@7.3.0  os=sles15 target=x86_64
 
-.spacktivate:
-  before_script:
-    - source ${SPACK_ROOT}/spack/share/spack/setup-env.sh
-    - spack env activate -d ${CI_PROJECT_DIR}/test/spack/${CI_FACILITY}
-    - spack load go@${GOVERSION} 
-    - go version
+# Share this common section of code across jobs/machines
+.test_spack_stage: 
+  extends:
+    - .source_spack
+  stage: test
+  script:
+    - spack env activate myapps
+    - spack find
+    - which lulesh2.0 && which aprun
+    - export OMP_NUM_THREADS=2
+    - aprun -n 1 lulesh2.0 -p -i 90    
+    - spack env activate myopenspeedshop     
+    # If you need to load the module associated with the package you are     
+    # building.  This code will load the package's module for you     
+    - spack module tcl find --full-path openspeedshop > /tmp/openspeedshop_module     
+    - while read line; do echo $line; module load $line; done < /tmp/openspeedshop_module     
+    - module list
+    - osspcsamp "aprun -n 1 `which lulesh2.0` -p -i 90"
 
-.spack-prep:
-  before_script:
-    - source test/scripts/deploy_spack.bash
-    - spack env activate -d ${CI_PROJECT_DIR}/test/spack/${CI_FACILITY}
+deploy_spack:
+  extends:
+    - .runner_shell
+  stage: prep
+  script:
+    - source deploy_spack.bash
+    - spack --version
+    - spack compiler find
+    - spack env create myapps spack.yaml || echo "Spack env myapps already created"
+    - spack env create myopenspeedshop spack.yaml || echo "Spack env myopenspeedshop already created"
+
+# Use shared .build_spack_stage code and project activation code
+# Build on platform 1 - shell executor by extending the common shared .build_spack_stage code
+# Also funnel in the project activation settings and the tags/variables for the platform
+build_spack_shell:
+  extends: 
+    - .build_spack_stage
+    - .runner_shell
+
+# Use shared .build_spack_stage code and project activation code
+# Build on platform2 - batch executor by extending the common shared .build_spack_stage code
+# Also funnel in the project activation settings and the tags/variables for the platform
+build_spack_batch:
+  extends:
+    - .build_spack_stage
+    - .runner_batch
+
+# Use shared .test_spack_stage code and project activation code
+# Test on platform1 - shell executor by extending the common shared .test_spack_stage code
+# Also funnel in the project activation settings and the tags/variables for the platform
+test_spack_shell:
+  extends:
+    - .test_spack_stage
+    - .runner_shell
+  needs:
+    - build_spack_shell
+
+# Use shared .test_spack_stage code and project activation code
+# Test on platform2 - batch executor by extending the common shared .test_spack_stage code
+# Also funnel in the project activation settings and the tags/variables for the platform
+test_spack_batch:
+  extends:
+    - .test_spack_stage
+    - .runner_batch
+  needs:
+    - build_spack_batch
