@@ -28,3 +28,19 @@ rpm-x86_64:
     - cp -R ${CI_PROJECT_DIR} ${HOME}/rpmbuild/BUILD/jacamar-${VERSION}
     - cd ${HOME}/rpmbuild
     - rpmbuild -ba SPECS/jacamar.spec --define "_version ${VERSION}"
+
+spack-packages:
+  extends:
+    - .debian-go
+    - .build-stage
+  rules:
+    - changes:
+        - build/package/Spack
+  before_script:
+    - apt-get update && apt-get install -y patch
+  script:
+    - git clone https://github.com/spack/spack --branch develop --single-branch spack
+    - source spack/share/spack/setup-env.sh
+    - cd test/spack/gitlab
+    - spack env activate .
+    - spack install jacamar-ci ^gitlab-runner +jacamar+federation

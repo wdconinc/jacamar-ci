@@ -43,6 +43,8 @@ class JacamarCi(MakefilePackage):
                 return Spec('jacamar@{0}'.format(version_str))
 
     def build(self, spec, prefix):
+        env['GOPATH'] = '{0}/go-path'.format(self.stage.source_path)
+        mkdir(env['GOPATH'])
         if spec.version == Version('develop'):
             make('build') 
         else:

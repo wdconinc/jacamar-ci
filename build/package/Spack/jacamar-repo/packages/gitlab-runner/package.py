@@ -20,6 +20,7 @@ class GitlabRunner(MakefilePackage):
     version('13.2.0', sha256='da822db4761c8e18a424c6e58d2b9c8fc47bfcd03e72bff51b3e7ce239aee72f')
 
     depends_on('go@1.13:', type=('build'))
+    depends_on('go-gox', type=('build'))
     depends_on('git', type=('run'))
     depends_on('tar', type=('run'))
     
@@ -48,6 +49,8 @@ class GitlabRunner(MakefilePackage):
                 return Spec('gitlab-runner@{0}'.format(version_str))
 
     def build(self, spec, prefix):
+        env['GOPATH'] = '{0}/go-path'.format(self.stage.source_path)
+        mkdir(env['GOPATH'])
         make('runner-bin-host', 'VERSION={0}'.format(spec.version))
     
     def install(self, spec, prefix):
