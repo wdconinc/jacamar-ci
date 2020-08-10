@@ -1,6 +1,6 @@
 _cfg-env:
   variables:
-    configs: $CI_PROJECT_DIR/test/pavilion/gitlab/configs
+    configs: $CI_PROJECT_DIR/test/pavilion/docker/configs
     scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
   run:
     env:
@@ -19,7 +19,7 @@ _user-authorized-setuid:
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
       # test/pavilion/gitlab/config/user_authorized_setuid.toml
-      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vZ2l0bGFiL3NjcmlwdHMiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vZG9ja2VyL3NjcmlwdHMiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
 
 _job-dir-env:
   inherits_from: _cfg-env
@@ -31,9 +31,13 @@ _job-dir-env:
       JACAMAR_CI_SCRIPT_DIR: /var/tmp/user/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
       # test/pavilion/gitlab/config/dir_authorized_setuid.toml
-      JACAMAR_CI_CONFIG_STR:  W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vZ2l0bGFiL3NjcmlwdHMiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
+      JACAMAR_CI_CONFIG_STR:  W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vZG9ja2VyL3NjcmlwdHMiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
 
-basic:
+###############################################################################
+#  misc/basic tests (1-19)
+###############################################################################
+
+basic_1:
   summary: Verify Jacamar-Auth binary and version.
   run:
     cmds:
@@ -41,10 +45,10 @@ basic:
       - jacamar-auth --version
 
 ###############################################################################
-# config_exec
+# config_exec tests (100-199)
 ###############################################################################
 
-config-setuid-valid:
+config-setuid-valid_100:
   inherits_from: _cfg-env
   summary: Load a basic valid configuration with a setuid run mechanism.
   run:
@@ -62,7 +66,7 @@ config-setuid-valid:
     evaluate:
       result: 'builds_dir and username'
 
-config-dir-valid:
+config-dir-valid_101:
   inherits_from: _cfg-env
   summary: Load a basic valid configuration with setuid and a data_dir defined, custom allowed.
   run:
@@ -80,8 +84,8 @@ config-dir-valid:
     evaluate:
       result: 'builds_dir and username'
 
-config-not-found:
-  summary: Pass an invalid configuration file.
+config-not-found_110:
+  summary: Pass an invalid configuration file. Expected error message
   run:
     cmds:
       - jacamar-auth config --configuration /invalid/file/defined/config.toml
@@ -94,15 +98,14 @@ config-not-found:
     evaluate:
       result: 'output'
 
-config-user-blocklist:
+config-user-blocklist_111:
   inherits_from: _cfg-env
-  summary: CI user blocklisted by configuration.
+  summary: CI user blocklisted by configuration. Expect restricted failure message.
   run:
     cmds:
       - 'jacamar-auth config --configuration {{configs}}/auth/user_blocklisted.toml'
   results:
     parse:
-      # Expect restricted error message.
       regex:
         - key: output
           regex: '^.*user cannot use this runner currently'
@@ -110,15 +113,14 @@ config-user-blocklist:
     evaluate:
       result: 'output'
 
-config-group-blocklist:
+config-group-blocklist_112:
   inherits_from: _cfg-env
-  summary: CI group blocklisted by configuration.
+  summary: CI group blocklisted by configuration. Expect restricted failure message.
   run:
     cmds:
       - 'jacamar-auth config --configuration {{configs}}/auth/user_group_blocklisted.toml'
   results:
     parse:
-      # Expect restricted error message.
       regex:
         - key: output
           regex: '^.*user cannot use this runner currently'
@@ -126,9 +128,9 @@ config-group-blocklist:
     evaluate:
       result: 'output'
 
-config-user-root:
+config-user-root_113:
   inherits_from: _cfg-env
-  summary: GitLab trigger user is root, with auth/setuid enabled
+  summary: GitLab trigger user is root, with auth/setuid enabled. Expect restricted failure message.
   run:
     env:
       CUSTOM_ENV_GITLAB_USER_LOGIN: root
@@ -136,7 +138,6 @@ config-user-root:
       - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'  
   results:
     parse:
-      # Expect restricted error message.
       regex:
         - key: output
           regex: '^.*root cannot use this runner currently'
@@ -144,7 +145,7 @@ config-user-root:
     evaluate:
       result: 'output'
 
-config-valid-federation:
+config-valid-federation_114:
   inherits_from: _cfg-env
   summary: Validate federation user against script, user overrode by payload.
   run:
@@ -162,7 +163,7 @@ config-valid-federation:
     evaluate:
       result: 'username'
 
-config-valid-runas:
+config-valid-runas_115:
   inherits_from: _cfg-env
   summary: Validate runas user against script, using user defined target.
   run:
@@ -179,7 +180,7 @@ config-valid-runas:
     evaluate:
       result: 'username'
 
-config-complete-authflow:
+config-complete-authflow_116:
   inherits_from: _cfg-env
   summary: Validate federation and runas via scripts, successful flow desired.
   run:
@@ -198,24 +199,10 @@ config-complete-authflow:
       result: 'username'
 
 ###############################################################################
-# prepare_exec
+# prepare_exec tests (200-299)
 ###############################################################################
 
-prepare-no-state:
-  summary: Lack required stateful variables during config job.
-  run:
-    cmds:
-      - jacamar-auth prepare
-  results:
-    parse:
-      regex:
-        - key: output
-          regex: 'missing configuration, expected in runner environment'
-          action: store_true
-    evaluate:
-      result: 'output'
-
-prepare-setuid-valid:
+prepare-setuid-valid_200:
   inherits_from: _user-authorized-setuid
   summary: User's job environment prepared successfully.
   run:
@@ -230,17 +217,29 @@ prepare-setuid-valid:
     evaluate:
       result: 'output'
 
+prepare-no-state_201:
+  summary: Lack required stateful variables during config job.
+  run:
+    cmds:
+      - jacamar-auth prepare
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'missing configuration, expected in runner environment'
+          action: store_true
+    evaluate:
+      result: 'output'
+
 ###############################################################################
-# run_exec
+# run_exec tests (300-399)
 ###############################################################################
 
-run-setuid-valid:
+run-setuid-valid_300:
   inherits_from: _user-authorized-setuid
   summary: User's job environment run successfully.
   run:
     cmds:
-      # We need to create the necessary directories because no Jacamar
-      # will run during the prepare stage.
       - mkdir -p $JACAMAR_CI_SCRIPT_DIR && chown -R user:user /home/user
       - touch /tmp/test.bash && echo date >> /tmp/test.bash
       - jacamar-auth run /tmp/test.bash stage
@@ -254,18 +253,17 @@ run-setuid-valid:
       result: 'output'
 
 ###############################################################################
-# cleanup_exec
+# cleanup_exec tests (400-499)
 ###############################################################################
 
-cleanup-blocklist-user:
+cleanup-blocklist-user_400:
   inherits_from: _user-authorized-setuid
-  summary: CI user blocklisted by configuration, cleanup_exec detailed warning.
+  summary: CI user blocklisted by configuration, cleanup_exec detailed warning. Expect expanded error message.
   run:
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_blocklisted.toml'
   results:
     parse:
-      # Expect expanded error message.
       regex:
         - key: output
           regex: '^.*user, is not in the user allowlist and is in the user blocklist$'
@@ -273,15 +271,14 @@ cleanup-blocklist-user:
     evaluate:
       result: 'output'
 
-cleanup-blocklist-group:
+cleanup-blocklist-group_401:
   inherits_from: _user-authorized-setuid
-  summary: CI user blocklisted by configuration, cleanup_exec detailed warning.
+  summary: CI user blocklisted by configuration, cleanup_exec detailed warning. Expect expanded error message.
   run:
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_group_blocklisted.toml'
   results:
     parse:
-      # Expect expanded error message.
       regex:
         - key: output
           regex: '^.*user, is not on the user allowlist and is in the group blocklist$'
@@ -289,9 +286,9 @@ cleanup-blocklist-group:
     evaluate:
       result: 'output'
 
-cleanup-user-root:
+cleanup-user-root_402:
   inherits_from: _cfg-env
-  summary: GitLab trigger user is root, with auth/setuid enabled
+  summary: GitLab trigger user is root, with auth/setuid enabled. Expect expanded error message.
   run:
     env:
       CUSTOM_ENV_GITLAB_USER_LOGIN: root
@@ -299,7 +296,6 @@ cleanup-user-root:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'  
   results:
     parse:
-      # Expect expanded error message.
       regex:
         - key: output
           regex: '^.*cannot execute as root while authorization is enforced$'
@@ -307,7 +303,7 @@ cleanup-user-root:
     evaluate:
       result: 'output'
 
-cleanup-setuid-valid:
+cleanup-setuid-valid_403:
   inherits_from: _user-authorized-setuid
   summary: User's job environment cleanup successfully.
   run:
@@ -322,7 +318,7 @@ cleanup-setuid-valid:
     evaluate:
       result: 'output'
 
-cleanup-always-exit0:
+cleanup-always-exit0_404:
   # We do not want cleanup failures to be confused with configuration failure.
   summary: Cleanup should only fail if the cleanup itself fails.
   run:
@@ -332,7 +328,7 @@ cleanup-always-exit0:
       evaluate:
         result: 'return_value == 0'
 
-cleanup-fail-federation:
+cleanup-fail-federation_405:
   inherits_from: _cfg-env
   summary: Failed federation validation.
   run:
@@ -350,8 +346,7 @@ cleanup-fail-federation:
     evaluate:
       result: 'output'
 
-
-cleanup-fail-runas:
+cleanup-fail-runas_406:
   inherits_from: _cfg-env
   summary: Failed federation validation.
   run:

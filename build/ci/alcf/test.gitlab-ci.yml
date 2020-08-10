@@ -23,10 +23,8 @@ theta-cobalt:
     - .prep-pav
     - .pavilion-artifacts
   script:
-    - cd ${CI_PROJECT_DIR}/test/pavilion/${CI_FACILITY}
     # Avoid permissions related failures.
     - chmod -R 700 configs ../shared/scripts
-    - pav run theta && pav wait -s
-    - pav status | if grep -q FAIL; then exit 1; fi
+    - make pav-theta
   after_script:
     - rm -rf /home/cschisd/.jacamar-ci

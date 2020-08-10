@@ -24,10 +24,10 @@ _job-home-env:
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAiY29iYWx0IgogIGRhdGFfZGlyID0gIiRIT01FIgogIHJldGFpbl9sb2dzID0gdHJ1ZQogIGN1c3RvbV9idWlsZF9kaXIgPSBmYWxzZQogIHNoYXJlZF9jYWNoZV9kaXIgPSBmYWxzZQoKW2JhdGNoXQogIGFyZ3VtZW50c192YXJpYWJsZSA9ICJURVNUX0NPQkFMVF9QQVJBTVMiCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiNjBzIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgcnVuX21lY2hhbmlzbSA9ICIiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQo=
 
 ###############################################################################
-# config_exec
+# config_exec tests (100-199)
 ###############################################################################
 
-config-cobalt-home:
+config-cobalt-home_100:
   inherits_from: _cfg-env
   summary: Load a valid cobalt executor configuration targeting home directory.
   run:
@@ -35,10 +35,10 @@ config-cobalt-home:
       - 'jacamar config --configuration {{configs}}/home_basic_cobalt.toml'
 
 ###############################################################################
-# prepare_exec
+# prepare_exec tests (200-299)
 ###############################################################################
 
-prepare-home-dir:
+prepare-home-dir_200:
   inherits_from: _job-home-env
   summary: User's home directory prepared for job.
   run:
@@ -52,17 +52,16 @@ prepare-home-dir:
   # rely on the $HOME directory permissions.
 
 ###############################################################################
-# run_exec
+# run_exec tests (300-399)
 ###############################################################################
 
-run-bad-parameters:
+run-bad-parameters_300:
   inherits_from: _job-home-env
   summary: Run failing job script.
   run:
     env:
       TEST_COBALT_PARAMS: --bad-arg
     cmds:
-      - mkdir -p {{root_script}} && chmod 700 {{root_base}}
       - cp {{scripts}}/job-hostname.bash {{root_script}}
       - 'jacamar run {{root_script}}/job-hostname.bash build_script'
   results:
@@ -74,13 +73,12 @@ run-bad-parameters:
     evaluate:
       result: 'output'
 
-run-fail-script:
+run-fail-script_301:
   inherits_from: _job-home-env
   summary: Run failing job script.
   run:
     cmds:
       - export TEST_COBALT_PARAMS="-A CSC251HISD01 -n 1 -t 3 -q debug-flat-quad"
-      - mkdir -p {{root_script}} && chmod 700 {{root_base}}
       - cp {{scripts}}/job-failure.bash {{root_script}}
       - 'jacamar run {{root_script}}/job-failure.bash build_script'
   results:

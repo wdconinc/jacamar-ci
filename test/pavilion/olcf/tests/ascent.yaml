@@ -18,10 +18,10 @@ basic:
       - gitlab-runner --version
 
 ###############################################################################
-# config_exec
+# config_exec tests (100-199)
 ###############################################################################
 
-config-cobalt-home:
+config-cobalt-home_100:
   inherits_from: _cfg-env
   summary: Load a valid cobalt executor configuration targeting home directory.
   run:

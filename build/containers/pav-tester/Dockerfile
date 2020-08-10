@@ -18,4 +18,5 @@ RUN apt-get update && apt-get install -qy git rsyslog && \
     adduser -q teser && \
     adduser -q passtest && \
     adduser -q overuser && \
-    adduser -q newuser
+    adduser -q newuser && \
+    pip install pyyaml

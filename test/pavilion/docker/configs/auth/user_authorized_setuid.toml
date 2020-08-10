@@ -6,4 +6,4 @@ data_dir = "$HOME"
 [auth]
 enabled = true
 downscope = "setuid"
-jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/gitlab/scripts"
+jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/docker/scripts"

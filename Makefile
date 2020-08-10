@@ -4,6 +4,7 @@ SHELL := bash
 .DEFAULT_GOAL := build
 MAKEFLAGS += --warn-undefined-variables
 MAKEFLAGS += --no-builtin-rules
+ROOT_DIR := $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 
 # Project & structure variables.
 PKG = gitlab.com/ecp-ci/jacamar-ci
@@ -86,6 +87,61 @@ coverage:
 	${GOCMD} tool cover -func=${COVER_REPORT}
 
 #
+# Pavilion Testing
+#
+
+.PHONY: pav-docker
+pav-docker:
+	@bash ./test/scripts/pav_docker.bash
+
+.PHONY: pav-docker-clean
+pav-docker-clean:
+	@pushd test/pavilion/docker/working_dir
+	ls | grep -v .gitignore | xargs rm -rf
+	@popd
+
+
+# Install Pavilion for testing requirements.
+.PHONY: prep-pavilion
+prep-pavilion:
+	@rm -rf pavilion2
+	@git clone https://github.com/hpc/pavilion2.git
+	@pushd pavilion2
+	@git checkout -fq dde1d79072ef8580ec571af4eadb6e6e8009be36
+	@git submodule update --init --recursive
+	@popd
+
+# ALCF Testing
+PAV_CONFIG_DIR := ${ROOT_DIR}/test/pavilion/aclf
+.PHONY: pav-theta
+pav-theta:
+	python test/pavilion/shared/sequence.py \
+		${ROOT_DIR}/test/pavilion/alcf/tests/theta.yaml \
+		${ROOT_DIR}/test/pavilion/alcf
+	pav status | if grep -q FAIL; then exit 1; fi
+
+.PHONY: pav-alcf-clean
+pav-alcf-clean:
+	@pushd test/pavilion/alcf/working_dir
+	ls | grep -v .gitignore | xargs rm -rf
+	@popd
+
+# OLCF Testing
+PAV_CONFIG_DIR := ${ROOT_DIR}/test/pavilion/oclf
+.PHONY: pav-ascent
+pav-ascent:
+	python test/pavilion/shared/sequence.py \
+		${ROOT_DIR}/test/pavilion/olcf/tests/ascent.yaml \
+		${ROOT_DIR}/test/pavilion/olcf
+	pav status | if grep -q FAIL; then exit 1; fi
+
+.PHONY: pav-olcf-clean
+pav-olcf-clean:
+	@pushd test/pavilion/olcf/working_dir
+	ls | grep -v .gitignore | xargs rm -rf
+	@popd
+
+#
 # Misc.
 #
 .PHONY: clean
@@ -106,20 +162,24 @@ version:
 # Rebuild all mocks (https://github.com/golang/mock)
 .PHONY: mocks
 mocks:
-	mockgen -source=internal/runmechanisms/runmechanisms.go -destination=internal/mocks/mock_runmechanisms/mock_run.go -package=mock_runmechanisms
-	mockgen -source=internal/authuser/authuser.go -destination=internal/mocks/mock_authuser/mock_authuser.go -package=mock_authuser
-	mockgen -source=internal/executors/executors.go -destination=internal/mocks/mock_executors/mock_executors.go -package=mock_executors
-	mockgen -source=internal/configure/configure.go -destination=internal/mocks/mock_configure/mock_configure.go -package=mock_configure
-	mockgen -source=internal/batch/batch.go -destination=internal/mocks/mock_batch/mock_batch.go -package=mock_batch
-	mockgen -source=internal/logging/logging.go -destination=internal/mocks/mock_logging/mock_logging.go -package=mock_logging
-	mockgen -source=internal/command/command.go -destination=internal/mocks/mock_command/mock_command.go -package=mock_command
-
-# Install Pavilion for testing requirements.
-.PHONY: prep-pavilion
-prep-pavilion:
-	@rm -rf pavilion2
-	@git clone https://github.com/hpc/pavilion2.git
-	@pushd pavilion2
-	@git checkout -fq 242efc2ceca55fefce8c1416d9618cbb02a3969a
-	@git submodule update --init --recursive
-	@popd
+	mockgen -source=internal/runmechanisms/runmechanisms.go \
+		-destination=internal/mocks/mock_runmechanisms/mock_run.go \
+		-package=mock_runmechanisms
+	mockgen -source=internal/authuser/authuser.go \
+		-destination=internal/mocks/mock_authuser/mock_authuser.go \
+		-package=mock_authuser
+	mockgen -source=internal/executors/executors.go \
+		-destination=internal/mocks/mock_executors/mock_executors.go \
+		-package=mock_executors
+	mockgen -source=internal/configure/configure.go \
+		-destination=internal/mocks/mock_configure/mock_configure.go \
+		-package=mock_configure
+	mockgen -source=internal/batch/batch.go \
+		-destination=internal/mocks/mock_batch/mock_batch.go \
+		-package=mock_batch
+	mockgen -source=internal/logging/logging.go \
+		-destination=internal/mocks/mock_logging/mock_logging.go \
+		-package=mock_logging
+	mockgen -source=internal/command/command.go \
+		-destination=internal/mocks/mock_command/mock_command.go \
+		-package=mock_command
