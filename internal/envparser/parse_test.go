@@ -270,7 +270,7 @@ func TestRetrieveScriptEnv(t *testing.T) {
 	tests := map[string]envTests{
 		"no environment variables established, error": {
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "failed to retreive script from environment")
+				assert.EqualError(t, err, "failed to retrieve script from environment")
 			},
 		},
 		"single ScriptContentsPrefix defined": {

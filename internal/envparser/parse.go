@@ -35,7 +35,7 @@ const (
 	SysCodePrefix = "SYSTEM_FAILURE_EXIT_CODE"
 	// BuildCodePrefix is the environment variable key for the preferred build failure exit status.
 	BuildCodePrefix = "BUILD_FAILURE_EXIT_CODE"
-	// ScriptContentsPrefix is the prefix for all environment varaibles set with the encoded script contents.
+	// ScriptContentsPrefix is the prefix for all environment variables set with the encoded script contents.
 	ScriptContentsPrefix = "JACAMAR_SCRIPT_CONTENTS_"
 	errSuffix            = "this error is not caused by the configuration of your CI job, verify the build of GitLab meets the Jacamar requirements."
 )
@@ -46,7 +46,7 @@ type RequiredEnv struct {
 	ConcurrentID string `key:"TRUSTED_CI_CONCURRENT_PROJECT_ID"`
 	JobID        string `key:"TRUSTED_CI_JOB_ID"`
 	JobToken     string `key:"TRUSTED_CI_JOB_TOKEN"`
-	// TODO (paulbry) swtich to job JWT (replace slug + login)
+	// TODO (paulbry) switch to job JWT (replace slug + login)
 	ProjectSlug string `key:"CUSTOM_ENV_CI_PROJECT_PATH_SLUG"`
 	UserLogin   string `key:"CUSTOM_ENV_GITLAB_USER_LOGIN"`
 	RunnerShort string `key:"TRUSTED_CI_RUNNER_SHORT_TOKEN"`
@@ -128,7 +128,7 @@ func ExitCodes() (sysExit, buildExit int) {
 }
 
 // EstablishScriptEnv splits the contents of a CI job script according to the
-// maximum environment character length and set's every envrionment varaible
+// maximum environment character length and set's every environment variable
 // accordingly.
 func EstablishScriptEnv(contents string, maxEnvChars int) []string {
 	if contents == "" || maxEnvChars == 0 {
@@ -153,8 +153,8 @@ func EstablishScriptEnv(contents string, maxEnvChars int) []string {
 	return env
 }
 
-// RetrieveScriptEnv returns the full contents of a job script transfered
-// via envrionment varaibles. An empty string will result in an error.
+// RetrieveScriptEnv returns the full contents of a job script transferred
+// via environment variables. An empty string will result in an error.
 func RetrieveScriptEnv() (string, error) {
 	var sb strings.Builder
 	n := 0
@@ -167,12 +167,12 @@ func RetrieveScriptEnv() (string, error) {
 		sb.WriteString(val)
 		n++
 
-		// Avoid passing large varaibles to new processes when not required.
+		// Avoid passing large variables to new processes when not required.
 		defer os.Unsetenv(ScriptContentsPrefix + strconv.Itoa(n))
 	}
 
 	if sb.Len() == 0 {
-		return "", errors.New("failed to retreive script from environment")
+		return "", errors.New("failed to retrieve script from environment")
 	}
 
 	decoded, err := base64.StdEncoding.DecodeString(sb.String())

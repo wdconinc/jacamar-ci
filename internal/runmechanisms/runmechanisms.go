@@ -29,6 +29,6 @@ type Runner interface {
 	// SigtermReceived returns a boolean based upon if a SIGTERM has been captured.
 	SigtermReceived() bool
 	// TransferScript leverages any underlying commander to provides the job scripts
-	// contents via environment varaibles.
+	// contents via environment variables.
 	TransferScript(path, stage, projectDir string, maxEnvChars int) error
 }

@@ -168,7 +168,7 @@ func (f Factory) CreateSetuidShell(au authuser.Authorized) (*shell, error) {
 		cmd: nil,
 	}
 
-	// This lookup is occuring as privileged user (root) in their environment.
+	// This lookup is occurring as privileged user (root) in their environment.
 	s.build("bash")
 	if err := s.targetValidUser(au); err != nil {
 		return nil, fmt.Errorf("unable to generate setuid command: %w", err)

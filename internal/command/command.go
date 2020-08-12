@@ -45,6 +45,8 @@ type AbstractCommander struct {
 	TermCaptured bool
 }
 
+// EnableNotifyChild safely enables the functionality relating to notifying
+// any child processes of a SIGTERM event.
 func (a *AbstractCommander) EnableNotifyChild() {
 	a.Mutex.Lock()
 	a.NotifyChild = true

@@ -14,9 +14,9 @@ import (
 )
 
 const (
-	twoSec    = 2 * time.Second
-	tenSec    = 10 * time.Second
-	twelveSec = 12 * time.Second
+	two    = 2 * time.Second
+	ten    = 10 * time.Second
+	twelve = 12 * time.Second
 )
 
 type tailTests struct {
@@ -41,7 +41,7 @@ func Test_TailFiles(t *testing.T) {
 		"no filenames provided": {
 			filenames: []string{},
 			done:      make(chan struct{}),
-			maxwait:   tenSec,
+			maxwait:   ten,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err, "no filenames should not results in any error")
 			},
@@ -49,7 +49,7 @@ func Test_TailFiles(t *testing.T) {
 		"valid + invalid filename provided": {
 			filenames: []string{f.Name(), "/random/file/123.txt"},
 			done:      make(chan struct{}),
-			maxwait:   tenSec,
+			maxwait:   ten,
 			assertError: func(t *testing.T, err error) {
 				assert.Equal(t, err.Error(), "unable to locate /random/file/123.txt before timeout")
 			},
@@ -107,7 +107,7 @@ func Test_waitFile(t *testing.T) {
 	tests := map[string]tailTests{
 		"unable to find file + valid max wait time": {
 			file:    "/random/file/123.txt",
-			maxwait: twelveSec, // 12s
+			maxwait: twelve, // 12s
 			assertError: func(t *testing.T, err error) {
 				assert.Equal(t, err.Error(), "file /random/file/123.txt not found")
 			},
@@ -121,14 +121,14 @@ func Test_waitFile(t *testing.T) {
 		},
 		"test file exists + valid max timeout": {
 			file:    f.Name(),
-			maxwait: twelveSec,
+			maxwait: twelve,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
 		"no test file declared": {
 			file:    "",
-			maxwait: twelveSec,
+			maxwait: twelve,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
@@ -168,10 +168,10 @@ func Test_watch(t *testing.T) {
 			done: make(chan struct{}),
 			msg:  helloWorld,
 			manageFile: func(filename string) {
-				time.Sleep(twoSec)
+				time.Sleep(two)
 				f, _ := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 700)
 				f.WriteString("Hello\nWorld!\n")
-				time.Sleep(twoSec)
+				time.Sleep(two)
 			},
 		},
 		"no filename provided": {
@@ -189,7 +189,7 @@ func Test_watch(t *testing.T) {
 			// Simulating the w.Error event cannot be done predictably.
 			msg: logging.NewMessenger(),
 			manageFile: func(filename string) {
-				time.Sleep(twoSec)
+				time.Sleep(two)
 				os.Remove(filename)
 			},
 		},
@@ -204,7 +204,7 @@ func Test_watch(t *testing.T) {
 			if tt.manageFile != nil {
 				tt.manageFile(tt.file)
 			}
-			time.Sleep(twoSec)
+			time.Sleep(two)
 			close(tt.done)
 		}()
 

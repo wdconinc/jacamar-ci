@@ -15,6 +15,8 @@ const (
 	DefaultSleep = 30 * time.Second
 )
 
+// Manager defines a shared set of procedures that can be leveraged by any
+// supported batch executor.
 type Manager interface {
 	BatchCmd() string
 	StateCmd() string
@@ -34,6 +36,8 @@ type Settings struct {
 	IllegalArgs []string // Arguments reserved by the executor.
 }
 
+// Job represents details/configrations associated with any batch executor
+// that are established at the start of a CI job.
 type Job struct {
 	batchCmd    string
 	stateCmd    string
@@ -42,18 +46,22 @@ type Job struct {
 	userArgs    []string // Arguments provided by the user.
 }
 
+// BatchCmd returns the command for submitting to the scheduler.
 func (j Job) BatchCmd() string {
 	return j.batchCmd
 }
 
+// StateCmd returns the command to obtaining a job's status from the scheduler.
 func (j Job) StateCmd() string {
 	return j.stateCmd
 }
 
+// StopCmd returns the command used to stop a currently scheduled job.
 func (j Job) StopCmd() string {
 	return j.stopCmd
 }
 
+// UserArgs returns all user defined argument for submission to the scheduler.
 func (j Job) UserArgs() string {
 	return strings.Join(j.userArgs, " ")
 }
@@ -117,6 +125,8 @@ func identifyUserArgs(key string, msg logging.Messenger) []string {
 	return strings.Split(args, " ")
 }
 
+// NewBatchJob uses the configuration and baseline Settings to establish an
+// interface for managing a scheduled CI job.
 func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) Manager {
 	return Job{
 		batchCmd:    PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),

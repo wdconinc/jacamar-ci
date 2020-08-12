@@ -14,10 +14,13 @@ const (
 	authEnv = "GITLAB_AUTH_TOKEN"
 )
 
+// Payload contains potential return values from the Federation validation.
 type Payload struct {
 	Username string `json:"username"`
 }
 
+// ValidationFactory returns the configuration appropriate function that will
+// be responsible for validating the authorization token and federated user.
 func ValidationFactory() func(string, string, string) (Payload, error) {
 	return validationScript
 }

@@ -12,6 +12,7 @@ var (
 	buildDate string
 )
 
+// Obtain returns properly formated version (--version) details.
 func Obtain() string {
 	return fmt.Sprintf(`Version: %s
 Git Commit: %s

@@ -8,6 +8,8 @@ import (
 	"time"
 )
 
+// MonitorSignal continuously monitors for SIGTERM until either it is
+// encountered of the channel closed.
 func (a *AbstractCommander) MonitorSignal(done chan struct{}) {
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM)
@@ -23,6 +25,8 @@ func (a *AbstractCommander) MonitorSignal(done chan struct{}) {
 	}
 }
 
+// MonitorTermination associates a command with the process of awaiting an identified
+// termination signal. If encountered the commanded with be properly terminated.
 func (a *AbstractCommander) MonitorTermination(cmd *exec.Cmd, done chan struct{}) {
 	if cmd == nil {
 		return

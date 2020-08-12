@@ -40,7 +40,7 @@ func unsetEnv(m map[string]string) {
 	}
 }
 
-func mockAuth_WorkingID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
+func mockAuthWorkingID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().Username().Return("user").AnyTimes()
 	m.EXPECT().HomeDir().Return("/home/user").AnyTimes()
@@ -48,7 +48,7 @@ func mockAuth_WorkingID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	return m
 }
 
-func mockAuth_ErrorID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
+func mockAuthErrorID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().IntegerID().Return(0, 0, errors.New("error message")).MaxTimes(1)
 	return m
@@ -283,14 +283,14 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 			},
 		},
 		"error attempting to validate target use context": {
-			auth:    mockAuth_ErrorID(ctrl),
+			auth:    mockAuthErrorID(ctrl),
 			abscmdr: command.NewAbsCmdr(done),
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "unable to generate setuid command: error message")
 			},
 		},
 		"valid setuid bash command generated": {
-			auth:    mockAuth_WorkingID(ctrl),
+			auth:    mockAuthWorkingID(ctrl),
 			abscmdr: command.NewAbsCmdr(done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -303,7 +303,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 			},
 		},
 		"SigtermReceived functions correctly against defaults": {
-			auth:    mockAuth_WorkingID(ctrl),
+			auth:    mockAuthWorkingID(ctrl),
 			abscmdr: command.NewAbsCmdr(done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)

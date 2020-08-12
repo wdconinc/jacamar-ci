@@ -22,7 +22,7 @@ func TestMechanism_targetValidUser(t *testing.T) {
 
 	tests := map[string]bashTests{
 		"valid command generated": {
-			auth: mockAuth_WorkingID(ctrl),
+			auth: mockAuthWorkingID(ctrl),
 			s:    workingShell,
 			assertCommand: func(t *testing.T, cmd *exec.Cmd) {
 				assert.NotNil(t, cmd)
@@ -35,14 +35,14 @@ func TestMechanism_targetValidUser(t *testing.T) {
 			},
 		},
 		"error encountered by IntegerID": {
-			auth: mockAuth_ErrorID(ctrl),
+			auth: mockAuthErrorID(ctrl),
 			s:    workingShell,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "error message")
 			},
 		},
 		"improperly generate cmd, nil SysProcAttr caught": {
-			auth: mockAuth_WorkingID(ctrl),
+			auth: mockAuthWorkingID(ctrl),
 			s:    &shell{cmd: nil},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "required cmd structure is nil, ensure proper generation in build()")

@@ -186,7 +186,7 @@ func TestCreateGitAskpass(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
-		"direcotry does not exist": {
+		"directory does not exist": {
 			dir: "/does/not/exist",
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "mkdir /does/not/exist/.git: no such file or directory")

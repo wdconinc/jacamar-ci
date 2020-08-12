@@ -11,11 +11,14 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
+// Payload contains potential return values from the RunAs validation.
 type Payload struct {
 	Username    string `json:"username"`
 	Sharedgroup string `json:"sharedgroup"`
 }
 
+// ValidationFactory returns the configuration appropriate function that will
+// be responsible for validating the current and target service user.
 func ValidationFactory() func(string, string, string) (Payload, error) {
 	return validationScript
 }
