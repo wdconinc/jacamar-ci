@@ -4,13 +4,11 @@ package basic
 
 import (
 	"fmt"
-	"os"
-	"os/user"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 type mechanism struct {
@@ -41,34 +39,23 @@ func (m *mechanism) SigtermReceived() bool {
 	return m.cmdr.SigtermReceived()
 }
 
-func (m *mechanism) TransferFile(src, dest string, auth authuser.Authorized, msg logging.Messenger) error {
-	usr, err := user.Current()
+func (m *mechanism) TransferScript(path, stage, projectDir string, maxEnvChars int) error {
+	rules := augmenter.Rules{
+		UnrestrictedCmdline:  false,
+		AllowUserCredentials: false,
+		RedactedEnvVars: []string{
+			"GITLAB_AUTH_TOKEN",
+		},
+	}
+
+	contents, err := rules.JobScript(path, stage, projectDir)
 	if err != nil {
 		return err
 	}
 
-	if usr.Uid == "0" {
-		if err := changeOwner(src, auth); err != nil {
-			return err
-		}
-	}
-
-	if err := os.Rename(src, dest); err != nil {
-		msg.Warn("Error during file transfer: %s", err.Error())
-		return err
-	}
+	m.cmdr.AppendEnv(envparser.EstablishScriptEnv(contents, maxEnvChars))
 
 	return nil
-}
-
-func changeOwner(file string, au authuser.Authorized) error {
-	uid, gid, err := au.IntegerID()
-	if err != nil {
-		return err
-	}
-
-	err = os.Chown(file, uid, gid)
-	return err
 }
 
 // NewMechanism generates a basic Runner interface that will insert

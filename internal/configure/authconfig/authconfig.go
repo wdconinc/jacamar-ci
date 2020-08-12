@@ -106,5 +106,13 @@ func NewAuthConfig(tar string) (cfg Config, err error) {
 	} else {
 		cfg.opt, err = cfg.LoadFile(tar)
 	}
+	defaults(&cfg)
+
 	return
+}
+
+func defaults(cfg *Config) {
+	if cfg.opt.Auth.MaxEnvChars == 0 {
+		cfg.opt.Auth.MaxEnvChars = 10000
+	}
 }

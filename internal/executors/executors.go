@@ -4,11 +4,13 @@ package executors
 
 import (
 	"fmt"
+	"io/ioutil"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -78,12 +80,21 @@ func (a *AbstractExecutor) Prepare(e Executor) error {
 // Run realizes generic aspects of the run_exec custom executor stage prior to calling
 // the associated Executor interface.
 func (a *AbstractExecutor) Run(e Executor) error {
+	tar := fmt.Sprintf("%s/%s.bash", a.Auth.ScriptDir(), a.Stage)
+	if err := relocateJobScript(a.ScriptPath, tar, a.Stage, a.Env.StatefulEnv.BuildsDir); err != nil {
+		return fmt.Errorf("unable to relocateJobScript (%s): %w", a.ScriptPath, err)
+	}
+	a.ScriptPath = tar
 	defer os.Remove(a.ScriptPath) // Remove job script to avoid storing tokens locally.
 
 	if a.Stage == "prepare_script" {
 		// We use our own more detailed message, thus can ignore the GitLab generated one.
-		msg := a.printPrepareMessage()
-		fmt.Println(msg)
+		fmt.Println(a.printPrepareMessage())
+	} else if a.Stage == "get_sources" {
+		if err := augmenter.CreateGitAskpass(a.Env.StatefulEnv.BuildsDir, a.Env.RequiredEnv.JobToken); err != nil {
+			return fmt.Errorf("unable to CreateGitAskpass: %w", err)
+		}
+
 	}
 
 	return e.Run()
@@ -93,6 +104,15 @@ func (a *AbstractExecutor) Run(e Executor) error {
 // calling the associated Executor interface.
 func (a *AbstractExecutor) Cleanup(e Executor) error {
 	defer a.cleanupScriptDir()
+
+	// Remove GitAskPass directory if it had been created.
+	if a.Env.StatefulEnv.BuildsDir != "" {
+		if _, err := os.Stat(a.Env.StatefulEnv.BuildsDir); err == nil {
+			if err := os.RemoveAll(augmenter.GitAskpassDir(a.Env.StatefulEnv.BuildsDir)); err != nil {
+				a.Msg.Warn("Failed to clean up GIT_ASKPASS directory: ", err.Error())
+			}
+		}
+	}
 
 	return e.Cleanup()
 }
@@ -133,4 +153,41 @@ func (a *AbstractExecutor) cleanupScriptDir() {
 			a.Msg.Warn("error encountered while attempting to copy log directory: %s", out)
 		}
 	}
+}
+
+// relocateJobScript ensures the proper relocations of a job script from the source path
+// provided via command line arguments to the target. The current run_exec stage along with
+// the established builds_dir must be provided.
+func relocateJobScript(srcPath, tarPath, stage, buildsDir string) (err error) {
+	var contents string
+
+	if srcPath == "env-script" {
+		contents, err = envparser.RetrieveScriptEnv()
+		if err != nil {
+			return fmt.Errorf("unable to RetrieveScriptEnv: %w", err)
+		}
+	} else {
+		rules := augmenter.Rules{} // Default rules only
+		contents, err = rules.JobScript(srcPath, stage, buildsDir)
+		if err != nil {
+			return fmt.Errorf("unable to augment CI JobScript: %w", err)
+		}
+	}
+
+	return finalizeJobScript(contents, tarPath)
+}
+
+// finalizeJobScript prepares a runner generated script for usage with any executor,
+// ensuring the script will result in the appropriate shell settings. Script is then
+// written to target file.
+func finalizeJobScript(contents, target string) error {
+	l := strings.Split(string(contents), "\n")
+	if envparser.EtcProfileOnly() {
+		l = append(l, "")
+		copy(l[2:], l[1:])
+		l[1] = "source /etc/profile"
+	}
+
+	contents = strings.Join(l, "\n")
+	return ioutil.WriteFile(target, []byte(contents), usertools.FilePermissions)
 }

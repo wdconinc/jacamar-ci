@@ -86,3 +86,15 @@ func (mr *MockCommanderMockRecorder) SigtermReceived() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigtermReceived", reflect.TypeOf((*MockCommander)(nil).SigtermReceived))
 }
+
+// AppendEnv mocks base method
+func (m *MockCommander) AppendEnv(arg0 []string) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "AppendEnv", arg0)
+}
+
+// AppendEnv indicates an expected call of AppendEnv
+func (mr *MockCommanderMockRecorder) AppendEnv(arg0 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AppendEnv", reflect.TypeOf((*MockCommander)(nil).AppendEnv), arg0)
+}

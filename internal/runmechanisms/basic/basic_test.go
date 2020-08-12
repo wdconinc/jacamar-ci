@@ -1,15 +1,11 @@
 package basic
 
 import (
-	"errors"
-	"io/ioutil"
-	"os"
-	"os/user"
-	"strconv"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/golang/mock/gomock"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_command"
@@ -21,86 +17,13 @@ import (
 type basicTests struct {
 	src  string
 	dest string
+	dir  string
 	auth *mock_authuser.MockAuthorized
+	cmdr *mock_command.MockCommander
 	msg  logging.Messenger
 
 	assertError  func(*testing.T, error)
 	assertString func(*testing.T, string)
-}
-
-// Once we've moved away from relyin on chown this can be removed.
-func Test_TransferFile(t *testing.T) {
-	usr, _ := user.Current()
-	uid, _ := strconv.Atoi(usr.Uid)
-	gid, _ := strconv.Atoi(usr.Gid)
-
-	if uid != 0 {
-		t.Skip("Must be root for changeOwner test")
-	}
-
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	correct := mock_authuser.NewMockAuthorized(ctrl)
-	correct.EXPECT().IntegerID().Return(uid, gid, nil).MaxTimes(2)
-	chownErr := mock_authuser.NewMockAuthorized(ctrl)
-	chownErr.EXPECT().IntegerID().Return(-1, -1, nil).MaxTimes(1)
-	idErr := mock_authuser.NewMockAuthorized(ctrl)
-	idErr.EXPECT().IntegerID().Return(0, 0, errors.New("error message")).MaxTimes(1)
-
-	// Source file
-	fSrc, err := ioutil.TempFile(os.TempDir(), "Test_changeOwner")
-	assert.NoError(t, err, "error creating test file")
-	defer os.Remove(fSrc.Name())
-
-	// Destination file
-	fDest, err := ioutil.TempFile(os.TempDir(), "Test_changeOwner")
-	assert.NoError(t, err, "error creating test file")
-	defer os.Remove(fDest.Name())
-
-	tests := map[string]basicTests{
-		"chown error encountered, no src providee": {
-			auth: chownErr,
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
-		"error identifying IntegerID, failed chown command": {
-			src:  fSrc.Name(),
-			auth: idErr,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "error message")
-			},
-		},
-		"error during rename encountered, not dest provided": {
-			src:  fSrc.Name(),
-			msg:  logging.NewMessenger(),
-			auth: correct,
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
-		"source file correctly transferered to destination": {
-			src:  fSrc.Name(),
-			dest: fDest.Name(),
-			auth: correct,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			m := &mechanism{}
-
-			err := m.TransferFile(tt.src, tt.dest, tt.auth, tt.msg)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
 }
 
 func TestNewMechanism(t *testing.T) {
@@ -130,4 +53,45 @@ func TestNewMechanism(t *testing.T) {
 		r.CommandDir(stdin)
 		r.SigtermReceived()
 	})
+}
+
+func Test_mechanism_TransferScript(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_command.NewMockCommander(ctrl)
+	m.EXPECT().AppendEnv([]string{"JACAMAR_SCRIPT_CONTENTS_0=IyEvdXNyL2Jpbi9lbnYgYmFzaAoKc2V0IC1lbyBwaXBlZmFpbApzZXQgK28gbm9jbG9iYmVyCjogfCBldmFsICQnZWNobyAiUnVubmluZyBqb2Igc2NyaXB0Li4uIlxuJwpleGl0IDAK"}).Times(1)
+
+	tests := map[string]basicTests{
+		"bad file path (src) provided": {
+			src:  "/not/a/valid/file.bash",
+			dest: "prepare_script",
+			dir:  "/var/tmp",
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "open /not/a/valid/file.bash: no such file or directory")
+			},
+		},
+		"basic prepare_script provided and transferred to environment": {
+			src:  "../../../test/testdata/jobscript.bash",
+			dest: "prepare_script",
+			dir:  "/var/tmp",
+			cmdr: m,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			m := mechanism{
+				cmdr: tt.cmdr,
+			}
+			err := m.TransferScript(tt.src, tt.dest, tt.dir, 1000)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
 }

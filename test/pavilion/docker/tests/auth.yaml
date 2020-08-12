@@ -4,18 +4,21 @@ _cfg-env:
     scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
   run:
     env:
-      CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
+      TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
+      TRUSTED_CI_JOB_ID: 123
+      TRUSTED_CI_JOB_TOKEN: T0k3n4Job
       CUSTOM_ENV_CI_PROJECT_PATH_SLUG: slug/test
       CUSTOM_ENV_GITLAB_USER_LOGIN: user
-      CUSTOM_ENV_CI_JOB_ID: 123
+      TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
+      TRUSTED_CI_SERVER_URL: 0.0.0.0:8080
 
 _user-authorized-setuid:
   inherits_from: _cfg-env
   run:
     env:
       JACAMAR_CI_BASE_DIR: /home/user/.jacamar-ci
-      JACAMAR_CI_BUILDS_DIR: /home/user/.jacamar-ci/builds
-      JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
+      TRUSTED_CI_BUILDS_DIR: /home/user/.jacamar-ci/builds
+      TRUSTED_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
       # test/pavilion/gitlab/config/user_authorized_setuid.toml
@@ -26,8 +29,8 @@ _job-dir-env:
   run:
     env:
       JACAMAR_CI_BASE_DIR: /var/tmp/user
-      JACAMAR_CI_BUILDS_DIR: /var/tmp/user/builds
-      JACAMAR_CI_CACHE_DIR: /var/tmp/user/cache
+      TRUSTED_CI_BUILDS_DIR: /var/tmp/user/builds
+      TRUSTED_CI_CACHE_DIR: /var/tmp/user/cache
       JACAMAR_CI_SCRIPT_DIR: /var/tmp/user/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
       # test/pavilion/gitlab/config/dir_authorized_setuid.toml
@@ -43,6 +46,9 @@ basic_1:
     cmds:
       - jacamar-auth --help
       - jacamar-auth --version
+  results:
+      evaluate:
+        result: 'return_value == 0'
 
 ###############################################################################
 # config_exec tests (100-199)
@@ -242,7 +248,7 @@ run-setuid-valid_300:
     cmds:
       - mkdir -p $JACAMAR_CI_SCRIPT_DIR && chown -R user:user /home/user
       - touch /tmp/test.bash && echo date >> /tmp/test.bash
-      - jacamar-auth run /tmp/test.bash stage
+      - jacamar-auth run /tmp/test.bash prepare_script
   results:
     parse:
       regex:

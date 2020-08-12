@@ -71,7 +71,8 @@ type Auth struct {
 	Downscope    string `toml:"downscope"`     // Target downscoping mechanism for execution of all CI scripts and generated commands through the auth mechanisms.
 	JacamarPath  string `toml:"jacamar_path"`  // Full path to the Jacamar application, used in constructing the command for job execution.
 	SourceScript string `toml:"source_script"` // Sourced prior to launching Jacamar, if auth is enabled this will be invoked by the target CI user.
-	Enabled      bool   `toml:"enabled"`       // Ensure the UID for the subsequent job is linked to the CI trigger user
+	MaxEnvChars  int    `toml:"max_env_chars"` // MaxEnvChars is the maximum number of characters one can have in the environment (default: 10000)
+	Enabled      bool   `toml:"enabled"`       // Ensure the UID for the subsequent job is linked to the CI trigger user.
 
 	Logging Logging `toml:"logging"`
 }

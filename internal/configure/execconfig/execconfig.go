@@ -80,6 +80,13 @@ func NewExecConfig(tar string) (cfg Config, err error) {
 	} else {
 		cfg.opt, err = cfg.LoadFile(tar)
 	}
+	defaults(&cfg)
 
 	return
+}
+
+func defaults(cfg *Config) {
+	if cfg.opt.Batch.NFSTimeout == "" {
+		cfg.opt.Batch.NFSTimeout = "30s"
+	}
 }

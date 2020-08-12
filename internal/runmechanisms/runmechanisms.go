@@ -1,10 +1,5 @@
 package runmechanisms
 
-import (
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
-)
-
 // Runner implements a supported interface with a goal of allowing commands (provided
 // in stdin form) to be executed by an underlying layer remaining consistent across
 // job execution.
@@ -33,7 +28,7 @@ type Runner interface {
 	CommandDir(dir string)
 	// SigtermReceived returns a boolean based upon if a SIGTERM has been captured.
 	SigtermReceived() bool
-	// TransferFile using the underlying mechanism, transfer a file to a new destination
-	// owned by the target authorized user.
-	TransferFile(src, dest string, au authuser.Authorized, msg logging.Messenger) error
+	// TransferScript leverages any underlying commander to provides the job scripts
+	// contents via environment varaibles.
+	TransferScript(path, stage, projectDir string, maxEnvChars int) error
 }

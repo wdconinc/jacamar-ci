@@ -42,7 +42,7 @@ linters-settings:
     min-complexity: 18
   goconst:
     min-len: 3
-    min-occurrences: 3
+    min-occurrences: 4
   gocyclo:
     min-complexity: 10
   gofmt:

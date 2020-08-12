@@ -8,7 +8,10 @@
 package envparser
 
 import (
+	"encoding/base64"
+	"errors"
 	"fmt"
+	"math"
 	"os"
 	"reflect"
 	"strconv"
@@ -32,24 +35,30 @@ const (
 	SysCodePrefix = "SYSTEM_FAILURE_EXIT_CODE"
 	// BuildCodePrefix is the environment variable key for the preferred build failure exit status.
 	BuildCodePrefix = "BUILD_FAILURE_EXIT_CODE"
-	errSuffix       = "this error is not caused by the configuration of your CI job and should be reported to the developer if it continues."
+	// ScriptContentsPrefix is the prefix for all environment varaibles set with the encoded script contents.
+	ScriptContentsPrefix = "JACAMAR_SCRIPT_CONTENTS_"
+	errSuffix            = "this error is not caused by the configuration of your CI job, verify the build of GitLab meets the Jacamar requirements."
 )
 
 // RequiredEnv identifies and separate required variables from the CustomEnv
-// provided by the executor for easy retrival.
+// provided by the executor for easy retrival."
 type RequiredEnv struct {
-	ConcurrentID string `key:"CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID"`
-	JobID        string `key:"CUSTOM_ENV_CI_JOB_ID"`
-	ProjectSlug  string `key:"CUSTOM_ENV_CI_PROJECT_PATH_SLUG"`
-	UserLogin    string `key:"CUSTOM_ENV_GITLAB_USER_LOGIN"`
+	ConcurrentID string `key:"TRUSTED_CI_CONCURRENT_PROJECT_ID"`
+	JobID        string `key:"TRUSTED_CI_JOB_ID"`
+	JobToken     string `key:"TRUSTED_CI_JOB_TOKEN"`
+	// TODO (paulbry) swtich to job JWT (replace slug + login)
+	ProjectSlug string `key:"CUSTOM_ENV_CI_PROJECT_PATH_SLUG"`
+	UserLogin   string `key:"CUSTOM_ENV_GITLAB_USER_LOGIN"`
+	RunnerShort string `key:"TRUSTED_CI_RUNNER_SHORT_TOKEN"`
+	ServerURL   string `key:"TRUSTED_CI_SERVER_URL"`
 }
 
 // StatefulEnv maintains variables provided back to the runner during the configuration
 // that are then made available to subsequent stages.
 type StatefulEnv struct {
 	BaseDir     string `key:"JACAMAR_CI_BASE_DIR" required:"true"`      // ValidUser.BaseDir
-	BuildsDir   string `key:"JACAMAR_CI_BUILDS_DIR" required:"true"`    // ValidUser.BuildsDir
-	CacheDir    string `key:"JACAMAR_CI_CACHE_DIR" required:"true"`     // ValidUser.CacheDir
+	BuildsDir   string `key:"TRUSTED_CI_BUILDS_DIR" required:"true"`    // ValidUser.BuildsDir
+	CacheDir    string `key:"TRUSTED_CI_CACHE_DIR" required:"true"`     // ValidUser.CacheDir
 	RequestUser string `key:"JACAMAR_CI_REQUEST_USER" required:"false"` // ValidUser.RequestUser
 	ScriptDir   string `key:"JACAMAR_CI_SCRIPT_DIR" required:"true"`    // ValidUser.ScriptDir
 	SharedGroup string `key:"JACAMAR_CI_SHARED_GROUP" required:"false"` // ValidUser.SharedGroup
@@ -77,14 +86,13 @@ func Fetcher(stateReq bool) (ExecutorEnv, error) {
 		StatefulEnv: StatefulEnv{},
 	}
 
-	cEnv := envByPrefix(UserEnvPrefix)
-	if err := (&je.RequiredEnv).keyVarMapping(cEnv); err != nil {
+	env := envMap()
+	if err := (&je.RequiredEnv).keyVarMapping(env); err != nil {
 		return je, err
 	}
 
 	if stateReq {
-		sEnv := envByPrefix(StatefulEnvPrefix)
-		if err := (&je.StatefulEnv).keyVarMapping(sEnv); err != nil {
+		if err := (&je.StatefulEnv).keyVarMapping(env); err != nil {
 			return je, err
 		}
 	}
@@ -119,13 +127,82 @@ func ExitCodes() (sysExit, buildExit int) {
 	return
 }
 
-// envByPrefix returns all environment variables, removing the identifying prefix
-func envByPrefix(prefix string) map[string]string {
-	m := make(map[string]string)
-	ce := os.Environ()
+// EstablishScriptEnv splits the contents of a CI job script according to the
+// maximum environment character length and set's every envrionment varaible
+// accordingly.
+func EstablishScriptEnv(contents string, maxEnvChars int) []string {
+	if contents == "" || maxEnvChars == 0 {
+		return []string{}
+	}
 
-	for _, e := range ce {
-		if strings.HasPrefix(e, prefix) {
+	encoded := base64.StdEncoding.EncodeToString([]byte(contents))
+	l := len(encoded)
+	n := 0
+
+	env := make([]string, int(math.Ceil(float64(l)/float64(maxEnvChars))))
+
+	for i := 0; i < l; i += maxEnvChars {
+		if (l - i) <= maxEnvChars {
+			env[n] = fmt.Sprintf("%s%d=%s", ScriptContentsPrefix, n, encoded[i:])
+		} else {
+			env[n] = fmt.Sprintf("%s%d=%s", ScriptContentsPrefix, n, encoded[i:i+maxEnvChars])
+		}
+		n++
+	}
+
+	return env
+}
+
+// RetrieveScriptEnv returns the full contents of a job script transfered
+// via envrionment varaibles. An empty string will result in an error.
+func RetrieveScriptEnv() (string, error) {
+	var sb strings.Builder
+	n := 0
+
+	for {
+		val, exists := os.LookupEnv(ScriptContentsPrefix + strconv.Itoa(n))
+		if !exists {
+			break
+		}
+		sb.WriteString(val)
+		n++
+
+		// Avoid passing large varaibles to new processes when not required.
+		defer os.Unsetenv(ScriptContentsPrefix + strconv.Itoa(n))
+	}
+
+	if sb.Len() == 0 {
+		return "", errors.New("failed to retreive script from environment")
+	}
+
+	decoded, err := base64.StdEncoding.DecodeString(sb.String())
+	if err != nil {
+		return "", fmt.Errorf("error decoding script contents, %w", err)
+	}
+
+	return string(decoded), nil
+}
+
+// SupportedPrefix ensures that the environment variable key provided
+// has a supported prefix (only). This should be used to avoid sharing
+// or closely analysing environment variables not associated with the
+// custom executor model. IMPORTANT: this does not guarantee security.
+func SupportedPrefix(s string) bool {
+	if strings.HasPrefix(s, UserEnvPrefix) ||
+		strings.HasPrefix(s, StatefulEnvPrefix) ||
+		strings.HasPrefix(s, ScriptContentsPrefix) ||
+		strings.HasPrefix(s, "TRUSTED_") {
+		return true
+	}
+	return false
+}
+
+func envMap() map[string]string {
+	env := os.Environ()
+	m := make(map[string]string)
+
+	for _, e := range env {
+		if SupportedPrefix(e) {
 			k := strings.Split(e, "=")[0]
 			v := strings.Join(strings.Split(e, "=")[1:], "=")
 			m[k] = v

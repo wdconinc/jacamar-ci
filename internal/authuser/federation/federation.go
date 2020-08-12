@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"strings"
 	"syscall"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -62,7 +61,7 @@ func invokeFederationScript(script, verifier, username string) (bool, []byte) {
 	// We want to avoid passing potential tokens to more process than necessary.
 	var tarEnv []string
 	for _, val := range os.Environ() {
-		if !strings.HasPrefix(val, envparser.UserEnvPrefix) {
+		if !envparser.SupportedPrefix(val) {
 			tarEnv = append(tarEnv, val)
 		}
 	}

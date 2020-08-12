@@ -102,20 +102,6 @@ func (mr *MockManagerMockRecorder) NFSTimeout(arg0, arg1 interface{}) *gomock.Ca
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NFSTimeout", reflect.TypeOf((*MockManager)(nil).NFSTimeout), arg0, arg1)
 }
 
-// UpdateJobScript mocks base method
-func (m *MockManager) UpdateJobScript(arg0 string) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateJobScript", arg0)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// UpdateJobScript indicates an expected call of UpdateJobScript
-func (mr *MockManagerMockRecorder) UpdateJobScript(arg0 interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateJobScript", reflect.TypeOf((*MockManager)(nil).UpdateJobScript), arg0)
-}
-
 // CheckIllegalArgs mocks base method
 func (m *MockManager) CheckIllegalArgs() string {
 	m.ctrl.T.Helper()
