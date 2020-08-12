@@ -177,6 +177,7 @@ func init() {
 		ProjectSlug:  "group/project",
 		UserLogin:    "tester",
 		JobID:        "123",
+		RunnerShort:  "short",
 	}
 	currentUsr, _ = user.Current()
 }

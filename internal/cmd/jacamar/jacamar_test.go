@@ -147,6 +147,8 @@ func init() {
 		"CUSTOM_ENV_CI_PROJECT_PATH_SLUG":  "group/project",
 		"CUSTOM_ENV_GITLAB_USER_LOGIN":     "user",
 		"TRUSTED_CI_SERVER_URL":            "gitlab.url",
+		"TRUSTED_CI_BUILDS_DIR":            "/ci/builds",
+		"TRUSTED_CI_CACHE_DIR":             "/ci/cache",
 	}
 	curUser, _ = user.Current()
 

@@ -46,11 +46,6 @@ func Start(c arguments.ConcreteArgs) {
 	ae.Env.SysExitCode = sys
 	ae.Env.BuildExitCode = build
 
-	if c.Config != nil {
-		preparations.ConfigExec(ae, c)
-		return
-	}
-
 	done := make(chan struct{})
 	defer close(done)
 
@@ -62,6 +57,11 @@ func Start(c arguments.ConcreteArgs) {
 		preparations.StdError(c, ae.Env.SysExitCode, runMechError(c, err, ae.Cfg.Auth().Downscope).Error(), ae.Msg)
 	}
 	ae.Runner = run
+
+	if c.Config != nil {
+		preparations.ConfigExec(ae, c)
+		return
+	}
 
 	switch {
 	case c.Prepare != nil:
@@ -208,13 +208,13 @@ func newRunner(opt configure.Auth, auth authuser.Authorized, done chan struct{})
 		if err != nil {
 			return nil, err
 		}
-		return basic.NewMechanism(cmdr), nil
+		return basic.NewMechanism(cmdr, auth), nil
 	case command.DefaultMechanism:
 		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateStdShell()
 		if err != nil {
 			return nil, err
 		}
-		return basic.NewMechanism(cmdr), nil
+		return basic.NewMechanism(cmdr, auth), nil
 	default:
 		return nil, errors.New("invalid runner configuration, ensure supported downscope is defined")
 	}

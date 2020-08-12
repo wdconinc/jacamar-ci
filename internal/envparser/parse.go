@@ -57,8 +57,8 @@ type RequiredEnv struct {
 // that are then made available to subsequent stages.
 type StatefulEnv struct {
 	BaseDir     string `key:"JACAMAR_CI_BASE_DIR" required:"true"`      // ValidUser.BaseDir
-	BuildsDir   string `key:"TRUSTED_CI_BUILDS_DIR" required:"true"`    // ValidUser.BuildsDir
-	CacheDir    string `key:"TRUSTED_CI_CACHE_DIR" required:"true"`     // ValidUser.CacheDir
+	BuildsDir   string `key:"JACAMAR_CI_BUILDS_DIR" required:"true"`    // ValidUser.BuildsDir
+	CacheDir    string `key:"JACAMAR_CI_CACHE_DIR" required:"true"`     // ValidUser.CacheDir
 	RequestUser string `key:"JACAMAR_CI_REQUEST_USER" required:"false"` // ValidUser.RequestUser
 	ScriptDir   string `key:"JACAMAR_CI_SCRIPT_DIR" required:"true"`    // ValidUser.ScriptDir
 	SharedGroup string `key:"JACAMAR_CI_SHARED_GROUP" required:"false"` // ValidUser.SharedGroup
@@ -191,7 +191,7 @@ func SupportedPrefix(s string) bool {
 	if strings.HasPrefix(s, UserEnvPrefix) ||
 		strings.HasPrefix(s, StatefulEnvPrefix) ||
 		strings.HasPrefix(s, ScriptContentsPrefix) ||
-		strings.HasPrefix(s, "TRUSTED_") {
+		strings.HasPrefix(s, "TRUSTED_CI_") {
 		return true
 	}
 	return false

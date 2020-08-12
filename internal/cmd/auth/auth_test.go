@@ -179,9 +179,11 @@ func Test_runMechanism(t *testing.T) {
 	defer ctrl.Finish()
 
 	pass := mock_authuser.NewMockAuthorized(ctrl)
-	pass.EXPECT().Username().Return("user").AnyTimes()
-	pass.EXPECT().HomeDir().Return("/home/user").AnyTimes()
-	pass.EXPECT().IntegerID().Return(1000, 1000, nil).AnyTimes()
+	pass.EXPECT().Username().Return("user").Times(1)
+	pass.EXPECT().HomeDir().Return("/home/user").Times(1)
+	pass.EXPECT().BuildsDir().Return("/home/user/builds").Times(2)
+	pass.EXPECT().CacheDir().Return("/home/user/cache").Times(2)
+	pass.EXPECT().IntegerID().Return(1000, 1000, nil).Times(1)
 
 	fail := mock_authuser.NewMockAuthorized(ctrl)
 	fail.EXPECT().Username().Return("user").AnyTimes()
@@ -298,6 +300,8 @@ func init() {
 		"CUSTOM_ENV_CI_PROJECT_PATH_SLUG":  "group/project",
 		"CUSTOM_ENV_GITLAB_USER_LOGIN":     "user",
 		"TRUSTED_CI_SERVER_URL":            "gitlab.url",
+		"TRUSTED_CI_BUILDS_DIR":            "/ci/builds",
+		"TRUSTED_CI_CACHE_DIR":             "/ci/cache",
 	}
 	curUser, _ = user.Current()
 

@@ -23,8 +23,8 @@ _job-home-env:
   run:
     env:
       JACAMAR_CI_BASE_DIR: /root/.jacamar-ci
-      TRUSTED_CI_BUILDS_DIR: /root/.jacamar-ci/builds
-      TRUSTED_CI_CACHE_DIR: /root/.jacamar-ci/cache
+      JACAMAR_CI_BUILDS_DIR: /root/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /root/.jacamar-ci/cache
       JACAMAR_CI_SCRIPT_DIR: /root/.jacamar-ci/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: root
       # test/pavilion/gitlab/config/user_authorized_setuid.toml
@@ -35,8 +35,8 @@ _job-dir-env:
   run:
     env:
       JACAMAR_CI_BASE_DIR: /var/tmp/root
-      TRUSTED_CI_BUILDS_DIR: /var/tmp/root/builds
-      TRUSTED_CI_CACHE_DIR: /var/tmp/root/cache
+      JACAMAR_CI_BUILDS_DIR: /var/tmp/root/builds
+      JACAMAR_CI_CACHE_DIR: /var/tmp/root/cache
       JACAMAR_CI_SCRIPT_DIR: /var/tmp/root/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: root
       # test/pavilion/gitlab/config/dir_authorized_setuid.toml
@@ -103,7 +103,7 @@ config-custom-dir_102:
     parse:
       regex:
         - key: builds_dir
-          regex: '"builds_dir":"/custom/builds/dir/root/builds"'
+          regex: '"builds_dir":"/custom/builds/dir/root/builds/token123/000"'
           action: store_true
     evaluate:
       result: 'builds_dir'
@@ -134,7 +134,7 @@ prepare-home-dir_200:
     cmds:
       - 'jacamar prepare'
       - 'namei -l $JACAMAR_CI_BASE_DIR'
-      - 'namei -l $TRUSTED_CI_BUILDS_DIR'
+      - 'namei -l $JACAMAR_CI_BUILDS_DIR'
       - 'namei -l $JACAMAR_CI_CACHE_DIR'
       - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
       # We don't need to confirm permissions, only the folder existence as we 
@@ -150,7 +150,7 @@ prepare-data-dir_201:
     cmds:
       - 'jacamar prepare'
       - 'namei -l $JACAMAR_CI_BASE_DIR'
-      - 'namei -l $TRUSTED_CI_BUILDS_DIR'
+      - 'namei -l $JACAMAR_CI_BUILDS_DIR'
       - 'namei -l $JACAMAR_CI_CACHE_DIR'
       - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
   results:
@@ -240,7 +240,7 @@ cleanup-missing-directories_402:
   summary: Cleanup requires
   run:
     env:
-      TRUSTED_CI_BUILDS_DIR: /dir/not/found
+      JACAMAR_CI_BUILDS_DIR: /dir/not/found
     cmds:
       - 'jacamar cleanup'
   results:
@@ -259,7 +259,7 @@ cleanup-verify-script_403:
     env:
       CUSTOM_ENV_COPY_SCHEDULER_LOGS: /root/logs
     cmds:
-      - mkdir -p ${JACAMAR_CI_BASE_DIR} ${JACAMAR_CI_SCRIPT_DIR} ${JACAMAR_CI_CACHE_DIR} ${TRUSTED_CI_BUILDS_DIR}
+      - mkdir -p ${JACAMAR_CI_BASE_DIR} ${JACAMAR_CI_SCRIPT_DIR} ${JACAMAR_CI_CACHE_DIR} ${JACAMAR_CI_BUILDS_DIR}
       - chmod -R 700 ${JACAMAR_CI_BASE_DIR}
       - touch ${JACAMAR_CI_SCRIPT_DIR}/{output,error}
       - 'jacamar cleanup'

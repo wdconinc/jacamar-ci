@@ -17,8 +17,8 @@ _user-authorized-setuid:
   run:
     env:
       JACAMAR_CI_BASE_DIR: /home/user/.jacamar-ci
-      TRUSTED_CI_BUILDS_DIR: /home/user/.jacamar-ci/builds
-      TRUSTED_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
+      JACAMAR_CI_BUILDS_DIR: /home/user/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
       # test/pavilion/gitlab/config/user_authorized_setuid.toml
@@ -29,8 +29,8 @@ _job-dir-env:
   run:
     env:
       JACAMAR_CI_BASE_DIR: /var/tmp/user
-      TRUSTED_CI_BUILDS_DIR: /var/tmp/user/builds
-      TRUSTED_CI_CACHE_DIR: /var/tmp/user/cache
+      JACAMAR_CI_BUILDS_DIR: /var/tmp/user/builds
+      JACAMAR_CI_CACHE_DIR: /var/tmp/user/cache
       JACAMAR_CI_SCRIPT_DIR: /var/tmp/user/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
       # test/pavilion/gitlab/config/dir_authorized_setuid.toml

@@ -25,6 +25,7 @@ type Authorized interface {
 	BuildsDir() string
 	CacheDir() string
 	ScriptDir() string
+	SharedBuildsDir() bool
 	BuildState() envparser.StatefulEnv
 	PrepareNotification() string
 }
@@ -76,12 +77,12 @@ func (u UserContext) BaseDir() string {
 	return u.baseDir
 }
 
-// BuildsDir is the working directory where the job will be created.
+// BuildsDir is the working directory created on the local file system.
 func (u UserContext) BuildsDir() string {
 	return u.buildsDir
 }
 
-// CacheDir is the directory where local cache will be stored.
+// CacheDir is the working directory created on the local file system.
 func (u UserContext) CacheDir() string {
 	return u.cacheDir
 }
@@ -89,6 +90,11 @@ func (u UserContext) CacheDir() string {
 // ScriptDir is the directory for script storage and command execution.
 func (u UserContext) ScriptDir() string {
 	return u.scriptDir
+}
+
+// SharedBuildsDir whether the builds directory is shared between concurrent jobs.
+func (u UserContext) SharedBuildsDir() bool {
+	return false
 }
 
 // BuildState populates and return the StatefulEnv.

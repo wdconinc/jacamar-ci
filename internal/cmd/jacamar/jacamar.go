@@ -139,5 +139,5 @@ func newRunner(auth authuser.Authorized, done chan struct{}) (runmechanisms.Runn
 	if err != nil {
 		return nil, err
 	}
-	return basic.NewMechanism(cmdr), nil
+	return basic.NewMechanism(cmdr, auth), nil
 }

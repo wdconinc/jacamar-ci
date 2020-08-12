@@ -40,9 +40,9 @@ func (a *AbstractExecutor) configJSON() (string, error) {
 	state[configure.EnvVariable] = a.ExecOptions
 
 	p := &proj{
-		Builds:   a.Auth.BuildsDir(),
-		Cache:    a.Auth.CacheDir(),
-		Share:    true,
+		Builds:   a.Runner.BuildsDir(),
+		Cache:    a.Runner.CacheDir(),
+		Share:    a.Auth.SharedBuildsDir(),
 		Hostname: host,
 		State:    state,
 		Driver: map[string]string{

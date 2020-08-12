@@ -31,4 +31,8 @@ type Runner interface {
 	// TransferScript leverages any underlying commander to provides the job scripts
 	// contents via environment variables.
 	TransferScript(path, stage, projectDir string, maxEnvChars int) error
+	// BuildsDir returns the directory for reporting to GitLab.
+	BuildsDir() string
+	// CacheDir returns the directory for reporting to GitLab.
+	CacheDir() string
 }

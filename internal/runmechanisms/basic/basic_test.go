@@ -33,16 +33,20 @@ func TestNewMechanism(t *testing.T) {
 	stdin := "stdin"
 	script := "script"
 
-	m := mock_command.NewMockCommander(ctrl)
-	m.EXPECT().PipeOutput(stdin + " " + script).Return(nil).Times(1)
-	m.EXPECT().PipeOutput(stdin).Return(nil).Times(1)
-	m.EXPECT().ReturnOutput(stdin+" "+script).Return("out", nil).Times(1)
-	m.EXPECT().ReturnOutput(stdin).Return("out", nil).Times(1)
-	m.EXPECT().CommandDir(stdin).Times(1)
-	m.EXPECT().SigtermReceived().Return(true).Times(1)
+	mCmdr := mock_command.NewMockCommander(ctrl)
+	mCmdr.EXPECT().PipeOutput(stdin + " " + script).Return(nil).Times(1)
+	mCmdr.EXPECT().PipeOutput(stdin).Return(nil).Times(1)
+	mCmdr.EXPECT().ReturnOutput(stdin+" "+script).Return("out", nil).Times(1)
+	mCmdr.EXPECT().ReturnOutput(stdin).Return("out", nil).Times(1)
+	mCmdr.EXPECT().CommandDir(stdin).Times(1)
+	mCmdr.EXPECT().SigtermReceived().Return(true).Times(1)
+
+	mAuth := mock_authuser.NewMockAuthorized(ctrl)
+	mAuth.EXPECT().BuildsDir().Return("/builds/dir").Times(1)
+	mAuth.EXPECT().CacheDir().Return("/cache/dir").Times(1)
 
 	t.Run("verify no alterations made by basic implementation of runner interface", func(t *testing.T) {
-		r := NewMechanism(m)
+		r := NewMechanism(mCmdr, mAuth)
 
 		// We are going to ignore returns and just rely on
 		// the expectations of the MockCommander.
@@ -52,6 +56,8 @@ func TestNewMechanism(t *testing.T) {
 		r.ReturnOutput(stdin)
 		r.CommandDir(stdin)
 		r.SigtermReceived()
+		assert.Equal(t, "/builds/dir", r.BuildsDir())
+		assert.Equal(t, "/cache/dir", r.CacheDir())
 	})
 }
 

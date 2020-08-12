@@ -32,7 +32,7 @@ func (u *UserContext) identifyDirectories(gen configure.General, req envparser.R
 
 func (u *UserContext) prepHomeDataDir(gen configure.General, req envparser.RequiredEnv) {
 	u.baseDir = u.homeDir + "/.jacamar-ci"
-	u.buildsDir = buildDir(u.baseDir)
+	u.buildsDir = buildDir(u.baseDir, req)
 	u.cacheDir = cacheDir(u.baseDir)
 	u.scriptDir = scriptDir(u.baseDir, req)
 
@@ -40,14 +40,14 @@ func (u *UserContext) prepHomeDataDir(gen configure.General, req envparser.Requi
 		base := customBuildsDir(u.homeDir)
 		if base != "" {
 			base = strings.Join([]string{base, "/", u.username}, "")
-			u.buildsDir = buildDir(base)
+			u.buildsDir = buildDir(base, req)
 		}
 	}
 }
 
 func (u *UserContext) prepDefinedDataDir(gen configure.General, req envparser.RequiredEnv) {
 	u.baseDir = strings.TrimSpace(gen.DataDir) + "/" + u.username
-	u.buildsDir = buildDir(u.baseDir)
+	u.buildsDir = buildDir(u.baseDir, req)
 	u.cacheDir = cacheDir(u.baseDir)
 	u.scriptDir = scriptDir(u.baseDir, req)
 
@@ -55,15 +55,21 @@ func (u *UserContext) prepDefinedDataDir(gen configure.General, req envparser.Re
 		base := customBuildsDir(u.homeDir)
 		if base != "" {
 			base = strings.Join([]string{base, "/", u.username}, "")
-			u.buildsDir = buildDir(base)
+			u.buildsDir = buildDir(base, req)
 		}
 	}
 }
 
 // buildDir returns target for CI job's DefaultBuildDir
-// <base_dir>/builds - runner script will create the rest of the path
-func buildDir(base string) string {
-	return strings.Join([]string{base, "/builds"}, "")
+// <base_dir>/builds/<runner-short>/<concurrent-id>
+func buildDir(base string, req envparser.RequiredEnv) string {
+	cID := req.ConcurrentID
+	for len(cID) < 3 {
+		cID = "0" + cID
+	}
+	return strings.Join([]string{base,
+		"/builds/", req.RunnerShort,
+		"/", cID}, "")
 }
 
 // cacheDir returns target for CI job's DefaultCacheDir
@@ -75,7 +81,11 @@ func cacheDir(base string) string {
 // scriptDir returns target for CI job's DefaultCacheDir
 // <base_dir>/scripts/<project-path>/<CI_JOB_ID>
 func scriptDir(base string, req envparser.RequiredEnv) string {
-	return strings.Join([]string{base, "/scripts/", req.ProjectSlug, "/", req.JobID}, "")
+	return strings.Join([]string{base,
+		"/scripts/", req.RunnerShort,
+		"/", req.ConcurrentID,
+		"/", req.ProjectSlug,
+		"/", req.JobID}, "")
 }
 
 func customBuildsDir(home string) string {

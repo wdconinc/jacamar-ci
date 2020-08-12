@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_runmechanisms"
+
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -21,6 +23,7 @@ import (
 type executorsTests struct {
 	auth        *mock_authuser.MockAuthorized
 	cfg         *mock_configure.MockConfigurer
+	runner      *mock_runmechanisms.MockRunner
 	env         envparser.ExecutorEnv
 	scriptpath  string
 	execoptions string
@@ -59,6 +62,7 @@ func validAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	}).AnyTimes()
 	m.EXPECT().BuildsDir().Return("/builds").AnyTimes()
 	m.EXPECT().CacheDir().Return("/cache").AnyTimes()
+	m.EXPECT().SharedBuildsDir().Return(false).AnyTimes()
 	m.EXPECT().PrepareNotification().Return("Running as ...\n").AnyTimes()
 	return m
 }
