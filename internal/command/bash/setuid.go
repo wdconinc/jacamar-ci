@@ -35,13 +35,13 @@ func (s *shell) targetValidUser(au authuser.Authorized) error {
 
 func safeEnv(au authuser.Authorized) []string {
 	var safe []string
-	for _, env := range os.Environ() {
-		if strings.HasPrefix(env, envparser.UserEnvPrefix) || strings.HasPrefix(env, envparser.StatefulEnvPrefix) {
+	for _, e := range os.Environ() {
+		if envparser.SupportedPrefix(e) {
 			// Federated server still provides an auth token via environment variables.
-			if strings.HasPrefix(env, envparser.UserEnvPrefix+"GITLAB_AUTH_TOKEN") {
+			if strings.HasPrefix(e, envparser.UserEnvPrefix+"GITLAB_AUTH_TOKEN") {
 				continue
 			}
-			safe = append(safe, env)
+			safe = append(safe, e)
 		}
 	}
 

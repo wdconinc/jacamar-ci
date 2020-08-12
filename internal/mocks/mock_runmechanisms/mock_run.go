@@ -6,8 +6,6 @@ package mock_runmechanisms
 
 import (
 	gomock "github.com/golang/mock/gomock"
-	authuser "gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	logging "gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	reflect "reflect"
 )
 
@@ -128,16 +126,16 @@ func (mr *MockRunnerMockRecorder) SigtermReceived() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigtermReceived", reflect.TypeOf((*MockRunner)(nil).SigtermReceived))
 }
 
-// TransferFile mocks base method
-func (m *MockRunner) TransferFile(src, dest string, au authuser.Authorized, msg logging.Messenger) error {
+// TransferScript mocks base method
+func (m *MockRunner) TransferScript(path, stage, projectDir string, maxEnvChars int) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "TransferFile", src, dest, au, msg)
+	ret := m.ctrl.Call(m, "TransferScript", path, stage, projectDir, maxEnvChars)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
-// TransferFile indicates an expected call of TransferFile
-func (mr *MockRunnerMockRecorder) TransferFile(src, dest, au, msg interface{}) *gomock.Call {
+// TransferScript indicates an expected call of TransferScript
+func (mr *MockRunnerMockRecorder) TransferScript(path, stage, projectDir, maxEnvChars interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferFile", reflect.TypeOf((*MockRunner)(nil).TransferFile), src, dest, au, msg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferScript", reflect.TypeOf((*MockRunner)(nil).TransferScript), path, stage, projectDir, maxEnvChars)
 }

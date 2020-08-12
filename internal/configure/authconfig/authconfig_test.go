@@ -75,6 +75,7 @@ func init() {
 		Auth: configure.Auth{
 			Enabled:        true,
 			Downscope:      "setuid",
+			MaxEnvChars:    10000,
 			UserAllowlist:  []string{"u1"},
 			UserBlocklist:  []string{"g1", "g2"},
 			GroupAllowlist: []string{"u2"},
@@ -96,5 +97,8 @@ func init() {
 	prepOptions = configure.Options{
 		General: fullOptions.General,
 		Batch:   fullOptions.Batch,
+		Auth: configure.Auth{
+			MaxEnvChars: 10000,
+		},
 	}
 }

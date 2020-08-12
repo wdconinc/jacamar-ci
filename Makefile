@@ -63,7 +63,7 @@ test-all:
 .PHONY: test 
 test:
 	mkdir -p ${TESTDIR}
-	${GOCMD} test -coverprofile ${COVER_REPORT} -cover -timeout 2m -v ./...
+	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -timeout 2m -v ./...
 
 .PHONY: test-quality
 test-quality: 
@@ -118,7 +118,7 @@ pav-theta:
 	python test/pavilion/shared/sequence.py \
 		${ROOT_DIR}/test/pavilion/alcf/tests/theta.yaml \
 		${ROOT_DIR}/test/pavilion/alcf
-	pav status | if grep -q FAIL; then exit 1; fi
+	pav status -a -l 1000 | if grep -q FAIL; then exit 1; fi
 
 .PHONY: pav-alcf-clean
 pav-alcf-clean:
@@ -133,7 +133,7 @@ pav-ascent:
 	python test/pavilion/shared/sequence.py \
 		${ROOT_DIR}/test/pavilion/olcf/tests/ascent.yaml \
 		${ROOT_DIR}/test/pavilion/olcf
-	pav status | if grep -q FAIL; then exit 1; fi
+	pav status -a -l 1000 | if grep -q FAIL; then exit 1; fi
 
 .PHONY: pav-olcf-clean
 pav-olcf-clean:

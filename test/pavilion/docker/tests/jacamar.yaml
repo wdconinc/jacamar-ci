@@ -4,10 +4,13 @@ _cfg-env:
     scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
   run:
     env:
-      CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
+      TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
+      TRUSTED_CI_JOB_ID: 123
+      TRUSTED_CI_JOB_TOKEN: T0k3n4Job
       CUSTOM_ENV_CI_PROJECT_PATH_SLUG: slug/test
       CUSTOM_ENV_GITLAB_USER_LOGIN: user
-      CUSTOM_ENV_CI_JOB_ID: 123
+      TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
+      TRUSTED_CI_SERVER_URL: 0.0.0.0:8080
 
 # Note, since we targeting a container for these tests and not looking at Jacamar-Auth
 # the user will simply remain as root. This would be the behavior if you did not
@@ -20,8 +23,8 @@ _job-home-env:
   run:
     env:
       JACAMAR_CI_BASE_DIR: /root/.jacamar-ci
-      JACAMAR_CI_BUILDS_DIR: /root/.jacamar-ci/builds
-      JACAMAR_CI_CACHE_DIR: /root/.jacamar-ci/cache
+      TRUSTED_CI_BUILDS_DIR: /root/.jacamar-ci/builds
+      TRUSTED_CI_CACHE_DIR: /root/.jacamar-ci/cache
       JACAMAR_CI_SCRIPT_DIR: /root/.jacamar-ci/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: root
       # test/pavilion/gitlab/config/user_authorized_setuid.toml
@@ -32,8 +35,8 @@ _job-dir-env:
   run:
     env:
       JACAMAR_CI_BASE_DIR: /var/tmp/root
-      JACAMAR_CI_BUILDS_DIR: /var/tmp/root/builds
-      JACAMAR_CI_CACHE_DIR: /var/tmp/root/cache
+      TRUSTED_CI_BUILDS_DIR: /var/tmp/root/builds
+      TRUSTED_CI_CACHE_DIR: /var/tmp/root/cache
       JACAMAR_CI_SCRIPT_DIR: /var/tmp/root/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: root
       # test/pavilion/gitlab/config/dir_authorized_setuid.toml
@@ -74,6 +77,9 @@ config-shell-dir_100:
   run:
     cmds:
       - 'jacamar config --configuration {{configs}}/general/custom_shell.toml'
+  results:
+      evaluate:
+        result: 'return_value == 0'
 
 config-shell-home_101:
   inherits_from: _cfg-env
@@ -81,6 +87,9 @@ config-shell-home_101:
   run:
     cmds:
       - 'jacamar config --configuration {{configs}}/general/job_home_env.toml'
+  results:
+      evaluate:
+        result: 'return_value == 0'
 
 config-custom-dir_102:
   inherits_from: _cfg-env
@@ -125,11 +134,14 @@ prepare-home-dir_200:
     cmds:
       - 'jacamar prepare'
       - 'namei -l $JACAMAR_CI_BASE_DIR'
-      - 'namei -l $JACAMAR_CI_BUILDS_DIR'
+      - 'namei -l $TRUSTED_CI_BUILDS_DIR'
       - 'namei -l $JACAMAR_CI_CACHE_DIR'
       - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
       # We don't need to confirm permissions, only the folder existence as we 
       # rely on the $HOME directory permissions.
+  results:
+      evaluate:
+        result: 'return_value == 0'
 
 prepare-data-dir_201:
   inherits_from: _job-dir-env
@@ -138,7 +150,7 @@ prepare-data-dir_201:
     cmds:
       - 'jacamar prepare'
       - 'namei -l $JACAMAR_CI_BASE_DIR'
-      - 'namei -l $JACAMAR_CI_BUILDS_DIR'
+      - 'namei -l $TRUSTED_CI_BUILDS_DIR'
       - 'namei -l $JACAMAR_CI_CACHE_DIR'
       - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
   results:
@@ -163,6 +175,9 @@ run-clean-env_300:
       - cp {{scripts}}/job-env.bash {{root_script}}
       - echo "env | grep FOO && exit 1 || echo "PASS"" >> {{root_script}}/job-env.bash
       - 'jacamar run {{root_script}}/job-env.bash build_script'
+  results:
+      evaluate:
+        result: 'return_value == 0'
 
 run-pass-script_301:
   inherits_from: _job-home-env
@@ -171,6 +186,9 @@ run-pass-script_301:
     cmds:
       - cp {{scripts}}/job-pass.bash {{root_script}}
       - 'jacamar run {{root_script}}/job-pass.bash build_script'
+  results:
+      evaluate:
+        result: 'return_value == 0'
 
 run-fail-script_302:
   inherits_from: _job-home-env
@@ -222,7 +240,7 @@ cleanup-missing-directories_402:
   summary: Cleanup requires
   run:
     env:
-      JACAMAR_CI_BUILDS_DIR: /dir/not/found
+      TRUSTED_CI_BUILDS_DIR: /dir/not/found
     cmds:
       - 'jacamar cleanup'
   results:
@@ -241,7 +259,7 @@ cleanup-verify-script_403:
     env:
       CUSTOM_ENV_COPY_SCHEDULER_LOGS: /root/logs
     cmds:
-      - mkdir -p ${JACAMAR_CI_BASE_DIR} ${JACAMAR_CI_SCRIPT_DIR} ${JACAMAR_CI_CACHE_DIR} ${JACAMAR_CI_BUILDS_DIR}
+      - mkdir -p ${JACAMAR_CI_BASE_DIR} ${JACAMAR_CI_SCRIPT_DIR} ${JACAMAR_CI_CACHE_DIR} ${TRUSTED_CI_BUILDS_DIR}
       - chmod -R 700 ${JACAMAR_CI_BASE_DIR}
       - touch ${JACAMAR_CI_SCRIPT_DIR}/{output,error}
       - 'jacamar cleanup'

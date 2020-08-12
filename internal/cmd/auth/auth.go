@@ -83,15 +83,14 @@ func prepareExec(ae *executors.AbstractExecutor) {
 }
 
 func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, sLog logging.Logger) {
-	script := fmt.Sprintf("%s/%s.bash", ae.Auth.ScriptDir(), c.Run.Stage)
-	if err := ae.Runner.TransferFile(c.Run.Script, script, ae.Auth, ae.Msg); err != nil {
+	if err := ae.Runner.TransferScript(c.Run.Script, c.Run.Stage, ae.Env.StatefulEnv.BuildsDir, ae.Cfg.Auth().MaxEnvChars); err != nil {
 		if sysLogging {
 			sLog.Warning(err.Error())
 		}
 		preparations.StdError(c, ae.Env.SysExitCode, strings.Join([]string{"failure to transfer script", c.Run.Script, "during stage", c.Run.Stage}, " "), ae.Msg)
 	}
 
-	cmd := jacamarCmd(ae.Cfg.Auth(), fmt.Sprintf("run %s %s", script, c.Run.Stage))
+	cmd := jacamarCmd(ae.Cfg.Auth(), fmt.Sprintf("run env-script %s", c.Run.Stage))
 	if err := ae.Runner.PipeOutput(cmd); err != nil {
 		os.Exit(ae.Env.BuildExitCode)
 	}

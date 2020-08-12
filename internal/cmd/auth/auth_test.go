@@ -8,6 +8,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
@@ -65,7 +66,7 @@ func TestConcreteArgs_abstractExecutor(t *testing.T) {
 				os.Unsetenv("CUSTOM_ENV_GITLAB_USER_LOGIN")
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to parse runner environment: missing required variable CUSTOM_ENV_GITLAB_USER_LOGIN, this error is not caused by the configuration of your CI job and should be reported to the developer if it continues.")
+				assert.EqualError(t, err, "unable to parse runner environment: missing required variable CUSTOM_ENV_GITLAB_USER_LOGIN, this error is not caused by the configuration of your CI job, verify the build of GitLab meets the Jacamar requirements.")
 			},
 		},
 		"config_exec stage, valid exectors generated": {
@@ -290,11 +291,13 @@ func TestConcreteArgs_authError(t *testing.T) {
 
 func init() {
 	tarEnv = map[string]string{
-		"CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID": "0",
-		"CUSTOM_ENV_CI_PROJECT_PATH_SLUG":     "group/project",
-		"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN":    "T0k3n",
-		"CUSTOM_ENV_GITLAB_USER_LOGIN":        "user",
-		"CUSTOM_ENV_CI_JOB_ID":                "123",
+		"TRUSTED_CI_CONCURRENT_PROJECT_ID": "0",
+		"TRUSTED_CI_JOB_ID":                "123",
+		"TRUSTED_CI_JOB_TOKEN":             "T0k3n",
+		"TRUSTED_CI_RUNNER_SHORT_TOKEN":    "abc",
+		"CUSTOM_ENV_CI_PROJECT_PATH_SLUG":  "group/project",
+		"CUSTOM_ENV_GITLAB_USER_LOGIN":     "user",
+		"TRUSTED_CI_SERVER_URL":            "gitlab.url",
 	}
 	curUser, _ = user.Current()
 

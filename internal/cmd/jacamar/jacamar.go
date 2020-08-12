@@ -67,8 +67,6 @@ func prepareExec(ae *executors.AbstractExecutor, exec executors.Executor, c argu
 }
 
 func runExec(ae *executors.AbstractExecutor, exec executors.Executor, c arguments.ConcreteArgs) {
-	defer os.Remove(ae.ScriptPath)
-
 	if err := ae.Run(exec); err != nil {
 		preparations.StdError(c, ae.Env.SysExitCode, err.Error(), ae.Msg)
 	}

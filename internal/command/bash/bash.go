@@ -85,6 +85,10 @@ func (s *shell) SigtermReceived() bool {
 	return s.abs.TermCaptured
 }
 
+func (s *shell) AppendEnv(e []string) {
+	s.cmd.Env = append(s.cmd.Env, e...)
+}
+
 func (s *shell) build(name string, arg ...string) {
 	cmd := exec.Command(name, arg...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}

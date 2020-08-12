@@ -30,6 +30,8 @@ type Commander interface {
 	CommandDir(dir string)
 	// SigtermReceived returns a boolean based upon if a SIGTERM has been captured.
 	SigtermReceived() bool
+	// AppendEnv appends the provided slice to the command's environment.
+	AppendEnv([]string)
 }
 
 // AbstractCommander organizes configurations for all Runner interface. Each can

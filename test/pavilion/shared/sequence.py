@@ -1,5 +1,9 @@
 #!/usr/bin/python3
 
+# sequence.py is meant to augment functionality not currently found in Pavilion
+# to support our key test workflows. Now all tests need to be suffixed with an
+# _<index>. Tests will be run sequentially based upon this index.
+
 import os
 import subprocess
 import sys
@@ -36,7 +40,6 @@ def executeSteps(test, cwd):
     # We will use 'pav status -a' to organize all results later.
     if err != "":
         print(err)
-
 
 def main(argv):
     testName = (os.path.basename(argv[1]))[:-5]

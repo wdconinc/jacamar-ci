@@ -1,0 +1,29 @@
+stages:
+  - one
+  - two
+
+default:
+  cache:
+    paths:
+      - cache
+
+prep:
+  stage: one
+  tags:
+    - ce-test
+  script:
+    - date >> artifact
+    - date >> cache
+  artifacts:
+    paths:
+      - artifact
+
+capture:
+  stage: two
+  tags:
+    - ce-test
+  script:
+    - date >> new_artifact
+  artifacts:
+    paths:
+      - new_artifact
