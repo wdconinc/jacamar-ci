@@ -1,7 +1,9 @@
 package envparser
 
 import (
+	"errors"
 	"os"
+	"regexp"
 	"strings"
 )
 
@@ -18,6 +20,17 @@ func NoBashProfile() bool {
 // prior to script execution.
 func EtcProfileOnly() bool {
 	return trueEnvVar(UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY")
+}
+
+// CIJobJWT returns the JWT whose format has been verified but the
+// signature/contents have not been.
+func CIJobJWT() (string, error) {
+	encoded := os.Getenv(UserEnvPrefix + "CI_JOB_JWT")
+	re := regexp.MustCompile(`^[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]*$`)
+	if re.MatchString(encoded) {
+		return encoded, nil
+	}
+	return "", errors.New("non-standard CI_JOB_JWT detected in environment, do not attempt to influence this variable")
 }
 
 // check if variable 'true' or '1'.

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
@@ -22,9 +23,13 @@ func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid vali
 	u := &UserContext{}
 
 	auth := cfg.Auth()
+	jwtClaims, err := valid.jobJWT.Parse()
+	if err != nil {
+		return UserContext{}, fmt.Errorf("unable to parse supplied CI_JOB_JWT: %w", err)
+	}
 
 	if auth.Enabled {
-		err := u.validateUser(auth, env, valid)
+		err := u.validateUser(auth, valid, jwtClaims)
 		if err != nil {
 			return UserContext{}, fmt.Errorf("invalid authorization target user: %w", err)
 		}
@@ -42,7 +47,7 @@ func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid vali
 		}
 	}
 
-	if err := u.identifyDirectories(cfg.General(), env.RequiredEnv); err != nil {
+	if err := u.identifyDirectories(cfg.General(), env.RequiredEnv, jwtClaims); err != nil {
 		return UserContext{}, fmt.Errorf("unable to identify target directories: %v", err)
 	}
 
@@ -87,14 +92,14 @@ func (u *UserContext) validateCurrentUser() error {
 	return nil
 }
 
-func (u *UserContext) validateUser(auth configure.Auth, env envparser.ExecutorEnv, valid validators) error {
-	u.username = env.RequiredEnv.UserLogin
+func (u *UserContext) validateUser(auth configure.Auth, valid validators, jwtClaims gitlabjwt.Claims) error {
+	u.username = jwtClaims.UserLogin
 	if err := u.checkLists(auth); err != nil {
 		return err
 	}
 
 	if auth.Federation.Enabled {
-		if err := u.processFederation(auth, valid); err != nil {
+		if err := u.processFederation(auth, valid, jwtClaims); err != nil {
 			return err
 		}
 	}
@@ -122,7 +127,7 @@ func (u *UserContext) processRunAs(auth configure.Auth, valid validators) error 
 	// Currently confirmed user is identified as a validated user requesting a service account.
 	u.requestUser = u.username
 
-	pay, err := valid.validateRunAs(auth.RunAs.ValidationScript, target, u.username)
+	pay, err := valid.runAs(auth.RunAs.ValidationScript, target, u.username)
 	if err != nil {
 		return err
 	}
@@ -133,11 +138,8 @@ func (u *UserContext) processRunAs(auth configure.Auth, valid validators) error 
 	return nil
 }
 
-func (u *UserContext) processFederation(auth configure.Auth, valid validators) error {
-	token := os.Getenv(envparser.UserEnvPrefix + "GITLAB_AUTH_TOKEN")
-	fedUser := strings.TrimSpace(os.Getenv(envparser.UserEnvPrefix + "GITLAB_FEDERATED_USERNAME"))
-
-	pay, err := valid.validateFed(auth.Federation.ValidationScript, token, fedUser)
+func (u *UserContext) processFederation(auth configure.Auth, valid validators, jwtClaims gitlabjwt.Claims) error {
+	pay, err := valid.federation(auth.Federation.ValidationScript, jwtClaims.AuthToken, jwtClaims.FedUserName)
 	if err != nil {
 		return err
 	}

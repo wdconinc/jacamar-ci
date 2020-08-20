@@ -7,10 +7,12 @@ _cfg-env:
       TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
       TRUSTED_CI_JOB_ID: 123
       TRUSTED_CI_JOB_TOKEN: T0k3n4Job
-      CUSTOM_ENV_CI_PROJECT_PATH_SLUG: slug/test
-      CUSTOM_ENV_GITLAB_USER_LOGIN: user
+      # "user_login": "user"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.JMvii6iL_66H6AAs4EAiKFtDeEBKyCjht8noQaqI-KC9BK817QL_9hHkNymq0U-vUqv5cpPc0H0InyjUhdKXgQ7DeM3Fta4z62THd3tP29c3g_W-X7_5EqiwbQGnBTulU4FpRd2JeSj8SAIGHh1xqfgw6tQKAZKmUtSnrWS7lqqGyJnfygGltPx2lvgzoO9tQEoPHt-wPD89mVQ3KgxlqPNOmPHzlpe4DwTHXG9DwrLvpnl58RXh9srWzN3aNzeuBJN5WhBAt0OLi1BIKYCj78U2y_N8_9frqLxGUupSsgcz5VeuHNS_LShnO6Rl5CdtyXfmrkGTdKgTjrAKUzf4Iw
       TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
-      TRUSTED_CI_SERVER_URL: 0.0.0.0:8080
+      TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
 
 _user-authorized-setuid:
   inherits_from: _cfg-env
@@ -114,7 +116,7 @@ config-user-blocklist_111:
     parse:
       regex:
         - key: output
-          regex: '^.*user cannot use this runner currently'
+          regex: '^.*you are current unauthorized to use this runner'
           action: store_true
     evaluate:
       result: 'output'
@@ -129,7 +131,7 @@ config-group-blocklist_112:
     parse:
       regex:
         - key: output
-          regex: '^.*user cannot use this runner currently'
+          regex: '^.*you are current unauthorized to use this runner'
           action: store_true
     evaluate:
       result: 'output'
@@ -139,14 +141,17 @@ config-user-root_113:
   summary: GitLab trigger user is root, with auth/setuid enabled. Expect restricted failure message.
   run:
     env:
-      CUSTOM_ENV_GITLAB_USER_LOGIN: root
+      # "user_login": "root"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoicm9vdCIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.bzPYFkU5J8cxtNgG3WU3E5yaEHVfuQQl6GIuixGNT2bfP1T_TAaJTGM1_nsMSq6ZlUeFohtOE6CVBTjxcI1TWjtfbjeFyUm91s68IH_C_nngHCVSLJfjFO0E55vOesG6IMovuoHVi2y-Z6RG-QrwY8pbZhAEKoM3BfWePBJ2njfDo4m7NWLL8QyerrPAykYMu78Pxi3cnaL8K18PXGuJDKL8gIYP58S6dYuQuIY8WFyfxlVjPK2XEN43QWI6bajsZIMMJKBFPCK1MyBy7GRVXQ3REjSJByDMsmNu6oBrqayZMzI_tZ8psIAMaPSpOQ5LRv1Jl6Z_8_Y7JyKs0l5ljQ
     cmds:
       - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'  
   results:
     parse:
       regex:
         - key: output
-          regex: '^.*root cannot use this runner currently'
+          regex: '^.*you are current unauthorized to use this runner'
           action: store_true
     evaluate:
       result: 'output'
@@ -156,8 +161,12 @@ config-valid-federation_114:
   summary: Validate federation user against script, user overrode by payload.
   run:
     env:
-      CUSTOM_ENV_GITLAB_AUTH_TOKEN: override
-      CUSTOM_ENV_GITLAB_FEDERATED_USERNAME: fedUser
+      # "user_login": "user"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      # "auth_token": "override"
+      # "federated_Username": "fedUser"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJqb2JfaWQiOiIxMjMiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRVc2VyIiwiYXV0aF90b2tlbiI6Im92ZXJyaWRlIiwiZXhwIjozMjQ5MTgyMDE2MH0.lE8bt0-GPydjtm6oLZsPsIhaWYjNRKvdV4Jn7zcsxUVIvOhNX3hG2HIoBm52XmJJZkbUfJNymFB7dmKu6EphkQ8uVBtwHD4mXe6_tr3tctjcFltfFWpCGfCvW0xXLYgFkeDkbkqxFhULns5SiczpbL85X0B2BwzKdH7mJW9GVZOCUBmEP4-eDmbA8KKFQGs82tppnykhZzNpKFn9YAAZiDEzWpc-WJnlymcwDpwFXhHJTpTPi13YPKqxiUrdng7Z-UJGMf4P0AO_S1ir9xGGjod97PA7Hzxxw2A3_b1lvG8f6Jb10QTthwYTeYTZctQdfJQW-Xs14NNDpFJuxzVaZg
     cmds:
       - 'jacamar-auth config --configuration {{configs}}/auth/federation_enabled.toml'
   results:
@@ -191,8 +200,12 @@ config-complete-authflow_116:
   summary: Validate federation and runas via scripts, successful flow desired.
   run:
     env:
-      CUSTOM_ENV_GITLAB_AUTH_TOKEN: abc123
-      CUSTOM_ENV_GITLAB_FEDERATED_USERNAME: fedUser
+      # "user_login": "user"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      # "auth_token": "abc123"
+      # "federated_Username": "fedUser"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZFVzZXIiLCJhdXRoX3Rva2VuIjoiYWJjMTIzIiwiZXhwIjozMjQ5MTgyMDE2MH0.LlwLjiXugGx2PUlxtkBpgt39ka3_XQi6G8KlO-C4xdyB0Pz2oGR4pGnWhjxTXVYArqFrcUwHEwE3fxiTj7w8GDqsVN85239JEVjQ58wZRiFskRxBIpRw4hooqapbI1XDQi6h_esxNMnfQL8VIJeXAeta5sFg7fSvoNcog3259GZWla-QzFP9kEQvApS2MILh4cS4r9_IivbBSuSvfJ_buOobkCSg-a7D9zVtC5UIKkX5yBd78VmMF18zMy2-XiBR6JzJV-HrfuFw2frO12ylPeRgWpsj5ISk4P8sg-yzfRKhEBl4HVMEZGwG1pxoUm3gVzExlyXSrY3-Nue2KlvBIg
     cmds:
       - 'jacamar-auth config --configuration {{configs}}/auth/complete_auth_flow.toml'
   results:
@@ -297,7 +310,10 @@ cleanup-user-root_402:
   summary: GitLab trigger user is root, with auth/setuid enabled. Expect expanded error message.
   run:
     env:
-      CUSTOM_ENV_GITLAB_USER_LOGIN: root
+      # "user_login": "root"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoicm9vdCIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.bzPYFkU5J8cxtNgG3WU3E5yaEHVfuQQl6GIuixGNT2bfP1T_TAaJTGM1_nsMSq6ZlUeFohtOE6CVBTjxcI1TWjtfbjeFyUm91s68IH_C_nngHCVSLJfjFO0E55vOesG6IMovuoHVi2y-Z6RG-QrwY8pbZhAEKoM3BfWePBJ2njfDo4m7NWLL8QyerrPAykYMu78Pxi3cnaL8K18PXGuJDKL8gIYP58S6dYuQuIY8WFyfxlVjPK2XEN43QWI6bajsZIMMJKBFPCK1MyBy7GRVXQ3REjSJByDMsmNu6oBrqayZMzI_tZ8psIAMaPSpOQ5LRv1Jl6Z_8_Y7JyKs0l5ljQ
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'  
   results:
@@ -339,8 +355,12 @@ cleanup-fail-federation_405:
   summary: Failed federation validation.
   run:
     env:
-      CUSTOM_ENV_GITLAB_AUTH_TOKEN: jsonError
-      CUSTOM_ENV_GITLAB_FEDERATED_USERNAME: fedUser
+      # "user_login": "user"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      # "auth_token": "jsonError"
+      # "federated_Username": "fedUser"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZFVzZXIiLCJhdXRoX3Rva2VuIjoianNvbkVycm9yIiwiZXhwIjozMjQ5MTgyMDE2MH0.Z8JUVyl26QoY75iqfeJ8XvKUcD9vJxmf3ccw9UkbedEBjn-LFqcLNhajeoJ7HmjFz08QLneHSk2lwCD94s-KAS-WaXqqg1kJIVmrlwRiKKtKKPOm5rGRASQxnnAqokbHHaZ2rCU_snVQeGsJGsoRqnIJ9iYDnE3wb3z5E9COsy2F27DxwJl3Uh4HLlahaSYracLlCC3by79pRo2xKDFBVZlF-rz9f4-yHVVXwWSxJ_xA0d6UmDvcbyOr6j3g2T5ZqPQcR157mTMeNrgGKSnCpzZBBt2D9aR-wSBsmfqqdK5HRpi4CaKDf3ok9YdzIqU12KotK3PnnwHvI1YEh0zbEQ
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
   results:
