@@ -23,9 +23,8 @@ type authTests struct {
 	cfg  *mock_configure.MockConfigurer
 	auth *mock_authuser.MockAuthorized
 
-	mockEnvironment func()
-	assertError     func(*testing.T, error)
-	assertAbstract  func(*testing.T, *executors.AbstractExecutor)
+	assertError    func(*testing.T, error)
+	assertAbstract func(*testing.T, *executors.AbstractExecutor)
 }
 
 var tarEnv map[string]string
@@ -56,46 +55,14 @@ func TestConcreteArgs_abstractExecutor(t *testing.T) {
 				assert.EqualError(t, err, "unable to load configuration file (--configuration): error executing DecodeReader(), toml: cannot load TOML value of type int64 into a Go string")
 			},
 		},
-		"config_exec stage, invalid environment": {
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{
-					Configuration: "../../../test/testdata/auth_test_config.toml",
-				},
-			},
-			mockEnvironment: func() {
-				os.Unsetenv("CUSTOM_ENV_GITLAB_USER_LOGIN")
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to parse runner environment: missing required variable CUSTOM_ENV_GITLAB_USER_LOGIN, this error is not caused by the configuration of your CI job, verify the build of GitLab meets the Jacamar requirements.")
-			},
-		},
-		"config_exec stage, valid exectors generated": {
+		"config_exec stage, invalid environment (missing CI_JOB_JWT)": {
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{
 					Configuration: "../../../test/testdata/auth_test_config.toml",
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertAbstract: func(t *testing.T, ae *executors.AbstractExecutor) {
-				assert.Equal(t, "Auth test config", ae.Cfg.General().Name)
-				assert.Equal(t, "0", ae.Env.RequiredEnv.ConcurrentID)
-				assert.Equal(t, curUser.Username, ae.Auth.Username())
-				assert.Nil(t, ae.Runner, "Runner should not be set at this time")
-			},
-		},
-		"config_exec stage, invalid user login": {
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{
-					Configuration: "../../../test/testdata/auth_test_config.toml",
-				},
-			},
-			mockEnvironment: func() {
-				os.Setenv("CUSTOM_ENV_GITLAB_USER_LOGIN", "invaliduser123")
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "error encountered during user authorization, invaliduser123 cannot use this runner currently")
+				assert.Error(t, err)
 			},
 		},
 		"clean_exec stage, no configuration state provided": {
@@ -112,9 +79,6 @@ func TestConcreteArgs_abstractExecutor(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			buildEnv()
 			defer removeEnv()
-			if tt.mockEnvironment != nil {
-				tt.mockEnvironment()
-			}
 
 			ae := &executors.AbstractExecutor{}
 			_, err := abstractExecutor(ae, tt.c)
@@ -278,7 +242,7 @@ func TestConcreteArgs_authError(t *testing.T) {
 		c := arguments.ConcreteArgs{
 			Cleanup: &arguments.CleanupCmd{},
 		}
-		err := authError(c, msg, "user")
+		err := authError(c, msg)
 		assert.EqualError(t, err, "error during NewValidUser() process, full error message")
 	})
 
@@ -286,8 +250,8 @@ func TestConcreteArgs_authError(t *testing.T) {
 		c := arguments.ConcreteArgs{
 			Cleanup: nil,
 		}
-		err := authError(c, msg, "user")
-		assert.EqualError(t, err, "error encountered during user authorization, user cannot use this runner currently")
+		err := authError(c, msg)
+		assert.EqualError(t, err, "you are current unauthorized to use this runner")
 	})
 }
 

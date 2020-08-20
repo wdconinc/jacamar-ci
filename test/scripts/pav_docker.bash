@@ -18,6 +18,8 @@ docker run \
     -e "CI_PROJECT_DIR=/builds/ecp-ci/jacamar-ci" \
     -t  ${pav_image} \
     bash -c "cd /builds/ecp-ci/jacamar-ci && \
+            nohup python -u ./tools/mock-gl-api/gl-api.py > test/pavilion/docker/working_dir/mock_api & \
+            cd /builds/ecp-ci/jacamar-ci && \
             python test/pavilion/shared/sequence.py \
                 /builds/ecp-ci/jacamar-ci/test/pavilion/docker/tests/auth.yaml \
                 /builds/ecp-ci/jacamar-ci/test/pavilion/docker"
@@ -29,6 +31,8 @@ docker run \
     -e "CI_PROJECT_DIR=/builds/ecp-ci/jacamar-ci" \
     -t ${pav_image} \
     bash -c "cd /builds/ecp-ci/jacamar-ci && \
+            nohup python -u ./tools/mock-gl-api/gl-api.py > test/pavilion/docker/working_dir/mock_api & \
+            cd /builds/ecp-ci/jacamar-ci && \
             python test/pavilion/shared/sequence.py \
                 /builds/ecp-ci/jacamar-ci/test/pavilion/docker/tests/jacamar.yaml \
                 /builds/ecp-ci/jacamar-ci/test/pavilion/docker"

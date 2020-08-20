@@ -1,10 +1,11 @@
 package envparser
 
 import (
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type envTests struct {
@@ -20,18 +21,6 @@ type envTests struct {
 	assertString      func(*testing.T, string)
 	assertSlice       func(*testing.T, []string)
 	assertBoolean     func(*testing.T, bool)
-}
-
-func setEnv(m map[string]string) {
-	for key, value := range m {
-		os.Setenv(key, value)
-	}
-}
-
-func unsetEnv(m map[string]string) {
-	for key := range m {
-		os.Unsetenv(key)
-	}
 }
 
 func TestExitCodes(t *testing.T) {
@@ -60,8 +49,8 @@ func TestExitCodes(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			setEnv(tt.targetEnv)
-			defer unsetEnv(tt.targetEnv)
+			jacamartst.SetEnv(tt.targetEnv)
+			defer jacamartst.UnsetEnv(tt.targetEnv)
 
 			sys, build := ExitCodes()
 
@@ -84,8 +73,6 @@ func TestFetcher(t *testing.T) {
 				"TRUSTED_CI_BUILDS_DIR":                 "/gitlab/builds",
 				"TRUSTED_CI_CACHE_DIR":                  "/gitlab/cache",
 				"TRUSTED_CI_SERVER_URL":                 "gitlab.url",
-				UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  "slug/test",
-				UserEnvPrefix + "GITLAB_USER_LOGIN":     "test",
 				UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
 				UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
 				StatefulEnvPrefix + "AUTH_USERNAME":     "tester",
@@ -105,8 +92,6 @@ func TestFetcher(t *testing.T) {
 						ConcurrentID: "0",
 						JobID:        "123",
 						JobToken:     "JoBt0k3n",
-						ProjectSlug:  "slug/test",
-						UserLogin:    "test",
 						RunnerShort:  "abc",
 						ServerURL:    "gitlab.url",
 					},
@@ -141,8 +126,6 @@ func TestFetcher(t *testing.T) {
 				"TRUSTED_CI_SERVER_URL":                 "gitlab.url",
 				"TRUSTED_CI_BUILDS_DIR":                 "/ci/builds",
 				"TRUSTED_CI_CACHE_DIR":                  "/ci/cache",
-				UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  "slug/test",
-				UserEnvPrefix + "GITLAB_USER_LOGIN":     "test",
 				UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
 				UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
 				"TEST_PATH":                             "/usr/bin:/usr/sbin",
@@ -156,8 +139,8 @@ func TestFetcher(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			setEnv(tt.targetEnv)
-			defer unsetEnv(tt.targetEnv)
+			jacamartst.SetEnv(tt.targetEnv)
+			defer jacamartst.UnsetEnv(tt.targetEnv)
 
 			env, err := Fetcher(tt.stateReq)
 
@@ -199,8 +182,6 @@ func TestRequiredEnv_keyVarMapping(t *testing.T) {
 					ConcurrentID: "1",
 					JobID:        "123",
 					JobToken:     "JoBt0k3n",
-					ProjectSlug:  "slug/test",
-					UserLogin:    "test",
 					RunnerShort:  "abc",
 					ServerURL:    "gitlab.url",
 				}
@@ -316,8 +297,8 @@ func TestRetrieveScriptEnv(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			setEnv(tt.targetEnv)
-			defer unsetEnv(tt.targetEnv)
+			jacamartst.SetEnv(tt.targetEnv)
+			defer jacamartst.UnsetEnv(tt.targetEnv)
 
 			got, err := RetrieveScriptEnv()
 

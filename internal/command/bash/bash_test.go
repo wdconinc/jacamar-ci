@@ -2,16 +2,17 @@ package bash
 
 import (
 	"errors"
-	"os"
 	"os/exec"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_command"
+	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type bashTests struct {
@@ -26,18 +27,6 @@ type bashTests struct {
 	assertCommand func(*testing.T, *exec.Cmd)
 	assertShell   func(*testing.T, *shell)
 	assertString  func(*testing.T, string)
-}
-
-func setEnv(m map[string]string) {
-	for key, value := range m {
-		os.Setenv(key, value)
-	}
-}
-
-func unsetEnv(m map[string]string) {
-	for key := range m {
-		os.Unsetenv(key)
-	}
 }
 
 func mockAuthWorkingID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
@@ -252,8 +241,8 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			setEnv(tt.targetEnv)
-			defer unsetEnv(tt.targetEnv)
+			jacamartst.SetEnv(tt.targetEnv)
+			defer jacamartst.UnsetEnv(tt.targetEnv)
 
 			f := Factory{tt.abscmdr}
 			s, err := f.CreateBaseShell(tt.auth)

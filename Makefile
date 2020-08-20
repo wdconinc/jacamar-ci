@@ -183,3 +183,6 @@ mocks:
 	mockgen -source=internal/command/command.go \
 		-destination=internal/mocks/mock_command/mock_command.go \
 		-package=mock_command
+	mockgen -source=internal/authuser/gitlabjwt/gitlabjwt.go \
+		-destination=internal/authuser/gitlabjwt/gitlabjwt_mock.go \
+		-package=gitlabjwt

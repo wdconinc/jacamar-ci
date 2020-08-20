@@ -38,7 +38,8 @@ func safeEnv(au authuser.Authorized) []string {
 	for _, e := range os.Environ() {
 		if envparser.SupportedPrefix(e) {
 			// Federated server still provides an auth token via environment variables.
-			if strings.HasPrefix(e, envparser.UserEnvPrefix+"GITLAB_AUTH_TOKEN") {
+			if strings.HasPrefix(e, envparser.UserEnvPrefix+"GITLAB_AUTH_TOKEN") ||
+				strings.HasPrefix(e, envparser.UserEnvPrefix+"CI_JOB_JWT") {
 				continue
 			}
 			safe = append(safe, e)

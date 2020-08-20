@@ -56,6 +56,7 @@ func (m *mechanism) TransferScript(path, stage, projectDir string, maxEnvChars i
 		AllowUserCredentials: false,
 		RedactedEnvVars: []string{
 			"GITLAB_AUTH_TOKEN",
+			"CI_JOB_JWT",
 		},
 	}
 

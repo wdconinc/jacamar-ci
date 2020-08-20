@@ -68,26 +68,10 @@ func Test_abstractExecutor(t *testing.T) {
 				os.Unsetenv("CUSTOM_ENV_GITLAB_USER_LOGIN")
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to parse runner environment: missing required variable CUSTOM_ENV_GITLAB_USER_LOGIN, this error is not caused by the configuration of your CI job, verify the build of GitLab meets the Jacamar requirements.")
+				assert.Error(t, err)
 			},
 			assertAbstract: func(t *testing.T, ae *executors.AbstractExecutor) {
 				assert.Nil(t, ae)
-			},
-		},
-		"config_exec stage, valid exectors generated": {
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{
-					Configuration: "../../../test/testdata/auth_test_config.toml",
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertAbstract: func(t *testing.T, ae *executors.AbstractExecutor) {
-				assert.Equal(t, "Auth test config", ae.Cfg.General().Name)
-				assert.Equal(t, "0", ae.Env.RequiredEnv.ConcurrentID)
-				assert.Equal(t, curUser.Username, ae.Auth.Username())
-				assert.NotNil(t, ae.Runner, "Runner should be set at this time")
 			},
 		},
 		"config_exec stage, invalid user login": {

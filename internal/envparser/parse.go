@@ -46,11 +46,8 @@ type RequiredEnv struct {
 	ConcurrentID string `key:"TRUSTED_CI_CONCURRENT_PROJECT_ID"`
 	JobID        string `key:"TRUSTED_CI_JOB_ID"`
 	JobToken     string `key:"TRUSTED_CI_JOB_TOKEN"`
-	// TODO (paulbry) switch to job JWT (replace slug + login)
-	ProjectSlug string `key:"CUSTOM_ENV_CI_PROJECT_PATH_SLUG"`
-	UserLogin   string `key:"CUSTOM_ENV_GITLAB_USER_LOGIN"`
-	RunnerShort string `key:"TRUSTED_CI_RUNNER_SHORT_TOKEN"`
-	ServerURL   string `key:"TRUSTED_CI_SERVER_URL"`
+	RunnerShort  string `key:"TRUSTED_CI_RUNNER_SHORT_TOKEN"`
+	ServerURL    string `key:"TRUSTED_CI_SERVER_URL"`
 }
 
 // StatefulEnv maintains variables provided back to the runner during the configuration
