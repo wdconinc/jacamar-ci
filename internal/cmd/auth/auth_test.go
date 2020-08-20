@@ -8,6 +8,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
@@ -22,9 +23,8 @@ type authTests struct {
 	cfg  *mock_configure.MockConfigurer
 	auth *mock_authuser.MockAuthorized
 
-	mockEnvironment func()
-	assertError     func(*testing.T, error)
-	assertAbstract  func(*testing.T, *executors.AbstractExecutor)
+	assertError    func(*testing.T, error)
+	assertAbstract func(*testing.T, *executors.AbstractExecutor)
 }
 
 var tarEnv map[string]string
@@ -55,46 +55,14 @@ func TestConcreteArgs_abstractExecutor(t *testing.T) {
 				assert.EqualError(t, err, "unable to load configuration file (--configuration): error executing DecodeReader(), toml: cannot load TOML value of type int64 into a Go string")
 			},
 		},
-		"config_exec stage, invalid environment": {
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{
-					Configuration: "../../../test/testdata/auth_test_config.toml",
-				},
-			},
-			mockEnvironment: func() {
-				os.Unsetenv("CUSTOM_ENV_GITLAB_USER_LOGIN")
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to parse runner environment: missing required variable CUSTOM_ENV_GITLAB_USER_LOGIN, this error is not caused by the configuration of your CI job and should be reported to the developer if it continues.")
-			},
-		},
-		"config_exec stage, valid exectors generated": {
+		"config_exec stage, invalid environment (missing CI_JOB_JWT)": {
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{
 					Configuration: "../../../test/testdata/auth_test_config.toml",
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertAbstract: func(t *testing.T, ae *executors.AbstractExecutor) {
-				assert.Equal(t, "Auth test config", ae.Cfg.General().Name)
-				assert.Equal(t, "0", ae.Env.RequiredEnv.ConcurrentID)
-				assert.Equal(t, curUser.Username, ae.Auth.Username())
-				assert.Nil(t, ae.Runner, "Runner should not be set at this time")
-			},
-		},
-		"config_exec stage, invalid user login": {
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{
-					Configuration: "../../../test/testdata/auth_test_config.toml",
-				},
-			},
-			mockEnvironment: func() {
-				os.Setenv("CUSTOM_ENV_GITLAB_USER_LOGIN", "invaliduser123")
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "error encountered during user authorization, invaliduser123 cannot use this runner currently")
+				assert.Error(t, err)
 			},
 		},
 		"clean_exec stage, no configuration state provided": {
@@ -111,9 +79,6 @@ func TestConcreteArgs_abstractExecutor(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			buildEnv()
 			defer removeEnv()
-			if tt.mockEnvironment != nil {
-				tt.mockEnvironment()
-			}
 
 			ae := &executors.AbstractExecutor{}
 			_, err := abstractExecutor(ae, tt.c)
@@ -178,9 +143,11 @@ func Test_runMechanism(t *testing.T) {
 	defer ctrl.Finish()
 
 	pass := mock_authuser.NewMockAuthorized(ctrl)
-	pass.EXPECT().Username().Return("user").AnyTimes()
-	pass.EXPECT().HomeDir().Return("/home/user").AnyTimes()
-	pass.EXPECT().IntegerID().Return(1000, 1000, nil).AnyTimes()
+	pass.EXPECT().Username().Return("user").Times(1)
+	pass.EXPECT().HomeDir().Return("/home/user").Times(1)
+	pass.EXPECT().BuildsDir().Return("/home/user/builds").Times(2)
+	pass.EXPECT().CacheDir().Return("/home/user/cache").Times(2)
+	pass.EXPECT().IntegerID().Return(1000, 1000, nil).Times(1)
 
 	fail := mock_authuser.NewMockAuthorized(ctrl)
 	fail.EXPECT().Username().Return("user").AnyTimes()
@@ -200,22 +167,22 @@ func Test_runMechanism(t *testing.T) {
 				Enabled: true,
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid runner configuration, run_mechanism must be defined in order to support the authorization process")
+				assert.EqualError(t, err, "invalid runner configuration, downscope must be defined in order to support the authorization process")
 			},
 		},
-		"miss spelled run_mechanism in configuration with authorization enabled": {
+		"misspelled downscope in configuration with authorization enabled": {
 			opt: configure.Auth{
-				Enabled:      true,
-				RunMechanism: "setgid",
+				Enabled:   true,
+				Downscope: "setgid",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid runner configuration, ensure supported run_mechanism is defined")
+				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
 			},
 		},
 		"configuration, setuid run mechanism": {
 			opt: configure.Auth{
-				Enabled:      true,
-				RunMechanism: "setuid",
+				Enabled:   true,
+				Downscope: "setuid",
 			},
 			auth: pass,
 			assertError: func(t *testing.T, err error) {
@@ -224,22 +191,12 @@ func Test_runMechanism(t *testing.T) {
 		},
 		"configuration, setuid run mechanism, error encountered": {
 			opt: configure.Auth{
-				Enabled:      true,
-				RunMechanism: "setuid",
+				Enabled:   true,
+				Downscope: "setuid",
 			},
 			auth: fail,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
-			},
-		},
-		"configuration, sudo run mechanism": {
-			// TODO (paulbry) update once support for sudo finalized.
-			opt: configure.Auth{
-				Enabled:      true,
-				RunMechanism: "sudo",
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "support for sudo run_mechanism not implemented at this time")
 			},
 		},
 	}
@@ -248,9 +205,6 @@ func Test_runMechanism(t *testing.T) {
 			done := make(chan struct{})
 			defer close(done)
 
-			// TODO (paulbry) establish a plan for testing the resulting Runner interface,
-			// at this time there isn't a clear method provided that will work across a range
-			// of testing environments.
 			_, err := newRunner(tt.opt, tt.auth, done)
 
 			if tt.assertError != nil {
@@ -288,7 +242,7 @@ func TestConcreteArgs_authError(t *testing.T) {
 		c := arguments.ConcreteArgs{
 			Cleanup: &arguments.CleanupCmd{},
 		}
-		err := authError(c, msg, "user")
+		err := authError(c, msg)
 		assert.EqualError(t, err, "error during NewValidUser() process, full error message")
 	})
 
@@ -296,35 +250,22 @@ func TestConcreteArgs_authError(t *testing.T) {
 		c := arguments.ConcreteArgs{
 			Cleanup: nil,
 		}
-		err := authError(c, msg, "user")
-		assert.EqualError(t, err, "error encountered during user authorization, user cannot use this runner currently")
+		err := authError(c, msg)
+		assert.EqualError(t, err, "you are current unauthorized to use this runner")
 	})
-}
-
-func Test_cleanupExec(t *testing.T) {
-	type args struct {
-		ae *executors.AbstractExecutor
-	}
-	tests := []struct {
-		name string
-		args args
-	}{
-		// TODO: Add test cases.
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			cleanupExec(tt.args.ae)
-		})
-	}
 }
 
 func init() {
 	tarEnv = map[string]string{
-		"CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID": "0",
-		"CUSTOM_ENV_CI_PROJECT_PATH_SLUG":     "group/project",
-		"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN":    "T0k3n",
-		"CUSTOM_ENV_GITLAB_USER_LOGIN":        "user",
-		"CUSTOM_ENV_CI_JOB_ID":                "123",
+		"TRUSTED_CI_CONCURRENT_PROJECT_ID": "0",
+		"TRUSTED_CI_JOB_ID":                "123",
+		"TRUSTED_CI_JOB_TOKEN":             "T0k3n",
+		"TRUSTED_CI_RUNNER_SHORT_TOKEN":    "abc",
+		"CUSTOM_ENV_CI_PROJECT_PATH_SLUG":  "group/project",
+		"CUSTOM_ENV_GITLAB_USER_LOGIN":     "user",
+		"TRUSTED_CI_SERVER_URL":            "gitlab.url",
+		"TRUSTED_CI_BUILDS_DIR":            "/ci/builds",
+		"TRUSTED_CI_CACHE_DIR":             "/ci/cache",
 	}
 	curUser, _ = user.Current()
 

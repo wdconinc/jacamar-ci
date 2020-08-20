@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -39,9 +40,9 @@ func (a *AbstractExecutor) configJSON() (string, error) {
 	state[configure.EnvVariable] = a.ExecOptions
 
 	p := &proj{
-		Builds:   a.Auth.BuildsDir(),
-		Cache:    a.Auth.CacheDir(),
-		Share:    true,
+		Builds:   a.Runner.BuildsDir(),
+		Cache:    a.Runner.CacheDir(),
+		Share:    a.Auth.SharedBuildsDir(),
 		Hostname: host,
 		State:    state,
 		Driver: map[string]string{
@@ -77,7 +78,7 @@ func buildState(au authuser.Authorized) (map[string]string, error) {
 
 		if req == "true" && fieldV.String() == "" {
 			return env, fmt.Errorf("unable to identify required stateful variable %s", tag)
-		} else if req == "false" {
+		} else if req == "false" || !strings.HasPrefix(tag, envparser.StatefulEnvPrefix) {
 			continue
 		}
 		env[tag] = fieldV.String()

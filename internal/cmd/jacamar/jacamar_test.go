@@ -68,26 +68,10 @@ func Test_abstractExecutor(t *testing.T) {
 				os.Unsetenv("CUSTOM_ENV_GITLAB_USER_LOGIN")
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to parse runner environment: missing required variable CUSTOM_ENV_GITLAB_USER_LOGIN, this error is not caused by the configuration of your CI job and should be reported to the developer if it continues.")
+				assert.Error(t, err)
 			},
 			assertAbstract: func(t *testing.T, ae *executors.AbstractExecutor) {
 				assert.Nil(t, ae)
-			},
-		},
-		"config_exec stage, valid exectors generated": {
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{
-					Configuration: "../../../test/testdata/auth_test_config.toml",
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertAbstract: func(t *testing.T, ae *executors.AbstractExecutor) {
-				assert.Equal(t, "Auth test config", ae.Cfg.General().Name)
-				assert.Equal(t, "0", ae.Env.RequiredEnv.ConcurrentID)
-				assert.Equal(t, curUser.Username, ae.Auth.Username())
-				assert.NotNil(t, ae.Runner, "Runner should be set at this time")
 			},
 		},
 		"config_exec stage, invalid user login": {
@@ -140,11 +124,15 @@ func Test_abstractExecutor(t *testing.T) {
 
 func init() {
 	tarEnv = map[string]string{
-		"CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID": "0",
-		"CUSTOM_ENV_CI_PROJECT_PATH_SLUG":     "group/project",
-		"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN":    "T0k3n",
-		"CUSTOM_ENV_GITLAB_USER_LOGIN":        "user",
-		"CUSTOM_ENV_CI_JOB_ID":                "123",
+		"TRUSTED_CI_CONCURRENT_PROJECT_ID": "0",
+		"TRUSTED_CI_JOB_ID":                "123",
+		"TRUSTED_CI_JOB_TOKEN":             "T0k3n",
+		"TRUSTED_CI_RUNNER_SHORT_TOKEN":    "abc",
+		"CUSTOM_ENV_CI_PROJECT_PATH_SLUG":  "group/project",
+		"CUSTOM_ENV_GITLAB_USER_LOGIN":     "user",
+		"TRUSTED_CI_SERVER_URL":            "gitlab.url",
+		"TRUSTED_CI_BUILDS_DIR":            "/ci/builds",
+		"TRUSTED_CI_CACHE_DIR":             "/ci/cache",
 	}
 	curUser, _ = user.Current()
 

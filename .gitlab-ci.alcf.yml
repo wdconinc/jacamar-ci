@@ -17,7 +17,7 @@ variables:
   ANL_THETA_PROJECT_SERVICE_USER: cschisd
   CI_FACILITY: alcf
   GOPATH: /home/cschisd/go
-  GOVERSION: 1.14.4
+  GOVERSION: 1.14.6
   SPACK_COMMIT: 1501de59ed74802f48e32b0657fc6c95997b264a
   SPACK_ROOT: /home/cschisd/spack-deploy
 

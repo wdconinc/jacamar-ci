@@ -13,7 +13,7 @@ var fullOptions configure.Options
 func TestNewExecConfig(t *testing.T) {
 	validCfg := "../../../test/testdata/valid_exec_config.toml"
 	if err := os.Chmod(validCfg, 0600); err != nil {
-		t.Errorf("error during test prepartion: %w", err)
+		t.Errorf("error during test preparation: %w", err)
 	}
 
 	t.Run("Complete/valid auth config file", func(t *testing.T) {

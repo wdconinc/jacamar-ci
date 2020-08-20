@@ -6,6 +6,7 @@ package mock_batch
 
 import (
 	gomock "github.com/golang/mock/gomock"
+	logging "gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	reflect "reflect"
 	time "time"
 )
@@ -90,29 +91,15 @@ func (mr *MockManagerMockRecorder) UserArgs() *gomock.Call {
 }
 
 // NFSTimeout mocks base method
-func (m *MockManager) NFSTimeout(arg0 string) {
+func (m *MockManager) NFSTimeout(arg0 string, arg1 logging.Messenger) {
 	m.ctrl.T.Helper()
-	m.ctrl.Call(m, "NFSTimeout", arg0)
+	m.ctrl.Call(m, "NFSTimeout", arg0, arg1)
 }
 
 // NFSTimeout indicates an expected call of NFSTimeout
-func (mr *MockManagerMockRecorder) NFSTimeout(arg0 interface{}) *gomock.Call {
+func (mr *MockManagerMockRecorder) NFSTimeout(arg0, arg1 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NFSTimeout", reflect.TypeOf((*MockManager)(nil).NFSTimeout), arg0)
-}
-
-// UpdateJobScript mocks base method
-func (m *MockManager) UpdateJobScript(arg0 string) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateJobScript", arg0)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// UpdateJobScript indicates an expected call of UpdateJobScript
-func (mr *MockManagerMockRecorder) UpdateJobScript(arg0 interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateJobScript", reflect.TypeOf((*MockManager)(nil).UpdateJobScript), arg0)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NFSTimeout", reflect.TypeOf((*MockManager)(nil).NFSTimeout), arg0, arg1)
 }
 
 // CheckIllegalArgs mocks base method
@@ -130,15 +117,15 @@ func (mr *MockManagerMockRecorder) CheckIllegalArgs() *gomock.Call {
 }
 
 // TailFiles mocks base method
-func (m *MockManager) TailFiles(arg0 []string, arg1 chan bool, arg2 time.Duration) error {
+func (m *MockManager) TailFiles(arg0 []string, arg1 chan struct{}, arg2 time.Duration, arg3 logging.Messenger) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "TailFiles", arg0, arg1, arg2)
+	ret := m.ctrl.Call(m, "TailFiles", arg0, arg1, arg2, arg3)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // TailFiles indicates an expected call of TailFiles
-func (mr *MockManagerMockRecorder) TailFiles(arg0, arg1, arg2 interface{}) *gomock.Call {
+func (mr *MockManagerMockRecorder) TailFiles(arg0, arg1, arg2, arg3 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TailFiles", reflect.TypeOf((*MockManager)(nil).TailFiles), arg0, arg1, arg2)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TailFiles", reflect.TypeOf((*MockManager)(nil).TailFiles), arg0, arg1, arg2, arg3)
 }

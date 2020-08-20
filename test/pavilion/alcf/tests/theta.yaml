@@ -6,7 +6,6 @@ _cfg-env:
     env:
       CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
       CUSTOM_ENV_CI_PROJECT_PATH_SLUG: slug/test
-      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: short-token
       CUSTOM_ENV_GITLAB_USER_LOGIN: cschisd
       CUSTOM_ENV_CI_JOB_ID: 123
 
@@ -14,21 +13,21 @@ _job-home-env:
   inherits_from: _cfg-env
   variables:
     root_base: /home/cschisd/.jacamar-ci
-    root_script: /home/cschisd/.jacamar-ci/scripts/short-token/123
+    root_script: /home/cschisd/.jacamar-ci/scripts/slug/test/123
   run:
     env:
       JACAMAR_CI_BASE_DIR: /home/cschisd/.jacamar-ci
       JACAMAR_CI_BUILDS_DIR: /home/cschisd/.jacamar-ci/builds
-      JACAMAR_CI_CACHE_DIR: /home/cschisd/.jacamar-ci/cache/short-token
-      JACAMAR_CI_SCRIPT_DIR: /home/cschisd/.jacamar-ci/scripts/short-token/123
+      JACAMAR_CI_CACHE_DIR: /home/cschisd/.jacamar-ci/cache
+      JACAMAR_CI_SCRIPT_DIR: /home/cschisd/.jacamar-ci/slug/test/scripts/123
       JACAMAR_CI_AUTH_USERNAME: cschisd
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAiY29iYWx0IgogIGRhdGFfZGlyID0gIiRIT01FIgogIHJldGFpbl9sb2dzID0gdHJ1ZQogIGN1c3RvbV9idWlsZF9kaXIgPSBmYWxzZQogIHNoYXJlZF9jYWNoZV9kaXIgPSBmYWxzZQoKW2JhdGNoXQogIGFyZ3VtZW50c192YXJpYWJsZSA9ICJURVNUX0NPQkFMVF9QQVJBTVMiCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiNjBzIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgcnVuX21lY2hhbmlzbSA9ICIiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQo=
 
 ###############################################################################
-# config_exec
+# config_exec tests (100-199)
 ###############################################################################
 
-config-cobalt-home:
+config-cobalt-home_100:
   inherits_from: _cfg-env
   summary: Load a valid cobalt executor configuration targeting home directory.
   run:
@@ -36,10 +35,10 @@ config-cobalt-home:
       - 'jacamar config --configuration {{configs}}/home_basic_cobalt.toml'
 
 ###############################################################################
-# prepare_exec
+# prepare_exec tests (200-299)
 ###############################################################################
 
-prepare-home-dir:
+prepare-home-dir_200:
   inherits_from: _job-home-env
   summary: User's home directory prepared for job.
   run:
@@ -53,17 +52,16 @@ prepare-home-dir:
   # rely on the $HOME directory permissions.
 
 ###############################################################################
-# run_exec
+# run_exec tests (300-399)
 ###############################################################################
 
-run-bad-parameters:
+run-bad-parameters_300:
   inherits_from: _job-home-env
   summary: Run failing job script.
   run:
     env:
       TEST_COBALT_PARAMS: --bad-arg
     cmds:
-      - mkdir -p {{root_script}} && chmod 700 {{root_base}}
       - cp {{scripts}}/job-hostname.bash {{root_script}}
       - 'jacamar run {{root_script}}/job-hostname.bash build_script'
   results:
@@ -75,13 +73,12 @@ run-bad-parameters:
     evaluate:
       result: 'output'
 
-run-fail-script:
+run-fail-script_301:
   inherits_from: _job-home-env
   summary: Run failing job script.
   run:
     cmds:
       - export TEST_COBALT_PARAMS="-A CSC251HISD01 -n 1 -t 3 -q debug-flat-quad"
-      - mkdir -p {{root_script}} && chmod 700 {{root_base}}
       - cp {{scripts}}/job-failure.bash {{root_script}}
       - 'jacamar run {{root_script}}/job-failure.bash build_script'
   results:

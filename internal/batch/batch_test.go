@@ -4,8 +4,10 @@ import (
 	"os"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 )
 
 type batchTests struct {
@@ -13,6 +15,9 @@ type batchTests struct {
 	settings Settings
 	batch    configure.Batch
 	arg      string
+	msg      *mock_logging.MockMessenger
+
+	prepFile func(t *testing.T, s string)
 
 	assertError   func(t *testing.T, err error)
 	assertString  func(t *testing.T, s string)
@@ -68,6 +73,12 @@ func TestJob_CheckIllegalArgs(t *testing.T) {
 }
 
 func Test_NewBatchJob(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").Times(1)
+
 	tests := map[string]batchTests{
 		"valid Manager created, no SchedulerBin or ArgumentsVariable defined": {
 			settings: Settings{
@@ -77,6 +88,7 @@ func Test_NewBatchJob(t *testing.T) {
 				IllegalArgs: []string{"-a"},
 			},
 			batch: configure.Batch{},
+			msg:   m,
 			assertManager: func(t *testing.T, mng Manager) {
 				assert.Equal(t, mng.BatchCmd(), "batch")
 				assert.Equal(t, mng.StateCmd(), "state")
@@ -94,6 +106,7 @@ func Test_NewBatchJob(t *testing.T) {
 				SchedulerBin:      "/ci",
 				ArgumentsVariable: "SCHED_PARAM",
 			},
+			msg: m,
 			arg: "--foo=bar -a",
 			assertManager: func(t *testing.T, mng Manager) {
 				assert.Equal(t, mng.BatchCmd(), "/ci/batch")
@@ -111,11 +124,40 @@ func Test_NewBatchJob(t *testing.T) {
 				defer os.Unsetenv(tt.batch.ArgumentsVariable)
 			}
 
-			mng := NewBatchJob(tt.settings, tt.batch)
+			mng := NewBatchJob(tt.settings, tt.batch, tt.msg)
 
 			if tt.assertManager != nil {
 				tt.assertManager(t, mng)
 			}
+		})
+	}
+}
+
+func TestJob_NFSTimeout(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().Warn("Invalid nfs_timeout configuration (%s) specified by runner configuration: %s", "string", "time: invalid duration string").Times(1)
+
+	tests := map[string]batchTests{
+		"valid time duration string provided": {
+			arg: "1s",
+			msg: m,
+		},
+		"invalid time duration string provided": {
+			arg: "string",
+			msg: m,
+		},
+		"empty string provided": {
+			arg: "",
+			msg: m,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			tt.job.NFSTimeout(tt.arg, tt.msg)
 		})
 	}
 }

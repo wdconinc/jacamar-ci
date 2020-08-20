@@ -23,7 +23,6 @@ ascent-lsf:
     - .prep-pav
     - .pavilion-artifacts
   script:
-    - cd ${CI_PROJECT_DIR}/test/pavilion/${CI_FACILITY}
     # Avoid permissions related failures.
     - chmod -R 700 configs ../shared/scripts
-    - pav run ascent && pav wait -s
+    - make pav-ascent

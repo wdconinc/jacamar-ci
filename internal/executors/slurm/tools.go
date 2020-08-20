@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
@@ -80,15 +79,15 @@ Loop:
 	return nil
 }
 
-func monitorTermination(done chan struct{}, run runmechanisms.Runner, stopCmd, id string) {
+func (e *executor) monitorTermination(done chan struct{}) {
 	for {
 		select {
 		case <-done:
 			return
 		default:
-			if run.SigtermReceived() {
-				if err := cancelJob(stopCmd, id, run); err != nil {
-					logger.Warn("Failed to cancel job (%s) %s", id, err.Error())
+			if e.absExec.Runner.SigtermReceived() {
+				if err := cancelJob(e.mng.StopCmd(), e.id, e.absExec.Runner); err != nil {
+					e.absExec.Msg.Warn("Failed to cancel job (%s) %s", e.id, err.Error())
 				}
 				return
 			}

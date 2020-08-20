@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_batch"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_runmechanisms"
 )
 
@@ -14,6 +15,7 @@ type cobaltTests struct {
 
 	mng *mock_batch.MockManager // batch
 	run *mock_runmechanisms.MockRunner
+	msg *mock_logging.MockMessenger
 
 	prepare func(t *testing.T, s string)
 

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"strings"
 	"syscall"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -15,12 +14,14 @@ const (
 	authEnv = "GITLAB_AUTH_TOKEN"
 )
 
+// Payload contains potential return values from the Federation validation.
 type Payload struct {
 	Username string `json:"username"`
 }
 
+// ValidationFactory returns the configuration appropriate function that will
+// be responsible for validating the authorization token and federated user.
 func ValidationFactory() func(string, string, string) (Payload, error) {
-	// TODO (paulbry) account for some level of configurability to support plugins.
 	return validationScript
 }
 
@@ -46,7 +47,7 @@ func validationScript(script, authToken, fedUsername string) (Payload, error) {
 		return Payload{}, err
 	}
 
-	// Preform overrides if present in payload.
+	// Perform overrides if present in payload.
 	if pay.Username == "" {
 		pay.Username = fedUsername
 	}
@@ -63,7 +64,7 @@ func invokeFederationScript(script, verifier, username string) (bool, []byte) {
 	// We want to avoid passing potential tokens to more process than necessary.
 	var tarEnv []string
 	for _, val := range os.Environ() {
-		if !strings.HasPrefix(val, envparser.UserEnvPrefix) {
+		if !envparser.SupportedPrefix(val) {
 			tarEnv = append(tarEnv, val)
 		}
 	}

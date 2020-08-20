@@ -6,7 +6,6 @@ package mock_runmechanisms
 
 import (
 	gomock "github.com/golang/mock/gomock"
-	authuser "gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	reflect "reflect"
 )
 
@@ -113,20 +112,6 @@ func (mr *MockRunnerMockRecorder) CommandDir(dir interface{}) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CommandDir", reflect.TypeOf((*MockRunner)(nil).CommandDir), dir)
 }
 
-// TransferFile mocks base method
-func (m *MockRunner) TransferFile(src, dest string, au authuser.Authorized) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "TransferFile", src, dest, au)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// TransferFile indicates an expected call of TransferFile
-func (mr *MockRunnerMockRecorder) TransferFile(src, dest, au interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferFile", reflect.TypeOf((*MockRunner)(nil).TransferFile), src, dest, au)
-}
-
 // SigtermReceived mocks base method
 func (m *MockRunner) SigtermReceived() bool {
 	m.ctrl.T.Helper()
@@ -139,4 +124,46 @@ func (m *MockRunner) SigtermReceived() bool {
 func (mr *MockRunnerMockRecorder) SigtermReceived() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigtermReceived", reflect.TypeOf((*MockRunner)(nil).SigtermReceived))
+}
+
+// TransferScript mocks base method
+func (m *MockRunner) TransferScript(path, stage, projectDir string, maxEnvChars int) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TransferScript", path, stage, projectDir, maxEnvChars)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// TransferScript indicates an expected call of TransferScript
+func (mr *MockRunnerMockRecorder) TransferScript(path, stage, projectDir, maxEnvChars interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferScript", reflect.TypeOf((*MockRunner)(nil).TransferScript), path, stage, projectDir, maxEnvChars)
+}
+
+// BuildsDir mocks base method
+func (m *MockRunner) BuildsDir() string {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BuildsDir")
+	ret0, _ := ret[0].(string)
+	return ret0
+}
+
+// BuildsDir indicates an expected call of BuildsDir
+func (mr *MockRunnerMockRecorder) BuildsDir() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BuildsDir", reflect.TypeOf((*MockRunner)(nil).BuildsDir))
+}
+
+// CacheDir mocks base method
+func (m *MockRunner) CacheDir() string {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CacheDir")
+	ret0, _ := ret[0].(string)
+	return ret0
+}
+
+// CacheDir indicates an expected call of CacheDir
+func (mr *MockRunnerMockRecorder) CacheDir() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CacheDir", reflect.TypeOf((*MockRunner)(nil).CacheDir))
 }

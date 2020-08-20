@@ -133,6 +133,20 @@ func (mr *MockAuthorizedMockRecorder) ScriptDir() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ScriptDir", reflect.TypeOf((*MockAuthorized)(nil).ScriptDir))
 }
 
+// SharedBuildsDir mocks base method
+func (m *MockAuthorized) SharedBuildsDir() bool {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SharedBuildsDir")
+	ret0, _ := ret[0].(bool)
+	return ret0
+}
+
+// SharedBuildsDir indicates an expected call of SharedBuildsDir
+func (mr *MockAuthorizedMockRecorder) SharedBuildsDir() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SharedBuildsDir", reflect.TypeOf((*MockAuthorized)(nil).SharedBuildsDir))
+}
+
 // BuildState mocks base method
 func (m *MockAuthorized) BuildState() envparser.StatefulEnv {
 	m.ctrl.T.Helper()

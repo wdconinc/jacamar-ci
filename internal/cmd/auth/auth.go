@@ -14,13 +14,15 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/authconfig"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/bash"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 )
 
 var sysLogging bool // If logging has been enabled in the configuration.
@@ -28,24 +30,21 @@ var sysLogging bool // If logging has been enabled in the configuration.
 // Start initializes the jacamar-auth application process, requires valid command arguments and
 // custom executor provided environmental variables.
 func Start(c arguments.ConcreteArgs) {
-	ae := &executors.AbstractExecutor{}
+	ae := &executors.AbstractExecutor{
+		Msg: logging.NewMessenger(),
+	}
 	sys, build := envparser.ExitCodes()
 
 	if err := jobContext(ae, c); err != nil {
-		preparations.StdError(c, sys, fmt.Sprintf("unable to establish system logging: %v", err))
+		preparations.StdError(c, sys, fmt.Sprintf("unable to establish system logging: %v", err), ae.Msg)
 	}
 
 	sLog, err := abstractExecutor(ae, c)
 	if err != nil {
-		preparations.StdError(c, sys, err.Error())
+		preparations.StdError(c, sys, err.Error(), ae.Msg)
 	}
 	ae.Env.SysExitCode = sys
 	ae.Env.BuildExitCode = build
-
-	if c.Config != nil {
-		preparations.ConfigExec(ae, c)
-		return
-	}
 
 	done := make(chan struct{})
 	defer close(done)
@@ -55,9 +54,14 @@ func Start(c arguments.ConcreteArgs) {
 		if sysLogging {
 			sLog.Warning(err.Error())
 		}
-		preparations.StdError(c, ae.Env.SysExitCode, runMechError(c, err, ae.Cfg.Auth().RunMechanism).Error())
+		preparations.StdError(c, ae.Env.SysExitCode, runMechError(c, err, ae.Cfg.Auth().Downscope).Error(), ae.Msg)
 	}
 	ae.Runner = run
+
+	if c.Config != nil {
+		preparations.ConfigExec(ae, c)
+		return
+	}
 
 	switch {
 	case c.Prepare != nil:
@@ -67,7 +71,7 @@ func Start(c arguments.ConcreteArgs) {
 	case c.Cleanup != nil:
 		cleanupExec(ae)
 	default:
-		preparations.StdError(c, ae.Env.SysExitCode, "Invalid subcommand - See $ jacamar-auth --help")
+		preparations.StdError(c, ae.Env.SysExitCode, "Invalid subcommand - See $ jacamar-auth --help", ae.Msg)
 	}
 }
 
@@ -78,16 +82,15 @@ func prepareExec(ae *executors.AbstractExecutor) {
 	}
 }
 
-func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, sLog logger.Logger) {
-	script := fmt.Sprintf("%s/%s.bash", ae.Auth.ScriptDir(), c.Run.Stage)
-	if err := ae.Runner.TransferFile(c.Run.Script, script, ae.Auth); err != nil {
+func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, sLog logging.Logger) {
+	if err := ae.Runner.TransferScript(c.Run.Script, c.Run.Stage, ae.Env.StatefulEnv.BuildsDir, ae.Cfg.Auth().MaxEnvChars); err != nil {
 		if sysLogging {
 			sLog.Warning(err.Error())
 		}
-		preparations.StdError(c, ae.Env.SysExitCode, strings.Join([]string{"failure to transfer script", c.Run.Script, "during stage", c.Run.Stage}, " "))
+		preparations.StdError(c, ae.Env.SysExitCode, strings.Join([]string{"failure to transfer script", c.Run.Script, "during stage", c.Run.Stage}, " "), ae.Msg)
 	}
 
-	cmd := jacamarCmd(ae.Cfg.Auth(), fmt.Sprintf("run %s %s", script, c.Run.Stage))
+	cmd := jacamarCmd(ae.Cfg.Auth(), fmt.Sprintf("run env-script %s", c.Run.Stage))
 	if err := ae.Runner.PipeOutput(cmd); err != nil {
 		os.Exit(ae.Env.BuildExitCode)
 	}
@@ -132,14 +135,14 @@ func jacamarCmd(auth configure.Auth, stage string) string {
 // identified Logger interface. This same interface is returned  upon completion but should remian
 // exclusively used as part of this package. Any error message returned has been cleared for the
 // CI log depending on the current stage. No Runner interface is identified during this process.
-func abstractExecutor(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) (sLog logger.Logger, err error) {
+func abstractExecutor(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) (sLog logging.Logger, err error) {
 	if err = jobContext(ae, c); err != nil {
 		return sLog, err
 	}
 
 	if ae.Cfg.Auth().Logging.Enabled {
 		sysLogging = true
-		sLog, err = logger.NewLogger(ae.Stage, ae.Cfg, ae.Env.RequiredEnv)
+		sLog, err = logging.NewLogger(ae.Stage, ae.Cfg, ae.Env.RequiredEnv)
 		if err != nil {
 			return sLog, fmt.Errorf("failed to establish system logging: %w", err)
 		}
@@ -150,11 +153,11 @@ func abstractExecutor(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) 
 		if sysLogging {
 			sLog.Warning(err.Error())
 		}
-		return sLog, authError(c, err, ae.Env.RequiredEnv.UserLogin)
+		return sLog, authError(c, err)
 	}
 
 	if sysLogging {
-		sLog.Info(strings.Join([]string{"GitLab user ", ae.Env.RequiredEnv.UserLogin, " authorized for job as ", ae.Auth.Username()}, ""))
+		sLog.Info(strings.Join([]string{"User ", ae.Auth.Username(), " authorized for CI job execution."}, ""))
 	}
 
 	return
@@ -188,34 +191,40 @@ func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
 }
 
 func newRunner(opt configure.Auth, auth authuser.Authorized, done chan struct{}) (run runmechanisms.Runner, err error) {
-	absMech := runmechanisms.NewAbsMech(done)
-	absMech.EnableNotifyChild()
+	absCmdr := command.NewAbsCmdr(done)
+	absCmdr.EnableNotifyChild()
 
-	tar := opt.RunMechanism
+	tar := opt.Downscope
 	if tar == "" && opt.Enabled {
-		return nil, fmt.Errorf("invalid runner configuration, run_mechanism must be defined in order to support the authorization process")
+		return nil, fmt.Errorf("invalid runner configuration, downscope must be defined in order to support the authorization process")
 	} else if tar == "" {
-		// We should only revert to the standard (default) run_mechanism if auth is not enabled.
-		tar = runmechanisms.DefaultRunner
+		// We should only revert to the standard (default) downscope if auth is not enabled.
+		tar = command.DefaultMechanism
 	}
 
 	switch tar {
 	case "setuid":
-		return (bash.Factory{AbsMech: absMech}).CreateSetuid(auth)
-	case "sudo":
-		return (bash.Factory{AbsMech: absMech}).CreateSudo(auth)
-	case runmechanisms.DefaultRunner:
-		return (bash.Factory{AbsMech: absMech}).CreateStd(), nil
+		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateSetuidShell(auth)
+		if err != nil {
+			return nil, err
+		}
+		return basic.NewMechanism(cmdr, auth), nil
+	case command.DefaultMechanism:
+		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateStdShell()
+		if err != nil {
+			return nil, err
+		}
+		return basic.NewMechanism(cmdr, auth), nil
 	default:
-		return nil, errors.New("invalid runner configuration, ensure supported run_mechanism is defined")
+		return nil, errors.New("invalid runner configuration, ensure supported downscope is defined")
 	}
 }
 
 // authError manages any error messages generated by the authuser package to
 // avoid exposing information as part of the CI process.
-func authError(c arguments.ConcreteArgs, err error, username string) error {
+func authError(c arguments.ConcreteArgs, err error) error {
 	if c.Cleanup == nil {
-		return fmt.Errorf("error encountered during user authorization, %s cannot use this runner currently", username)
+		return fmt.Errorf("you are current unauthorized to use this runner")
 	}
 	return fmt.Errorf("error during NewValidUser() process, %w", err)
 }
@@ -225,9 +234,9 @@ func authError(c arguments.ConcreteArgs, err error, username string) error {
 // the CI process.
 func runMechError(c arguments.ConcreteArgs, err error, mech string) error {
 	if c.Cleanup == nil {
-		// run_mechanism is not a required configuration.
+		// downscope is not a required configuration.
 		if mech == "" {
-			mech = runmechanisms.DefaultRunner
+			mech = command.DefaultMechanism
 		}
 		return fmt.Errorf("error encountered while attempting to initialize %s run mechanism", mech)
 	}

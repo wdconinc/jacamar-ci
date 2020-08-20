@@ -1,0 +1,390 @@
+_cfg-env:
+  variables:
+    configs: $CI_PROJECT_DIR/test/pavilion/docker/configs
+    scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
+  run:
+    env:
+      TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
+      TRUSTED_CI_JOB_ID: 123
+      TRUSTED_CI_JOB_TOKEN: T0k3n4Job
+      # "user_login": "user"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.JMvii6iL_66H6AAs4EAiKFtDeEBKyCjht8noQaqI-KC9BK817QL_9hHkNymq0U-vUqv5cpPc0H0InyjUhdKXgQ7DeM3Fta4z62THd3tP29c3g_W-X7_5EqiwbQGnBTulU4FpRd2JeSj8SAIGHh1xqfgw6tQKAZKmUtSnrWS7lqqGyJnfygGltPx2lvgzoO9tQEoPHt-wPD89mVQ3KgxlqPNOmPHzlpe4DwTHXG9DwrLvpnl58RXh9srWzN3aNzeuBJN5WhBAt0OLi1BIKYCj78U2y_N8_9frqLxGUupSsgcz5VeuHNS_LShnO6Rl5CdtyXfmrkGTdKgTjrAKUzf4Iw
+      TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
+      TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
+
+_user-authorized-setuid:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /home/user/.jacamar-ci
+      JACAMAR_CI_BUILDS_DIR: /home/user/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      # test/pavilion/gitlab/config/user_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vZG9ja2VyL3NjcmlwdHMiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
+
+_job-dir-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /var/tmp/user
+      JACAMAR_CI_BUILDS_DIR: /var/tmp/user/builds
+      JACAMAR_CI_CACHE_DIR: /var/tmp/user/cache
+      JACAMAR_CI_SCRIPT_DIR: /var/tmp/user/scripts/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      # test/pavilion/gitlab/config/dir_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR:  W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gIiIKICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vZG9ja2VyL3NjcmlwdHMiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UK
+
+###############################################################################
+#  misc/basic tests (1-19)
+###############################################################################
+
+basic_1:
+  summary: Verify Jacamar-Auth binary and version.
+  run:
+    cmds:
+      - jacamar-auth --help
+      - jacamar-auth --version
+  results:
+      evaluate:
+        result: 'return_value == 0'
+
+###############################################################################
+# config_exec tests (100-199)
+###############################################################################
+
+config-setuid-valid_100:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  results:
+    parse:
+      regex:
+        - key: username
+          regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+          action: store_true
+        - key: builds_dir
+          regex: '"JACAMAR_CI_BASE_DIR":"/home/user/.jacamar-ci"'
+          action: store_true
+    evaluate:
+      result: 'builds_dir and username'
+
+config-dir-valid_101:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with setuid and a data_dir defined, custom allowed.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/dir_authorized_setuid.toml'
+  results:
+    parse:
+      regex:
+        - key: username
+          regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+          action: store_true
+        - key: builds_dir
+          regex: '"JACAMAR_CI_BASE_DIR":"/var/tmp/user"'
+          action: store_true
+    evaluate:
+      result: 'builds_dir and username'
+
+config-not-found_110:
+  summary: Pass an invalid configuration file. Expected error message
+  run:
+    cmds:
+      - jacamar-auth config --configuration /invalid/file/defined/config.toml
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'unable to identify file'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+config-user-blocklist_111:
+  inherits_from: _cfg-env
+  summary: CI user blocklisted by configuration. Expect restricted failure message.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_blocklisted.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: '^.*you are current unauthorized to use this runner'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+config-group-blocklist_112:
+  inherits_from: _cfg-env
+  summary: CI group blocklisted by configuration. Expect restricted failure message.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_group_blocklisted.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: '^.*you are current unauthorized to use this runner'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+config-user-root_113:
+  inherits_from: _cfg-env
+  summary: GitLab trigger user is root, with auth/setuid enabled. Expect restricted failure message.
+  run:
+    env:
+      # "user_login": "root"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoicm9vdCIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.bzPYFkU5J8cxtNgG3WU3E5yaEHVfuQQl6GIuixGNT2bfP1T_TAaJTGM1_nsMSq6ZlUeFohtOE6CVBTjxcI1TWjtfbjeFyUm91s68IH_C_nngHCVSLJfjFO0E55vOesG6IMovuoHVi2y-Z6RG-QrwY8pbZhAEKoM3BfWePBJ2njfDo4m7NWLL8QyerrPAykYMu78Pxi3cnaL8K18PXGuJDKL8gIYP58S6dYuQuIY8WFyfxlVjPK2XEN43QWI6bajsZIMMJKBFPCK1MyBy7GRVXQ3REjSJByDMsmNu6oBrqayZMzI_tZ8psIAMaPSpOQ5LRv1Jl6Z_8_Y7JyKs0l5ljQ
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'  
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: '^.*you are current unauthorized to use this runner'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+config-valid-federation_114:
+  inherits_from: _cfg-env
+  summary: Validate federation user against script, user overrode by payload.
+  run:
+    env:
+      # "user_login": "user"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      # "auth_token": "override"
+      # "federated_Username": "fedUser"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJqb2JfaWQiOiIxMjMiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRVc2VyIiwiYXV0aF90b2tlbiI6Im92ZXJyaWRlIiwiZXhwIjozMjQ5MTgyMDE2MH0.lE8bt0-GPydjtm6oLZsPsIhaWYjNRKvdV4Jn7zcsxUVIvOhNX3hG2HIoBm52XmJJZkbUfJNymFB7dmKu6EphkQ8uVBtwHD4mXe6_tr3tctjcFltfFWpCGfCvW0xXLYgFkeDkbkqxFhULns5SiczpbL85X0B2BwzKdH7mJW9GVZOCUBmEP4-eDmbA8KKFQGs82tppnykhZzNpKFn9YAAZiDEzWpc-WJnlymcwDpwFXhHJTpTPi13YPKqxiUrdng7Z-UJGMf4P0AO_S1ir9xGGjod97PA7Hzxxw2A3_b1lvG8f6Jb10QTthwYTeYTZctQdfJQW-Xs14NNDpFJuxzVaZg
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/federation_enabled.toml'
+  results:
+    parse:
+      regex:
+        - key: username
+          regex: '"JACAMAR_CI_AUTH_USERNAME":"overuser"'
+          action: store_true
+    evaluate:
+      result: 'username'
+
+config-valid-runas_115:
+  inherits_from: _cfg-env
+  summary: Validate runas user against script, using user defined target.
+  run:
+    env:
+      CUSTOM_ENV_RUNAS_TARGET: passtest
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/runas_enabled.toml'
+  results:
+    parse:
+      regex:
+        - key: username
+          regex: '"JACAMAR_CI_AUTH_USERNAME":"passtest"'
+          action: store_true
+    evaluate:
+      result: 'username'
+
+config-complete-authflow_116:
+  inherits_from: _cfg-env
+  summary: Validate federation and runas via scripts, successful flow desired.
+  run:
+    env:
+      # "user_login": "user"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      # "auth_token": "abc123"
+      # "federated_Username": "fedUser"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZFVzZXIiLCJhdXRoX3Rva2VuIjoiYWJjMTIzIiwiZXhwIjozMjQ5MTgyMDE2MH0.LlwLjiXugGx2PUlxtkBpgt39ka3_XQi6G8KlO-C4xdyB0Pz2oGR4pGnWhjxTXVYArqFrcUwHEwE3fxiTj7w8GDqsVN85239JEVjQ58wZRiFskRxBIpRw4hooqapbI1XDQi6h_esxNMnfQL8VIJeXAeta5sFg7fSvoNcog3259GZWla-QzFP9kEQvApS2MILh4cS4r9_IivbBSuSvfJ_buOobkCSg-a7D9zVtC5UIKkX5yBd78VmMF18zMy2-XiBR6JzJV-HrfuFw2frO12ylPeRgWpsj5ISk4P8sg-yzfRKhEBl4HVMEZGwG1pxoUm3gVzExlyXSrY3-Nue2KlvBIg
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/complete_auth_flow.toml'
+  results:
+    parse:
+      regex:
+        - key: username
+          regex: '"JACAMAR_CI_AUTH_USERNAME":"newuser"'
+          action: store_true
+    evaluate:
+      result: 'username'
+
+###############################################################################
+# prepare_exec tests (200-299)
+###############################################################################
+
+prepare-setuid-valid_200:
+  inherits_from: _user-authorized-setuid
+  summary: User's job environment prepared successfully.
+  run:
+    cmds:
+      - jacamar-auth prepare
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'uid=\\d*\\(user\\)'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+prepare-no-state_201:
+  summary: Lack required stateful variables during config job.
+  run:
+    cmds:
+      - jacamar-auth prepare
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'missing configuration, expected in runner environment'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+###############################################################################
+# run_exec tests (300-399)
+###############################################################################
+
+run-setuid-valid_300:
+  inherits_from: _user-authorized-setuid
+  summary: User's job environment run successfully.
+  run:
+    cmds:
+      - mkdir -p $JACAMAR_CI_SCRIPT_DIR && chown -R user:user /home/user
+      - touch /tmp/test.bash && echo date >> /tmp/test.bash
+      - jacamar-auth run /tmp/test.bash prepare_script
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'uid=\\d*\\(user\\)'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+###############################################################################
+# cleanup_exec tests (400-499)
+###############################################################################
+
+cleanup-blocklist-user_400:
+  inherits_from: _user-authorized-setuid
+  summary: CI user blocklisted by configuration, cleanup_exec detailed warning. Expect expanded error message.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_blocklisted.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: '^.*user, is not in the user allowlist and is in the user blocklist$'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+cleanup-blocklist-group_401:
+  inherits_from: _user-authorized-setuid
+  summary: CI user blocklisted by configuration, cleanup_exec detailed warning. Expect expanded error message.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_group_blocklisted.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: '^.*user, is not on the user allowlist and is in the group blocklist$'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+cleanup-user-root_402:
+  inherits_from: _cfg-env
+  summary: GitLab trigger user is root, with auth/setuid enabled. Expect expanded error message.
+  run:
+    env:
+      # "user_login": "root"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoicm9vdCIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.bzPYFkU5J8cxtNgG3WU3E5yaEHVfuQQl6GIuixGNT2bfP1T_TAaJTGM1_nsMSq6ZlUeFohtOE6CVBTjxcI1TWjtfbjeFyUm91s68IH_C_nngHCVSLJfjFO0E55vOesG6IMovuoHVi2y-Z6RG-QrwY8pbZhAEKoM3BfWePBJ2njfDo4m7NWLL8QyerrPAykYMu78Pxi3cnaL8K18PXGuJDKL8gIYP58S6dYuQuIY8WFyfxlVjPK2XEN43QWI6bajsZIMMJKBFPCK1MyBy7GRVXQ3REjSJByDMsmNu6oBrqayZMzI_tZ8psIAMaPSpOQ5LRv1Jl6Z_8_Y7JyKs0l5ljQ
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'  
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: '^.*cannot execute as root while authorization is enforced$'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+cleanup-setuid-valid_403:
+  inherits_from: _user-authorized-setuid
+  summary: User's job environment cleanup successfully.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  results:
+    parse: 
+      regex:
+        - key: output
+          regex: 'uid=\\d*\\(user\\)'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+cleanup-always-exit0_404:
+  # We do not want cleanup failures to be confused with configuration failure.
+  summary: Cleanup should only fail if the cleanup itself fails.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup'
+  results:
+      evaluate:
+        result: 'return_value == 0'
+
+cleanup-fail-federation_405:
+  inherits_from: _cfg-env
+  summary: Failed federation validation.
+  run:
+    env:
+      # "user_login": "user"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      # "auth_token": "jsonError"
+      # "federated_Username": "fedUser"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZFVzZXIiLCJhdXRoX3Rva2VuIjoianNvbkVycm9yIiwiZXhwIjozMjQ5MTgyMDE2MH0.Z8JUVyl26QoY75iqfeJ8XvKUcD9vJxmf3ccw9UkbedEBjn-LFqcLNhajeoJ7HmjFz08QLneHSk2lwCD94s-KAS-WaXqqg1kJIVmrlwRiKKtKKPOm5rGRASQxnnAqokbHHaZ2rCU_snVQeGsJGsoRqnIJ9iYDnE3wb3z5E9COsy2F27DxwJl3Uh4HLlahaSYracLlCC3by79pRo2xKDFBVZlF-rz9f4-yHVVXwWSxJ_xA0d6UmDvcbyOr6j3g2T5ZqPQcR157mTMeNrgGKSnCpzZBBt2D9aR-wSBsmfqqdK5HRpi4CaKDf3ok9YdzIqU12KotK3PnnwHvI1YEh0zbEQ
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'invalid authorization target user: invalid JSON returned by validate auth script'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+cleanup-fail-runas_406:
+  inherits_from: _cfg-env
+  summary: Failed federation validation.
+  run:
+    env:
+      CUSTOM_ENV_RUNAS_TARGET: failtest
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'invalid authorization target user: no federated username provided'
+          action: store_true
+    evaluate:
+      result: 'output'

@@ -10,7 +10,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
@@ -78,7 +77,7 @@ func (e *executor) submitJob() error {
 	// generate expected output/error files
 	e.outLog = fmt.Sprintf("%s/%s.output", e.absExec.Auth.ScriptDir(), e.jobID)
 	e.errLog = fmt.Sprintf("%s/%s.error", e.absExec.Auth.ScriptDir(), e.jobID)
-	createFiles([]string{e.outLog, e.errLog})
+	createFiles([]string{e.outLog, e.errLog}, e.absExec.Msg)
 
 	e.logFile = fmt.Sprintf("%s/%s.cobaltlog", e.absExec.Auth.ScriptDir(), e.jobID)
 
@@ -101,15 +100,14 @@ func (e *executor) monitorJob() error {
 	jobDone := make(chan struct{})
 	go func() {
 		defer wg.Done()
-		// TODO (paulbry) make maxwait combination NFSTimeout + Scheduler Wait
-		if err := e.mng.TailFiles([]string{e.outLog, e.errLog}, jobDone, 45000000000); err != nil {
-			logger.Warn("Unable to monitor files, job output distrusted: %s", err.Error())
+		if err := e.mng.TailFiles([]string{e.outLog, e.errLog}, jobDone, 45*time.Second, e.absExec.Msg); err != nil {
+			e.absExec.Msg.Warn("Unable to monitor files, job output distrusted: %s", err.Error())
 		}
 	}()
 
 	go func() {
 		defer wg.Done()
-		monitorTermination(jobDone, e.absExec.Runner, e.mng.StopCmd(), e.jobID)
+		e.monitorTermination(jobDone)
 	}()
 
 	qstatCmd := fmt.Sprintf("%s %s", e.mng.StateCmd(), e.jobID)
@@ -121,12 +119,12 @@ func (e *executor) monitorJob() error {
 	}
 
 	// Wait for configured NFS timeout window.
-	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout)
+	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
 
 	close(jobDone)
 	wg.Wait()
 
-	summarizeErrors(e.errLog, e.jobID)
+	summarizeErrors(e.errLog, e.jobID, e.absExec.Msg)
 	es, err := exitStatus(e.logFile)
 	if err != nil {
 		return fmt.Errorf("unable to identify job's final exit status (): %w", err)
@@ -149,7 +147,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 			StopCmd:     "qdel",
 			IllegalArgs: []string{"-o", "--output", "-e", "--error"},
 		}
-		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch())
+		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
 
 		e.sleepTime = batch.DefaultSleep
 	}
@@ -157,15 +155,15 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 	return
 }
 
-func monitorTermination(jobDone chan struct{}, run runmechanisms.Runner, stopCmd, jobID string) {
+func (e *executor) monitorTermination(jobDone chan struct{}) {
 	for {
 		select {
 		case <-jobDone:
 			return
 		default:
-			if run.SigtermReceived() {
-				if err := cancelJob(stopCmd, jobID, run); err != nil {
-					logger.Warn("Failed to cancel job (%s): %s", jobID, err.Error())
+			if e.absExec.Runner.SigtermReceived() {
+				if err := cancelJob(e.mng.StopCmd(), e.jobID, e.absExec.Runner); err != nil {
+					e.absExec.Msg.Warn("Failed to cancel job (%s): %s", e.jobID, err.Error())
 				}
 				return
 			}

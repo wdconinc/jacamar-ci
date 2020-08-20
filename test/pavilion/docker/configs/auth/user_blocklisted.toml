@@ -1,0 +1,9 @@
+[general]
+executor = "shell"
+retain_logs = true
+data_dir = "$HOME"
+
+[auth]
+enabled = true
+downscope = "setuid"
+user_blocklist = ["user"]

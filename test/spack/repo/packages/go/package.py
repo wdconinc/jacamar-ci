@@ -8,6 +8,7 @@ class Go(Package):
 
     extendable = True
 
+    version('1.14.6', sha256='8eb4c84e7b6aa9edb966c467dd6764d131a57d27afbd87cc8f6d10535df9e898')
     version('1.14.4', sha256='b335f85bc935ca3f553ad1bac37da311aaec887ffd8a48cb58a0abb0d8adf324')
 
     provides('golang')

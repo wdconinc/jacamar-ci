@@ -2,14 +2,12 @@ package batch
 
 import (
 	"fmt"
-	"io/ioutil"
 	"os"
 	"strings"
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 const (
@@ -17,15 +15,16 @@ const (
 	DefaultSleep = 30 * time.Second
 )
 
+// Manager defines a shared set of procedures that can be leveraged by any
+// supported batch executor.
 type Manager interface {
 	BatchCmd() string
 	StateCmd() string
 	StopCmd() string
 	UserArgs() string
-	NFSTimeout(string)
-	UpdateJobScript(string) error
+	NFSTimeout(string, logging.Messenger)
 	CheckIllegalArgs() string
-	TailFiles([]string, chan struct{}, time.Duration) error
+	TailFiles([]string, chan struct{}, time.Duration, logging.Messenger) error
 }
 
 // Settings represents generic details that can apply to all job's that are planned
@@ -37,6 +36,8 @@ type Settings struct {
 	IllegalArgs []string // Arguments reserved by the executor.
 }
 
+// Job represents details/configrations associated with any batch executor
+// that are established at the start of a CI job.
 type Job struct {
 	batchCmd    string
 	stateCmd    string
@@ -45,18 +46,22 @@ type Job struct {
 	userArgs    []string // Arguments provided by the user.
 }
 
+// BatchCmd returns the command for submitting to the scheduler.
 func (j Job) BatchCmd() string {
 	return j.batchCmd
 }
 
+// StateCmd returns the command to obtaining a job's status from the scheduler.
 func (j Job) StateCmd() string {
 	return j.stateCmd
 }
 
+// StopCmd returns the command used to stop a currently scheduled job.
 func (j Job) StopCmd() string {
 	return j.stopCmd
 }
 
+// UserArgs returns all user defined argument for submission to the scheduler.
 func (j Job) UserArgs() string {
 	return strings.Join(j.userArgs, " ")
 }
@@ -64,33 +69,14 @@ func (j Job) UserArgs() string {
 // NFSTimeout checks the validity of the duration string supplied and pauses the current
 // routine for  that period of time. Please note this is a measure to account for the
 // differences presented by site network file systems.
-func (j Job) NFSTimeout(duration string) {
-	// TODO (paulbry) investigate options that will offer a better solution?
+func (j Job) NFSTimeout(duration string, msg logging.Messenger) {
 	if duration != "" {
 		timeout, err := time.ParseDuration(duration)
 		if err != nil {
-			logger.Warn("Invalid nfs_timeout configuration (%s) specified by runner configuration: %s", duration, err.Error())
+			msg.Warn("Invalid nfs_timeout configuration (%s) specified by runner configuration: %s", duration, err.Error())
 		}
 		time.Sleep(timeout)
 	}
-}
-
-// UpdateJobScript prepares a runner generated script for usage with a scheduler,
-// ensuring the script will result in the setting's appropriate shell for the
-// subsequent job.
-func (j Job) UpdateJobScript(file string) error {
-	in, err := ioutil.ReadFile(file)
-	if err != nil {
-		return err
-	}
-	l := strings.Split(string(in), "\n")
-	if strings.HasSuffix(l[0], "bash") {
-		l[0] = l[0] + " --login"
-	}
-
-	out := strings.Join(l, "\n")
-	err = ioutil.WriteFile(file, []byte(out), usertools.FilePermissions)
-	return err
 }
 
 // CheckIllegalArgs compares the provided list of arguments against the scheduler
@@ -125,7 +111,7 @@ func PrefixSchedulerPath(app, path string) string {
 
 // IdentifyUserArgs parses an environment provided by the custom executor.
 // Will observer default SCHEDULER_PARAMETER value and warn users if nothing is found.
-func identifyUserArgs(key string) []string {
+func identifyUserArgs(key string, msg logging.Messenger) []string {
 	if key == "" {
 		// Default to "SCHEDULER_PARAMETERS" unless admin defined value is present
 		key = "SCHEDULER_PARAMETERS"
@@ -133,18 +119,20 @@ func identifyUserArgs(key string) []string {
 
 	args := os.Getenv(key)
 	if len(args) == 0 {
-		logger.Warn("No %s variable detected, please check your CI job if this is unexpected.", key)
+		msg.Warn("No %s variable detected, please check your CI job if this is unexpected.", key)
 	}
 
 	return strings.Split(args, " ")
 }
 
-func NewBatchJob(s Settings, opt configure.Batch) Manager {
+// NewBatchJob uses the configuration and baseline Settings to establish an
+// interface for managing a scheduled CI job.
+func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) Manager {
 	return Job{
 		batchCmd:    PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
 		stateCmd:    PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
 		stopCmd:     PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
 		illegalArgs: s.IllegalArgs,
-		userArgs:    identifyUserArgs(opt.ArgumentsVariable),
+		userArgs:    identifyUserArgs(opt.ArgumentsVariable, msg),
 	}
 }

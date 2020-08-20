@@ -1,5 +1,5 @@
 // Package authconfig (authorization configuration) maintains the implementation of
-// the configure.Configurer interface specifcally for the jacamar-ci-auth appplication.
+// the configure.Configurer interface specifically for the jacamar-ci-auth appplication.
 //
 // Though we do not support sensitive data being defined in the configuration,
 // all options that only relate to auth are to be manage in such a way as they are not
@@ -76,7 +76,7 @@ func (c Config) Batch() configure.Batch {
 }
 
 // verifyPermissions checks that the file exists and no public access has been granted.
-// This is an expection for managing the configuration at the authorization layer.
+// This is an exception for managing the configuration at the authorization layer.
 func verifyPermissions(file string) error {
 	info, err := os.Stat(file)
 	if err != nil {
@@ -106,5 +106,13 @@ func NewAuthConfig(tar string) (cfg Config, err error) {
 	} else {
 		cfg.opt, err = cfg.LoadFile(tar)
 	}
+	defaults(&cfg)
+
 	return
+}
+
+func defaults(cfg *Config) {
+	if cfg.opt.Auth.MaxEnvChars == 0 {
+		cfg.opt.Auth.MaxEnvChars = 10000
+	}
 }

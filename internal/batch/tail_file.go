@@ -8,9 +8,8 @@ import (
 	"sync"
 	"time"
 
-	// TODO (paulbry) review recent changes and switch to fork?
 	"github.com/radovskyb/watcher"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 var watchFactory = watch
@@ -19,7 +18,7 @@ var watchFactory = watch
 // channel done sent. Expected maxtime is the configured nfs_timeout (time duration string) and
 // identified the maximum time that could be required for the files to be available for tailing.
 // Output from these files is piped to stdout.
-func (j Job) TailFiles(filenames []string, done chan struct{}, maxwait time.Duration) error {
+func (j Job) TailFiles(filenames []string, done chan struct{}, maxwait time.Duration, msg logging.Messenger) error {
 	if maxwait < 0 {
 		return fmt.Errorf("invalid maxwait time (%v) provided, must be >= 0", maxwait)
 	}
@@ -36,7 +35,7 @@ func (j Job) TailFiles(filenames []string, done chan struct{}, maxwait time.Dura
 		f := file
 		go func() {
 			defer wg.Done()
-			watchFactory(f, done)
+			watchFactory(f, done, msg)
 		}()
 	}
 	wg.Wait()
@@ -69,7 +68,7 @@ func fileExists(filename string) bool {
 
 // watch uses the defined watcher library to examine the provided file for any
 // changes and print them to standard out.
-func watch(filename string, done chan struct{}) {
+func watch(filename string, done chan struct{}, msg logging.Messenger) {
 	w := watcher.New()
 
 	w.SetMaxEvents(1)
@@ -77,7 +76,7 @@ func watch(filename string, done chan struct{}) {
 
 	file, err := os.Open(filepath.Clean(filename))
 	if err != nil {
-		logger.Warn(err.Error())
+		msg.Warn(err.Error())
 		return
 	}
 	defer file.Close()
@@ -90,7 +89,7 @@ func watch(filename string, done chan struct{}) {
 			scanner := bufio.NewScanner(file)
 			for scanner.Scan() {
 				text := scanner.Text()
-				fmt.Println(text)
+				msg.Stdout(text)
 			}
 
 			if finished {
@@ -106,7 +105,7 @@ func watch(filename string, done chan struct{}) {
 			case <-w.Event:
 				continue
 			case <-w.Error:
-				logger.Warn("Error while attempting to watch: %s, output interrupted", filename)
+				msg.Warn("Error while attempting to watch: %s, output interrupted", filename)
 				finished = true
 			case <-w.Closed:
 				finished = true
@@ -117,12 +116,12 @@ func watch(filename string, done chan struct{}) {
 	}()
 
 	if err := w.Add(filename); err != nil {
-		logger.Warn(err.Error())
+		msg.Warn(err.Error())
 		return
 	}
 
 	// Start the watching process - it'll check for changes every 5s.
 	if err := w.Start(time.Second * 5); err != nil {
-		logger.Warn(err.Error())
+		msg.Warn(err.Error())
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/federation"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/runas"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -16,7 +17,7 @@ import (
 
 // Authorized implements an interface allowing read-only access to a user's details.
 // Once established in the authorization flow process the information is to remain
-// consistant throughout the life of the job.
+// consistent throughout the life of the job.
 type Authorized interface {
 	Username() string
 	HomeDir() string
@@ -25,6 +26,7 @@ type Authorized interface {
 	BuildsDir() string
 	CacheDir() string
 	ScriptDir() string
+	SharedBuildsDir() bool
 	BuildState() envparser.StatefulEnv
 	PrepareNotification() string
 }
@@ -44,8 +46,9 @@ type UserContext struct {
 }
 
 type validators struct {
-	validateRunAs func(script, tarUsername, curUsername string) (runas.Payload, error)
-	validateFed   func(script, authToken, fedUsername string) (federation.Payload, error)
+	runAs      func(script, tarUsername, curUsername string) (runas.Payload, error)
+	federation func(script, authToken, fedUsername string) (federation.Payload, error)
+	jobJWT     gitlabjwt.Validator
 }
 
 // Username for the valdated user.
@@ -76,12 +79,12 @@ func (u UserContext) BaseDir() string {
 	return u.baseDir
 }
 
-// BuildsDir is the working directory where the job will be created.
+// BuildsDir is the working directory created on the local file system.
 func (u UserContext) BuildsDir() string {
 	return u.buildsDir
 }
 
-// CacheDir is the directory where local cache will be stored.
+// CacheDir is the working directory created on the local file system.
 func (u UserContext) CacheDir() string {
 	return u.cacheDir
 }
@@ -89,6 +92,11 @@ func (u UserContext) CacheDir() string {
 // ScriptDir is the directory for script storage and command execution.
 func (u UserContext) ScriptDir() string {
 	return u.scriptDir
+}
+
+// SharedBuildsDir whether the builds directory is shared between concurrent jobs.
+func (u UserContext) SharedBuildsDir() bool {
+	return false
 }
 
 // BuildState populates and return the StatefulEnv.
@@ -123,9 +131,15 @@ func NewAuthorizedUser(cfg configure.Configurer, env envparser.ExecutorEnv) (Aut
 		return processFromState(env.StatefulEnv)
 	}
 
+	jobJWT, err := gitlabjwt.Factory(env.RequiredEnv.JobID, env.RequiredEnv.ServerURL)
+	if err != nil {
+		return nil, err
+	}
+
 	vs := validators{
-		validateRunAs: runas.ValidationFactory(),
-		validateFed:   federation.ValidationFactory(),
+		runAs:      runas.ValidationFactory(),
+		federation: federation.ValidationFactory(),
+		jobJWT:     jobJWT,
 	}
 
 	return processFlow(cfg, env, vs)

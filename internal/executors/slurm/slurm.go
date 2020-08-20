@@ -9,7 +9,6 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
@@ -34,7 +33,7 @@ func (e *executor) Prepare() error {
 
 	msg := e.mng.CheckIllegalArgs()
 	if msg != "" {
-		logger.Warn(msg)
+		e.absExec.Msg.Warn(msg)
 	}
 
 	return nil
@@ -96,15 +95,14 @@ func (e *executor) monitorJob() error {
 	jobDone := make(chan struct{})
 	go func() {
 		defer wg.Done()
-		// TODO (paulbry) make maxwait combination NFSTimeout + Scheduler Wait
-		if err := e.mng.TailFiles([]string{e.outFile}, jobDone, 45000000000); err != nil {
-			logger.Warn("Unable to monitor files, job output distrusted: %s", err.Error())
+		if err := e.mng.TailFiles([]string{e.outFile}, jobDone, 45*time.Second, e.absExec.Msg); err != nil {
+			e.absExec.Msg.Warn("Unable to monitor files, job output distrusted: %s", err.Error())
 		}
 	}()
 
 	go func() {
 		defer wg.Done()
-		monitorTermination(jobDone, e.absExec.Runner, e.mng.StopCmd(), e.id)
+		e.monitorTermination(jobDone)
 	}()
 
 	jobErr := make(chan error, 1)
@@ -119,7 +117,7 @@ func (e *executor) monitorJob() error {
 	err := <-jobErr
 
 	// Wait for configured NFS timeout window.
-	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout)
+	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
 
 	close(jobDone)
 	wg.Wait()
@@ -140,7 +138,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 			StopCmd:     "scancel",
 			IllegalArgs: []string{"-o", "--output", "-e", "--error"},
 		}
-		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch())
+		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
 
 		e.sleepTime = batch.DefaultSleep
 		e.outFile = fmt.Sprintf("%s/slurm-out-%%j.out", ae.Auth.ScriptDir())

@@ -7,14 +7,16 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/authconfig"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure/execconfig"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logger"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/bash"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 )
 
@@ -22,16 +24,18 @@ import (
 // custom executor provided environmental variables to be present.
 func Start(c arguments.ConcreteArgs) {
 	sys, build := envparser.ExitCodes()
+	msg := logging.NewMessenger()
 
 	done := make(chan struct{})
 	defer close(done)
 
 	ae, err := abstractExecutor(c, done)
 	if err != nil {
-		preparations.StdError(c, sys, err.Error())
+		preparations.StdError(c, sys, err.Error(), msg)
 	}
 	ae.Env.SysExitCode = sys
 	ae.Env.BuildExitCode = build
+	ae.Msg = msg
 
 	if c.Config != nil {
 		preparations.ConfigExec(ae, c)
@@ -40,7 +44,7 @@ func Start(c arguments.ConcreteArgs) {
 
 	exec, err := preparations.NewExecutor(ae)
 	if err != nil {
-		preparations.StdError(c, sys, err.Error())
+		preparations.StdError(c, sys, err.Error(), msg)
 	}
 
 	switch {
@@ -52,34 +56,32 @@ func Start(c arguments.ConcreteArgs) {
 	case c.Cleanup != nil:
 		cleanupExec(ae, exec, c)
 	default:
-		preparations.StdError(c, sys, "Invalid subcommand - See $ jacamar --help")
+		preparations.StdError(c, sys, "Invalid subcommand - See $ jacamar --help", ae.Msg)
 	}
 }
 
 func prepareExec(ae *executors.AbstractExecutor, exec executors.Executor, c arguments.ConcreteArgs) {
 	if err := ae.Prepare(exec); err != nil {
-		preparations.StdError(c, ae.Env.SysExitCode, err.Error())
+		preparations.StdError(c, ae.Env.SysExitCode, err.Error(), ae.Msg)
 	}
 }
 
 func runExec(ae *executors.AbstractExecutor, exec executors.Executor, c arguments.ConcreteArgs) {
-	defer os.Remove(ae.ScriptPath)
-
 	if err := ae.Run(exec); err != nil {
-		preparations.StdError(c, ae.Env.SysExitCode, err.Error())
+		preparations.StdError(c, ae.Env.SysExitCode, err.Error(), ae.Msg)
 	}
 }
 
 func cleanupExec(ae *executors.AbstractExecutor, exec executors.Executor, c arguments.ConcreteArgs) {
 	if err := usertools.PreCleanupVerification(ae.Auth); err != nil {
-		preparations.StdError(c, ae.Env.SysExitCode, err.Error())
+		preparations.StdError(c, ae.Env.SysExitCode, err.Error(), ae.Msg)
 	}
 
 	if err := ae.Cleanup(exec); err != nil {
 		// Cleanup only fails when the executor's specific cleanup phase fail, any other
 		// job failure that is inadvertently caught by this stage has already been correctly
 		// reported.
-		logger.Stderr("Job cleanup error: %s", err.Error())
+		ae.Msg.Stderr("Job cleanup error: %s", err.Error())
 		os.Exit(ae.Env.SysExitCode)
 	}
 }
@@ -98,8 +100,7 @@ func abstractExecutor(c arguments.ConcreteArgs, done chan struct{}) (*executors.
 		return nil, err
 	}
 
-	ae.Runner = newRunner(ae.Auth, done)
-
+	ae.Runner, err = newRunner(ae.Auth, done)
 	return ae, err
 }
 
@@ -132,8 +133,11 @@ func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
 }
 
 // newRunner generates and returns a valid interface for job level CI execution.
-func newRunner(auth authuser.Authorized, done chan struct{}) runmechanisms.Runner {
-	// TODO (paulbry) expand to support other job level run mechanism.
-	absMech := runmechanisms.NewAbsMech(done)
-	return (bash.Factory{AbsMech: absMech}).CreateBase(auth)
+func newRunner(auth authuser.Authorized, done chan struct{}) (runmechanisms.Runner, error) {
+	absCmdr := command.NewAbsCmdr(done)
+	cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateBaseShell(auth)
+	if err != nil {
+		return nil, err
+	}
+	return basic.NewMechanism(cmdr, auth), nil
 }

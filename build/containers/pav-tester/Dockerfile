@@ -13,9 +13,10 @@ RUN apt-get update && apt-get install -qy git rsyslog && \
         mv lib/* /usr/local/lib/ && \
     cd .. && \
     rm -rf pavilion2 && \
-    bash -c pav --help && \
-    adduser -q user && \
+    bash -c pav --help
+RUN adduser -q user && \
     adduser -q teser && \
     adduser -q passtest && \
     adduser -q overuser && \
     adduser -q newuser
+RUN pip install pyyaml flask

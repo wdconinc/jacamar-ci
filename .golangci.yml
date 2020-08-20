@@ -11,7 +11,6 @@
 #   maligned
 #   nakedret
 #   unparam
-# Disabled
 #   errcheck
 #
 
@@ -22,6 +21,7 @@ run:
   skip-dirs:
     - test/
     - build/
+    - tools/
   skip-dirs-use-default: true
   skip-files:
     - ".*mock_.*.go$"
@@ -42,7 +42,7 @@ linters-settings:
     min-complexity: 18
   goconst:
     min-len: 3
-    min-occurrences: 3
+    min-occurrences: 4
   gocyclo:
     min-complexity: 10
   gofmt:
@@ -82,15 +82,5 @@ issues:
         - gocyclo
         - errcheck
         - dupl
-    - path: internal/logger/logger.go
-      linters:
-        - unused
-    - path: internal/runmechanisms/runmechanisms.go
-      linters:
-        - staticcheck
-      text: "SA4006"
-    - path: internal/runmechanisms/runmechanisms.go
-      linters:
-        - ineffassign
   max-issues-per-linter: 0
   max-same-issues: 0

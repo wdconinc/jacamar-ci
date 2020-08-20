@@ -2,6 +2,7 @@
 
 [![pipeline status](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/pipeline.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop)
 [![coverage report](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/coverage.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop)
+[![Go Report Card](https://goreportcard.com/badge/gitlab.com/ecp-ci/jacamar-ci)](https://goreportcard.com/report/gitlab.com/ecp-ci/jacamar-ci)
 
 The HPC focused CI/CD implementation for the GitLab custom executor. This is
 still in activate deployment and all elements are subject to changes.
@@ -23,17 +24,33 @@ make install PREFIX=/usr/local
 
 Though the official GitLab Runner supports the custom executor there are several
 enhancements we've made that are not available in the upstream version.
-As such you will also need our forked version of the runner when using Jacamar:
+As such you will also need to build and install a patched version of the runner.
+To best support this process we've created a local
+[Spack](https://spack.io/) repository.
 
 ```Console
-git clone https://gitlab.com/ecp-ci/gitlab-runner.git
-cd gitlab-runner
-git checkout -b custom-executor-dev origin/custom-executor-dev
-make build_simple
+$ spack repo add $(pwd)/build/package/Spack/jacamar-repo
+==> Added repo with namespace 'jacamar-repo'.
+$ spack install gitlab-runner@13.2.1+jacamar+federation
+...
+$ spack load gitlab-runner@13.2.1+jacamar+federation
+$ gitlab-runner --version
+Version:      13.2.1
+Git revision: unknown
+Git branch:
+GO version:   go1.14.6
+Built:        2020-08-20T22:03:18+0000
+OS/Arch:      linux/amd64
 ```
 
-Following the above commands will create a `gitlab-runner` binary in the
-`out/binaries/` directory.
+Following the above commands will create a `gitlab-runner` package you can use
+for testing. Remember in our case the version of the runner only matters
+in regards to the `gitlab-runner run` command.
+
+Please note that once Jacamar is ready for production we aim to have an even more
+minimally influenced runner released along side. At this moment we do not
+advise using Jacamar in production as there is still more testing/acceptance
+that is required.
 
 ## Configuration
 
@@ -77,7 +94,7 @@ data_dir = "/ecp"
 
 [auth]
 enabled = true
-run_mechanism = "setuid"
+downscope = "setuid"
 ```
 
 Please see the [configuration wiki](https://gitlab.com/ecp-ci/jacamar-ci/-/wikis/configurations)

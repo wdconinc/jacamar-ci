@@ -1,5 +1,5 @@
 // Package execconfig (authorization configuration) maintains the implementation of
-// the configure.Configurer interface specifcally for the jacamar-ci appplication.
+// the configure.Configurer interface specifically for the jacamar-ci appplication.
 package execconfig
 
 import (
@@ -80,6 +80,13 @@ func NewExecConfig(tar string) (cfg Config, err error) {
 	} else {
 		cfg.opt, err = cfg.LoadFile(tar)
 	}
+	defaults(&cfg)
 
 	return
+}
+
+func defaults(cfg *Config) {
+	if cfg.opt.Batch.NFSTimeout == "" {
+		cfg.opt.Batch.NFSTimeout = "30s"
+	}
 }

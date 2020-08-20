@@ -5,16 +5,20 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 )
 
 type prepTests struct {
-	c  arguments.ConcreteArgs
-	ae *executors.AbstractExecutor
+	c       arguments.ConcreteArgs
+	ae      *executors.AbstractExecutor
+	code    int
+	message string
+	msg     logging.Messenger
 
 	reqBool        bool
 	assertError    func(*testing.T, error)
@@ -164,6 +168,54 @@ func Test_StateReq(t *testing.T) {
 			got := StateReq(tt.c)
 
 			assert.Equal(t, tt.reqBool, got, "expected state?")
+		})
+	}
+}
+
+func TestStdError(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().Stderr("Error encountered during job: %s", "cleanup").Times(1)
+	m.EXPECT().Stderr("Error encountered during job: %s", "config").Times(1)
+	m.EXPECT().Warn("Error encountered during job: %s", "prepare").Times(1)
+	m.EXPECT().Warn("Error encountered during job: %s", "run").Times(1)
+
+	tests := map[string]prepTests{
+		"error encountered during cleanup": {
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{},
+			},
+			message: "cleanup",
+			msg:     m,
+		},
+		"error encountered during run": {
+			c: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{},
+			},
+			message: "run",
+			msg:     m,
+		},
+		"error encountered during prepare": {
+			c: arguments.ConcreteArgs{
+				Prepare: &arguments.PrepareCmd{},
+			},
+			message: "prepare",
+			msg:     m,
+		},
+		"error encountered during config": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			message: "config",
+			msg:     m,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			StdError(tt.c, tt.code, tt.message, tt.msg)
 		})
 	}
 }

@@ -7,26 +7,30 @@ import (
 	"testing"
 	"time"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 )
 
 const (
-	twoSec    = 2 * time.Second
-	tenSec    = 10 * time.Second
-	twelveSec = 12 * time.Second
+	two    = 2 * time.Second
+	ten    = 10 * time.Second
+	twelve = 12 * time.Second
 )
 
 type tailTests struct {
 	file      string
 	maxwait   time.Duration
 	filenames []string
+	msg       logging.Messenger
 
 	done         chan struct{}
 	manageFile   func(string)
 	closeChannel bool
 
-	assertError      func(t *testing.T, err error)
-	mockWatchFactory func(file string, done chan struct{})
+	assertError      func(*testing.T, error)
+	mockWatchFactory func(string, chan struct{}, logging.Messenger)
 }
 
 func Test_TailFiles(t *testing.T) {
@@ -37,7 +41,7 @@ func Test_TailFiles(t *testing.T) {
 		"no filenames provided": {
 			filenames: []string{},
 			done:      make(chan struct{}),
-			maxwait:   tenSec,
+			maxwait:   ten,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err, "no filenames should not results in any error")
 			},
@@ -45,7 +49,7 @@ func Test_TailFiles(t *testing.T) {
 		"valid + invalid filename provided": {
 			filenames: []string{f.Name(), "/random/file/123.txt"},
 			done:      make(chan struct{}),
-			maxwait:   tenSec,
+			maxwait:   ten,
 			assertError: func(t *testing.T, err error) {
 				assert.Equal(t, err.Error(), "unable to locate /random/file/123.txt before timeout")
 			},
@@ -73,7 +77,7 @@ func Test_TailFiles(t *testing.T) {
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
-			mockWatchFactory: func(file string, done chan struct{}) {
+			mockWatchFactory: func(file string, done chan struct{}, msg logging.Messenger) {
 				return
 			},
 		},
@@ -87,7 +91,7 @@ func Test_TailFiles(t *testing.T) {
 			}
 
 			j := Job{}
-			err := j.TailFiles(tt.filenames, tt.done, tt.maxwait)
+			err := j.TailFiles(tt.filenames, tt.done, tt.maxwait, logging.NewMessenger())
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -103,7 +107,7 @@ func Test_waitFile(t *testing.T) {
 	tests := map[string]tailTests{
 		"unable to find file + valid max wait time": {
 			file:    "/random/file/123.txt",
-			maxwait: twelveSec, // 12s
+			maxwait: twelve, // 12s
 			assertError: func(t *testing.T, err error) {
 				assert.Equal(t, err.Error(), "file /random/file/123.txt not found")
 			},
@@ -117,14 +121,14 @@ func Test_waitFile(t *testing.T) {
 		},
 		"test file exists + valid max timeout": {
 			file:    f.Name(),
-			maxwait: twelveSec,
+			maxwait: twelve,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
 		"no test file declared": {
 			file:    "",
-			maxwait: twelveSec,
+			maxwait: twelve,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
@@ -143,15 +147,33 @@ func Test_waitFile(t *testing.T) {
 }
 
 func Test_watch(t *testing.T) {
-	f, _ := ioutil.TempFile("/tmp", "watch")
-	defer os.Remove(f.Name())
+	f1, _ := ioutil.TempFile(os.TempDir(), "watch")
+	defer os.Remove(f1.Name())
 
-	// With the current structure we cannot easily validate that the implementation is working
-	// as intended as well as react to any errors. Instead we are simply going to ensure
-	// that the watch function does not crash/panic with some basic workflows. A future refactor
-	// should be done to this entire package to make such improvements.
+	f2, _ := ioutil.TempFile(os.TempDir(), "watch")
+	defer os.Remove(f2.Name())
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	noFile := mock_logging.NewMockMessenger(ctrl)
+	noFile.EXPECT().Warn("open /random/file/123.txt: no such file or directory").AnyTimes()
+	helloWorld := mock_logging.NewMockMessenger(ctrl)
+	helloWorld.EXPECT().Stdout("Hello").Times(1)
+	helloWorld.EXPECT().Stdout("World!").Times(1)
 
 	tests := map[string]tailTests{
+		"valid file provided and contents written": {
+			file: f1.Name(),
+			done: make(chan struct{}),
+			msg:  helloWorld,
+			manageFile: func(filename string) {
+				time.Sleep(two)
+				f, _ := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 700)
+				f.WriteString("Hello\nWorld!\n")
+				time.Sleep(two)
+			},
+		},
 		"no filename provided": {
 			file: "",
 			done: make(chan struct{}),
@@ -159,28 +181,19 @@ func Test_watch(t *testing.T) {
 		"invalid filename provided": {
 			file: "/random/file/123.txt",
 			done: make(chan struct{}),
+			msg:  noFile,
 		},
 		"valid file provided and removed unexpectedly": {
-			file: f.Name(),
+			file: f2.Name(),
 			done: make(chan struct{}),
+			// Simulating the w.Error event cannot be done predictably.
+			msg: logging.NewMessenger(),
 			manageFile: func(filename string) {
-				time.Sleep(twoSec)
+				time.Sleep(two)
 				os.Remove(filename)
 			},
 		},
-		"valid file provided and contents written": {
-			file: f.Name(),
-			done: make(chan struct{}),
-			manageFile: func(filename string) {
-				time.Sleep(twoSec)
-				f2, _ := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 700)
-				f2.WriteString("Hello\nWorld!\n")
-				time.Sleep(twoSec)
-			},
-		},
 	}
-
-	f.Close()
 
 	for name, tt := range tests {
 		var wg sync.WaitGroup
@@ -191,12 +204,12 @@ func Test_watch(t *testing.T) {
 			if tt.manageFile != nil {
 				tt.manageFile(tt.file)
 			}
-			time.Sleep(twoSec)
+			time.Sleep(two)
 			close(tt.done)
 		}()
 
 		t.Run(name, func(t *testing.T) {
-			watch(tt.file, tt.done)
+			watch(tt.file, tt.done, tt.msg)
 		})
 		wg.Wait()
 	}
