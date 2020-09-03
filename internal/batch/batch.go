@@ -36,7 +36,7 @@ type Settings struct {
 	IllegalArgs []string // Arguments reserved by the executor.
 }
 
-// Job represents details/configrations associated with any batch executor
+// Job represents details/configurations associated with any batch executor
 // that are established at the start of a CI job.
 type Job struct {
 	batchCmd    string

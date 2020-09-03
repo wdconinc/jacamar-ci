@@ -6,6 +6,8 @@ package mock_runmechanisms
 
 import (
 	gomock "github.com/golang/mock/gomock"
+	configure "gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	envparser "gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	reflect "reflect"
 )
 
@@ -127,17 +129,17 @@ func (mr *MockRunnerMockRecorder) SigtermReceived() *gomock.Call {
 }
 
 // TransferScript mocks base method
-func (m *MockRunner) TransferScript(path, stage, projectDir string, maxEnvChars int) error {
+func (m *MockRunner) TransferScript(path, stage string, env envparser.ExecutorEnv, cfg configure.Auth) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "TransferScript", path, stage, projectDir, maxEnvChars)
+	ret := m.ctrl.Call(m, "TransferScript", path, stage, env, cfg)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // TransferScript indicates an expected call of TransferScript
-func (mr *MockRunnerMockRecorder) TransferScript(path, stage, projectDir, maxEnvChars interface{}) *gomock.Call {
+func (mr *MockRunnerMockRecorder) TransferScript(path, stage, env, cfg interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferScript", reflect.TypeOf((*MockRunner)(nil).TransferScript), path, stage, projectDir, maxEnvChars)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferScript", reflect.TypeOf((*MockRunner)(nil).TransferScript), path, stage, env, cfg)
 }
 
 // BuildsDir mocks base method

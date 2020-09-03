@@ -11,7 +11,7 @@ import (
 )
 
 // sbatchJobID parses stdout patterns from sbatch call to retrieve jobid
-// returns system error if encountered
+// returns system error if encountered.
 func sbatchJobID(out string) (string, error) {
 	a := regexp.MustCompile(`[S-s]ubmitted\sbatch\sjob\s(\d+)`)
 	matches := a.FindStringSubmatch(out)
@@ -41,7 +41,7 @@ func sacctState(out string) string {
 }
 
 // obtainSacct uses Slurm's sacct program to obtain the accouting information for both running
-// and completed jobs. The expected stdin will invoke t
+// and completed jobs.
 func obtainSacct(stdin string, timeLimit, sleepTime time.Duration, run runmechanisms.Runner) error {
 	var completing *time.Timer
 

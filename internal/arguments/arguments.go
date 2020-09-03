@@ -8,16 +8,16 @@ type ConfigCmd struct {
 	Configuration string `arg:"required" help:"Target configuration for the runner, expected full path to TOML compliant file."`
 }
 
-// PrepareCmd defines the arguments for the prepare_exec stage
+// PrepareCmd defines the arguments for the prepare_exec stage.
 type PrepareCmd struct{}
 
-// RunCmd defines the arguments for the run_exec stage
+// RunCmd defines the arguments for the run_exec stage.
 type RunCmd struct {
 	Script string `arg:"positional" help:"The path to the script that GitLab Runner creates for the Custom executor to run."`
 	Stage  string `arg:"positional" help:"Name of the stage."`
 }
 
-// CleanupCmd defines the arguments for the cleanup_exec stage
+// CleanupCmd defines the arguments for the cleanup_exec stage.
 type CleanupCmd struct {
 	Configuration string `arg:"" help:"Target configuration for the runner, expected full path to TOML compliant file. Resupplying to cleanup can assist in better identifying error messages that may have lead to early failures in the config stage."`
 }

@@ -70,17 +70,23 @@ test-quality:
 	# https://github.com/golangci/golangci-lint
 	golangci-lint --version
 	golangci-lint run \
+		-E bodyclose \
 		-E dogsled \
 		-E dupl \
+		-E errcheck \
 		-E funlen \
 		-E gocognit \
 		-E goconst \
+		-E godot \
+		-E godox \
 		-E gofmt \
 		-E gosec \
 		-E maligned \
+		-E misspell \
 		-E nakedret \
+		-E scopelint \
 		-E unparam \
-		-E errcheck
+		-E whitespace
 
 .PHONY: coverage
 coverage:
@@ -186,3 +192,6 @@ mocks:
 	mockgen -source=internal/authuser/gitlabjwt/gitlabjwt.go \
 		-destination=internal/authuser/gitlabjwt/gitlabjwt_mock.go \
 		-package=gitlabjwt
+	mockgen -source=internal/brokercomms/broker.go \
+		-destination=internal/mocks/mock_brokercomms/mock_boker.go \
+		-package=mock_brokercomms

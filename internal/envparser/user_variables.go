@@ -7,6 +7,11 @@ import (
 	"strings"
 )
 
+// TrustJobToken returns the CI Job Token as provided by the runner.
+func TrustJobToken() string {
+	return os.Getenv("TRUSTED_CI_JOB_TOKEN")
+}
+
 // NoBashProfile returns a boolean if the CI user has specified they are
 // expecting a baseline bash environment created with the '--noprofile'
 // argument.
@@ -22,17 +27,6 @@ func EtcProfileOnly() bool {
 	return trueEnvVar(UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY")
 }
 
-// CIJobJWT returns the JWT whose format has been verified but the
-// signature/contents have not been.
-func CIJobJWT() (string, error) {
-	encoded := os.Getenv(UserEnvPrefix + "CI_JOB_JWT")
-	re := regexp.MustCompile(`^[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]*$`)
-	if re.MatchString(encoded) {
-		return encoded, nil
-	}
-	return "", errors.New("non-standard CI_JOB_JWT detected in environment, do not attempt to influence this variable")
-}
-
 // check if variable 'true' or '1'.
 func trueEnvVar(key string) bool {
 	v := os.Getenv(key)
@@ -41,4 +35,19 @@ func trueEnvVar(key string) bool {
 		return true
 	}
 	return false
+}
+
+// verifyJWTFromat checks the encoded JWT against regular expression and
+// returns if conditions meet.
+func verifyJWTFromat() (string, error) {
+	encoded, found := os.LookupEnv(UserEnvPrefix + "CI_JOB_JWT")
+	// JWT is not required in all cases, when required and not present
+	// it'll fail later with a more helpful error message.
+	if found {
+		re := regexp.MustCompile(`^[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]*$`)
+		if !re.MatchString(encoded) {
+			return "", errors.New("non-standard CI_JOB_JWT detected in environment, do not attempt to influence this variable")
+		}
+	}
+	return encoded, nil
 }

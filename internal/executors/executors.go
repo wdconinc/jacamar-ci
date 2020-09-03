@@ -47,25 +47,11 @@ type AbstractExecutor struct {
 	Auth        authuser.Authorized
 	Cfg         configure.Configurer
 	Env         envparser.ExecutorEnv
-	Runner      runmechanisms.Runner
 	Msg         logging.Messenger
-	Stage       string // Name of the (sub)stage during run_exec currently being run.
-	ScriptPath  string // Path to the generated script during run_exec.
+	Runner      runmechanisms.Runner
 	ExecOptions string // Contents of the Jacamar configuration, for use outside of authorization.
-}
-
-// Config realizes the config_exec custom executor stage and is meant to be executed under the runner user.
-// This means it will run without leveraing any authorized user or even a target executor specified in the
-// configuration. Instead, details from the AbstractExecutor are leveraged to generated a valid JSON payload
-// for the upstream runner to ingest. No local system changes should made as part of this stage. Any error
-// produced by this function should be regarded as a system error.
-func (a *AbstractExecutor) Config() error {
-	js, err := a.configJSON()
-	if err != nil {
-		return fmt.Errorf("unable to construct job configuration payload: %w", err)
-	}
-	fmt.Println(js) // Print configuration to STDOUT
-	return nil
+	ScriptPath  string // Path to the generated script during run_exec.
+	Stage       string // Name of the (sub)stage during run_exec currently being run.
 }
 
 // Prepare realizes generic aspects of the prepare_exec custom executor stage prior
@@ -94,7 +80,6 @@ func (a *AbstractExecutor) Run(e Executor) error {
 		if err := augmenter.CreateGitAskpass(a.Env.StatefulEnv.BuildsDir, a.Env.RequiredEnv.JobToken); err != nil {
 			return fmt.Errorf("unable to CreateGitAskpass: %w", err)
 		}
-
 	}
 
 	return e.Run()

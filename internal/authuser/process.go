@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -40,7 +42,6 @@ func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid vali
 		if err := u.checkUserContext(auth); err != nil {
 			return UserContext{}, err
 		}
-
 	} else {
 		if err := u.validateCurrentUser(); err != nil {
 			return UserContext{}, fmt.Errorf("unable to validate current user: %w", err)
@@ -57,11 +58,13 @@ func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid vali
 // processFromState returns a UserContext struct by leveraging the stateful variables established during the
 // config stage and provided to subsequent stages by the custom executor. No auth data is reconfirmed
 // as part of this process.
-func processFromState(s envparser.StatefulEnv) (UserContext, error) {
+func processFromState(s envparser.StatefulEnv, sLog logging.Logger) (UserContext, error) {
 	usr, err := user.Lookup(s.Username)
 	if err != nil {
 		return UserContext{}, err
 	}
+
+	sLog.Debug("User context " + s.Username + " processed from job state")
 
 	return UserContext{
 		homeDir:     usr.HomeDir,

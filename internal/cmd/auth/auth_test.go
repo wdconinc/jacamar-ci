@@ -3,137 +3,101 @@ package auth
 import (
 	"errors"
 	"os"
-	"os/user"
 	"testing"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
+	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type authTests struct {
-	c   arguments.ConcreteArgs
-	opt configure.Auth
+	ae        *executors.AbstractExecutor
+	c         arguments.ConcreteArgs
+	opt       configure.Auth
+	targetEnv map[string]string
 
-	cfg  *mock_configure.MockConfigurer
-	auth *mock_authuser.MockAuthorized
+	msg *mock_logging.MockMessenger
 
 	assertError    func(*testing.T, error)
 	assertAbstract func(*testing.T, *executors.AbstractExecutor)
 }
 
-var tarEnv map[string]string
-var curUser *user.User
+var (
+	workingCfgEnv map[string]string
+)
 
-func buildEnv() {
-	for k, v := range tarEnv {
-		os.Setenv(k, v)
+func init() {
+	// overrise intialized exit behaviors
+	sysExit = func() {}
+	buildExit = func() {}
+	cleanupExit = func() {}
+
+	// Enforce expected permissions.
+	os.Chmod("../../../test/testdata/auth_test_config.toml", 0600)
+	os.Chmod("../../../test/testdata/invalid_marshel_config.toml", 0600)
+
+	workingCfgEnv = map[string]string{
+		"TRUSTED_CI_CONCURRENT_PROJECT_ID":     "1",
+		"TRUSTED_CI_JOB_ID":                    "123",
+		"TRUSTED_CI_JOB_TOKEN":                 "JoBt0k3n",
+		"TRUSTED_CI_RUNNER_SHORT_TOKEN":        "abc",
+		"TRUSTED_CI_BUILDS_DIR":                "/gitlab/builds",
+		"TRUSTED_CI_CACHE_DIR":                 "/gitlab/cache",
+		envparser.UserEnvPrefix + "CI_JOB_JWT": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
+		"TRUSTED_CI_SERVER_URL":                "gitlab.url",
 	}
-	os.Setenv("CUSTOM_ENV_GITLAB_USER_LOGIN", curUser.Username)
 }
 
-func removeEnv() {
-	for k := range tarEnv {
-		os.Unsetenv(k)
-	}
-}
+func Test_establishAbstract(t *testing.T) {
+	done := make(chan struct{})
+	defer close(done)
 
-func TestConcreteArgs_abstractExecutor(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().Stderr(gomock.Any(), "unable to identify job context, please verify configuration/deployment")
+	m.EXPECT().Stderr(gomock.Any(), "you are current unauthorized to use this runner")
+
 	tests := map[string]authTests{
-		"config_exec stage, invalid configuration file": {
+		"config_exec - failed to establish job context": {
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{
-					Configuration: "../../../test/testdata/invalid_marshel_config.toml",
+					Configuration: "/missing/file/config.toml",
 				},
 			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to load configuration file (--configuration): error executing DecodeReader(), toml: cannot load TOML value of type int64 into a Go string")
-			},
+			msg: m,
 		},
-		"config_exec stage, invalid environment (missing CI_JOB_JWT)": {
+		"config_exec - failed to authorize user": {
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{
 					Configuration: "../../../test/testdata/auth_test_config.toml",
 				},
 			},
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
-		"clean_exec stage, no configuration state provided": {
-			c: arguments.ConcreteArgs{
-				Cleanup: &arguments.CleanupCmd{},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to load configuration file (--configuration): missing configuration, expected in runner environment (JACAMAR_CI_CONFIG_STR)")
-			},
+			msg:       m,
+			targetEnv: workingCfgEnv,
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			buildEnv()
-			defer removeEnv()
+			jacamartst.SetEnv(tt.targetEnv)
+			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			ae := &executors.AbstractExecutor{}
-			_, err := abstractExecutor(ae, tt.c)
+			got := establishAbstract(tt.c, tt.msg, done)
 
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
 			if tt.assertAbstract != nil {
-				tt.assertAbstract(t, ae)
+				tt.assertAbstract(t, got)
 			}
-		})
-	}
-}
-
-func Test_jacamarCmd(t *testing.T) {
-	tests := []struct {
-		name  string
-		auth  configure.Auth
-		stage string
-		want  string
-	}{
-		{
-			name: "source script defined in configuration, prepare stage",
-			auth: configure.Auth{
-				SourceScript: "/ci/profile",
-			},
-			stage: "prepare",
-			want:  "source /ci/profile && exec jacamar prepare",
-		}, {
-			name: "jacamar path defined, cleanup stage",
-			auth: configure.Auth{
-				JacamarPath: "/bin",
-			},
-			stage: "cleanup",
-			want:  "exec /bin/jacamar cleanup",
-		}, {
-			name:  "no configuration, run stage",
-			auth:  configure.Auth{},
-			stage: "run script sub-stage",
-			want:  "exec jacamar run script sub-stage",
-		}, {
-			name: "source script and path defined, config stage",
-			auth: configure.Auth{
-				SourceScript: "/ci/profile",
-				JacamarPath:  "/bin/jacamar",
-			},
-			stage: "config",
-			want:  "source /ci/profile && exec /bin/jacamar config",
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := jacamarCmd(tt.auth, tt.stage)
-
-			assert.Equal(t, tt.want, got)
 		})
 	}
 }
@@ -141,6 +105,37 @@ func Test_jacamarCmd(t *testing.T) {
 func Test_runMechanism(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
+
+	none := mock_configure.NewMockConfigurer(ctrl)
+	none.EXPECT().Auth().Return(
+		configure.Auth{
+			Enabled: false,
+		},
+	).Times(1)
+
+	missing := mock_configure.NewMockConfigurer(ctrl)
+	missing.EXPECT().Auth().Return(
+		configure.Auth{
+			Enabled:   true,
+			Downscope: "",
+		},
+	).Times(1)
+
+	setgid := mock_configure.NewMockConfigurer(ctrl)
+	setgid.EXPECT().Auth().Return(
+		configure.Auth{
+			Enabled:   true,
+			Downscope: "setgid",
+		},
+	).Times(1)
+
+	setuid := mock_configure.NewMockConfigurer(ctrl)
+	setuid.EXPECT().Auth().Return(
+		configure.Auth{
+			Enabled:   true,
+			Downscope: "setuid",
+		},
+	).AnyTimes()
 
 	pass := mock_authuser.NewMockAuthorized(ctrl)
 	pass.EXPECT().Username().Return("user").Times(1)
@@ -156,45 +151,47 @@ func Test_runMechanism(t *testing.T) {
 
 	tests := map[string]authTests{
 		"no configuration, valid default (standard) runner created": {
-			opt:  configure.Auth{},
-			auth: pass,
+			opt: configure.Auth{},
+			ae: &executors.AbstractExecutor{
+				Cfg:  none,
+				Auth: pass,
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
-		"authorization enabled but no run mechanism defined": {
-			opt: configure.Auth{
-				Enabled: true,
+		"missing downscope in configuration dut auth enabled": {
+			ae: &executors.AbstractExecutor{
+				Cfg:  missing,
+				Auth: pass,
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid runner configuration, downscope must be defined in order to support the authorization process")
+				assert.Error(t, err)
 			},
 		},
 		"misspelled downscope in configuration with authorization enabled": {
-			opt: configure.Auth{
-				Enabled:   true,
-				Downscope: "setgid",
+			ae: &executors.AbstractExecutor{
+				Cfg:  setgid,
+				Auth: pass,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
 			},
 		},
 		"configuration, setuid run mechanism": {
-			opt: configure.Auth{
-				Enabled:   true,
-				Downscope: "setuid",
+			ae: &executors.AbstractExecutor{
+				Cfg:  setuid,
+				Auth: pass,
 			},
-			auth: pass,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
 		"configuration, setuid run mechanism, error encountered": {
-			opt: configure.Auth{
-				Enabled:   true,
-				Downscope: "setuid",
+			ae: &executors.AbstractExecutor{
+				Cfg:  setuid,
+				Auth: fail,
 			},
-			auth: fail,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
@@ -205,71 +202,11 @@ func Test_runMechanism(t *testing.T) {
 			done := make(chan struct{})
 			defer close(done)
 
-			_, err := newRunner(tt.opt, tt.auth, done)
+			_, err := newRunner(tt.ae, done)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
 		})
 	}
-}
-
-// Both the TestConcreteArgs_authError as well as TestConcreteArgs_runMechError realize
-// very basic test cases on simply function. They are only here to enforce the desired
-// functionality in avoiding exposing unknown error messages to the CI users.
-func TestConcreteArgs_runMechError(t *testing.T) {
-	msg := errors.New("full error message")
-	t.Run("cleanup phase error, complete message", func(t *testing.T) {
-		c := arguments.ConcreteArgs{
-			Cleanup: &arguments.CleanupCmd{},
-		}
-		err := runMechError(c, msg, "")
-		assert.EqualError(t, err, "error during runMechanism() creation, full error message")
-	})
-
-	t.Run("non-cleanup phase error, protected message", func(t *testing.T) {
-		c := arguments.ConcreteArgs{
-			Cleanup: nil,
-		}
-		err := runMechError(c, msg, "")
-		assert.EqualError(t, err, "error encountered while attempting to initialize standard run mechanism")
-	})
-}
-
-func TestConcreteArgs_authError(t *testing.T) {
-	msg := errors.New("full error message")
-	t.Run("cleanup phase error, complete message", func(t *testing.T) {
-		c := arguments.ConcreteArgs{
-			Cleanup: &arguments.CleanupCmd{},
-		}
-		err := authError(c, msg)
-		assert.EqualError(t, err, "error during NewValidUser() process, full error message")
-	})
-
-	t.Run("non-cleanup phase error, protected message", func(t *testing.T) {
-		c := arguments.ConcreteArgs{
-			Cleanup: nil,
-		}
-		err := authError(c, msg)
-		assert.EqualError(t, err, "you are current unauthorized to use this runner")
-	})
-}
-
-func init() {
-	tarEnv = map[string]string{
-		"TRUSTED_CI_CONCURRENT_PROJECT_ID": "0",
-		"TRUSTED_CI_JOB_ID":                "123",
-		"TRUSTED_CI_JOB_TOKEN":             "T0k3n",
-		"TRUSTED_CI_RUNNER_SHORT_TOKEN":    "abc",
-		"CUSTOM_ENV_CI_PROJECT_PATH_SLUG":  "group/project",
-		"CUSTOM_ENV_GITLAB_USER_LOGIN":     "user",
-		"TRUSTED_CI_SERVER_URL":            "gitlab.url",
-		"TRUSTED_CI_BUILDS_DIR":            "/ci/builds",
-		"TRUSTED_CI_CACHE_DIR":             "/ci/cache",
-	}
-	curUser, _ = user.Current()
-
-	// Enforce expected permissions.
-	os.Chmod("../../../test/testdata/auth_test_config.toml", 0600)
-	os.Chmod("../../../test/testdata/invalid_marshel_config.toml", 0600)
 }

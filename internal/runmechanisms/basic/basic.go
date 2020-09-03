@@ -4,11 +4,13 @@ package basic
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
@@ -50,24 +52,47 @@ func (m *mechanism) CacheDir() string {
 	return m.cacheDir
 }
 
-func (m *mechanism) TransferScript(path, stage, projectDir string, maxEnvChars int) error {
+func (m *mechanism) TransferScript(path, stage string, env envparser.ExecutorEnv, cfg configure.Auth) error {
 	rules := augmenter.Rules{
 		UnrestrictedCmdline:  false,
 		AllowUserCredentials: false,
 		RedactedEnvVars: []string{
 			"GITLAB_AUTH_TOKEN",
+			// The CI_JOB_JWT is not used at this time so we are going
+			// to simply redact it for the time being.
 			"CI_JOB_JWT",
 		},
 	}
 
-	contents, err := rules.JobScript(path, stage, projectDir)
+	if cfg.Broker.Enabled {
+		rules.TrustedJobToken = os.Getenv("TRUSTED_CI_JOB_TOKEN")
+		rules.TargetJobToken = env.StatefulEnv.JacamarJWT
+		rules.TrustedURL = urlScheme(env.RequiredEnv.ServerURL)
+		rules.TargetURL = urlScheme(cfg.Broker.URL)
+	}
+
+	contents, err := rules.JobScript(path, stage, env.StatefulEnv.BuildsDir)
 	if err != nil {
 		return err
 	}
 
-	m.cmdr.AppendEnv(envparser.EstablishScriptEnv(contents, maxEnvChars))
+	m.cmdr.AppendEnv(envparser.EstablishScriptEnv(contents, cfg.MaxEnvChars))
 
 	return nil
+}
+
+func urlScheme(url string) string {
+	if strings.HasSuffix(url, "/") {
+		url = url[:len(url)-1]
+	}
+
+	if strings.HasPrefix(url, "https:") {
+		return url[8:]
+	} else if strings.HasPrefix(url, "http:") {
+		return url[7:]
+	}
+
+	return url
 }
 
 // NewMechanism generates a basic Runner interface that will insert

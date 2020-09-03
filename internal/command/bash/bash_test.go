@@ -16,15 +16,20 @@ import (
 )
 
 type bashTests struct {
+	broker    bool
+	encoded   string
 	script    string
-	abscmdr   *command.AbstractCommander
-	s         *shell
-	auth      *mock_authuser.MockAuthorized
-	cmdr      *mock_command.MockCommander
+	state     envparser.StatefulEnv
 	targetEnv map[string]string
 
-	assertError   func(*testing.T, error)
+	s       *shell
+	abscmdr *command.AbstractCommander
+	auth    *mock_authuser.MockAuthorized
+	cmdr    *mock_command.MockCommander
+
 	assertCommand func(*testing.T, *exec.Cmd)
+	assertEnv     func(*testing.T, []string)
+	assertError   func(*testing.T, error)
 	assertShell   func(*testing.T, *shell)
 	assertString  func(*testing.T, string)
 }
@@ -301,12 +306,24 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 				assert.False(t, s.SigtermReceived(), "default SigtermReceived must be false")
 			},
 		},
+		"underlying command AppendEnv properly function": {
+			auth:    mockAuthWorkingID(ctrl),
+			abscmdr: command.NewAbsCmdr(done),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertShell: func(t *testing.T, s *shell) {
+				assert.NotNil(t, s)
+				s.AppendEnv([]string{"FOO=BAR"})
+				assert.Contains(t, s.cmd.Env, "FOO=BAR")
+			},
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			f := Factory{tt.abscmdr}
-			s, err := f.CreateSetuidShell(tt.auth)
+			s, err := f.CreateSetuidShell(tt.auth, tt.broker, tt.state)
 
 			if tt.assertShell != nil {
 				tt.assertShell(t, s)

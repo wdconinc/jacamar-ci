@@ -33,36 +33,6 @@ func (m *MockConfigurer) EXPECT() *MockConfigurerMockRecorder {
 	return m.recorder
 }
 
-// LoadFile mocks base method
-func (m *MockConfigurer) LoadFile(arg0 string) (configure.Options, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "LoadFile", arg0)
-	ret0, _ := ret[0].(configure.Options)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// LoadFile indicates an expected call of LoadFile
-func (mr *MockConfigurerMockRecorder) LoadFile(arg0 interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LoadFile", reflect.TypeOf((*MockConfigurer)(nil).LoadFile), arg0)
-}
-
-// LoadContents mocks base method
-func (m *MockConfigurer) LoadContents(arg0 string) (configure.Options, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "LoadContents", arg0)
-	ret0, _ := ret[0].(configure.Options)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// LoadContents indicates an expected call of LoadContents
-func (mr *MockConfigurerMockRecorder) LoadContents(arg0 interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LoadContents", reflect.TypeOf((*MockConfigurer)(nil).LoadContents), arg0)
-}
-
 // PrepareState mocks base method
 func (m *MockConfigurer) PrepareState(arg0 bool) (string, error) {
 	m.ctrl.T.Helper()

@@ -33,37 +33,35 @@ func (m *MockMessenger) EXPECT() *MockMessengerMockRecorder {
 }
 
 // Stdout mocks base method
-func (m *MockMessenger) Stdout(arg0 string, arg1 ...interface{}) {
+func (m *MockMessenger) Stdout(arg0 ...interface{}) {
 	m.ctrl.T.Helper()
-	varargs := []interface{}{arg0}
-	for _, a := range arg1 {
+	varargs := []interface{}{}
+	for _, a := range arg0 {
 		varargs = append(varargs, a)
 	}
 	m.ctrl.Call(m, "Stdout", varargs...)
 }
 
 // Stdout indicates an expected call of Stdout
-func (mr *MockMessengerMockRecorder) Stdout(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
+func (mr *MockMessengerMockRecorder) Stdout(arg0 ...interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	varargs := append([]interface{}{arg0}, arg1...)
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Stdout", reflect.TypeOf((*MockMessenger)(nil).Stdout), varargs...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Stdout", reflect.TypeOf((*MockMessenger)(nil).Stdout), arg0...)
 }
 
 // Stderr mocks base method
-func (m *MockMessenger) Stderr(arg0 string, arg1 ...interface{}) {
+func (m *MockMessenger) Stderr(arg0 ...interface{}) {
 	m.ctrl.T.Helper()
-	varargs := []interface{}{arg0}
-	for _, a := range arg1 {
+	varargs := []interface{}{}
+	for _, a := range arg0 {
 		varargs = append(varargs, a)
 	}
 	m.ctrl.Call(m, "Stderr", varargs...)
 }
 
 // Stderr indicates an expected call of Stderr
-func (mr *MockMessengerMockRecorder) Stderr(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
+func (mr *MockMessengerMockRecorder) Stderr(arg0 ...interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	varargs := append([]interface{}{arg0}, arg1...)
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Stderr", reflect.TypeOf((*MockMessenger)(nil).Stderr), varargs...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Stderr", reflect.TypeOf((*MockMessenger)(nil).Stderr), arg0...)
 }
 
 // Warn mocks base method
@@ -138,6 +136,30 @@ func NewMockLogger(ctrl *gomock.Controller) *MockLogger {
 // EXPECT returns an object that allows the caller to indicate expected use
 func (m *MockLogger) EXPECT() *MockLoggerMockRecorder {
 	return m.recorder
+}
+
+// Debug mocks base method
+func (m *MockLogger) Debug(arg0 string) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "Debug", arg0)
+}
+
+// Debug indicates an expected call of Debug
+func (mr *MockLoggerMockRecorder) Debug(arg0 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Debug", reflect.TypeOf((*MockLogger)(nil).Debug), arg0)
+}
+
+// Error mocks base method
+func (m *MockLogger) Error(arg0 string) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "Error", arg0)
+}
+
+// Error indicates an expected call of Error
+func (mr *MockLoggerMockRecorder) Error(arg0 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Error", reflect.TypeOf((*MockLogger)(nil).Error), arg0)
 }
 
 // Info mocks base method

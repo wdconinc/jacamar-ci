@@ -75,6 +75,7 @@ func TestFetcher(t *testing.T) {
 				"TRUSTED_CI_SERVER_URL":                 "gitlab.url",
 				UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
 				UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
+				UserEnvPrefix + "CI_JOB_JWT":            "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
 				StatefulEnvPrefix + "AUTH_USERNAME":     "tester",
 				StatefulEnvPrefix + "BASE_DIR":          "/ci",
 				StatefulEnvPrefix + "BUILDS_DIR":        "/ci/builds",
@@ -94,6 +95,7 @@ func TestFetcher(t *testing.T) {
 						JobToken:     "JoBt0k3n",
 						RunnerShort:  "abc",
 						ServerURL:    "gitlab.url",
+						CIJobJWT:     "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
 					},
 					StatefulEnv: StatefulEnv{
 						Username:  "tester",
@@ -128,11 +130,32 @@ func TestFetcher(t *testing.T) {
 				"TRUSTED_CI_CACHE_DIR":                  "/ci/cache",
 				UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
 				UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
+				UserEnvPrefix + "CI_JOB_JWT":            "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
 				"TEST_PATH":                             "/usr/bin:/usr/sbin",
 				"BUILD_FAILURE_EXIT_CODE":               "1",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "missing stateful variable JACAMAR_CI_BASE_DIR, "+errSuffix)
+			},
+		},
+		"invalid CI_JOB_JWT specified": {
+			stateReq: true,
+			targetEnv: map[string]string{
+				"TRUSTED_CI_CONCURRENT_PROJECT_ID":      "1",
+				"TRUSTED_CI_JOB_ID":                     "123",
+				"TRUSTED_CI_JOB_TOKEN":                  "JoBt0k3n",
+				"TRUSTED_CI_RUNNER_SHORT_TOKEN":         "abc",
+				"TRUSTED_CI_SERVER_URL":                 "gitlab.url",
+				"TRUSTED_CI_BUILDS_DIR":                 "/ci/builds",
+				"TRUSTED_CI_CACHE_DIR":                  "/ci/cache",
+				UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
+				UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
+				UserEnvPrefix + "CI_JOB_JWT":            "eyJ:)y.eyJoZWx.sm0r7FO",
+				"TEST_PATH":                             "/usr/bin:/usr/sbin",
+				"BUILD_FAILURE_EXIT_CODE":               "1",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "non-standard CI_JOB_JWT detected in environment, do not attempt to influence this variable")
 			},
 		},
 	}
@@ -172,6 +195,7 @@ func TestRequiredEnv_keyVarMapping(t *testing.T) {
 				"TRUSTED_CI_CACHE_DIR":                 "/gitlab/cache",
 				UserEnvPrefix + "CI_PROJECT_PATH_SLUG": "slug/test",
 				UserEnvPrefix + "GITLAB_USER_LOGIN":    "test",
+				UserEnvPrefix + "CI_JOB_JWT":           "",
 				"TRUSTED_CI_SERVER_URL":                "gitlab.url",
 			},
 			assertError: func(t *testing.T, err error) {
@@ -184,6 +208,7 @@ func TestRequiredEnv_keyVarMapping(t *testing.T) {
 					JobToken:     "JoBt0k3n",
 					RunnerShort:  "abc",
 					ServerURL:    "gitlab.url",
+					CIJobJWT:     "",
 				}
 				assert.Equal(t, expected, *r)
 			},

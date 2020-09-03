@@ -1,48 +1,60 @@
-package executors
+package preparations
 
 import (
 	"encoding/json"
 	"fmt"
 	"os"
 	"reflect"
-	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/version"
 )
 
-// proj is the struct for excepted json STDOUT in config_exec
+// proj is the struct for excepted json STDOUT in config_exec.
 type proj struct {
-	Builds   string            `json:"builds_dir"`           // The base directory where the working directory of the job will be created.
-	Cache    string            `json:"cache_dir"`            // The base directory where local cache will be stored.
-	Share    bool              `json:"builds_dir_is_shared"` // Defines whether the environment is shared between concurrent job or not.
-	Hostname string            `json:"hostname"`             // The hostname to associate with job’s “metadata” stored by Runner. If undefined, the hostname is not set.
-	State    map[string]string `json:"job_env"`              // Environmental variables (key/value pairs) to mantaine a custom state throughout the job.
-	Driver   map[string]string `json:"driver"`               // Information relating to Jacamar (driver) and current version.
+	Builds   string            `json:"builds_dir"`
+	Cache    string            `json:"cache_dir"`
+	Share    bool              `json:"builds_dir_is_shared"`
+	Hostname string            `json:"hostname"`
+	State    map[string]string `json:"job_env"`
+	Driver   map[string]string `json:"driver"`
+}
+
+// ConfigExec realizes the config_exec custom executor stage. It will run without leveraing any authorized
+// user, instead valid JSON payload is created for the upstream runner to ingest.
+// No local system changes should made as part of this stage.
+func ConfigExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit func()) {
+	js, err := configJSON(ae)
+	if err != nil {
+		StdError(c, fmt.Sprintf("unable to construct job configuration payload: %s", err.Error()), ae.Msg, exit)
+	}
+	ae.Msg.Stdout(js) // Print configuration.
 }
 
 // configJson encodes the included proj struct as json and returns it as a string for stdout.
 // The format matches the target STDOUT outlined in the gitlab custom executor.
-func (a *AbstractExecutor) configJSON() (string, error) {
+func configJSON(ae *executors.AbstractExecutor) (string, error) {
 	host, err := os.Hostname()
 	if err != nil {
 		return "", err
 	}
 
-	state, err := buildState(a.Auth)
+	state, err := buildState(ae.Auth)
 	if err != nil {
 		return "", err
 	}
 
 	// Configuration (managed outside of StatefulEnv structure)
-	state[configure.EnvVariable] = a.ExecOptions
+	state[configure.EnvVariable] = ae.ExecOptions
 
 	p := &proj{
-		Builds:   a.Runner.BuildsDir(),
-		Cache:    a.Runner.CacheDir(),
-		Share:    a.Auth.SharedBuildsDir(),
+		Builds:   ae.Runner.BuildsDir(),
+		Cache:    ae.Runner.CacheDir(),
+		Share:    ae.Auth.SharedBuildsDir(),
 		Hostname: host,
 		State:    state,
 		Driver: map[string]string{
@@ -78,9 +90,10 @@ func buildState(au authuser.Authorized) (map[string]string, error) {
 
 		if req == "true" && fieldV.String() == "" {
 			return env, fmt.Errorf("unable to identify required stateful variable %s", tag)
-		} else if req == "false" || !strings.HasPrefix(tag, envparser.StatefulEnvPrefix) {
+		} else if req == "false" && fieldV.String() == "" {
 			continue
 		}
+
 		env[tag] = fieldV.String()
 	}
 

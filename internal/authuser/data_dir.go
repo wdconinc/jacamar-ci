@@ -61,8 +61,8 @@ func (u *UserContext) prepDefinedDataDir(gen configure.General, req envparser.Re
 	}
 }
 
-// buildDir returns target for CI job's DefaultBuildDir
-// <base_dir>/builds/<runner-short>/<concurrent-id>
+// buildDir returns target for CI job's DefaultBuildDir:
+// <base_dir>/builds/<runner-short>/<concurrent-id>.
 func buildDir(base string, req envparser.RequiredEnv) string {
 	cID := req.ConcurrentID
 	for len(cID) < 3 {
@@ -73,14 +73,14 @@ func buildDir(base string, req envparser.RequiredEnv) string {
 		"/", cID}, "")
 }
 
-// cacheDir returns target for CI job's DefaultCacheDir
-// <base_dir>/cache
+// cacheDir returns target for CI job's DefaultCacheDir:
+// <base_dir>/cache.
 func cacheDir(base string) string {
 	return strings.Join([]string{base, "/cache"}, "")
 }
 
-// scriptDir returns target for CI job's DefaultCacheDir
-// <base_dir>/scripts/<project-path>/<CI_JOB_ID>
+// scriptDir returns target for CI job's DefaultCacheDir:
+// <base_dir>/scripts/<project-path>/<CI_JOB_ID>.
 func scriptDir(base string, req envparser.RequiredEnv, jwtClaims gitlabjwt.Claims) string {
 	return strings.Join([]string{base,
 		"/scripts/", req.RunnerShort,

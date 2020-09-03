@@ -10,52 +10,12 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 )
 
 var testRedEnv envparser.RequiredEnv
 var testRedClaims gitlabjwt.Claims
 var currentUsr *user.User
-
-func Test_Authorized_Interface(t *testing.T) {
-	u := UserContext{
-		username:  "username",
-		homeDir:   "homeDir",
-		uid:       "1000",
-		gid:       "1000",
-		baseDir:   "baseDir",
-		buildsDir: "buildsDir",
-		cacheDir:  "cacheDir",
-		scriptDir: "scriptDir",
-	}
-
-	assert.Equal(t, "username", u.Username(), "Username()")
-	assert.Equal(t, "homeDir", u.HomeDir(), "HomeDir()")
-	assert.Equal(t, "baseDir", u.BaseDir(), "BaseDir()")
-	assert.Equal(t, "buildsDir", u.BuildsDir(), "BuildsDir()")
-	assert.Equal(t, "cacheDir", u.CacheDir(), "CacheDir()")
-	assert.Equal(t, "scriptDir", u.ScriptDir(), "ScriptDir()")
-	assert.Equal(t, envparser.StatefulEnv{
-		BaseDir:     "baseDir",
-		BuildsDir:   "buildsDir",
-		CacheDir:    "cacheDir",
-		RequestUser: "",
-		ScriptDir:   "scriptDir",
-		SharedGroup: "",
-		Username:    "username",
-	}, u.BuildState(), "BuildState()")
-	assert.Equal(t, "Running as username UID: 1000 GID: 1000\n", u.PrepareNotification(), "PrepareNotification()")
-	assert.False(t, u.SharedBuildsDir(), "shared builds directory should always remain false")
-}
-
-func Test_CurrentUser(t *testing.T) {
-	// At this time the CurrentUser function should simply defere to calling the
-	// associated method in the user package. Enforce this until future changes may be made.
-	sysUsr, sysErr := user.Current()
-	usr, err := CurrentUser()
-
-	assert.Equal(t, sysUsr, usr)
-	assert.Equal(t, sysErr, err)
-}
 
 func buildMockFullCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	m := mock_configure.NewMockConfigurer(ctrl)
@@ -108,9 +68,64 @@ func buildMissDirCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	return m
 }
 
+// buildMockLoggerAny returns a mock Logger that accepts any input
+// any number of time. Use this for mocking systme level logging
+// for the time being, we do not have a finalized implementation of
+// that logger and some of the wording is subject to change.
+func buildMockLoggerAny(ctrl *gomock.Controller) *mock_logging.MockLogger {
+	slog := mock_logging.NewMockLogger(ctrl)
+	slog.EXPECT().Debug(gomock.Any()).AnyTimes()
+	slog.EXPECT().Error(gomock.Any()).AnyTimes()
+	slog.EXPECT().Warning(gomock.Any()).AnyTimes()
+	slog.EXPECT().Info(gomock.Any()).AnyTimes()
+	return slog
+}
+
+func Test_Authorized_Interface(t *testing.T) {
+	u := UserContext{
+		username:  "username",
+		homeDir:   "homeDir",
+		uid:       "1000",
+		gid:       "1000",
+		baseDir:   "baseDir",
+		buildsDir: "buildsDir",
+		cacheDir:  "cacheDir",
+		scriptDir: "scriptDir",
+	}
+
+	assert.Equal(t, "username", u.Username(), "Username()")
+	assert.Equal(t, "homeDir", u.HomeDir(), "HomeDir()")
+	assert.Equal(t, "baseDir", u.BaseDir(), "BaseDir()")
+	assert.Equal(t, "buildsDir", u.BuildsDir(), "BuildsDir()")
+	assert.Equal(t, "cacheDir", u.CacheDir(), "CacheDir()")
+	assert.Equal(t, "scriptDir", u.ScriptDir(), "ScriptDir()")
+	assert.Equal(t, envparser.StatefulEnv{
+		BaseDir:     "baseDir",
+		BuildsDir:   "buildsDir",
+		CacheDir:    "cacheDir",
+		RequestUser: "",
+		ScriptDir:   "scriptDir",
+		SharedGroup: "",
+		Username:    "username",
+	}, u.BuildState(), "BuildState()")
+	assert.Equal(t, "Running as username UID: 1000 GID: 1000\n", u.PrepareNotification(), "PrepareNotification()")
+	assert.False(t, u.SharedBuildsDir(), "shared builds directory should always remain false")
+}
+
+func Test_CurrentUser(t *testing.T) {
+	// At this time the CurrentUser function should simply defere to calling the
+	// associated method in the user package. Enforce this until future changes may be made.
+	sysUsr, sysErr := user.Current()
+	usr, err := CurrentUser()
+
+	assert.Equal(t, sysUsr, usr)
+	assert.Equal(t, sysErr, err)
+}
+
 func TestNewAuthorizedUser(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
+	slog := buildMockLoggerAny(ctrl)
 
 	tests := map[string]processTests{
 		"invalid user provided to process from state": {
@@ -141,18 +156,21 @@ func TestNewAuthorizedUser(t *testing.T) {
 				assert.Equal(t, "", auth.ScriptDir())
 			},
 		},
-		"invalid process flow, no job jwt provided": {
+		"invalid process flow, no valid job jwt provided": {
 			env: envparser.ExecutorEnv{},
 			cfg: buildMissDirCfg(ctrl),
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to retrive CI_JOB_JWT: non-standard CI_JOB_JWT detected in environment, do not attempt to influence this variable")
+				assert.Error(t, err)
 			},
 		},
+		// There could be efforts here to improve authuser wide package testing;
+		// however, you will need to slightly refactor how the validators
+		// are identified in order to mock at this level.
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, err := NewAuthorizedUser(tt.cfg, tt.env)
+			got, err := NewAuthorizedUser(tt.cfg, tt.env, slog)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

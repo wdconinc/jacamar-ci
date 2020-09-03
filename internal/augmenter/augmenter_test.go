@@ -118,6 +118,23 @@ exit 0
 				assert.True(t, strings.Contains(s, "export CI_JOB_TOKEN="))
 			},
 		},
+		"verify rules established for broker (replace token & url)": {
+			filepath: "../../test/testdata/job-scripts/ci/broker_rules",
+			stage:    "after_script",
+			r: Rules{
+				TrustedURL:      "gitlab.example.gov",
+				TargetURL:       "broker.example.gov",
+				TrustedJobToken: "ciJobToken",
+				TargetJobToken:  "jacamar.example.jwt",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.NotContains(t, s, "ciJobToken")
+				assert.NotContains(t, s, "gitlab.example.gov")
+			},
+		},
 	}
 
 	for name, tt := range tests {

@@ -28,6 +28,20 @@ type Rules struct {
 	// and as such may not be present. On shared/static resources enabling this may
 	// break concurrently running job.
 	AllowUserCredentials bool
+	// TrustedURL is the trusted upstream URL used in find-and-replace functionality.
+	// Expected format: 'gitlab.example.gov'.
+	TrustedURL string
+	// TargetURL replaces all instances of TrustedURL.
+	// Note, you must provide both Trusted and Target values.
+	TargetURL string
+	// TrustedJobToken will act as a trust worthy source for the existing CI_JOB_TOKEN to
+	// assist in replacing all instance without the need to rely on a static list of
+	// variables. At this time it is required to supply a value if you are going to
+	// also attempt to introduce a TargetJobToken.
+	TrustedJobToken string
+	// TargetJobToken replaces all instances of the TrustedJobToken.
+	// Note, you must provide both Trusted and Target values.
+	TargetJobToken string
 	// RedactedEnvVars can be defined with a list of environment variable keys of which
 	// whose values will be redacted from the script. All keys are case sensitive.
 	RedactedEnvVars  []string
@@ -93,6 +107,12 @@ func (r Rules) realize(stage, dir string, eval []string) []string {
 		fallthrough
 	case len(r.redactedPrefixes) != 0:
 		eval = r.redactVars(eval)
+		fallthrough
+	case r.TrustedURL != "" && r.TargetURL != "":
+		eval = replaceSlice(eval, r.TrustedURL, r.TargetURL)
+		fallthrough
+	case r.TrustedJobToken != "" && r.TargetJobToken != "":
+		eval = replaceSlice(eval, r.TrustedJobToken, r.TargetJobToken)
 	}
 
 	return eval
@@ -107,22 +127,30 @@ func (r Rules) restrictCmdLine(stage, dir string, eval []string) []string {
 	}
 
 	if stage == "get_sources" {
-		for i, val := range eval {
-			if strings.Contains(val, gitRemote) {
-				eval[i] = gitRemoveToken(val)
-			}
-		}
+		eval = containsAction(eval, gitRemote, gitRemoveToken)
 	}
 
 	if strings.Contains(stage, "artifacts") {
-		for i, val := range eval {
-			if strings.Contains(val, artifacts) {
-				eval[i] = artifactsExportToken(val)
-			}
-		}
+		eval = containsAction(eval, artifacts, artifactsExportToken)
 	}
 
 	return eval
+}
+
+func containsAction(eval []string, substr string, action func(string) string) []string {
+	for i, val := range eval {
+		if strings.Contains(val, substr) {
+			eval[i] = action(val)
+		}
+	}
+	return eval
+}
+
+func replaceSlice(s []string, old, new string) []string {
+	for i := range s {
+		s[i] = strings.ReplaceAll(s[i], old, new)
+	}
+	return s
 }
 
 // restrictUserCreds realizes the specific implemention of the AllowUserCredentials rule.

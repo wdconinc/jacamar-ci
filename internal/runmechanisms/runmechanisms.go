@@ -1,5 +1,10 @@
 package runmechanisms
 
+import (
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+)
+
 // Runner implements a supported interface with a goal of allowing commands (provided
 // in stdin form) to be executed by an underlying layer remaining consistent across
 // job execution.
@@ -30,7 +35,7 @@ type Runner interface {
 	SigtermReceived() bool
 	// TransferScript leverages any underlying commander to provides the job scripts
 	// contents via environment variables.
-	TransferScript(path, stage, projectDir string, maxEnvChars int) error
+	TransferScript(path, stage string, env envparser.ExecutorEnv, cfg configure.Auth) error
 	// BuildsDir returns the directory for reporting to GitLab.
 	BuildsDir() string
 	// CacheDir returns the directory for reporting to GitLab.

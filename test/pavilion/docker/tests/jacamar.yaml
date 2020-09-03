@@ -201,7 +201,7 @@ run-fail-script_302:
       - 'jacamar run {{root_script}}/job-failure.bash build_script'
   results:
       evaluate:
-        result: 'return_value == 2'
+        result: 'return_value == 1'
 
 ###############################################################################
 # cleanup_exec tests (400-499)
@@ -232,7 +232,7 @@ cleanup-invalid-cfg-encoding_401:
     parse:
       regex:
         - key: output
-          regex: 'unable to load configuration file'
+          regex: 'unable to establish Configurer'
           action: store_true
     evaluate:
       result: 'output'

@@ -1,10 +1,10 @@
 package envparser
 
 import (
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -93,47 +93,12 @@ func TestEtcProfileOnly(t *testing.T) {
 	}
 }
 
-func TestCIJobJWT(t *testing.T) {
-	tests := map[string]envTests{
-		"Undefined CI_JOB_JWT env": {
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
-		"Properly formted CI_JOB_JWT": {
-			targetEnv: map[string]string{
-				UserEnvPrefix + "CI_JOB_JWT": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE", s)
-			},
-		},
-		"Malformed CI_JOB_JWT": {
-			targetEnv: map[string]string{
-				UserEnvPrefix + "CI_JOB_JWT": "eyJ:)y.eyJoZWx.sm0r7FO",
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
-	}
+func TestTrustJobToken(t *testing.T) {
+	t.Run("verify CI_JOB_TOKEN retrieved", func(t *testing.T) {
+		os.Setenv("TRUSTED_CI_JOB_TOKEN", "T0k3n")
+		defer os.Unsetenv("TRUSTED_CI_JOB_TOKEN")
 
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
-
-			got, err := CIJobJWT()
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-			if tt.assertString != nil {
-				tt.assertString(t, got)
-			}
-		})
-	}
+		got := TrustJobToken()
+		assert.Equal(t, "T0k3n", got)
+	})
 }

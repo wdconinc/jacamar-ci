@@ -18,6 +18,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_executors"
+	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type executorsTests struct {
@@ -30,25 +31,13 @@ type executorsTests struct {
 	targetpath  string
 	stage       string
 	buildsDir   string
-	tarEnv      map[string]string
+	targetEnv   map[string]string
 
 	exec mock_executors.MockExecutor
 
 	assertError  func(t *testing.T, err error)
 	assertMap    func(t *testing.T, m map[string]string)
 	assertString func(t *testing.T, s string)
-}
-
-func buildEnv(env map[string]string) {
-	for k, v := range env {
-		os.Setenv(k, v)
-	}
-}
-
-func removeEnv(env map[string]string) {
-	for k := range env {
-		os.Unsetenv(k)
-	}
 }
 
 func validAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
@@ -130,7 +119,7 @@ func Test_relocateJobScript(t *testing.T) {
 			targetpath: dir + "/prepare_nochange.bash",
 			stage:      "prepare_script",
 			buildsDir:  dir,
-			tarEnv: map[string]string{
+			targetEnv: map[string]string{
 				envparser.UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE": "true",
 			},
 			assertError: func(t *testing.T, err error) {
@@ -161,7 +150,7 @@ func Test_relocateJobScript(t *testing.T) {
 			targetpath: dir + "/prepare_profile.bash",
 			stage:      "prepare_script",
 			buildsDir:  dir,
-			tarEnv: map[string]string{
+			targetEnv: map[string]string{
 				envparser.UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY": "true",
 				envparser.ScriptContentsPrefix + "0":                 "IyEvdXNyL2Jpbi9lbnYgYmFzaAoKc2V0IC1lbyBwaXBlZmFpbApzZXQgK28gbm9jbG9iYmVyCjogfCBldmFsICQnZWNobyAiUnVubmluZyBqb2Igc2NyaXB0Li4uIlxuJwpleGl0IDAK",
 			},
@@ -179,7 +168,7 @@ func Test_relocateJobScript(t *testing.T) {
 			targetpath: dir + "/prepare_profile.bash",
 			stage:      "prepare_script",
 			buildsDir:  dir,
-			tarEnv: map[string]string{
+			targetEnv: map[string]string{
 				envparser.ScriptContentsPrefix + "0": "BASE%%64",
 			},
 			assertError: func(t *testing.T, err error) {
@@ -199,8 +188,8 @@ func Test_relocateJobScript(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			buildEnv(tt.tarEnv)
-			defer removeEnv(tt.tarEnv)
+			jacamartst.SetEnv(tt.targetEnv)
+			defer jacamartst.UnsetEnv(tt.targetEnv)
 
 			err := relocateJobScript(tt.scriptpath, tt.targetpath, tt.stage, tt.buildsDir)
 

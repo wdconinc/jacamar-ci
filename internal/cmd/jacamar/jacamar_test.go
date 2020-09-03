@@ -2,119 +2,95 @@ package jacamar
 
 import (
 	"os"
-	"os/user"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
+	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type jacamarTests struct {
-	c   arguments.ConcreteArgs
-	env envparser.ExecutorEnv
-	opt configure.Auth
-	ae  *executors.AbstractExecutor
+	c         arguments.ConcreteArgs
+	opt       configure.Auth
+	targetEnv map[string]string
 
-	cfg  *mock_configure.MockConfigurer
-	auth *mock_authuser.MockAuthorized
+	cfg *mock_configure.MockConfigurer
+	msg *mock_logging.MockMessenger
 
-	mockEnvironment   func()
-	assertError       func(*testing.T, error)
-	assertAbstract    func(*testing.T, *executors.AbstractExecutor)
-	assertEnvironment func(*testing.T)
+	assertError    func(*testing.T, error)
+	assertAbstract func(*testing.T, *executors.AbstractExecutor)
 }
 
-var tarEnv map[string]string
-var curUser *user.User
+var (
+	workingCfgEnv map[string]string
+	statefulEnv   map[string]string
+)
 
-func buildEnv() {
-	for k, v := range tarEnv {
-		os.Setenv(k, v)
+func init() {
+	// overrise intialized exit behaviors
+	sysExit = func() {}
+	buildExit = func() {}
+
+	// Enforce expected permissions.
+	os.Chmod("../../../test/testdata/auth_test_config.toml", 0600)
+	os.Chmod("../../../test/testdata/invalid_marshel_config.toml", 0600)
+
+	workingCfgEnv = map[string]string{
+		"TRUSTED_CI_CONCURRENT_PROJECT_ID":     "1",
+		"TRUSTED_CI_JOB_ID":                    "123",
+		"TRUSTED_CI_JOB_TOKEN":                 "JoBt0k3n",
+		"TRUSTED_CI_RUNNER_SHORT_TOKEN":        "abc",
+		"TRUSTED_CI_BUILDS_DIR":                "/gitlab/builds",
+		"TRUSTED_CI_CACHE_DIR":                 "/gitlab/cache",
+		envparser.UserEnvPrefix + "CI_JOB_JWT": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
+		"TRUSTED_CI_SERVER_URL":                "gitlab.url",
 	}
-	os.Setenv("CUSTOM_ENV_GITLAB_USER_LOGIN", curUser.Username)
 }
 
-func removeEnv() {
-	for k := range tarEnv {
-		os.Unsetenv(k)
-	}
-}
+func Test_establishAbstract(t *testing.T) {
+	done := make(chan struct{})
+	defer close(done)
 
-func Test_abstractExecutor(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().Stderr(gomock.Any(), gomock.Any()).Times(2)
+
 	tests := map[string]jacamarTests{
-		"config_exec stage, invalid configuration file": {
+		"config_exec - failed to establish job context": {
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{
-					Configuration: "../../../test/testdata/invalid_marshel_config.toml",
+					Configuration: "/missing/file/config.toml",
 				},
 			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to load configuration file (--configuration): error executing DecodeReader(), toml: cannot load TOML value of type int64 into a Go string")
-			},
+			msg: m,
 		},
-		"config_exec stage, invalid environment": {
+		"config_exec - failed to authorize user": {
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{
 					Configuration: "../../../test/testdata/auth_test_config.toml",
 				},
 			},
-			mockEnvironment: func() {
-				os.Unsetenv("CUSTOM_ENV_GITLAB_USER_LOGIN")
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-			assertAbstract: func(t *testing.T, ae *executors.AbstractExecutor) {
-				assert.Nil(t, ae)
-			},
-		},
-		"config_exec stage, invalid user login": {
-			// This will simulate an error with a incorrect user provided by stage
-			// but would only really be seen when auth is not enabled.
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{
-					Configuration: "../../../test/testdata/auth_test_config.toml",
-				},
-			},
-			mockEnvironment: func() {
-				os.Setenv("CUSTOM_ENV_GITLAB_USER_LOGIN", "invaliduser123")
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
-		"clean_exec stage, no configuration state provided": {
-			c: arguments.ConcreteArgs{
-				Cleanup: &arguments.CleanupCmd{},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to load configuration file (--configuration): missing configuration, expected in runner environment (JACAMAR_CI_CONFIG_STR)")
-			},
+			msg:       m,
+			targetEnv: workingCfgEnv,
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			done := make(chan struct{})
-			defer close(done)
+			jacamartst.SetEnv(tt.targetEnv)
+			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			buildEnv()
-			defer removeEnv()
-			if tt.mockEnvironment != nil {
-				tt.mockEnvironment()
-			}
+			got := establishAbstract(tt.c, tt.msg, done)
 
-			got, err := abstractExecutor(tt.c, done)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
 			if tt.assertAbstract != nil {
 				tt.assertAbstract(t, got)
 			}
@@ -122,21 +98,92 @@ func Test_abstractExecutor(t *testing.T) {
 	}
 }
 
-func init() {
-	tarEnv = map[string]string{
-		"TRUSTED_CI_CONCURRENT_PROJECT_ID": "0",
-		"TRUSTED_CI_JOB_ID":                "123",
-		"TRUSTED_CI_JOB_TOKEN":             "T0k3n",
-		"TRUSTED_CI_RUNNER_SHORT_TOKEN":    "abc",
-		"CUSTOM_ENV_CI_PROJECT_PATH_SLUG":  "group/project",
-		"CUSTOM_ENV_GITLAB_USER_LOGIN":     "user",
-		"TRUSTED_CI_SERVER_URL":            "gitlab.url",
-		"TRUSTED_CI_BUILDS_DIR":            "/ci/builds",
-		"TRUSTED_CI_CACHE_DIR":             "/ci/cache",
-	}
-	curUser, _ = user.Current()
+func TestNewExecutor(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
 
-	// Enforce expected permissions.
-	os.Chmod("../../../test/testdata/auth_test_config.toml", 0600)
-	os.Chmod("../../../test/testdata/invalid_marshel_config.toml", 0600)
+	// reinforce the expectations configurations equate
+	// to the runner requirements.
+
+	none := mock_configure.NewMockConfigurer(ctrl)
+	none.EXPECT().General().Return(
+		configure.General{
+			Executor: "",
+		},
+	).Times(1)
+
+	slurm := mock_configure.NewMockConfigurer(ctrl)
+	slurm.EXPECT().General().Return(
+		configure.General{
+			Executor: "slurm",
+		},
+	).Times(1)
+
+	lsf := mock_configure.NewMockConfigurer(ctrl)
+	lsf.EXPECT().General().Return(
+		configure.General{
+			Executor: "lsf",
+		},
+	).Times(1)
+
+	cobalt := mock_configure.NewMockConfigurer(ctrl)
+	cobalt.EXPECT().General().Return(
+		configure.General{
+			Executor: "cobalt",
+		},
+	).Times(1)
+
+	shell := mock_configure.NewMockConfigurer(ctrl)
+	shell.EXPECT().General().Return(
+		configure.General{
+			Executor: "shell",
+		},
+	).Times(1)
+
+	tests := map[string]jacamarTests{
+		"no executor defined": {
+			cfg: none,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unrecognized executor type defined in configuration")
+			},
+		},
+		"slurm executor defined": {
+			cfg: slurm,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"lsf executor defined": {
+			cfg: lsf,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"cobalt executor defined": {
+			cfg: cobalt,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"shell executor defined": {
+			cfg: shell,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			ae := &executors.AbstractExecutor{
+				Cfg: tt.cfg,
+			}
+
+			_, err := NewExecutor(ae)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
 }

@@ -58,17 +58,17 @@ var (
 // Factory generates a Validator for the environmentally supplied encoded JWT.
 // A trusted Job ID as well base server URL (https://gitlab.example.gov)\
 // must be supplied.
-func Factory(jobid, url string) (Validator, error) {
-	encoded, err := envparser.CIJobJWT()
-	if err != nil {
-		return nil, fmt.Errorf("unable to retrive CI_JOB_JWT: %w", err)
+func Factory(req envparser.RequiredEnv) Validator {
+	jPath := "-/jwks"
+	if !strings.HasSuffix(req.ServerURL, "/") {
+		jPath = "/-/jwks"
 	}
 
 	return job{
-		encoded: encoded,
-		jobid:   jobid,
-		jwksURL: url + "/-/jwks",
-	}, nil
+		encoded: req.CIJobJWT,
+		jobid:   req.JobID,
+		jwksURL: req.ServerURL + jPath,
+	}
 }
 
 func (j job) Parse() (Claims, error) {
@@ -79,7 +79,7 @@ func (j job) Parse() (Claims, error) {
 
 	key, err := j.fetchKey(header.Kid, header.Alg)
 	if err != nil {
-		return Claims{}, fmt.Errorf("unable to retrive key from JWKS endpoint: %w", err)
+		return Claims{}, fmt.Errorf("unable to retrieve key from JWKS endpoint: %w", err)
 	}
 
 	return j.parseClaims(key)
@@ -88,7 +88,7 @@ func (j job) Parse() (Claims, error) {
 func (j job) fetchKey(kid, alg string) (interface{}, error) {
 	resp, err := client.Get(j.jwksURL)
 	if err != nil {
-		return nil, fmt.Errorf("unable to retreive response from %s: %w", j.jwksURL, err)
+		return nil, fmt.Errorf("unable to retrieve response from %s: %w", j.jwksURL, err)
 	}
 	if resp.StatusCode != 200 {
 		return nil, fmt.Errorf("request for JWKS failed with status %d", resp.StatusCode)
@@ -115,6 +115,7 @@ func (j job) parseClaims(key interface{}) (Claims, error) {
 	jc := Claims{}
 	_, err := jwt.ParseWithClaims(j.encoded, &jc, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodRSA); !ok {
+			// We should catch this case when fetching the keys from JWKS.
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
 		return key, nil

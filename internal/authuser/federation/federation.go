@@ -87,7 +87,7 @@ func parseScriptStdout(output []byte) (res Payload, err error) {
 }
 
 // runCommand runs the supplied command, captures the output returning and a boolean,
-// false if exit status != 0 in addition to any output ([]byte)
+// false if exit status != 0 in addition to any output ([]byte).
 func runCommand(cmd *exec.Cmd) (bool, []byte) {
 	if cmd == nil {
 		return false, []byte{}

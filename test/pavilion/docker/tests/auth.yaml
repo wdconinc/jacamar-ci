@@ -101,7 +101,7 @@ config-not-found_110:
     parse:
       regex:
         - key: output
-          regex: 'unable to identify file'
+          regex: 'unable to identify job context'
           action: store_true
     evaluate:
       result: 'output'
@@ -245,7 +245,7 @@ prepare-no-state_201:
     parse:
       regex:
         - key: output
-          regex: 'missing configuration, expected in runner environment'
+          regex: 'unable to identify job context'
           action: store_true
     evaluate:
       result: 'output'

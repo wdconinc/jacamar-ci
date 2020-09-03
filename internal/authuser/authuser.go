@@ -7,12 +7,14 @@ import (
 	"fmt"
 	"os/user"
 	"strconv"
+	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/federation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/runas"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 // Authorized implements an interface allowing read-only access to a user's details.
@@ -125,22 +127,23 @@ func CurrentUser() (*user.User, error) {
 // current environment and configuration are used to dictate how the user authorization process
 // will be handled. One the process is completed the user context is immutable and should
 // only be accessed through the provided interface.
-func NewAuthorizedUser(cfg configure.Configurer, env envparser.ExecutorEnv) (Authorized, error) {
+func NewAuthorizedUser(cfg configure.Configurer, env envparser.ExecutorEnv, sLog logging.Logger) (Authorized, error) {
 	// The StatefulEnv mechanisms are atomic, all required fields must be present if it was used.
 	if env.StatefulEnv.Username != "" {
-		return processFromState(env.StatefulEnv)
-	}
-
-	jobJWT, err := gitlabjwt.Factory(env.RequiredEnv.JobID, env.RequiredEnv.ServerURL)
-	if err != nil {
-		return nil, err
+		return processFromState(env.StatefulEnv, sLog)
 	}
 
 	vs := validators{
 		runAs:      runas.ValidationFactory(),
 		federation: federation.ValidationFactory(),
-		jobJWT:     jobJWT,
+		jobJWT:     gitlabjwt.Factory(env.RequiredEnv),
 	}
 
-	return processFlow(cfg, env, vs)
+	auth, err := processFlow(cfg, env, vs)
+	if err != nil {
+		sLog.Error(strings.Join([]string{"Failed to authorize user for CI job execution: ", err.Error()}, ""))
+	} else {
+		sLog.Info(strings.Join([]string{"User ", auth.Username(), " authorized for CI job execution."}, ""))
+	}
+	return auth, err
 }

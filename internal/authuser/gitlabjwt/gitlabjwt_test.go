@@ -11,17 +11,18 @@ import (
 	"github.com/dgrijalva/jwt-go"
 	gomock "github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type jwtTest struct {
-	jobid     string
-	url       string
-	encoded   string
-	key       *rsa.PublicKey
-	targetEnv map[string]string
 	client    *MockHTTPClient
+	key       *rsa.PublicKey
+	req       envparser.RequiredEnv
+	encoded   string
+	jobid     string
+	targetEnv map[string]string
+	url       string
 
 	assertError     func(*testing.T, error)
 	assertValidator func(*testing.T, Validator)
@@ -30,30 +31,22 @@ type jwtTest struct {
 
 func TestFactory(t *testing.T) {
 	tests := map[string]jwtTest{
-		"Undefined CI_JOB_JWT in environment ": {
-			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "CI_JOB_JWT": "",
+		"properly formted CI_JOB_JWT": {
+			req: envparser.RequiredEnv{
+				JobID:     "1",
+				ServerURL: "https://gitlab.example.gov/",
+				CIJobJWT:  "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
 			},
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
-		"Malformed CI_JOB_JWT": {
-			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "CI_JOB_JWT": "eyJ:)y.eyJoZWx.sm0r7FO",
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
+			assertValidator: func(t *testing.T, v Validator) {
+				assert.NotNil(t, v)
+				assert.Equal(t, "https://gitlab.example.gov/-/jwks", v.(job).jwksURL)
 			},
 		},
-		"Properly formted CI_JOB_JWT": {
-			jobid: "1",
-			url:   "https://gitlab.example.gov",
-			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "CI_JOB_JWT": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
+		"server URL does not have backslash suffix": {
+			req: envparser.RequiredEnv{
+				JobID:     "1",
+				ServerURL: "https://gitlab.example.gov",
+				CIJobJWT:  "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
 			},
 			assertValidator: func(t *testing.T, v Validator) {
 				assert.NotNil(t, v)
@@ -63,15 +56,9 @@ func TestFactory(t *testing.T) {
 	}
 
 	for name, tt := range tests {
-		jacamartst.SetEnv(tt.targetEnv)
-		defer jacamartst.UnsetEnv(tt.targetEnv)
-
 		t.Run(name, func(t *testing.T) {
-			got, err := Factory(tt.jobid, tt.url)
+			got := Factory(tt.req)
 
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
 			if tt.assertValidator != nil {
 				tt.assertValidator(t, got)
 			}
@@ -159,7 +146,7 @@ func Test_job_Parse(t *testing.T) {
 			url:     "test.bad/-/jwks",
 			client:  m,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to retrive key from JWKS endpoint: request for JWKS failed with status 400")
+				assert.EqualError(t, err, "unable to retrieve key from JWKS endpoint: request for JWKS failed with status 400")
 			},
 		},
 		"https request error encountered": {
@@ -167,7 +154,7 @@ func Test_job_Parse(t *testing.T) {
 			url:     "test.error/-/jwks",
 			client:  m,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to retrive key from JWKS endpoint: unable to retreive response from test.error/-/jwks: error msg")
+				assert.EqualError(t, err, "unable to retrieve key from JWKS endpoint: unable to retrieve response from test.error/-/jwks: error msg")
 			},
 		},
 		"https request successfully, decoder error encountered": {
@@ -175,7 +162,7 @@ func Test_job_Parse(t *testing.T) {
 			url:     "test.decoder/-/jwks",
 			client:  m,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to retrive key from JWKS endpoint: failed decode, json: cannot unmarshal number into Go value of type string")
+				assert.EqualError(t, err, "unable to retrieve key from JWKS endpoint: failed decode, json: cannot unmarshal number into Go value of type string")
 			},
 		},
 		"multiple keys returned with same kid": {
@@ -183,7 +170,7 @@ func Test_job_Parse(t *testing.T) {
 			url:     "test.keys/-/jwks",
 			client:  m,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to retrive key from JWKS endpoint: no matching entry for kid test found")
+				assert.EqualError(t, err, "unable to retrieve key from JWKS endpoint: no matching entry for kid test found")
 			},
 		},
 		"kid identified but incorrect alg specified": {
@@ -191,7 +178,7 @@ func Test_job_Parse(t *testing.T) {
 			url:     "test.alg/-/jwks",
 			client:  m,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to retrive key from JWKS endpoint: algorithm expted by JWKS (RS512) does not match JWT (RS256)")
+				assert.EqualError(t, err, "unable to retrieve key from JWKS endpoint: algorithm expted by JWKS (RS512) does not match JWT (RS256)")
 			},
 		},
 		"successfully parse jwt and claims": {

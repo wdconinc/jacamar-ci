@@ -1,11 +1,14 @@
 package basic
 
 import (
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/golang/mock/gomock"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_command"
@@ -18,9 +21,12 @@ type basicTests struct {
 	src  string
 	dest string
 	dir  string
-	auth *mock_authuser.MockAuthorized
-	cmdr *mock_command.MockCommander
-	msg  logging.Messenger
+
+	auth    *mock_authuser.MockAuthorized
+	cfgAuth configure.Auth
+	cmdr    *mock_command.MockCommander
+	env     envparser.ExecutorEnv
+	msg     logging.Messenger
 
 	assertError  func(*testing.T, error)
 	assertString func(*testing.T, string)
@@ -62,17 +68,27 @@ func TestNewMechanism(t *testing.T) {
 }
 
 func Test_mechanism_TransferScript(t *testing.T) {
+	os.Setenv("TRUSTED_CI_JOB_TOKEN", "T0k3n")
+	defer os.Unsetenv("TRUSTED_CI_JOB_TOKEN")
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	m := mock_command.NewMockCommander(ctrl)
-	m.EXPECT().AppendEnv([]string{"JACAMAR_SCRIPT_CONTENTS_0=IyEvdXNyL2Jpbi9lbnYgYmFzaAoKc2V0IC1lbyBwaXBlZmFpbApzZXQgK28gbm9jbG9iYmVyCjogfCBldmFsICQnZWNobyAiUnVubmluZyBqb2Igc2NyaXB0Li4uIlxuJwpleGl0IDAK"}).Times(1)
+	m.EXPECT().AppendEnv([]string{"JACAMAR_SCRIPT_CONTENTS_0=IyEvdXNyL2Jpbi9lbnYgYmFzaAoKc2V0IC1lbyBwaXBlZmFpbApzZXQgK28gbm9jbG9iYmVyCjogfCBldmFsICQnZWNobyAiUnVubmluZyBqb2Igc2NyaXB0Li4uIlxuJwpleGl0IDAK"}).Times(2)
 
 	tests := map[string]basicTests{
 		"bad file path (src) provided": {
 			src:  "/not/a/valid/file.bash",
 			dest: "prepare_script",
-			dir:  "/var/tmp",
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/var/tmp",
+				},
+			},
+			cfgAuth: configure.Auth{
+				MaxEnvChars: 1000,
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "open /not/a/valid/file.bash: no such file or directory")
 			},
@@ -80,7 +96,38 @@ func Test_mechanism_TransferScript(t *testing.T) {
 		"basic prepare_script provided and transferred to environment": {
 			src:  "../../../test/testdata/jobscript.bash",
 			dest: "prepare_script",
-			dir:  "/var/tmp",
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/var/tmp",
+				},
+			},
+			cfgAuth: configure.Auth{
+				MaxEnvChars: 1000,
+			},
+			cmdr: m,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"broker requirments identified": {
+			src:  "../../../test/testdata/jobscript.bash",
+			dest: "prepare_script",
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir:  "/var/tmp",
+					JacamarJWT: "jacamar.example.jwt",
+				},
+				RequiredEnv: envparser.RequiredEnv{
+					ServerURL: "https://gitlab.example.gov/",
+				},
+			},
+			cfgAuth: configure.Auth{
+				MaxEnvChars: 1000,
+				Broker: configure.Broker{
+					Enabled: true,
+					URL:     "gitlab.example.gov",
+				},
+			},
 			cmdr: m,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -93,7 +140,7 @@ func Test_mechanism_TransferScript(t *testing.T) {
 			m := mechanism{
 				cmdr: tt.cmdr,
 			}
-			err := m.TransferScript(tt.src, tt.dest, tt.dir, 1000)
+			err := m.TransferScript(tt.src, tt.dest, tt.env, tt.cfgAuth)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

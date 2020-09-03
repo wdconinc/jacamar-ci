@@ -158,7 +158,7 @@ func (f Factory) CreateBaseShell(au authuser.Authorized) (*shell, error) {
 // runs, via stdin. Runs are always presented with a controlled command environment. Only
 // custom executor defined variables (e.g. CUSTOM_ENV_) will be replicated. It is
 // expected that this is used as part of a Jacamar-Auth application when downscoping is specified.
-func (f Factory) CreateSetuidShell(au authuser.Authorized) (*shell, error) {
+func (f Factory) CreateSetuidShell(au authuser.Authorized, broker bool, state envparser.StatefulEnv) (*shell, error) {
 	if f.AbsCmdr == nil {
 		return nil, errors.New("AbstractCommander structure is nil, verify factory for CreateSetuidShell")
 	}
@@ -170,7 +170,7 @@ func (f Factory) CreateSetuidShell(au authuser.Authorized) (*shell, error) {
 
 	// This lookup is occurring as privileged user (root) in their environment.
 	s.build("bash")
-	if err := s.targetValidUser(au); err != nil {
+	if err := s.targetValidUser(au, broker, state); err != nil {
 		return nil, fmt.Errorf("unable to generate setuid command: %w", err)
 	}
 	s.CommandDir(au.HomeDir())

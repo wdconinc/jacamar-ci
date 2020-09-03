@@ -11,7 +11,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
-func (s *shell) targetValidUser(au authuser.Authorized) error {
+func (s *shell) targetValidUser(au authuser.Authorized, broker bool, state envparser.StatefulEnv) error {
 	uid, gid, err := au.IntegerID()
 	if err != nil {
 		return err
@@ -21,7 +21,7 @@ func (s *shell) targetValidUser(au authuser.Authorized) error {
 		return errors.New("required cmd structure is nil, ensure proper generation in build()")
 	}
 
-	s.cmd.Env = safeEnv(au)
+	s.cmd.Env = safeEnv(au, broker, state.JacamarJWT)
 
 	s.cmd.SysProcAttr.Credential = &syscall.Credential{
 		Uid:         uint32(uid),
@@ -33,7 +33,7 @@ func (s *shell) targetValidUser(au authuser.Authorized) error {
 	return nil
 }
 
-func safeEnv(au authuser.Authorized) []string {
+func safeEnv(au authuser.Authorized, broker bool, jacamarJWT string) []string {
 	var safe []string
 	for _, e := range os.Environ() {
 		if envparser.SupportedPrefix(e) {
@@ -42,6 +42,11 @@ func safeEnv(au authuser.Authorized) []string {
 				strings.HasPrefix(e, envparser.UserEnvPrefix+"CI_JOB_JWT") {
 				continue
 			}
+
+			if broker {
+				e = strings.ReplaceAll(e, envparser.TrustJobToken(), jacamarJWT)
+			}
+
 			safe = append(safe, e)
 		}
 	}

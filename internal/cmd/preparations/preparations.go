@@ -1,30 +1,79 @@
 // Package preparations realizes universal actions taken by different
 // Jacamar applications / sub-commands to prepare for an upcoming
-// CI job. Additionally stage specifs triggers to the appropriate
-// execution layer can be mainted here. Distinctions in workflows
+// CI job. Additionally stage specific triggers to the appropriate
+// execution layer can be maintained here. Distinctions in workflows
 // should be realized in the appropriate command package.
 package preparations
 
 import (
 	"fmt"
 	"os"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/cobalt"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/lsf"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/shell"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/slurm"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
-// NewExecutorEnv parses the current application's environment and returns a validated ExecutorEnv
-// structure. With the exception of the config stage, stateful environmental variables are
-// required. Any deivation from expectation will result in a system error.
-func NewExecutorEnv(stateful bool) (env envparser.ExecutorEnv, err error) {
+// StdError output provided message using mechanism appropriate
+// to the current stage. Exits using the provided exit function.
+func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, exit func()) {
+	prefix := "Error encountered during job: %s"
+	if c.Run != nil || c.Prepare != nil {
+		msg.Warn(prefix, message)
+	} else {
+		msg.Stderr(prefix, message)
+	}
+	exit()
+}
+
+// JobContext generates AbstractExecutor struct with available context
+// provided by the custom executor providing an established Configurer,
+// ExecutorEnv, and stage specific values. Along with a Logger generated
+// based upon the identified context.
+func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecutor, logging.Logger, error) {
+	cfg, err := newConfigurer(c)
+	if err != nil {
+		return nil, nil, fmt.Errorf("unable to establish Configurer: %w", err)
+	}
+
+	env, err := newExecutorEnv(stateReq(c))
+	if err != nil {
+		return nil, nil, fmt.Errorf("unable to identify ExecutorEnv: %w", err)
+	}
+
+	ae := &executors.AbstractExecutor{
+		Cfg: cfg,
+		Env: env,
+	}
+
+	stageConfig(ae, c)
+	execOptions(ae, c, exit)
+
+	sLog, err := logging.NewLogger(ae.Stage, ae.Cfg, ae.Env.RequiredEnv)
+	return ae, sLog, err
+}
+
+// NewAuthorizedUser identifies required user context and updates the passed
+// AbstractExecutor. It is expected that the JobContext has been identified prior.
+func NewAuthorizedUser(ae *executors.AbstractExecutor, sLog logging.Logger) error {
+	auth, err := authuser.NewAuthorizedUser(ae.Cfg, ae.Env, sLog)
+	ae.Auth = auth
+	return err
+}
+
+func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
+	if c.Config != nil {
+		return configure.NewConfig(c.Config.Configuration)
+	} else if c.Cleanup != nil && c.Cleanup.Configuration != "" {
+		return configure.NewConfig(c.Cleanup.Configuration)
+	}
+	return configure.NewConfig(configure.EnvVariable)
+}
+
+func newExecutorEnv(stateful bool) (env envparser.ExecutorEnv, err error) {
 	env, err = envparser.Fetcher(stateful)
 	if err != nil {
 		return envparser.ExecutorEnv{}, fmt.Errorf("unable to parse runner environment: %w", err)
@@ -32,27 +81,19 @@ func NewExecutorEnv(stateful bool) (env envparser.ExecutorEnv, err error) {
 	return
 }
 
-// NewExecutor generates and returns a valid interface for job level CI execution.
-func NewExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
-	tar := (ae.Cfg.General()).Executor
-	switch strings.TrimSpace(strings.ToLower(tar)) {
-	case "shell":
-		return shell.NewExecutor(ae), nil
-	case "cobalt":
-		return cobalt.NewExecutor(ae), nil
-	case "lsf":
-		return lsf.NewExecutor(ae), nil
-	case "slurm":
-		return slurm.NewExecutor(ae), nil
-	default:
-		return nil, fmt.Errorf("unrecognized executor type defined in configuration")
+// stateReq determines based upon stage if job (stateful) variables should be relied upon.
+func stateReq(c arguments.ConcreteArgs) bool {
+	if c.Config != nil {
+		return false
+	} else if c.Cleanup != nil && c.Cleanup.Configuration != "" {
+		return false
 	}
+	return true
 }
 
-// StageConfig realizes custom executor stage specific configuration
-// not mainted through other factories. Recommend to invoke while identifying
-// the job's context.
-func StageConfig(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
+// stageConfig realizes custom executor stage specific configuration
+// not mainted through other factories.
+func stageConfig(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	switch {
 	case c.Config != nil:
 		ae.Stage = "config_exec"
@@ -66,36 +107,10 @@ func StageConfig(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	}
 }
 
-// StateReq determines based upon stage if job (stateful) variables should be relied upon.
-func StateReq(c arguments.ConcreteArgs) bool {
-	if c.Config != nil {
-		return false
-	} else if c.Cleanup != nil && c.Cleanup.Configuration != "" {
-		return false
-	}
-	return true
-}
-
-// StdError output provided message using mechanism appropriate
-// to the current stage. Exits using the error code provided.
-func StdError(c arguments.ConcreteArgs, code int, message string, msg logging.Messenger) {
-	prefix := "Error encountered during job: %s"
-	if c.Run != nil || c.Prepare != nil {
-		msg.Warn(prefix, message)
-	} else {
-		msg.Stderr(prefix, message)
-	}
-
-	if c.Cleanup != nil {
-		os.Exit(0)
-	}
-	os.Exit(code)
-}
-
-// ConfigExec realizes the final prepartions and execution of the config_exec stage. Fully
-// prepared AbstractExecutor is required. The current configuration will be
-// downscoped in preparation for Jacamar user phases with the exception of configuration.
-func ConfigExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
+// execOptions realizes the scoping and establishment of the configuration
+// environment variable for sharing the contents of a --configuration
+// amongst stages.
+func execOptions(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit func()) {
 	req := true
 	if c.Config != nil {
 		req = false
@@ -103,12 +118,8 @@ func ConfigExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 
 	ec, err := ae.Cfg.PrepareState(req)
 	if err != nil {
-		StdError(c, ae.Env.SysExitCode, "unable to PreapseState for specified configuration (--configuration), please verify encoding", ae.Msg)
+		StdError(c, "unable to PreapreState for specified configuration (--configuration), please verify encoding", ae.Msg, exit)
 	}
 	os.Setenv(configure.EnvVariable, ec)
 	ae.ExecOptions = ec
-
-	if err := ae.Config(); err != nil {
-		StdError(c, ae.Env.SysExitCode, err.Error(), ae.Msg)
-	}
 }

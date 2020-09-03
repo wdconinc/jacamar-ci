@@ -19,11 +19,11 @@ import (
 )
 
 type processTests struct {
-	env    envparser.ExecutorEnv
-	valid  validators
 	auth   configure.Auth
 	cfg    configure.Configurer
 	claims gitlabjwt.Claims
+	env    envparser.ExecutorEnv
+	valid  validators
 
 	assertError      func(*testing.T, error)
 	assertContext    func(*testing.T, UserContext)
@@ -153,6 +153,10 @@ func Test_processFlow(t *testing.T) {
 }
 
 func Test_processFromState(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	slog := buildMockLoggerAny(ctrl)
+
 	usr, err := user.Current()
 	assert.NoError(t, err, "unable to prepare for test, user.Current()")
 
@@ -202,7 +206,7 @@ func Test_processFromState(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := processFromState(tt.args.state)
+			got, err := processFromState(tt.args.state, slog)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("ProcessFromState() error = %v, wantErr %v", err, tt.wantErr)
 				return

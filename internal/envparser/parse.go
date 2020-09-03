@@ -41,13 +41,14 @@ const (
 )
 
 // RequiredEnv identifies and separate required variables from the CustomEnv
-// provided by the executor for easy retrival."
+// provided by the executor for easy retrival.
 type RequiredEnv struct {
 	ConcurrentID string `key:"TRUSTED_CI_CONCURRENT_PROJECT_ID"`
 	JobID        string `key:"TRUSTED_CI_JOB_ID"`
 	JobToken     string `key:"TRUSTED_CI_JOB_TOKEN"`
 	RunnerShort  string `key:"TRUSTED_CI_RUNNER_SHORT_TOKEN"`
 	ServerURL    string `key:"TRUSTED_CI_SERVER_URL"`
+	CIJobJWT     string // CUSTOM_ENV_CI_JOB_JWT
 }
 
 // StatefulEnv maintains variables provided back to the runner during the configuration
@@ -60,6 +61,7 @@ type StatefulEnv struct {
 	ScriptDir   string `key:"JACAMAR_CI_SCRIPT_DIR" required:"true"`    // ValidUser.ScriptDir
 	SharedGroup string `key:"JACAMAR_CI_SHARED_GROUP" required:"false"` // ValidUser.SharedGroup
 	Username    string `key:"JACAMAR_CI_AUTH_USERNAME" required:"true"` // ValidUser.UserName
+	JacamarJWT  string `key:"JACAMAR_CI_JWT" required:"false"`          // Brokercomms
 }
 
 // ExecutorEnv maintains a view of all environment variables that are necessary for
@@ -67,8 +69,6 @@ type StatefulEnv struct {
 // from the GitLab runner should remain available throughout the duration of the
 // process and can still be obtained using traditional means (e.g. os.Getenv()).
 type ExecutorEnv struct {
-	SysExitCode   int // Signal system failure by exiting the process with the error code specified
-	BuildExitCode int // Signal build failure by exiting the process with the error code specified
 	RequiredEnv
 	StatefulEnv
 }
@@ -87,6 +87,12 @@ func Fetcher(stateReq bool) (ExecutorEnv, error) {
 	if err := (&je.RequiredEnv).keyVarMapping(env); err != nil {
 		return je, err
 	}
+
+	encoded, err := verifyJWTFromat()
+	if err != nil {
+		return je, err
+	}
+	je.RequiredEnv.CIJobJWT = encoded
 
 	if stateReq {
 		if err := (&je.StatefulEnv).keyVarMapping(env); err != nil {
@@ -107,7 +113,6 @@ func ExitCodes() (sysExit, buildExit int) {
 		if strings.HasPrefix(e, SysCodePrefix) {
 			se := strings.Join(strings.Split(e, "=")[1:], "=")
 			sysExit, sysErr = strconv.Atoi(se)
-
 		} else if strings.HasPrefix(e, BuildCodePrefix) {
 			be := strings.Join(strings.Split(e, "=")[1:], "=")
 			buildExit, buildErr = strconv.Atoi(be)
@@ -188,9 +193,12 @@ func SupportedPrefix(s string) bool {
 	if strings.HasPrefix(s, UserEnvPrefix) ||
 		strings.HasPrefix(s, StatefulEnvPrefix) ||
 		strings.HasPrefix(s, ScriptContentsPrefix) ||
-		strings.HasPrefix(s, "TRUSTED_CI_") {
+		strings.HasPrefix(s, "TRUSTED_CI_") ||
+		strings.HasPrefix(s, SysCodePrefix) ||
+		strings.HasPrefix(s, BuildCodePrefix) {
 		return true
 	}
+
 	return false
 }
 
@@ -215,7 +223,9 @@ func (r *RequiredEnv) keyVarMapping(env map[string]string) error {
 		field := t.Field(i)
 		tag := field.Tag.Get(UserVarTagName)
 		val := env[tag]
-		if val == "" {
+		if tag == "" {
+			continue
+		} else if val == "" {
 			return fmt.Errorf("missing required variable %s, %s", tag, errSuffix)
 		}
 		r.setRequiredEnv(field.Name, val)

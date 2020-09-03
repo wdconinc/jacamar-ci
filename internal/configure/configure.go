@@ -1,16 +1,7 @@
 // Package configure maintains all related structures for the Jacamar CI configuration
 // through the supplied TOML file. All interactions with the config should be accomplished
-// using the supported Configurer interface (authconfg or execonfig implementations).
+// using the supported Configurer interface.
 package configure
-
-import (
-	"bytes"
-	"encoding/base64"
-	"fmt"
-	"strings"
-
-	"github.com/BurntSushi/toml"
-)
 
 const (
 	// EnvVariable is expected in the job's environment for the stateful configuration.
@@ -20,20 +11,10 @@ const (
 // Configurer implements an interface for loading and interacting with the the executor's
 // configuration and subsequent Options structure.
 type Configurer interface {
-	// LoadFile loads the specified TOML file and decodes the contents into the Options struct.
-	LoadFile(string) (Options, error)
-	// LoadContents decodes the already read contents of a TOML file into the Options struct.
-	LoadContents(string) (Options, error)
-	// PrepareState creates an encoded TOML (string) for usage as a environment variable
-	// to be provided to another process.
 	PrepareState(bool) (string, error)
-	// Options returns the structure of a decoded configuration.
 	Options() Options
-	// General return the structure of a decoded configuration.
 	General() General
-	// Auth return the structure of a decoded configuration.
 	Auth() Auth
-	// Batch return the structure of a decoded configuration.
 	Batch() Batch
 }
 
@@ -56,6 +37,16 @@ type Logging struct {
 	Enabled bool `toml:"enabled"` // Allow for system logging of key results from the jacamar-auth application.
 }
 
+// Broker organizes configurations relating to the token broker service.
+type Broker struct {
+	Enabled bool   `toml:"enabled"`
+	URL     string `toml:"url"`      // Target URL (e.g. broker.example.gov) for the token broker service.
+	Alg     string `toml:"alg"`      // Algorithm to be used for signing the Jacamar generated JWT (e.g. RS256 or HS256).
+	PEMFile string `toml:"pem_file"` // PEM file to be used for RSA algorithms. Expected that the public key is shared with broker.
+	Secret  string `toml:"secret"`   // Secret for HMAC algorithms. Expected to be previously shared with the broker.
+	Kid     string `toml:"kid"`      // Unique Kid required when registering with the broker.
+}
+
 // Auth represents authorization process configuration for establishing a local
 // target account that is associated with the GitLab user who trigger the job.
 type Auth struct {
@@ -75,6 +66,7 @@ type Auth struct {
 	Enabled      bool   `toml:"enabled"`       // Ensure the UID for the subsequent job is linked to the CI trigger user.
 
 	Logging Logging `toml:"logging"`
+	Broker  Broker  `toml:"broker"`
 }
 
 // Batch represents configuration related to HPC schedulers.
@@ -101,30 +93,4 @@ type Options struct {
 	General General `toml:"general"`
 	Batch   Batch   `toml:"batch"`
 	Auth    Auth    `toml:"auth"`
-}
-
-// LoadContents decodes the string versions of the exected authconfig.Options
-// structure and returns the results.
-func LoadContents(contents string) (Options, error) {
-	if contents == "" {
-		return Options{}, fmt.Errorf("missing configuration, expected in runner environment (%s)", EnvVariable)
-	}
-
-	var cfg Options
-	r := strings.NewReader(contents)
-	if _, err := toml.DecodeReader(r, &cfg); err != nil {
-		return Options{}, fmt.Errorf("error executing DecodeReader(), %w", err)
-	}
-
-	return cfg, nil
-}
-
-// Encode returns the TOML of the options as a string in Base64.
-func Encode(opt Options) (string, error) {
-	buf := new(bytes.Buffer)
-	if err := toml.NewEncoder(buf).Encode(opt); err != nil {
-		return "", fmt.Errorf("error executing NewEncoder(), %w", err)
-	}
-
-	return base64.StdEncoding.EncodeToString(buf.Bytes()), nil
 }

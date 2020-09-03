@@ -1,16 +1,15 @@
 package bash
 
 import (
-	"os"
 	"os/exec"
 	"strings"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
+	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 func TestMechanism_targetValidUser(t *testing.T) {
@@ -52,7 +51,7 @@ func TestMechanism_targetValidUser(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := tt.s.targetValidUser(tt.auth)
+			err := tt.s.targetValidUser(tt.auth, tt.broker, tt.state)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -68,29 +67,52 @@ func TestMechanism_targetValidUser(t *testing.T) {
 func Test_safeEnv(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
+
 	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().Username().Return("user").AnyTimes()
 
-	// Custom executor env variable
-	cev := envparser.UserEnvPrefix + "TEST"
-	os.Setenv(cev, "foo")
-	defer os.Unsetenv(cev)
+	tests := map[string]bashTests{
+		"standard \"safe\" environment": {
+			targetEnv: map[string]string{
+				envparser.UserEnvPrefix + "A":          "foo",
+				envparser.StatefulEnvPrefix + "B":      "bar",
+				envparser.UserEnvPrefix + "CI_JOB_JWT": "T0k3n",
+			},
+			auth: m,
+			assertEnv: func(t *testing.T, e []string) {
+				assert.Contains(t, e, "HOME=user")
+				assert.Contains(t, e, envparser.UserEnvPrefix+"A"+"=foo")
+				assert.Contains(t, e, envparser.StatefulEnvPrefix+"B"+"=bar")
+				assert.Contains(t, e, "PATH=/usr/bin:/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin")
+				assert.NotContains(t, e, "Tok3n")
+			},
+		},
+		"broker enabled, required safe environment removes tokens": {
+			targetEnv: map[string]string{
+				envparser.UserEnvPrefix + "A":          "T0k3n",
+				envparser.UserEnvPrefix + "CI_JOB_JWT": "T0k3n",
+				"TRUSTED_CI_JOB_TOKEN":                 "T0k3n",
+			},
+			encoded: "jacamar.example.jwt",
+			broker:  true,
+			auth:    m,
+			assertEnv: func(t *testing.T, e []string) {
+				assert.NotContains(t, e, "Tok3n")
+				assert.Contains(t, e, envparser.UserEnvPrefix+"A"+"=jacamar.example.jwt")
+			},
+		},
+	}
 
-	// Job (stateful) env variable
-	jev := envparser.StatefulEnvPrefix + "TEST"
-	os.Setenv(jev, "bar")
-	defer os.Unsetenv(jev)
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			jacamartst.SetEnv(tt.targetEnv)
+			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-	// GITLAB_AUTH_TOKEN removed
-	auth := envparser.UserEnvPrefix + "GITLAB_AUTH_TOKEN"
-	os.Setenv(auth, "T0k3n")
-	defer os.Unsetenv(auth)
+			got := safeEnv(tt.auth, tt.broker, tt.encoded)
 
-	got := safeEnv(m)
-	assert.Equal(t, 8, len(got), "expected safeenv size (length)")
-	assert.Contains(t, got, "HOME=user")
-	assert.Contains(t, got, cev+"=foo")
-	assert.Contains(t, got, jev+"=bar")
-	assert.Contains(t, got, "PATH=/usr/bin:/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin")
-	assert.NotContains(t, got, auth+"=Tok3n")
+			if tt.assertEnv != nil {
+				tt.assertEnv(t, got)
+			}
+		})
+	}
 }
