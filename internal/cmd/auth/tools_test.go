@@ -80,7 +80,7 @@ func Test_ErrorNessages(t *testing.T) {
 	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("you are current unauthorized to use this runner")).Times(1)
 	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("error during NewValidUser() process, full error message")).Times(1)
 	// runMechError
-	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("error during runMechanism() creation, full error message")).Times(1)
+	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("error during runMechanism() creation full error message")).Times(1)
 	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("error encountered while attempting to initialize runner mechanism")).Times(1)
 	// brokerError
 	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("error during broker service configuration, full error message")).Times(1)

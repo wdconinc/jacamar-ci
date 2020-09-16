@@ -25,8 +25,8 @@ func TestConfigExec(t *testing.T) {
 	// We have other more comprehensive tests that verify stateful
 	// variables are properly formeted in the workflow. In this case
 	// we need to just ensure that stdout is generated upon success.
-	msg.EXPECT().Stdout(gomock.Any()).Times(2)
-	msg.EXPECT().Stderr(gomock.Any()).Times(1)
+	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).Times(2)
+	msg.EXPECT().Stderr(gomock.Any(), gomock.Any()).Times(1)
 
 	auth := mock_authuser.NewMockAuthorized(ctrl)
 	auth.EXPECT().BuildState().Return(envparser.StatefulEnv{
