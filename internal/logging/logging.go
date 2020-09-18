@@ -19,8 +19,8 @@ const (
 // of sufficient lever can be wrapped in appropriate ANSI characters to
 // increase visibility to the user.
 type Messenger interface {
-	Stdout(...interface{})
-	Stderr(...interface{})
+	Stdout(string, ...interface{})
+	Stderr(string, ...interface{})
 	Warn(string, ...interface{})
 	Notify(string, ...interface{})
 	Error(string, ...interface{})

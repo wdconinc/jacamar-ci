@@ -46,7 +46,7 @@ func jobCtxError(c arguments.ConcreteArgs, msg logging.Messenger, err error) {
 		preparations.StdError(c, "unable to identify job context, please verify configuration/deployment", msg, sysExit)
 		return
 	}
-	preparations.StdError(c, fmt.Sprintf("error during JobContext() process, %v", err), msg, cleanupExit)
+	preparations.StdError(c, fmt.Sprintf("error during JobContext() process, %s", err.Error()), msg, cleanupExit)
 }
 
 func authError(c arguments.ConcreteArgs, msg logging.Messenger, err error) {
@@ -54,7 +54,7 @@ func authError(c arguments.ConcreteArgs, msg logging.Messenger, err error) {
 		preparations.StdError(c, "you are current unauthorized to use this runner", msg, sysExit)
 		return
 	}
-	preparations.StdError(c, fmt.Sprintf("error during NewValidUser() process, %v", err), msg, cleanupExit)
+	preparations.StdError(c, fmt.Sprintf("error during NewValidUser() process, %s", err.Error()), msg, cleanupExit)
 }
 
 func runMechError(c arguments.ConcreteArgs, msg logging.Messenger, err error) {
@@ -62,7 +62,7 @@ func runMechError(c arguments.ConcreteArgs, msg logging.Messenger, err error) {
 		preparations.StdError(c, "error encountered while attempting to initialize runner mechanism", msg, sysExit)
 		return
 	}
-	preparations.StdError(c, fmt.Sprintf("error during runMechanism() creation, %v", err), msg, cleanupExit)
+	preparations.StdError(c, fmt.Sprintf("error during runMechanism() creation %s", err.Error()), msg, cleanupExit)
 }
 
 func brokerError(c arguments.ConcreteArgs, msg logging.Messenger, err error) {
@@ -70,5 +70,5 @@ func brokerError(c arguments.ConcreteArgs, msg logging.Messenger, err error) {
 		preparations.StdError(c, "error encountered while configuring support for broker service", msg, cleanupExit)
 		return
 	}
-	preparations.StdError(c, fmt.Sprintf("error during broker service configuration, %v", err), msg, cleanupExit)
+	preparations.StdError(c, fmt.Sprintf("error during broker service configuration, %s", err.Error()), msg, cleanupExit)
 }

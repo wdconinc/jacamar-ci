@@ -33,35 +33,37 @@ func (m *MockMessenger) EXPECT() *MockMessengerMockRecorder {
 }
 
 // Stdout mocks base method
-func (m *MockMessenger) Stdout(arg0 ...interface{}) {
+func (m *MockMessenger) Stdout(arg0 string, arg1 ...interface{}) {
 	m.ctrl.T.Helper()
-	varargs := []interface{}{}
-	for _, a := range arg0 {
+	varargs := []interface{}{arg0}
+	for _, a := range arg1 {
 		varargs = append(varargs, a)
 	}
 	m.ctrl.Call(m, "Stdout", varargs...)
 }
 
 // Stdout indicates an expected call of Stdout
-func (mr *MockMessengerMockRecorder) Stdout(arg0 ...interface{}) *gomock.Call {
+func (mr *MockMessengerMockRecorder) Stdout(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Stdout", reflect.TypeOf((*MockMessenger)(nil).Stdout), arg0...)
+	varargs := append([]interface{}{arg0}, arg1...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Stdout", reflect.TypeOf((*MockMessenger)(nil).Stdout), varargs...)
 }
 
 // Stderr mocks base method
-func (m *MockMessenger) Stderr(arg0 ...interface{}) {
+func (m *MockMessenger) Stderr(arg0 string, arg1 ...interface{}) {
 	m.ctrl.T.Helper()
-	varargs := []interface{}{}
-	for _, a := range arg0 {
+	varargs := []interface{}{arg0}
+	for _, a := range arg1 {
 		varargs = append(varargs, a)
 	}
 	m.ctrl.Call(m, "Stderr", varargs...)
 }
 
 // Stderr indicates an expected call of Stderr
-func (mr *MockMessengerMockRecorder) Stderr(arg0 ...interface{}) *gomock.Call {
+func (mr *MockMessengerMockRecorder) Stderr(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Stderr", reflect.TypeOf((*MockMessenger)(nil).Stderr), arg0...)
+	varargs := append([]interface{}{arg0}, arg1...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Stderr", reflect.TypeOf((*MockMessenger)(nil).Stderr), varargs...)
 }
 
 // Warn mocks base method
