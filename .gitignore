@@ -3,9 +3,12 @@
 
 cover.out
 
+bin/
 binaries/
 cmd/jacamar/jacamar
 cmd/jacamar-auth/jacamar-auth
+jacamar-ci-v*.tar.xz
+
 env/
 pavilion2/
 __pycache__/
