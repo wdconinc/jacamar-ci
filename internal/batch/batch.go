@@ -73,7 +73,7 @@ func (j Job) NFSTimeout(duration string, msg logging.Messenger) {
 	if duration != "" {
 		timeout, err := time.ParseDuration(duration)
 		if err != nil {
-			msg.Warn("Invalid nfs_timeout configuration (%s) specified by runner configuration: %s", duration, err.Error())
+			msg.Warn("Invalid nfs_timeout configuration specified by runner configuration: %s", err.Error())
 		}
 		time.Sleep(timeout)
 	}
