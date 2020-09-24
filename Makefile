@@ -21,6 +21,7 @@ INSTALL_PREFIX := $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
 GITCOMMIT := $(shell git log --pretty=format:'%h' -n 1)$(shell git diff --quiet || echo '%')
 GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD)
 GOVERSION := $(shell go version | cut -c12- | awk '{ gsub (" ", "-", $$0); print}')
+GOARCH := $(shell go version | cut -c12- | awk -F '/' '{print $$2}')
 BUILDDATE := $(shell date -u +"%Y-%m-%dT%T%z")
 VERSION ?= $(shell cat VERSION)-pre.${GITCOMMIT}
 
@@ -106,7 +107,6 @@ pav-docker-clean:
 	ls | grep -v .gitignore | xargs rm -rf
 	@popd
 
-
 # Install Pavilion for testing requirements.
 .PHONY: prep-pavilion
 prep-pavilion:
@@ -156,6 +156,13 @@ clean:
 	rm -rf $(BUILDDIR)
 	rm -rf ${TESTDIR}
 	rm ${COVER_REPORT}
+
+.PHONY: package
+package:
+	$(MAKE) install PREFIX=${ROOT_DIR} DESTDIR=""
+	tar -cJf jacamar-ci-v${VERSION}-${GOARCH}.tar.xz bin/
+	rm -rf ${ROOT_DIR}/bin
+	shasum -a 256 jacamar-ci-v${VERSION}-${GOARCH}.tar.xz
 
 .PHONY: version
 version:
