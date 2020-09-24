@@ -15,7 +15,7 @@ Jacamar CI please see the [wiki](https://gitlab.com/ecp-ci/jacamar-ci/-/wikis/ho
 ## Installation
 
 Installation is supported via `make` and requires available to Go versions
-1.14+ (see [official instructions](https://golang.org/doc/install)).
+1.15+ (see [official instructions](https://golang.org/doc/install)).
 
 ```Console
 make

@@ -138,7 +138,7 @@ func TestJob_NFSTimeout(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_logging.NewMockMessenger(ctrl)
-	m.EXPECT().Warn("Invalid nfs_timeout configuration (%s) specified by runner configuration: %s", "string", "time: invalid duration string").Times(1)
+	m.EXPECT().Warn("Invalid nfs_timeout configuration specified by runner configuration: %s", "time: invalid duration \"string\"").Times(1)
 
 	tests := map[string]batchTests{
 		"valid time duration string provided": {

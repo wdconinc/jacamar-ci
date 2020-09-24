@@ -21,7 +21,7 @@ class JacamarCi(MakefilePackage):
     version('develop', branch='develop')
     version('0.1.0', sha256='314d256deac9d9c7c7f6fa897a1c2ae9b5748ba5b6d926193c6ec429533a7f5a')
 
-    depends_on('go@1.14:', type=('build'))
+    depends_on('go@1.15:', type=('build'))
     depends_on('gitlab-runner+jacamar', type=('run'))
     
     conflicts('platform=darwin', msg='Jacamar CI does not support MacOS')
