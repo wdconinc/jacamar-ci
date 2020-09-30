@@ -52,8 +52,6 @@ func NewJob(cfg configure.Broker, req envparser.RequiredEnv, username string) (R
 	switch {
 	case supportedRSA()[cfg.Alg]:
 		return newRSA(cfg, req, username)
-	case supportedHMAC()[cfg.Alg]:
-		return newHMAC(cfg, req, username)
 	}
 
 	return nil, fmt.Errorf("unsupported alg (%s) defined for broker configuration", cfg.Alg)

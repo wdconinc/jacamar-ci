@@ -73,19 +73,14 @@ func TestNewJob(t *testing.T) {
 				assert.EqualError(t, err, "unsupported alg (none) defined for broker configuration")
 			},
 		},
-		"HMAC (HS256) signed JWT successfully created": {
+		"HMAC (HS256) unsupported": {
 			username: "user",
 			cfg: configure.Broker{
 				Alg:    "HS256",
-				Kid:    "test123",
 				Secret: "$ecr3tT0k3n",
 			},
-			req: envparser.RequiredEnv{
-				JobID:    "123",
-				JobToken: "T0k3n",
-			},
 			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
+				assert.EqualError(t, err, "unsupported alg (HS256) defined for broker configuration")
 			},
 		},
 		"RSA (RS256) signed JWT successfully created": {
