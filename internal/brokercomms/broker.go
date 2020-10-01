@@ -15,6 +15,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 const (
@@ -48,10 +49,10 @@ var (
 // NewJob based upon the Jacamar configuration will generate a signed and encoded
 // JWT for use with the token broker service along with defining a supporting
 // interface for communications with the broker.
-func NewJob(cfg configure.Broker, req envparser.RequiredEnv, username string) (Registerer, error) {
+func NewJob(cfg configure.Broker, req envparser.RequiredEnv, username string, sLog logging.Logger) (Registerer, error) {
 	switch {
 	case supportedRSA()[cfg.Alg]:
-		return newRSA(cfg, req, username)
+		return newRSA(cfg, req, username, sLog)
 	}
 
 	return nil, fmt.Errorf("unsupported alg (%s) defined for broker configuration", cfg.Alg)

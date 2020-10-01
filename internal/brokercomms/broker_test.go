@@ -12,6 +12,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_brokercomms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -61,6 +62,12 @@ jg/3747WSsf/zBTcHihTRBdAv6OmdhV4/dD5YBfLAkLrd+mX7iE=
 func TestNewJob(t *testing.T) {
 	pem := createPEM(t)
 	defer os.Remove(pem)
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	slog := mock_logging.NewMockLogger(ctrl)
+	slog.EXPECT().Debug(gomock.Eq("failed fetchKey (/invalid/key/file/): open /invalid/key/file/: no such file or directory")).Times(1)
 
 	tests := map[string]brokerTests{
 		"unsupported none algorithm type defined": {
@@ -116,7 +123,7 @@ func TestNewJob(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, err := NewJob(tt.cfg, tt.req, tt.username)
+			got, err := NewJob(tt.cfg, tt.req, tt.username, slog)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -142,6 +149,7 @@ func mockRSA(url, pem string) Registerer {
 			CIJobJWT: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
 		},
 		"test",
+		nil,
 	)
 	return reg
 }

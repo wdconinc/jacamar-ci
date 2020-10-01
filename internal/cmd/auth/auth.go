@@ -94,7 +94,7 @@ func establishAbstract(c arguments.ConcreteArgs, msg logging.Messenger, done cha
 // in order to realize a configured broker service.
 func brokerService(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, sLog logging.Logger) error {
 	if c.Config != nil {
-		reg, err := brokercomms.NewJob(ae.Cfg.Auth().Broker, ae.Env.RequiredEnv, ae.Auth.Username())
+		reg, err := brokercomms.NewJob(ae.Cfg.Auth().Broker, ae.Env.RequiredEnv, ae.Auth.Username(), sLog)
 		if err != nil {
 			sLog.Error(fmt.Sprintf("Failed to establish NewJob for broker service: %v", err))
 			return err
