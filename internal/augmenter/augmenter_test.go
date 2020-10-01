@@ -27,12 +27,6 @@ type restructTests struct {
 
 func TestRules_JobScript(t *testing.T) {
 	tests := map[string]restructTests{
-		"invalid stage name provided": {
-			stage: "invalid_test",
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
 		"nonexistant filepath provided": {
 			filepath: "/file/does/not/exist",
 			stage:    "prepare_script",
@@ -133,6 +127,25 @@ exit 0
 			assertString: func(t *testing.T, s string) {
 				assert.NotContains(t, s, "ciJobToken")
 				assert.NotContains(t, s, "gitlab.example.gov")
+			},
+		},
+		"verify GIT_ASKPASS variable set for job step_script": {
+			filepath: "../../test/testdata/job-scripts/ci/askpass_test",
+			stage:    "step_script",
+			dir:      "/builds/0/test",
+			r: Rules{
+				UnrestrictedCmdline:  false,
+				AllowUserCredentials: true,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				cmd := exec.Command("bash")
+				cmd.Stdin = bytes.NewBufferString(s)
+				out, err := cmd.CombinedOutput()
+				assert.NoError(t, err, "functional script expected")
+				assert.Equal(t, "/builds/0/test/.git/credentials/pass\n", string(out))
 			},
 		},
 	}

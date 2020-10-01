@@ -63,7 +63,7 @@ run-bad-parameters_300:
       TEST_COBALT_PARAMS: --bad-arg
     cmds:
       - cp {{scripts}}/job-hostname.bash {{root_script}}
-      - 'jacamar run {{root_script}}/job-hostname.bash build_script'
+      - 'jacamar run {{root_script}}/job-hostname.bash step_script'
   results:
     parse:
       regex:
@@ -80,7 +80,7 @@ run-fail-script_301:
     cmds:
       - export TEST_COBALT_PARAMS="-A CSC251HISD01 -n 1 -t 3 -q debug-flat-quad"
       - cp {{scripts}}/job-failure.bash {{root_script}}
-      - 'jacamar run {{root_script}}/job-failure.bash build_script'
+      - 'jacamar run {{root_script}}/job-failure.bash step_script'
   results:
     parse:
       regex:

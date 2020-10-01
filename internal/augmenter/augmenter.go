@@ -48,8 +48,6 @@ type Rules struct {
 	redactedPrefixes []string
 }
 
-var validStages map[string]bool
-
 const (
 	git       = `$\'git\'`
 	gitFetch  = `$\'git\' "fetch" "origin"`
@@ -65,10 +63,6 @@ const (
 // established by the rules to ingest the script and restructure it accordingly.
 // The finalized script is returned in its completion as an un-encoded string.
 func (r Rules) JobScript(filepath, stage, projectDir string) (string, error) {
-	if !validStages[stage] {
-		return "", fmt.Errorf("invalid stage (%s) provided, verify expected argument from run_exec", stage)
-	}
-
 	contents, err := openScript(filepath)
 	if err != nil {
 		return "", err
@@ -120,7 +114,7 @@ func (r Rules) realize(stage, dir string, eval []string) []string {
 
 // restrictCmdLine realizes the specific implemention of the UnrestrictedCmdline rule.
 func (r Rules) restrictCmdLine(stage, dir string, eval []string) []string {
-	if stage == "get_sources" || stage == "build_script" || stage == "after_script" {
+	if potentialGitStage(stage) {
 		eval = append(eval, "")
 		copy(eval[2:], eval[1:])
 		eval[1] = `export GIT_ASKPASS=$\'` + dir + CredentialsLoc + `\'`
@@ -135,6 +129,17 @@ func (r Rules) restrictCmdLine(stage, dir string, eval []string) []string {
 	}
 
 	return eval
+}
+
+// potentialGitStage identifies if the stage has the potential for Git command.
+func potentialGitStage(stage string) bool {
+	if stage == "get_sources" || stage == "after_script" || stage == "build_script" {
+		return true
+	}
+
+	// We are currently unclear on the functionality of all potential step_* scripts,
+	// as such it is safest to treat them all as we had a build_script.
+	return strings.HasPrefix(stage, "step_")
 }
 
 func containsAction(eval []string, substr string, action func(string) string) []string {
@@ -270,18 +275,4 @@ func GitAskpassDir(dir string) string {
 		return dir + ".git/credentials"
 	}
 	return dir + "/.git/credentials"
-}
-
-func init() {
-	validStages = map[string]bool{
-		"prepare_script":              true,
-		"get_sources":                 true,
-		"restore_cache":               true,
-		"download_artifacts":          true,
-		"build_script":                true,
-		"after_script":                true,
-		"archive_cache":               true,
-		"upload_artifacts_on_success": true,
-		"upload_artifacts_on_failure": true,
-	}
 }

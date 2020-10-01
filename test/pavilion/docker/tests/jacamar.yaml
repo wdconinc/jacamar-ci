@@ -176,7 +176,7 @@ run-clean-env_300:
       - export FOO="BAR"
       - cp {{scripts}}/job-env.bash {{root_script}}
       - echo "env | grep FOO && exit 1 || echo "PASS"" >> {{root_script}}/job-env.bash
-      - 'jacamar run {{root_script}}/job-env.bash build_script'
+      - 'jacamar run {{root_script}}/job-env.bash step_script'
   results:
       evaluate:
         result: 'return_value == 0'
@@ -187,7 +187,7 @@ run-pass-script_301:
   run:
     cmds:
       - cp {{scripts}}/job-pass.bash {{root_script}}
-      - 'jacamar run {{root_script}}/job-pass.bash build_script'
+      - 'jacamar run {{root_script}}/job-pass.bash step_script'
   results:
       evaluate:
         result: 'return_value == 0'
@@ -198,7 +198,7 @@ run-fail-script_302:
   run:
     cmds:
       - cp {{scripts}}/job-failure.bash {{root_script}}
-      - 'jacamar run {{root_script}}/job-failure.bash build_script'
+      - 'jacamar run {{root_script}}/job-failure.bash step_script'
   results:
       evaluate:
         result: 'return_value == 1'
