@@ -1,16 +1,17 @@
-package brokercomms_test
+package brokercomms
 
 import (
+	"errors"
+	"net/http"
 	"os"
 	"testing"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_brokercomms"
-
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/brokercomms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_brokercomms"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -18,10 +19,10 @@ type brokerTests struct {
 	username string
 	cfg      configure.Broker
 	req      envparser.RequiredEnv
-	client   mock_brokercomms.MockHTTPClient
+	reg      Registerer
 
 	assertError      func(*testing.T, error)
-	assertRegisterer func(*testing.T, brokercomms.Registerer)
+	assertRegisterer func(*testing.T, Registerer)
 }
 
 func createPEM(t *testing.T) string {
@@ -61,9 +62,6 @@ func TestNewJob(t *testing.T) {
 	pem := createPEM(t)
 	defer os.Remove(pem)
 
-	os.Setenv(envparser.UserEnvPrefix+"CI_JOB_JWT", "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE")
-	defer os.Unsetenv(envparser.UserEnvPrefix + "CI_JOB_JWT")
-
 	tests := map[string]brokerTests{
 		"unsupported none algorithm type defined": {
 			cfg: configure.Broker{
@@ -97,7 +95,7 @@ func TestNewJob(t *testing.T) {
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
-			assertRegisterer: func(t *testing.T, r brokercomms.Registerer) {
+			assertRegisterer: func(t *testing.T, r Registerer) {
 				// exp/nbf are set we can't check against a static value
 				encoded := r.JacamarJWT()
 				assert.NotZero(t, encoded, "emptry encoded jwt returned")
@@ -118,13 +116,87 @@ func TestNewJob(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, err := brokercomms.NewJob(tt.cfg, tt.req, tt.username)
+			got, err := NewJob(tt.cfg, tt.req, tt.username)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
 			if tt.assertRegisterer != nil {
 				tt.assertRegisterer(t, got)
+			}
+		})
+	}
+}
+
+func mockRSA(url, pem string) Registerer {
+	reg, _ := NewJob(
+		configure.Broker{
+			Alg:     "RS256",
+			Kid:     "test123",
+			PEMFile: pem,
+			URL:     url,
+		},
+		envparser.RequiredEnv{
+			JobID:    "123",
+			JobToken: "token",
+			CIJobJWT: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
+		},
+		"test",
+	)
+	return reg
+}
+
+func TestRSA_PostJWT(t *testing.T) {
+	pem := createPEM(t)
+	defer os.Remove(pem)
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_brokercomms.NewMockHTTPClient(ctrl)
+	m.EXPECT().Do(jacamartst.NewURL("bad-request.localhost/-/broker/job")).
+		Return(&http.Response{
+			Status:     "400 Bad Request",
+			StatusCode: http.StatusBadRequest,
+			Body:       &jacamartst.ClosingBuffer{},
+		}, nil).Times(1)
+	m.EXPECT().Do(jacamartst.NewURL("error.localhost/-/broker/job")).
+		Return(nil, errors.New("error message")).Times(1)
+	m.EXPECT().Do(jacamartst.NewURL("created.localhost/-/broker/job")).
+		Return(&http.Response{
+			Status:     "201 Created",
+			StatusCode: http.StatusCreated,
+			Body:       &jacamartst.ClosingBuffer{},
+		}, nil).Times(1)
+	client = m
+
+	tests := map[string]brokerTests{
+		"bad http request (400) encountered": {
+			reg: mockRSA("bad-request.localhost/", pem),
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "failed to post job data to broker, 400 Bad Request")
+			},
+		},
+		"go error encountered during http request": {
+			reg: mockRSA("error.localhost/", pem),
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "error message")
+			},
+		},
+		"job successfully registered with broker service": {
+			reg: mockRSA("created.localhost/", pem),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			err := tt.reg.PostJWT()
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
 			}
 		})
 	}

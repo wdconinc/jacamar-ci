@@ -2,7 +2,11 @@
 package jacamartst
 
 import (
+	"bytes"
+	"fmt"
 	"io/ioutil"
+	"net/http"
+	"net/url"
 	"os"
 	"testing"
 
@@ -35,4 +39,34 @@ func WriteTmpFile(t *testing.T, prefix, contents string) string {
 	assert.NoError(t, err, "error writing contents")
 
 	return file.Name()
+}
+
+// NewURL implements the Mockgen Matcher interface
+// to compare a URL string to a URL found in a
+// http.request structure.
+func NewURL(u string) urlMatcher {
+	y, _ := url.Parse(u)
+	return urlMatcher{y: y}
+}
+
+type urlMatcher struct {
+	y *url.URL
+}
+
+func (u urlMatcher) Matches(x interface{}) bool {
+	return *u.y == *x.(*http.Request).URL
+}
+
+func (u urlMatcher) String() string {
+	return fmt.Sprintf("is equal to %v", u.y)
+}
+
+// ClosingBuffer implements an io.ReaderCloser that
+// always returns nil.
+type ClosingBuffer struct {
+	*bytes.Buffer
+}
+
+func (cb *ClosingBuffer) Close() error {
+	return nil
 }
