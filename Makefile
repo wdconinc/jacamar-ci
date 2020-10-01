@@ -2,16 +2,14 @@ SHELL := bash
 .ONESHELL:
 .DELETE_ON_ERROR:
 .DEFAULT_GOAL := build
-MAKEFLAGS += --warn-undefined-variables
 MAKEFLAGS += --no-builtin-rules
-ROOT_DIR := $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 
 # Project & structure variables.
 PKG = gitlab.com/ecp-ci/jacamar-ci
 INTERNAL_PKG = ${PKG}/internal
 COVER_REPORT := cover.out
-BUILDDIR ?= binaries
-TESTDIR ?= .test/
+BUILDDIR ?= binaries/
+ROOT_DIR := $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 ifeq ($(PREFIX),)
 	PREFIX := /usr/local
 endif
@@ -21,7 +19,7 @@ INSTALL_PREFIX := $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
 GITCOMMIT := $(shell git log --pretty=format:'%h' -n 1)$(shell git diff --quiet || echo '%')
 GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD)
 GOVERSION := $(shell go version | cut -c12- | awk '{ gsub (" ", "-", $$0); print}')
-GOARCH := $(shell go version | cut -c12- | awk -F '/' '{print $$2}')
+GOARCH := $(shell go env GOARCH)
 BUILDDATE := $(shell date -u +"%Y-%m-%dT%T%z")
 VERSION ?= $(shell cat VERSION)-pre.${GITCOMMIT}
 
@@ -36,34 +34,36 @@ LDFLAGS = -X ${INTERNAL_PKG}/version.version=${VERSION} \
 		  -w
 export CGO_ENABLED := 1
 
+.PHONY: all
+all:
+	$(MAKE) build
+	$(MAKE) install
+
 #
 # Build & Install
 #
-.PHONY: all
-all: build install
-
 .PHONY: build
 build:
 	mkdir -p ${BUILDDIR}
-	${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}/jacamar cmd/jacamar/main.go
-	${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}/jacamar-auth cmd/jacamar-auth/main.go
+	${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
+	${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
 
 .PHONY: install
 install:
 	install -d $(INSTALL_PREFIX)/bin
-	install -m 755 ${BUILDDIR}/jacamar $(INSTALL_PREFIX)/bin
-	install -m 755 ${BUILDDIR}/jacamar-auth $(INSTALL_PREFIX)/bin
+	install -m 755 ${BUILDDIR}jacamar $(INSTALL_PREFIX)/bin
+	install -m 755 ${BUILDDIR}jacamar-auth $(INSTALL_PREFIX)/bin
 
 #
 # Testing
 #
 .PHONY: test-all
 test-all:
-	test test-quality
+	$(MAKE) test
+	$(MAKE) test-quality
 
 .PHONY: test 
 test:
-	mkdir -p ${TESTDIR}
 	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -timeout 2m -v ./...
 
 .PHONY: test-quality
@@ -154,12 +154,11 @@ pav-olcf-clean:
 clean:
 	${GOCMD} clean
 	rm -rf $(BUILDDIR)
-	rm -rf ${TESTDIR}
 	rm ${COVER_REPORT}
 
 .PHONY: package
 package:
-	$(MAKE) install PREFIX=${ROOT_DIR} DESTDIR=""
+	$(MAKE) install PREFIX=${ROOT_DIR}
 	tar -cJf jacamar-ci-v${VERSION}-${GOARCH}.tar.xz bin/
 	rm -rf ${ROOT_DIR}/bin
 	shasum -a 256 jacamar-ci-v${VERSION}-${GOARCH}.tar.xz
@@ -175,30 +174,4 @@ version:
 # Rebuild all mocks (https://github.com/golang/mock)
 .PHONY: mocks
 mocks:
-	mockgen -source=internal/runmechanisms/runmechanisms.go \
-		-destination=internal/mocks/mock_runmechanisms/mock_run.go \
-		-package=mock_runmechanisms
-	mockgen -source=internal/authuser/authuser.go \
-		-destination=internal/mocks/mock_authuser/mock_authuser.go \
-		-package=mock_authuser
-	mockgen -source=internal/executors/executors.go \
-		-destination=internal/mocks/mock_executors/mock_executors.go \
-		-package=mock_executors
-	mockgen -source=internal/configure/configure.go \
-		-destination=internal/mocks/mock_configure/mock_configure.go \
-		-package=mock_configure
-	mockgen -source=internal/batch/batch.go \
-		-destination=internal/mocks/mock_batch/mock_batch.go \
-		-package=mock_batch
-	mockgen -source=internal/logging/logging.go \
-		-destination=internal/mocks/mock_logging/mock_logging.go \
-		-package=mock_logging
-	mockgen -source=internal/command/command.go \
-		-destination=internal/mocks/mock_command/mock_command.go \
-		-package=mock_command
-	mockgen -source=internal/authuser/gitlabjwt/gitlabjwt.go \
-		-destination=internal/authuser/gitlabjwt/gitlabjwt_mock.go \
-		-package=gitlabjwt
-	mockgen -source=internal/brokercomms/broker.go \
-		-destination=internal/mocks/mock_brokercomms/mock_boker.go \
-		-package=mock_brokercomms
+	bash ./test/scripts/mocks.bash
