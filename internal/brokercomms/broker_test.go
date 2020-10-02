@@ -81,8 +81,7 @@ func TestNewJob(t *testing.T) {
 		"HMAC (HS256) unsupported": {
 			username: "user",
 			cfg: configure.Broker{
-				Alg:    "HS256",
-				Secret: "$ecr3tT0k3n",
+				Alg: "HS256",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "unsupported alg (HS256) defined for broker configuration")
