@@ -21,7 +21,7 @@ GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD)
 GOVERSION := $(shell go version | cut -c12- | awk '{ gsub (" ", "-", $$0); print}')
 GOARCH := $(shell go env GOARCH)
 BUILDDATE := $(shell date -u +"%Y-%m-%dT%T%z")
-VERSION ?= $(shell cat VERSION)-pre.${GITCOMMIT}
+VERSION ?= $(shell cat VERSION)-pre${GITCOMMIT}
 
 # Go variables.
 GOCMD := go
