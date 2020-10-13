@@ -51,6 +51,7 @@ fi
 if [ "$service_account" == "passTest" ] ; then
 	exit 0
 fi
+echo "account error message"
 exit 1
 `
 
@@ -107,7 +108,7 @@ func Test_validationScript(t *testing.T) {
 			curUsername: "gitlabUser",
 			tarUsername: "random",
 			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
+				assert.EqualError(t, err, "runas validation failed, random unable run on this system: account error message")
 			},
 		},
 		"failing, unable to unmarshel json returned": {

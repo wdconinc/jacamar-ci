@@ -40,6 +40,7 @@ if [ "$user" == "fedUser" ] ; then
 		echo '{"username": "overUser"}'
 		exit 0
 	fi
+	echo "token error message"
 	exit 1
 elif [ "$user" == "checkEnv" ]; then
 	if [ -z "$CUSTOM_ENV_TEST" ]; then
@@ -103,7 +104,7 @@ func Test_validationScript(t *testing.T) {
 			authtoken:   "badToken",
 			fedUsername: "fedUser",
 			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
+				assert.EqualError(t, err, "federation validation failed, fedUser unable run on this system: token error message")
 			},
 		},
 		"valid JSON and username overrode by payload": {
