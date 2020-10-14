@@ -10,13 +10,8 @@ import (
 var fullOptions, prepOptions Options
 
 func TestNewConfig(t *testing.T) {
-	validCfg := "../../test/testdata/valid_auth_config.toml"
-	if err := os.Chmod(validCfg, 0600); err != nil {
-		t.Errorf("error during test preparation: %w", err)
-	}
-
 	t.Run("Complete/valid auth config file", func(t *testing.T) {
-		cfg, err := NewConfig(validCfg)
+		cfg, err := NewConfig("../../test/testdata/valid_auth_config.toml")
 		assert.Nil(t, err)
 		assert.Equal(t, fullOptions, cfg.Options())
 		assert.Equal(t, fullOptions.Auth, cfg.Auth())
@@ -45,21 +40,6 @@ func TestNewConfig(t *testing.T) {
 		os.Setenv(EnvVariable, "[]")
 		_, err := NewConfig(EnvVariable)
 		assert.Error(t, err)
-	})
-}
-
-func Test_verifyPermissions(t *testing.T) {
-	permFile := "/var/tmp/permissions.toml"
-	file, _ := os.Create(permFile)
-	if err := os.Chmod(permFile, 0606); err != nil {
-		t.Errorf("error during test preparation: %w", err)
-	}
-	file.Close()
-	defer os.Remove(permFile)
-
-	t.Run("Invalid file permissions", func(t *testing.T) {
-		err := verifyPermissions(permFile)
-		assert.NotNil(t, err)
 	})
 }
 

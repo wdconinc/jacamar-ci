@@ -2,7 +2,6 @@ package auth
 
 import (
 	"errors"
-	"os"
 	"testing"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
@@ -40,10 +39,6 @@ func init() {
 	sysExit = func() {}
 	buildExit = func() {}
 	cleanupExit = func() {}
-
-	// Enforce expected permissions.
-	os.Chmod("../../../test/testdata/auth_test_config.toml", 0600)
-	os.Chmod("../../../test/testdata/invalid_marshel_config.toml", 0600)
 
 	workingCfgEnv = map[string]string{
 		"TRUSTED_CI_CONCURRENT_PROJECT_ID":     "1",
