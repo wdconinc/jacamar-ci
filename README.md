@@ -4,21 +4,34 @@
 [![coverage report](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/coverage.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop)
 [![Go Report Card](https://goreportcard.com/badge/gitlab.com/ecp-ci/jacamar-ci)](https://goreportcard.com/report/gitlab.com/ecp-ci/jacamar-ci)
 
-The HPC focused CI/CD implementation for the GitLab custom executor. This is
-still in activate deployment and all elements are subject to changes.
+Jacamar is the HPC focused CI/CD driver for GitLab’s [custom executor](https://docs.gitlab.com/runner/executors/custom.html).
+The core goal of this project is to establish a maintainable, yet extensively configurable
+tool that will bridge the gap between GitLab’s testing model and the requirements of ECP CI.
 
 ## Documentation
 
-For advanced documentation regarding all aspects of deployment and administration of
-Jacamar CI please see the [wiki](https://gitlab.com/ecp-ci/jacamar-ci/-/wikis/home).
+For complete documentation regarding all aspects of deployment and administration of
+Jacamar CI please see [ecp-ci.gitlab.io](https://ecp-ci.gitlab.io/docs/admin.html#jacamar-ci).
 
-## Installation
+## Quick Start
 
-Installation is supported via `make` and requires available to Go versions
-1.15+ (see [official instructions](https://golang.org/doc/install)).
+If new to Jacamar CI we recommend viewing the
+[administrator tutorial](https://ecp-ci.gitlab.io/docs/admin/jacamar/tutorial.html).
+
+### Installation
+
+Installation is supported via `make` and requires:
+
+* Bash
+* Git
+* Go versions 1.15+ (see [official instructions](https://golang.org/doc/install))
+* Make
+* libc
 
 ```Console
-make
+git clone https://gitlab.com/ecp-ci/jacamar-ci.git
+cd jacamar-ci
+make build
 make install PREFIX=/usr/local
 ```
 
@@ -29,37 +42,33 @@ To best support this process we've created a local
 [Spack](https://spack.io/) repository.
 
 ```Console
-$ spack repo add $(pwd)/build/package/Spack/jacamar-repo
-==> Added repo with namespace 'jacamar-repo'.
-$ spack install gitlab-runner@13.2.1+jacamar+federation
-...
-$ spack load gitlab-runner@13.2.1+jacamar+federation
-$ gitlab-runner --version
-Version:      13.2.1
-Git revision: unknown
-Git branch:
-GO version:   go1.14.6
-Built:        2020-08-20T22:03:18+0000
-OS/Arch:      linux/amd64
+spack repo add $(pwd)/build/package/Spack/jacamar-repo
+spack install gitlab-runner+jacamar+federation
 ```
 
 Following the above commands will create a `gitlab-runner` package you can use
 for testing. Remember in our case the version of the runner only matters
-in regards to the `gitlab-runner run` command.
+in regards to the `gitlab-runner run` command (though there will need to
+be a runner available on the user's `PATH`).
 
 Please note that once Jacamar is ready for production we aim to have an even more
 minimally influenced runner released along side. At this moment we do not
 advise using Jacamar in production as there is still more testing/acceptance
-that is required.
+required.
 
-## Configuration
+### Configuration
 
-If you've administered a GitLab Runner before, the [configuration](https://docs.gitlab.com/runner/configuration/advanced-configuration.html)
+If you've administered a GitLab Runner before, the
+[configuration](https://docs.gitlab.com/runner/configuration/advanced-configuration.html)
 will be familiar. With Jacamar it is no different as it not only relies upon
 specific management of the upstream runner but also its own configuration. Both
 configuration leverage [TOML](https://github.com/toml-lang/toml).
 
-### GitLab Runner
+#### GitLab Runner
+
+This example target the `jacamar-auth` application as we wish to
+leverage the supported
+[authorization and downscoping mechanisms](https://ecp-ci.gitlab.io/docs/admin/jacamar/auth.html).
 
 ```TOML
 [[runners]]
@@ -78,10 +87,10 @@ configuration leverage [TOML](https://github.com/toml-lang/toml).
     run_args = ["run"]
 
     cleanup_exec = "jacamar-auth"
-    cleanup_args = ["cleanup"]
+    cleanup_args = ["cleanup", "--configuration", "--configuration", "/etc/gitlab-runner/custom-config.toml"]
 ```
 
-### Jacamar
+#### Jacamar
 
 You will notice a Jacamar specific configuration is required
 (`--configuration /etc/gitlab-runner/custom-config.toml`)
@@ -97,5 +106,5 @@ enabled = true
 downscope = "setuid"
 ```
 
-Please see the [configuration wiki](https://gitlab.com/ecp-ci/jacamar-ci/-/wikis/configurations)
+Please see the [configuration documentation](https://ecp-ci.gitlab.io/docs/admin/jacamar/configuration.html)
 for a complete list of advanced configuration options at your disposal.
