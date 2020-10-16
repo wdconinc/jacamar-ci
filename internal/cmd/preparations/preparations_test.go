@@ -205,7 +205,8 @@ func TestNewAuthorizedUser(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := NewAuthorizedUser(tt.ae, sl)
+			// Only state is analyzed at this time, static 'false'
+			err := NewAuthorizedUser(tt.ae, sl, false)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

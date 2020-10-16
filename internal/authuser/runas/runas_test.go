@@ -61,7 +61,7 @@ func Test_validationScript(t *testing.T) {
 	tests := map[string]runasTests{
 		"no script provided": {
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "no validation script defined, please verify your configuration")
+				assert.Error(t, err)
 			},
 		},
 		"no current user specified": {

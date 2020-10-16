@@ -11,6 +11,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/federation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/runas"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -19,11 +20,12 @@ import (
 )
 
 type processTests struct {
-	auth   configure.Auth
-	cfg    configure.Configurer
-	claims gitlabjwt.Claims
-	env    envparser.ExecutorEnv
-	valid  validators
+	auth     configure.Auth
+	cfg      configure.Configurer
+	claims   gitlabjwt.Claims
+	env      envparser.ExecutorEnv
+	valid    validators
+	authFlow bool
 
 	assertError      func(*testing.T, error)
 	assertContext    func(*testing.T, UserContext)
@@ -39,9 +41,7 @@ func buildMockNoCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 
 func buildMockValidCurrentCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	m := mock_configure.NewMockConfigurer(ctrl)
-	m.EXPECT().Auth().Return(configure.Auth{
-		Enabled: true,
-	}).AnyTimes()
+	m.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
 	m.EXPECT().General().Return(configure.General{
 		DataDir: "/ci",
 	}).AnyTimes()
@@ -81,33 +81,37 @@ func Test_processFlow(t *testing.T) {
 			valid: validators{
 				jobJWT: buildMockClaimsError(ctrl),
 			},
+			authFlow: true,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "unable to parse supplied CI_JOB_JWT: error message")
 			},
 		},
-		"auth disabled and no data_dir defined": {
+		"authFlow disabled and no data_dir defined": {
 			cfg: buildMockNoCfg(ctrl),
 			valid: validators{
 				jobJWT: buildMockClaimsCurrent(ctrl),
 			},
+			authFlow: false,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "unable to identify target directories: undefined 'data_dir' unsupported, please updated your configuration")
 			},
 		},
-		"attempt authorization as root while setuid is enabled": {
+		"attempt authorization as root while authFlow is enabled": {
 			cfg: buildMockMinCfg(ctrl),
 			valid: validators{
 				jobJWT: buildMockClaimsRoot(ctrl),
 			},
+			authFlow: true,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "cannot execute as root while authorization is enforced")
 			},
 		},
-		"attempt authorization as current user while setuid is enabled": {
+		"attempt authorization as current user while authFlow is enabled": {
 			cfg: buildMockMinCfg(ctrl),
 			valid: validators{
 				jobJWT: buildMockClaimsCurrent(ctrl),
 			},
+			authFlow: true,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, fmt.Sprintf("cannot execute as %s while authorization is enforced", currentUsr.Username))
 			},
@@ -117,6 +121,7 @@ func Test_processFlow(t *testing.T) {
 			valid: validators{
 				jobJWT: buildMockClaimsRoot(ctrl),
 			},
+			authFlow: true,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "invalid authorization target user: a group allowlist exists, but root is not a member of any defined group")
 			},
@@ -126,6 +131,7 @@ func Test_processFlow(t *testing.T) {
 			valid: validators{
 				jobJWT: buildMockClaimsCurrent(ctrl),
 			},
+			authFlow: true,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -139,7 +145,7 @@ func Test_processFlow(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			u, err := processFlow(tt.cfg, tt.env, tt.valid)
+			u, err := processFlow(tt.cfg, tt.env, tt.valid, tt.authFlow)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -309,7 +315,7 @@ func TestUserContext_validateUser(t *testing.T) {
 		"runas enabled, failed validate": {
 			auth: configure.Auth{
 				RunAs: configure.RunAs{
-					Enabled: true,
+					ValidationScript: "script",
 				},
 			},
 			claims: gitlabjwt.Claims{
@@ -327,7 +333,7 @@ func TestUserContext_validateUser(t *testing.T) {
 		"runas enabled, second checklists fails": {
 			auth: configure.Auth{
 				RunAs: configure.RunAs{
-					Enabled: true,
+					ValidationScript: "script",
 				},
 			},
 			claims: gitlabjwt.Claims{
@@ -340,6 +346,34 @@ func TestUserContext_validateUser(t *testing.T) {
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "unable to identify (user.Lookup) on , please verify their existence on the system")
+			},
+		},
+		"federation and run as pass, current username in payload": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					ValidationScript: "script",
+				},
+				Federation: configure.Federation{
+					ValidationScript: "script",
+				},
+			},
+			claims: gitlabjwt.Claims{
+				UserLogin: currentUsr.Username,
+			},
+			valid: validators{
+				federation: func(script, authToken, fedUsername string) (federation.Payload, error) {
+					return federation.Payload{
+						Username: currentUsr.Username,
+					}, nil
+				},
+				runAs: func(script, tarUsername, curUsername string) (runas.Payload, error) {
+					return runas.Payload{
+						Username: currentUsr.Username,
+					}, nil
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 		},
 	}

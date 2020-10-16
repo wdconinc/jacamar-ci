@@ -20,7 +20,6 @@ var currentUsr *user.User
 func buildMockFullCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	m := mock_configure.NewMockConfigurer(ctrl)
 	m.EXPECT().Auth().Return(configure.Auth{
-		Enabled:        true,
 		UserAllowlist:  []string{"u1", "u4", "u8"},
 		UserBlocklist:  []string{"u3", "u4", "u8"},
 		GroupAllowlist: []string{"g2", "g5", "g8"},
@@ -36,7 +35,6 @@ func buildMockFullCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 func buildMockMinCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	m := mock_configure.NewMockConfigurer(ctrl)
 	m.EXPECT().Auth().Return(configure.Auth{
-		Enabled:   true,
 		Downscope: "setuid",
 	}).AnyTimes()
 	m.EXPECT().General().Return(configure.General{
@@ -48,9 +46,7 @@ func buildMockMinCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 
 func buildCurUserCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	m := mock_configure.NewMockConfigurer(ctrl)
-	m.EXPECT().Auth().Return(configure.Auth{
-		Enabled: false,
-	}).AnyTimes()
+	m.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
 	m.EXPECT().General().Return(configure.General{
 		DataDir: "/dir",
 	}).AnyTimes()
@@ -60,9 +56,7 @@ func buildCurUserCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 
 func buildMissDirCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	m := mock_configure.NewMockConfigurer(ctrl)
-	m.EXPECT().Auth().Return(configure.Auth{
-		Enabled: false,
-	}).AnyTimes()
+	m.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
 	m.EXPECT().General().Return(configure.General{}).AnyTimes()
 
 	return m
@@ -134,19 +128,21 @@ func TestNewAuthorizedUser(t *testing.T) {
 					Username: "something_random_123",
 				},
 			},
+			authFlow: true,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
 		},
 		"valid current user provided, processed from state": {
 			env: envparser.ExecutorEnv{
-				// Not we trust that the envparser will enforce required
+				// Note, we trust that the envparser will enforce required
 				// stateful variables, thus we don't bother to verify they exist.
 				StatefulEnv: envparser.StatefulEnv{
 					Username: currentUsr.Username,
 					BaseDir:  "/base/dir",
 				},
 			},
+			authFlow: true,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -157,8 +153,9 @@ func TestNewAuthorizedUser(t *testing.T) {
 			},
 		},
 		"invalid process flow, no valid job jwt provided": {
-			env: envparser.ExecutorEnv{},
-			cfg: buildMissDirCfg(ctrl),
+			env:      envparser.ExecutorEnv{},
+			cfg:      buildMissDirCfg(ctrl),
+			authFlow: true,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
@@ -170,7 +167,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, err := NewAuthorizedUser(tt.cfg, tt.env, slog)
+			got, err := NewAuthorizedUser(tt.cfg, tt.env, slog, tt.authFlow)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

@@ -58,8 +58,8 @@ func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecu
 
 // NewAuthorizedUser identifies required user context and updates the passed
 // AbstractExecutor. It is expected that the JobContext has been identified prior.
-func NewAuthorizedUser(ae *executors.AbstractExecutor, sLog logging.Logger) error {
-	auth, err := authuser.NewAuthorizedUser(ae.Cfg, ae.Env, sLog)
+func NewAuthorizedUser(ae *executors.AbstractExecutor, sLog logging.Logger, authFlow bool) error {
+	auth, err := authuser.NewAuthorizedUser(ae.Cfg, ae.Env, sLog, authFlow)
 	ae.Auth = auth
 	return err
 }
