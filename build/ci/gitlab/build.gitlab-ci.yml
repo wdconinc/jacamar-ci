@@ -1,31 +1,50 @@
 .build-stage:
   stage: build
+  dependencies: []
+
+.rpm-artifacts:
+  artifacts:
+    paths:
+      - rpms/
+    expire_in: 3 days
 
 binaries-x86_64:
   extends:
     - .debian-go
     - .build-stage
+    - .merge-main-web
   script:
     - make version
-    - make all VERSION=$(shell cat VERSION)-ci.${CI_JOB_ID}
+    - make all
   artifacts:
     paths:
       - binaries/
-    expire_in: 5 days
+    expire_in: 3 days
 
-spack-packages:
+spack-x86_64:
   extends:
     - .debian-go
     - .build-stage
-  rules:
-    - changes:
-        - build/package/Spack
+    - .spack-changes
   before_script:
     - apt-get update && apt-get install -y patch
   script:
-    - git clone https://github.com/spack/spack --branch develop --single-branch spack
-    - cd spack && git checkout ${SPACK_COMMIT} && cd ..
-    - source spack/share/spack/setup-env.sh
-    - cd test/spack/gitlab
-    - spack env activate .
-    - spack install jacamar-ci ^gitlab-runner +jacamar+federation
+    - bash ./test/scripts/package/spack-ci.bash
+
+rpms-jacamar-x86_64:
+  extends:
+    - .centos7-go
+    - .build-stage
+    - .merge-main-web
+    - .rpm-artifacts
+  script:
+    - make rpm-ci
+
+rpms-runner-x86_64:
+  extends:
+    - .centos7-go
+    - .build-stage
+    - .merge-main-web
+    - .rpm-artifacts
+  script:
+    - bash ./test/scripts/package/runner-rpm.bash ci

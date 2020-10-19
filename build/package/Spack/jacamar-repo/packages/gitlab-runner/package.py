@@ -16,6 +16,7 @@ class GitlabRunner(MakefilePackage):
     maintainers = ['paulbry']
     executables = ['gitlab-runner']
 
+    version('13.4.0', sha256='40f5224437e66650a5b66ae6041abd5a3745b5edd865c70e8d04278830151ba2')
     version('13.2.1', sha256='98ab212244a6c11294c1fe4ca15ef37e6935f6056a30e51404cddf8e2f9f2655')
     version('13.2.0', sha256='da822db4761c8e18a424c6e58d2b9c8fc47bfcd03e72bff51b3e7ce239aee72f')
 

@@ -21,7 +21,7 @@ GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD)
 GOVERSION := $(shell go version | cut -c12- | awk '{ gsub (" ", "-", $$0); print}')
 GOARCH := $(shell go env GOARCH)
 BUILDDATE := $(shell date -u +"%Y-%m-%dT%T%z")
-VERSION ?= $(shell cat VERSION)-pre${GITCOMMIT}
+VERSION ?= $(shell cat VERSION).pre${GITCOMMIT}
 
 # Go variables.
 GOCMD := go
@@ -53,6 +53,21 @@ install:
 	install -d $(INSTALL_PREFIX)/bin
 	install -m 755 ${BUILDDIR}jacamar $(INSTALL_PREFIX)/bin
 	install -m 755 ${BUILDDIR}jacamar-auth $(INSTALL_PREFIX)/bin
+
+#
+# Packaging
+#
+.PHONY: package
+package:
+	VERSION=${VERSION} GOARCH=${GOARCH} bash ./test/scripts/package/tar.bash
+
+.PHONY: rpm-ci
+rpm-ci:
+	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash ci
+
+.PHONY: rpm-release
+rpm-release:
+	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash release
 
 #
 # Testing
@@ -155,13 +170,6 @@ clean:
 	${GOCMD} clean
 	rm -rf $(BUILDDIR)
 	rm ${COVER_REPORT}
-
-.PHONY: package
-package:
-	$(MAKE) install PREFIX=${ROOT_DIR}
-	tar -cJf jacamar-ci-v${VERSION}-${GOARCH}.tar.xz bin/
-	rm -rf ${ROOT_DIR}/bin
-	shasum -a 256 jacamar-ci-v${VERSION}-${GOARCH}.tar.xz
 
 .PHONY: version
 version:

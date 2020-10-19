@@ -14,6 +14,7 @@ pavilion-tests:
     - .pavilion-stage
     - .pavilion-artifacts
     - .dind
+    - .merge-main-web
   needs:
     - binaries-x86_64
   script:

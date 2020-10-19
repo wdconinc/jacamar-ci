@@ -1,3 +1,7 @@
+##############
+# Containers #
+##############
+
 .dind:
   services:
     - name: docker:19.03.11-dind
@@ -19,3 +23,34 @@
   before_script:
     - apt-get update && apt install -y musl-dev
     - go version
+
+.centos7-go:
+  image: registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:latest
+
+
+#########
+# Rules #
+#########
+
+.merge-main-web:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "main"'
+
+.tagged-release:
+  rules:
+    - if: ' $CI_COMMIT_BRANCH == "main" && $CI_COMMIT_TAG'
+
+.mr-only:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+      when: manual
+
+.spack-changes:
+  rules:
+    - changes:
+        - "build/package/Spack/**/*"
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+      when: manual
