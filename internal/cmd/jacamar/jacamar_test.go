@@ -1,7 +1,6 @@
 package jacamar
 
 import (
-	"os"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -37,10 +36,6 @@ func init() {
 	// overrise intialized exit behaviors
 	sysExit = func() {}
 	buildExit = func() {}
-
-	// Enforce expected permissions.
-	os.Chmod("../../../test/testdata/auth_test_config.toml", 0600)
-	os.Chmod("../../../test/testdata/invalid_marshel_config.toml", 0600)
 
 	workingCfgEnv = map[string]string{
 		"TRUSTED_CI_CONCURRENT_PROJECT_ID":     "1",

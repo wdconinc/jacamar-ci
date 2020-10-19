@@ -71,21 +71,6 @@ func (c Config) Batch() Batch {
 	return c.opt.Batch
 }
 
-// verifyPermissions checks that the file exists and no public access has been granted.
-func verifyPermissions(file string) error {
-	info, err := os.Stat(file)
-	if err != nil {
-		return fmt.Errorf("unable to identify file (%s), %w", file, err)
-	}
-
-	perm := info.Mode().String()
-	if !strings.HasSuffix(perm, "---") {
-		return fmt.Errorf("invalid permissions (%s) detected on configuration %s ", perm, file)
-	}
-
-	return nil
-}
-
 func defaults(cfg *Config) {
 	if cfg.opt.Auth.MaxEnvChars == 0 {
 		cfg.opt.Auth.MaxEnvChars = 10000
@@ -99,10 +84,6 @@ func defaults(cfg *Config) {
 // LoadFile loads the specified TOML file and decodes the contents
 // into the Options struct.
 func loadFile(file string) (Options, error) {
-	if err := verifyPermissions(file); err != nil {
-		return Options{}, err
-	}
-
 	r, err := ioutil.ReadFile(filepath.Clean(file))
 	if err != nil {
 		return Options{}, fmt.Errorf("error executing ReadFile(), %w", err)

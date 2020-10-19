@@ -1,7 +1,6 @@
 package preparations
 
 import (
-	"os"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -29,11 +28,6 @@ type prepTests struct {
 	assertError    func(*testing.T, error)
 	assertSlog     func(*testing.T, logging.Logger)
 	assertMap      func(*testing.T, map[string]string)
-}
-
-func init() {
-	// Enforce expected permissions.
-	os.Chmod("../../../test/testdata/valid_exec_config.toml", 0600)
 }
 
 func TestStdError(t *testing.T) {
@@ -93,7 +87,7 @@ func TestJobContext(t *testing.T) {
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to establish Configurer: unable to identify file (/missing/file/config.toml), stat /missing/file/config.toml: no such file or directory")
+				assert.EqualError(t, err, "unable to establish Configurer: error executing ReadFile(), open /missing/file/config.toml: no such file or directory")
 			},
 		},
 		"config_exec - invalid required environments": {
@@ -113,7 +107,7 @@ func TestJobContext(t *testing.T) {
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to establish Configurer: unable to identify file (/missing/file/config.toml), stat /missing/file/config.toml: no such file or directory")
+				assert.EqualError(t, err, "unable to establish Configurer: error executing ReadFile(), open /missing/file/config.toml: no such file or directory")
 			},
 		},
 		"config_exec - valid configuration and environment": {
