@@ -1,6 +1,7 @@
 .build-stage:
   stage: build
   dependencies: []
+  timeout: 6m
 
 .rpm-artifacts:
   artifacts:

@@ -1,5 +1,6 @@
 .review-stage:
   stage: review
+  timeout: 2m
 
 coverage:
   extends:

@@ -1,5 +1,6 @@
 .test-stage:
   stage: test
+  timeout: 5m
 
 quality:
   extends:

@@ -1,5 +1,6 @@
 .pavilion-stage:
   stage: pavilion
+  timeout: 5m
 
 .pavilion-artifacts:
   artifacts:
@@ -20,4 +21,3 @@ pavilion-tests:
   script:
     - apk add --no-cache bash make git
     - make pav-docker
-  timeout: 5m
