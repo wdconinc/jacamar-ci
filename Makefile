@@ -103,19 +103,17 @@ pav-docker:
 
 .PHONY: pav-docker-clean
 pav-docker-clean:
-	@pushd test/pavilion/docker/working_dir
-	ls | grep -v .gitignore | xargs rm -rf
-	@popd
+	@cd test/pavilion/docker/working_dir \
+		&& ls | grep -v .gitignore | xargs rm -rf
 
 # Install Pavilion for testing requirements.
 .PHONY: prep-pavilion
 prep-pavilion:
 	@rm -rf pavilion2
 	@git clone https://github.com/hpc/pavilion2.git
-	@pushd pavilion2
-	@git checkout -fq dde1d79072ef8580ec571af4eadb6e6e8009be36
-	@git submodule update --init --recursive
-	@popd
+	@cd pavilion2 \
+		&& git checkout -fq dde1d79072ef8580ec571af4eadb6e6e8009be36 \
+		&& git submodule update --init --recursive
 
 # ALCF Testing
 PAV_CONFIG_DIR := ${ROOT_DIR}/test/pavilion/aclf
@@ -128,9 +126,8 @@ pav-theta:
 
 .PHONY: pav-alcf-clean
 pav-alcf-clean:
-	@pushd test/pavilion/alcf/working_dir
-	ls | grep -v .gitignore | xargs rm -rf
-	@popd
+	@cd test/pavilion/alcf/working_dir \
+		&& ls | grep -v .gitignore | xargs rm -rf
 
 # OLCF Testing
 PAV_CONFIG_DIR := ${ROOT_DIR}/test/pavilion/oclf
@@ -143,9 +140,8 @@ pav-ascent:
 
 .PHONY: pav-olcf-clean
 pav-olcf-clean:
-	@pushd test/pavilion/olcf/working_dir
-	ls | grep -v .gitignore | xargs rm -rf
-	@popd
+	@cd test/pavilion/olcf/working_dir \
+		&& ls | grep -v .gitignore | xargs rm -rf
 
 #
 # Misc.
