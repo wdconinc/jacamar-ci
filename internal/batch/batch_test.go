@@ -104,7 +104,25 @@ func Test_NewBatchJob(t *testing.T) {
 			},
 			batch: configure.Batch{
 				SchedulerBin:      "/ci",
-				ArgumentsVariable: "SCHED_PARAM",
+				ArgumentsVariable: []string{"PARAMS"},
+			},
+			msg: m,
+			arg: "--foo=bar -a",
+			assertManager: func(t *testing.T, mng Manager) {
+				assert.Equal(t, mng.BatchCmd(), "/ci/batch")
+				assert.Equal(t, mng.StateCmd(), "/ci/state")
+				assert.Equal(t, mng.StopCmd(), "/ci/stop")
+				assert.Equal(t, mng.UserArgs(), "--foo=bar -a")
+			},
+		},
+		"valid Manager created, SchedulerBin but no ArgumentsVariables": {
+			settings: Settings{
+				BatchCmd: "batch",
+				StateCmd: "state",
+				StopCmd:  "stop",
+			},
+			batch: configure.Batch{
+				SchedulerBin: "/ci",
 			},
 			msg: m,
 			arg: "--foo=bar -a",
@@ -119,9 +137,14 @@ func Test_NewBatchJob(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			if tt.arg != "" && tt.batch.ArgumentsVariable != "" {
-				os.Setenv(tt.batch.ArgumentsVariable, tt.arg)
-				defer os.Unsetenv(tt.batch.ArgumentsVariable)
+			if tt.arg != "" {
+				if len(tt.batch.ArgumentsVariable) != 0 {
+					os.Setenv(tt.batch.ArgumentsVariable[0], tt.arg)
+					defer os.Unsetenv(tt.batch.ArgumentsVariable[0])
+				} else {
+					os.Setenv("SCHEDULER_PARAMETERS", tt.arg)
+					defer os.Unsetenv("SCHEDULER_PARAMETERS")
+				}
 			}
 
 			mng := NewBatchJob(tt.settings, tt.batch, tt.msg)
