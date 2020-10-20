@@ -1,0 +1,110 @@
+diff -uNr gitlab-runner-v13.4.0/commands/register.go gitlab-runner-v13.4.0f/commands/register.go
+--- gitlab-runner-v13.4.0/commands/register.go	2020-09-18 05:13:48.000000000 -0600
++++ gitlab-runner-v13.4.0f/commands/register.go	2020-10-08 07:48:01.000000000 -0600
+@@ -6,6 +6,7 @@
+ 	"os"
+ 	"os/signal"
+ 	"runtime"
++	"strconv"
+ 	"strings"
+ 
+ 	"github.com/imdario/mergo"
+@@ -252,14 +253,20 @@
+ 		s.RunUntagged = true
+ 	}
+ 
++	s.askFederation()
++
+ 	parameters := common.RegisterRunnerParameters{
+-		Description:    s.Name,
+-		Tags:           s.TagList,
+-		Locked:         s.Locked,
+-		AccessLevel:    s.AccessLevel,
+-		RunUntagged:    s.RunUntagged,
+-		MaximumTimeout: s.MaximumTimeout,
+-		Active:         !s.Paused,
++		Description:          s.Name,
++		Tags:                 s.TagList,
++		Locked:               s.Locked,
++		AccessLevel:          s.AccessLevel,
++		RunUntagged:          s.RunUntagged,
++		MaximumTimeout:       s.MaximumTimeout,
++		Active:               !s.Paused,
++		FederatedRunner:      s.Federated,
++		AuthenticationSource: s.AuthSource,
++		MinimumIAL:           s.MinIAL,
++		MinimumAAL:           s.MinAAL,
+ 	}
+ 
+ 	result := s.network.RegisterRunner(s.RunnerCredentials, parameters)
+@@ -271,6 +278,28 @@
+ 	s.registered = true
+ }
+ 
++func (s *RegisterCommand) askFederation() {
++	s.Federated, _ = strconv.ParseBool(s.ask("federated-runner", "Is this a federated runner (true/false)?", false))
++	if s.Federated {
++		s.AuthSource = s.ask("authentication-source", "Enter an external auth source provider:")
++		if s.AuthSource == "" {
++			logrus.Panicln("Failed to provide an authentication source.")
++		}
++		minIAL, err := strconv.Atoi(s.ask("minimum-ial", "Enter the minimum accepted IAL (0-3), 0 to ignore:", false))
++		if err == nil && !(minIAL < 0) && !(minIAL > 3) {
++			s.MinIAL = minIAL
++		} else {
++			logrus.Panicln("Failed to set the minimum IAL. Please specify a valid integer between (0-3)")
++		}
++		minAAL, err := strconv.Atoi(s.ask("minimum-aal", "Enter the minimum accepted AAL (0-3), 0 to ignore:", false))
++		if err == nil && !(minAAL < 0) && !(minAAL > 3) {
++			s.MinAAL = minAAL
++		} else {
++			logrus.Panicln("Failed to set the minimum AAL. Please specify a valid integer between (0-3)")
++		}
++	}
++}
++
+ //nolint:funlen
+ func (s *RegisterCommand) askExecutorOptions() {
+ 	kubernetes := s.Kubernetes
+diff -uNr gitlab-runner-v13.4.0/common/config.go gitlab-runner-v13.4.0f/common/config.go
+--- gitlab-runner-v13.4.0/common/config.go	2020-09-18 05:13:48.000000000 -0600
++++ gitlab-runner-v13.4.0f/common/config.go	2020-10-08 07:47:34.000000000 -0600
+@@ -439,6 +439,10 @@
+ 	Limit              int    `toml:"limit,omitzero" json:"limit" long:"limit" env:"RUNNER_LIMIT" description:"Maximum number of builds processed by this runner"`
+ 	OutputLimit        int    `toml:"output_limit,omitzero" long:"output-limit" env:"RUNNER_OUTPUT_LIMIT" description:"Maximum build trace size in kilobytes"`
+ 	RequestConcurrency int    `toml:"request_concurrency,omitzero" long:"request-concurrency" env:"RUNNER_REQUEST_CONCURRENCY" description:"Maximum concurrency for job requests"`
++	Federated          bool   `toml:"federated,omitempty" json:"federated" short:"federated" long:"federated-runner" env:"FEDERATED_RUNNER" description:"Is this a federated runner"`
++	AuthSource         string `toml:"auth_source,omitempty" json:"auth_source" short:"auth-source" long:"authentication-source" env:"AUTH_SOURCE" description:"Authentication provider to be used by federated runner"`
++	MinIAL             int    `toml:"minimum_ial,omitzero" json:"min_ial" short:"min-ial" long:"minimum-ial" env:"MIN_IAL" description:"Minimum IAL level to accept"`
++	MinAAL             int    `toml:"minimum_aal,omitzero" json:"min_aal" short:"min-aal" long:"minimum-aal" env:"MIN_AAL" description:"Minimum AAL level to accept"`
+ 
+ 	RunnerCredentials
+ 	RunnerSettings
+diff -uNr gitlab-runner-v13.4.0/common/network.go gitlab-runner-v13.4.0f/common/network.go
+--- gitlab-runner-v13.4.0/common/network.go	2020-09-18 05:13:48.000000000 -0600
++++ gitlab-runner-v13.4.0f/common/network.go	2020-10-08 07:47:56.000000000 -0600
+@@ -87,13 +87,17 @@
+ }
+ 
+ type RegisterRunnerParameters struct {
+-	Description    string `json:"description,omitempty"`
+-	Tags           string `json:"tag_list,omitempty"`
+-	RunUntagged    bool   `json:"run_untagged"`
+-	Locked         bool   `json:"locked"`
+-	AccessLevel    string `json:"access_level,omitempty"`
+-	MaximumTimeout int    `json:"maximum_timeout,omitempty"`
+-	Active         bool   `json:"active"`
++	Description          string `json:"description,omitempty"`
++	Tags                 string `json:"tag_list,omitempty"`
++	RunUntagged          bool   `json:"run_untagged"`
++	Locked               bool   `json:"locked"`
++	AccessLevel          string `json:"access_level,omitempty"`
++	MaximumTimeout       int    `json:"maximum_timeout,omitempty"`
++	Active               bool   `json:"active"`
++	FederatedRunner      bool   `json:"federated"`
++	AuthenticationSource string `json:"auth_source"`
++	MinimumIAL           int    `json:"min_ial"`
++	MinimumAAL           int    `json:"min_aal"`
+ }
+ 
+ type RegisterRunnerRequest struct {

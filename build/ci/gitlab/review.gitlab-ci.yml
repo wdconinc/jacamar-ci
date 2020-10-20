@@ -5,6 +5,7 @@ coverage:
   extends:
     - .debian-go
     - .review-stage
+    - .merge-main-web
   script:
     - go tool cover -func=cover.out
   needs:
