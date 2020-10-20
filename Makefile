@@ -39,9 +39,10 @@ all:
 	$(MAKE) build
 	$(MAKE) install
 
-#
-# Build & Install
-#
+###################
+# Build & Install #
+###################
+
 .PHONY: build
 build:
 	mkdir -p ${BUILDDIR}
@@ -54,9 +55,10 @@ install:
 	install -m 755 ${BUILDDIR}jacamar $(INSTALL_PREFIX)/bin
 	install -m 755 ${BUILDDIR}jacamar-auth $(INSTALL_PREFIX)/bin
 
-#
-# Packaging
-#
+#############
+# Packaging #
+#############
+
 .PHONY: package
 package:
 	VERSION=${VERSION} GOARCH=${GOARCH} bash ./test/scripts/package/tar.bash
@@ -69,9 +71,10 @@ rpm-ci:
 rpm-release:
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash release
 
-#
-# Testing
-#
+###########
+# Testing #
+###########
+
 .PHONY: test-all
 test-all:
 	$(MAKE) test
@@ -108,20 +111,11 @@ test-quality:
 coverage:
 	${GOCMD} tool cover -func=${COVER_REPORT}
 
-#
-# Pavilion Testing
-#
+####################
+# Pavilion Testing #
+####################
 
-.PHONY: pav-docker
-pav-docker:
-	@bash ./test/scripts/pav_docker.bash
-
-.PHONY: pav-docker-clean
-pav-docker-clean:
-	@cd test/pavilion/docker/working_dir \
-		&& ls | grep -v .gitignore | xargs rm -rf
-
-# Install Pavilion for testing requirements.
+# Install Pavilion for local testing requirements.
 .PHONY: prep-pavilion
 prep-pavilion:
 	@rm -rf pavilion2
@@ -130,37 +124,36 @@ prep-pavilion:
 		&& git checkout -fq dde1d79072ef8580ec571af4eadb6e6e8009be36 \
 		&& git submodule update --init --recursive
 
+.PHONY: pav-docker
+pav-docker:
+	@bash ./test/scripts/pav/docker.bash test
+
+.PHONY: pav-docker-clean
+pav-docker-clean:
+	@bash ./test/scripts/pav/docker.bash clean
+
 # ALCF Testing
-PAV_CONFIG_DIR := ${ROOT_DIR}/test/pavilion/aclf
 .PHONY: pav-theta
 pav-theta:
-	python test/pavilion/shared/sequence.py \
-		${ROOT_DIR}/test/pavilion/alcf/tests/theta.yaml \
-		${ROOT_DIR}/test/pavilion/alcf
-	pav status -a -l 1000 | if grep -q FAIL; then exit 1; fi
+	@bash ./test/scripts/pav/theta.bash test
 
 .PHONY: pav-alcf-clean
 pav-alcf-clean:
-	@cd test/pavilion/alcf/working_dir \
-		&& ls | grep -v .gitignore | xargs rm -rf
+	@bash ./test/scripts/pav/theta.bash clean
 
 # OLCF Testing
-PAV_CONFIG_DIR := ${ROOT_DIR}/test/pavilion/oclf
 .PHONY: pav-ascent
 pav-ascent:
-	python test/pavilion/shared/sequence.py \
-		${ROOT_DIR}/test/pavilion/olcf/tests/ascent.yaml \
-		${ROOT_DIR}/test/pavilion/olcf
-	pav status -a -l 1000 | if grep -q FAIL; then exit 1; fi
+	@bash ./test/scripts/pav/theta.bash test
 
 .PHONY: pav-olcf-clean
 pav-olcf-clean:
-	@cd test/pavilion/olcf/working_dir \
-		&& ls | grep -v .gitignore | xargs rm -rf
+	@bash ./test/scripts/pav/theta.bash clean
 
-#
-# Misc.
-#
+#########
+# Misc. #
+#########
+
 .PHONY: clean
 clean:
 	${GOCMD} clean
