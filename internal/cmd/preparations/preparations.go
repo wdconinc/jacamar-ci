@@ -65,9 +65,10 @@ func NewAuthorizedUser(ae *executors.AbstractExecutor, sLog logging.Logger) erro
 }
 
 func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
+	_, found := os.LookupEnv(configure.EnvVariable)
 	if c.Config != nil {
 		return configure.NewConfig(c.Config.Configuration)
-	} else if c.Cleanup != nil && c.Cleanup.Configuration != "" {
+	} else if !found && c.Cleanup != nil && c.Cleanup.Configuration != "" {
 		return configure.NewConfig(c.Cleanup.Configuration)
 	}
 	return configure.NewConfig(configure.EnvVariable)

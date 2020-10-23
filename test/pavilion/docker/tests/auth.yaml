@@ -279,6 +279,8 @@ cleanup-blocklist-user_400:
   inherits_from: _user-authorized-setuid
   summary: CI user blocklisted by configuration, cleanup_exec detailed warning. Expect expanded error message.
   run:
+    env:
+      JACAMAR_CI_CONFIG_STR:
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_blocklisted.toml'
   results:
@@ -294,6 +296,8 @@ cleanup-blocklist-group_401:
   inherits_from: _user-authorized-setuid
   summary: CI user blocklisted by configuration, cleanup_exec detailed warning. Expect expanded error message.
   run:
+    env:
+      JACAMAR_CI_CONFIG_STR:
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_group_blocklisted.toml'
   results:
@@ -310,6 +314,7 @@ cleanup-user-root_402:
   summary: GitLab trigger user is root, with auth/setuid enabled. Expect expanded error message.
   run:
     env:
+      JACAMAR_CI_CONFIG_STR:
       # "user_login": "root"
       # "project_path": "slug/test"
       # "job_id": "123"
