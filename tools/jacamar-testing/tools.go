@@ -16,21 +16,21 @@ import (
 // SetEnv sets the OS environment variables.
 func SetEnv(m map[string]string) {
 	for key, value := range m {
-		os.Setenv(key, value)
+		_ = os.Setenv(key, value)
 	}
 }
 
-// UnsetEnv removes the OS environment variabels.
+// UnsetEnv removes the OS environment variables.
 func UnsetEnv(m map[string]string) {
 	for key := range m {
-		os.Unsetenv(key)
+		_ = os.Unsetenv(key)
 	}
 }
 
 // WriteTmpFile creates a temporary file with the provided prefix
 // and the contents. Full file path returned if successful.
 func WriteTmpFile(t *testing.T, prefix, contents string) string {
-	file, err := ioutil.TempFile(os.TempDir(), prefix)
+	file, err := ioutil.TempFile(t.TempDir(), prefix)
 	assert.NoError(t, err, "error creation TempFile")
 	defer file.Close()
 
