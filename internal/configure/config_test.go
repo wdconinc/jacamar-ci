@@ -67,7 +67,7 @@ func init() {
 			},
 		},
 		Batch: Batch{
-			ArgumentsVariable: "SCHEDULER_PARAMETERS",
+			ArgumentsVariable: []string{"FOO", "BAR"},
 			CommandDelay:      "30s",
 			NFSTimeout:        "1m",
 		},
@@ -112,7 +112,7 @@ name = "Valid"
 executor = "batch"
 
 [batch]
-arguments_variable = "SCHEDULER_PARAMETERS"
+arguments_variable = ["SCHEDULER_PARAMETERS"]
 `,
 			},
 			wantErr: false,
@@ -133,7 +133,7 @@ func Test_encode(t *testing.T) {
 			Executor: "batch",
 		},
 		Batch: Batch{
-			ArgumentsVariable: "SCHEDULER_PARAMETERS",
+			ArgumentsVariable: []string{"PARAMETER"},
 		},
 	}
 	t.Run("Encode valid options", func(t *testing.T) {

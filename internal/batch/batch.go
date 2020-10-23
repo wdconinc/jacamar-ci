@@ -111,18 +111,19 @@ func PrefixSchedulerPath(app, path string) string {
 
 // IdentifyUserArgs parses an environment provided by the custom executor.
 // Will observer default SCHEDULER_PARAMETER value and warn users if nothing is found.
-func identifyUserArgs(key string, msg logging.Messenger) []string {
-	if key == "" {
-		// Default to "SCHEDULER_PARAMETERS" unless admin defined value is present
-		key = "SCHEDULER_PARAMETERS"
+func identifyUserArgs(keys []string, msg logging.Messenger) []string {
+	// Default to "SCHEDULER_PARAMETERS" always established.
+	keys = append(keys, "SCHEDULER_PARAMETERS")
+
+	for _, k := range keys {
+		v, f := os.LookupEnv(k)
+		if f {
+			return strings.Split(v, " ")
+		}
 	}
 
-	args := os.Getenv(key)
-	if len(args) == 0 {
-		msg.Warn("No %s variable detected, please check your CI job if this is unexpected.", key)
-	}
-
-	return strings.Split(args, " ")
+	msg.Warn("No %s variable detected, please check your CI job if this is unexpected.", keys[0])
+	return []string{}
 }
 
 // NewBatchJob uses the configuration and baseline Settings to establish an

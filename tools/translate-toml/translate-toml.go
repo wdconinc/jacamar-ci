@@ -91,7 +91,7 @@ func generateJacamarCfg(cur runnerConfig, msg logging.Messenger) (configure.Opti
 				opt.General.Executor = "cobalt || lsf || slurm"
 				msg.Warn("Unable to identify specific batch system for executor, please address manually ([genera].executor)")
 			}
-			opt.Batch.ArgumentsVariable = cur.BatchSchedulerParameters
+			opt.Batch.ArgumentsVariable = []string{cur.BatchSchedulerParameters}
 			opt.Batch.NFSTimeout = cur.NFSTimeout
 			opt.Batch.SchedulerBin = cur.SchedulerBin
 			opt.General.RetainLogs = cur.RetainSchedulerLogs

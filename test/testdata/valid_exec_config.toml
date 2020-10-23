@@ -4,7 +4,7 @@ executor = "batch"
 retain_logs = true
 
 [batch]
-arguments_variable = "SCHEDULER_PARAMETERS"
+arguments_variable = ["FOO", "BAR"]
 accounting_logs = "/logs"
 command_delay = "30s"
 nfs_timeout = "1m"
