@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"syscall"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -30,7 +31,7 @@ func validationScript(script, tarUsername, curUsername string) (Payload, error) 
 
 	ok, output := invokeRunAsScript(script, tarUsername, curUsername)
 	if !ok {
-		return Payload{}, fmt.Errorf("runas validation failed, %s unable run on this system", tarUsername)
+		return Payload{}, fmt.Errorf("runas validation failed, %s unable run on this system: %s", tarUsername, strings.TrimSuffix(string(output), "\n"))
 	}
 
 	pay, err := parseScriptStdout(output)

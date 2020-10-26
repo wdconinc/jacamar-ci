@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"syscall"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -32,7 +33,7 @@ func validationScript(script, authToken, fedUsername string) (Payload, error) {
 
 	ok, output := invokeFederationScript(script, authToken, fedUsername)
 	if !ok {
-		return Payload{}, fmt.Errorf("federation validation failed, %s unable run on this system", fedUsername)
+		return Payload{}, fmt.Errorf("federation validation failed, %s unable run on this system: %s", fedUsername, strings.TrimSuffix(string(output), "\n"))
 	}
 
 	pay, err := parseScriptStdout(output)
