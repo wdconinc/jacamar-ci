@@ -4,4 +4,4 @@ executor = "shell"
 data_dir = "/tmp"
 
 [auth]
-enabled = true
+downscope = "setuid"

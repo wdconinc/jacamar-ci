@@ -8,10 +8,7 @@ import (
 )
 
 const (
-	// DefaultMechanism is the default run commander that should be used if none
-	// are specified based upon the Jacamar configuration.
-	DefaultMechanism = "standard"
-	killDuration     = 20 // Default duration.
+	killDuration = 20 // Default duration.
 )
 
 // Commander interface provides the lowest level mechanisms that are supported by

@@ -114,16 +114,13 @@ func generateJacamarCfg(cur runnerConfig, msg logging.Messenger) (configure.Opti
 	// Note, though not required now, setuid used to be needed before
 	// any "authorization" like processes would take place.
 	if cur.SetUID {
-		opt.Auth.Enabled = true
 		opt.Auth.Downscope = "setuid"
 
 		// runas
-		opt.Auth.RunAs.Enabled = cur.SetUIDRunAs
 		opt.Auth.RunAs.ValidationScript = cur.SetUIDValidateRunAs
 		opt.Auth.RunAs.RunAsVariable = cur.SetUIDRunAsUser
 
 		// federation
-		opt.Auth.Federation.Enabled = cur.Federated
 		opt.Auth.Federation.ValidationScript = cur.ValidateAuth
 
 		// lists

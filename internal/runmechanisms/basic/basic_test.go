@@ -124,8 +124,7 @@ func Test_mechanism_TransferScript(t *testing.T) {
 			cfgAuth: configure.Auth{
 				MaxEnvChars: 1000,
 				Broker: configure.Broker{
-					Enabled: true,
-					URL:     "gitlab.example.gov",
+					URL: "gitlab.example.gov",
 				},
 			},
 			cmdr: m,

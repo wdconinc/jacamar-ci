@@ -1,6 +1,6 @@
-// Package authuser (authorize user) maintains the complete authorization flow, leveraing the job's
-// configuration as well as context provided by the custom exector to ensure a fully authorized
-// user is identified for the CI job.
+// Package authuser (authorize user) maintains the complete authorization flow, leveraing rhw
+// configuration coupled with job context provided by the custom exector to ensure a fully
+// authorized user is identified for the CI job.
 package authuser
 
 import (
@@ -17,9 +17,9 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
-// Authorized implements an interface allowing read-only access to a user's details.
-// Once established in the authorization flow process the information is to remain
-// consistent throughout the life of the job.
+// Authorized implements an interface allowing read-only access to the validated
+// user context. All information is established during a job's configuration stage
+// and remains consistent throughout the life of the job.
 type Authorized interface {
 	Username() string
 	HomeDir() string
@@ -123,12 +123,12 @@ func CurrentUser() (*user.User, error) {
 	return user.Current()
 }
 
-// NewAuthorizedUser processes and identifies a fully validated user for the GitLab CI job. The
+// NewAuthorizedUser processes and identifies a local user for the GitLab CI job. The
 // current environment and configuration are used to dictate how the user authorization process
-// will be handled. One the process is completed the user context is immutable and should
-// only be accessed through the provided interface.
-func NewAuthorizedUser(cfg configure.Configurer, env envparser.ExecutorEnv, sLog logging.Logger) (Authorized, error) {
-	// The StatefulEnv mechanisms are atomic, all required fields must be present if it was used.
+// will be handled. A boolean must be provided in order to convey if the authorization flow
+// is exected if job state cannot be established. Once the process is completed the user context is
+// immutable and should only be accessed through the provided interface.
+func NewAuthorizedUser(cfg configure.Configurer, env envparser.ExecutorEnv, sLog logging.Logger, authFlow bool) (Authorized, error) {
 	if env.StatefulEnv.Username != "" {
 		return processFromState(env.StatefulEnv, sLog)
 	}
@@ -139,7 +139,7 @@ func NewAuthorizedUser(cfg configure.Configurer, env envparser.ExecutorEnv, sLog
 		jobJWT:     gitlabjwt.Factory(env.RequiredEnv),
 	}
 
-	auth, err := processFlow(cfg, env, vs)
+	auth, err := processFlow(cfg, env, vs, authFlow)
 	if err != nil {
 		sLog.Error(strings.Join([]string{"Failed to authorize user for CI job execution: ", err.Error()}, ""))
 	} else {

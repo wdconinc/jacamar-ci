@@ -2,6 +2,3 @@
 executor = "shell"
 data_dir = "$HOME"
 retain_logs = true
-
-[auth]
-enabled = false

@@ -95,7 +95,7 @@ func Test_validationScript(t *testing.T) {
 		"no script defined, federation username provided": {
 			fedUsername: "user",
 			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
+				assert.Error(t, err)
 			},
 		},
 		"invalid token provided to script": {

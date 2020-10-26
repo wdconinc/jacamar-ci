@@ -5,7 +5,6 @@ retain_logs = true
 data_dir = "/ecp"
 
 [auth]
-enabled = true
 downscope = "setuid"
 user_allowlist = ["u1"]
 user_blocklist = ["g1", "g2"]
@@ -14,7 +13,6 @@ groups_blocklist = ["g3"]
 shell_allowlist = ["/bin/bash"]
 
     [auth.runas]
-    enabled = true
     validation_script = "valid.bash"
     user_variable = "RUNAS"
 

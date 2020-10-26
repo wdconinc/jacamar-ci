@@ -217,6 +217,26 @@ config-complete-authflow_116:
     evaluate:
       result: 'username'
 
+config-miss-downscope_117:
+  inherits_from: _cfg-env
+  summary: Missing downscope configuration leads to job failure.
+  run:
+    env:
+      # "user_login": "root"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoicm9vdCIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.bzPYFkU5J8cxtNgG3WU3E5yaEHVfuQQl6GIuixGNT2bfP1T_TAaJTGM1_nsMSq6ZlUeFohtOE6CVBTjxcI1TWjtfbjeFyUm91s68IH_C_nngHCVSLJfjFO0E55vOesG6IMovuoHVi2y-Z6RG-QrwY8pbZhAEKoM3BfWePBJ2njfDo4m7NWLL8QyerrPAykYMu78Pxi3cnaL8K18PXGuJDKL8gIYP58S6dYuQuIY8WFyfxlVjPK2XEN43QWI6bajsZIMMJKBFPCK1MyBy7GRVXQ3REjSJByDMsmNu6oBrqayZMzI_tZ8psIAMaPSpOQ5LRv1Jl6Z_8_Y7JyKs0l5ljQ
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/job_home_no_downscope.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: '^.*error encountered while attempting to initialize runner mechanism'
+          action: store_true
+    evaluate:
+      result: 'output'
+
 ###############################################################################
 # prepare_exec tests (200-299)
 ###############################################################################
@@ -390,6 +410,27 @@ cleanup-fail-runas_406:
       regex:
         - key: output
           regex: 'invalid authorization target user: no federated username provided'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+cleanup-miss-downscope_407:
+  inherits_from: _cfg-env
+  summary: Missing downscope configuration leads to job failure.
+  run:
+    env:
+      # "user_login": "root"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoicm9vdCIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.bzPYFkU5J8cxtNgG3WU3E5yaEHVfuQQl6GIuixGNT2bfP1T_TAaJTGM1_nsMSq6ZlUeFohtOE6CVBTjxcI1TWjtfbjeFyUm91s68IH_C_nngHCVSLJfjFO0E55vOesG6IMovuoHVi2y-Z6RG-QrwY8pbZhAEKoM3BfWePBJ2njfDo4m7NWLL8QyerrPAykYMu78Pxi3cnaL8K18PXGuJDKL8gIYP58S6dYuQuIY8WFyfxlVjPK2XEN43QWI6bajsZIMMJKBFPCK1MyBy7GRVXQ3REjSJByDMsmNu6oBrqayZMzI_tZ8psIAMaPSpOQ5LRv1Jl6Z_8_Y7JyKs0l5ljQ
+      JACAMAR_CI_CONFIG_STR:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/job_home_no_downscope.toml'  
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: '^.*downscope must be defined in order to support the authorization process'
           action: store_true
     evaluate:
       result: 'output'

@@ -102,7 +102,6 @@ executor = "slurm"
 data_dir = "/ecp"
 
 [auth]
-enabled = true
 downscope = "setuid"
 ```
 

@@ -52,7 +52,6 @@ func init() {
 			DataDir:    "/ecp",
 		},
 		Auth: Auth{
-			Enabled:        true,
 			Downscope:      "setuid",
 			MaxEnvChars:    10000,
 			UserAllowlist:  []string{"u1"},
@@ -61,7 +60,6 @@ func init() {
 			GroupBlocklist: []string{"g3"},
 			ShellAllowlist: []string{"/bin/bash"},
 			RunAs: RunAs{
-				Enabled:          true,
 				ValidationScript: "valid.bash",
 				RunAsVariable:    "RUNAS",
 			},

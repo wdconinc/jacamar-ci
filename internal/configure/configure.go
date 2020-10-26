@@ -20,14 +20,12 @@ type Configurer interface {
 
 // RunAs represents configartion of the RunAs (e.g. service user) auth flow.
 type RunAs struct {
-	Enabled          bool   `toml:"enabled"`           // Use a specified RunAs user as setuid target.
 	ValidationScript string `toml:"validation_script"` // Specifies the path to a script where the RunAs user will be tested against pre-existing user groups.
 	RunAsVariable    string `toml:"user_variable"`     // Defines the name of the variable the RunAs user will be passed in as from the .gitlab-ci.yml file.
 }
 
 // Federation represents configuration of the Federation auth flow.
 type Federation struct {
-	Enabled          bool   `toml:"enabled"`           // Use a specified Federation user as setuid target.
 	ValidationScript string `toml:"validation_script"` // Specifies the path to a script where the Federation user and auth token will be validated against.
 }
 
@@ -39,7 +37,6 @@ type Logging struct {
 
 // Broker organizes configurations relating to the token broker service.
 type Broker struct {
-	Enabled bool   `toml:"enabled"`
 	URL     string `toml:"url"`      // Target URL (e.g. broker.example.gov) for the token broker service.
 	Alg     string `toml:"alg"`      // Algorithm to be used for signing the Jacamar generated JWT (e.g. RS256 or HS256).
 	PEMFile string `toml:"pem_file"` // PEM file to be used for RSA algorithms. Expected that the public key is shared with broker.
@@ -62,7 +59,6 @@ type Auth struct {
 	JacamarPath  string `toml:"jacamar_path"`  // Full path to the Jacamar application, used in constructing the command for job execution.
 	SourceScript string `toml:"source_script"` // Sourced prior to launching Jacamar, if auth is enabled this will be invoked by the target CI user.
 	MaxEnvChars  int    `toml:"max_env_chars"` // MaxEnvChars is the maximum number of characters one can have in the environment (default: 10000)
-	Enabled      bool   `toml:"enabled"`       // Ensure the UID for the subsequent job is linked to the CI trigger user.
 
 	Logging Logging `toml:"logging"`
 	Broker  Broker  `toml:"broker"`

@@ -3,4 +3,4 @@ executor = "shell"
 data_dir = "$HOME"
 
 [auth]
-enabled = false
+downscope = "none"

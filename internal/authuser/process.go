@@ -21,7 +21,7 @@ import (
 // error returned. Though steps are taken to return a safe error externally defined scripts/syscalls are made
 // that may return more information than required. It is strongly advised that the error message presented to
 // a CI user only inform them of the general failrues and more details are logged by the privileged user.
-func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid validators) (UserContext, error) {
+func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid validators, authFlow bool) (UserContext, error) {
 	u := &UserContext{}
 
 	auth := cfg.Auth()
@@ -30,7 +30,7 @@ func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid vali
 		return UserContext{}, fmt.Errorf("unable to parse supplied CI_JOB_JWT: %w", err)
 	}
 
-	if auth.Enabled {
+	if authFlow {
 		err := u.validateUser(auth, valid, jwtClaims)
 		if err != nil {
 			return UserContext{}, fmt.Errorf("invalid authorization target user: %w", err)
@@ -80,7 +80,8 @@ func processFromState(s envparser.StatefulEnv, sLog logging.Logger) (UserContext
 	}, nil
 }
 
-// validateCurrentUser updates required UserContext accordingly. This it to be used when auth is not enabled.
+// validateCurrentUser updates required UserContext accordingly. This it to
+// be used when authorization flow is not enabled.
 func (u *UserContext) validateCurrentUser() error {
 	usr, err := user.Current()
 	if err != nil {
@@ -101,13 +102,13 @@ func (u *UserContext) validateUser(auth configure.Auth, valid validators, jwtCla
 		return err
 	}
 
-	if auth.Federation.Enabled {
+	if auth.Federation.ValidationScript != "" {
 		if err := u.processFederation(auth, valid, jwtClaims); err != nil {
 			return err
 		}
 	}
 
-	if auth.RunAs.Enabled {
+	if auth.RunAs.ValidationScript != "" {
 		if err := u.processRunAs(auth, valid); err != nil {
 			return err
 		}

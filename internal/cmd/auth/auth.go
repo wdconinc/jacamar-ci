@@ -64,13 +64,13 @@ func establishAbstract(c arguments.ConcreteArgs, msg logging.Messenger, done cha
 
 	ae.Msg = msg
 
-	err = preparations.NewAuthorizedUser(ae, sLog)
+	err = preparations.NewAuthorizedUser(ae, sLog, true)
 	if err != nil {
 		authError(c, ae.Msg, err)
 		return
 	}
 
-	if ae.Cfg.Auth().Broker.Enabled {
+	if ae.Cfg.Auth().Broker.URL != "" {
 		err = brokerService(ae, c, sLog)
 		if err != nil {
 			brokerError(c, ae.Msg, err)
@@ -119,23 +119,18 @@ func newRunner(ae *executors.AbstractExecutor, done chan struct{}) (run runmecha
 	absCmdr.EnableNotifyChild()
 
 	opt := ae.Cfg.Auth()
-
-	tar := opt.Downscope
-	if tar == "" && opt.Enabled {
+	if opt.Downscope == "" {
 		return nil, fmt.Errorf("invalid runner configuration, downscope must be defined in order to support the authorization process")
-	} else if tar == "" {
-		// We should only revert to the standard (default) downscope if auth is not enabled.
-		tar = command.DefaultMechanism
 	}
 
-	switch tar {
+	switch opt.Downscope {
 	case "setuid":
-		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateSetuidShell(ae.Auth, opt.Broker.Enabled, ae.Env.StatefulEnv)
+		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateSetuidShell(ae.Auth, (opt.Broker.URL != ""), ae.Env.StatefulEnv)
 		if err != nil {
 			return nil, err
 		}
 		return basic.NewMechanism(cmdr, ae.Auth), nil
-	case command.DefaultMechanism:
+	case "none":
 		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateStdShell()
 		if err != nil {
 			return nil, err

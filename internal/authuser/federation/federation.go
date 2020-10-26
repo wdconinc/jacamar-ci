@@ -30,13 +30,6 @@ func validationScript(script, authToken, fedUsername string) (Payload, error) {
 		return Payload{}, fmt.Errorf("no federated username provided, please verify your social sign and IdP")
 	}
 
-	// No validation script provided, use IDP provided username.
-	if script == "" {
-		return Payload{
-			Username: fedUsername,
-		}, nil
-	}
-
 	ok, output := invokeFederationScript(script, authToken, fedUsername)
 	if !ok {
 		return Payload{}, fmt.Errorf("federation validation failed, %s unable run on this system", fedUsername)

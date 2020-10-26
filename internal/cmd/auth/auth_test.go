@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
 
 	"github.com/golang/mock/gomock"
@@ -13,7 +14,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
@@ -104,22 +104,18 @@ func Test_runMechanism(t *testing.T) {
 	none := mock_configure.NewMockConfigurer(ctrl)
 	none.EXPECT().Auth().Return(
 		configure.Auth{
-			Enabled: false,
+			Downscope: "none",
 		},
 	).Times(1)
 
 	missing := mock_configure.NewMockConfigurer(ctrl)
 	missing.EXPECT().Auth().Return(
-		configure.Auth{
-			Enabled:   true,
-			Downscope: "",
-		},
+		configure.Auth{},
 	).Times(1)
 
 	setgid := mock_configure.NewMockConfigurer(ctrl)
 	setgid.EXPECT().Auth().Return(
 		configure.Auth{
-			Enabled:   true,
 			Downscope: "setgid",
 		},
 	).Times(1)
@@ -127,7 +123,6 @@ func Test_runMechanism(t *testing.T) {
 	setuid := mock_configure.NewMockConfigurer(ctrl)
 	setuid.EXPECT().Auth().Return(
 		configure.Auth{
-			Enabled:   true,
 			Downscope: "setuid",
 		},
 	).AnyTimes()
@@ -145,8 +140,16 @@ func Test_runMechanism(t *testing.T) {
 	fail.EXPECT().IntegerID().Return(1000, 1000, errors.New("simulated error")).AnyTimes()
 
 	tests := map[string]authTests{
-		"no configuration, valid default (standard) runner created": {
+		"no configuration, no runner created": {
 			opt: configure.Auth{},
+			ae: &executors.AbstractExecutor{
+				Cfg: missing,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "invalid runner configuration, downscope must be defined in order to support the authorization process")
+			},
+		},
+		"none downscope mechanism defined": {
 			ae: &executors.AbstractExecutor{
 				Cfg:  none,
 				Auth: pass,
@@ -155,19 +158,9 @@ func Test_runMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
-		"missing downscope in configuration dut auth enabled": {
+		"misspelled downscope in configuration with authorization": {
 			ae: &executors.AbstractExecutor{
-				Cfg:  missing,
-				Auth: pass,
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
-		"misspelled downscope in configuration with authorization enabled": {
-			ae: &executors.AbstractExecutor{
-				Cfg:  setgid,
-				Auth: pass,
+				Cfg: setgid,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
@@ -192,6 +185,7 @@ func Test_runMechanism(t *testing.T) {
 			},
 		},
 	}
+
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			done := make(chan struct{})

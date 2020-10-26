@@ -24,10 +24,6 @@ func ValidationFactory() func(string, string, string) (Payload, error) {
 }
 
 func validationScript(script, tarUsername, curUsername string) (Payload, error) {
-	if script == "" {
-		return Payload{}, errors.New("no validation script defined, please verify your configuration")
-	}
-
 	if curUsername == "" {
 		return Payload{}, errors.New("unexpected system error encountered, no current user can be identified")
 	}
