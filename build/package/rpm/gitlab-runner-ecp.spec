@@ -1,4 +1,4 @@
-%{!?_version: %define _version 13.4.0 }
+%{!?_version: %define _version 13.5.0 }
 
 Name:           gitlab-runner-ecp
 Version:        %{_version}
@@ -9,7 +9,7 @@ Packager:       ECP CI Infrastructure <ecp-ci-infrastructure@elist.ornl.gov>
 
 # License details: https://gitlab.com/gitlab-org/gitlab-runner/-/blob/master/LICENSE
 License:        MIT
-URL:            https://gitlab.com/ecp-ci/gitlab-runner
+URL:            https://gitlab.com/gitlab-org/gitlab-runner
 Source0:        https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v%{version}/gitlab-runner-v%{version}.tar.gz
 Patch0:         runner_federation.patch
 Patch1:         runner_jobenv.patch

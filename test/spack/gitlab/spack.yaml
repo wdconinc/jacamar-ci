@@ -20,20 +20,25 @@ spack:
       extra_rpaths: []
 ###############################################################################
   packages:
-    git:
-      paths:
-        git@2.20.1: /usr
-      buildable: false
     go:
-      paths:
-        go@1.15.1: /usr/local/go
-      buildable: false
+      externals:
+      - spec: go@1.15.1
+        prefix: /usr/local/go
+    git:
+      externals:
+      - spec: git@2.20.1~tcltk
+        prefix: /usr
+    tar:
+      externals:
+      - spec: tar@1.30
+        prefix: /
     all:
       target: [x86_64]
       compiler: [gcc@8.3.0]
       buildable: true
+###############################################################################
   repos:
-  - /builds/ecp-ci/jacamar-ci/build/package/Spack/jacamar-repo
+  - /builds/ecp-ci/jacamar-ci/build/package/spack/jacamar-repo
 ###############################################################################
   specs: []
 ###############################################################################
