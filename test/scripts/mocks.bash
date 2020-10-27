@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Re-build all mock files (https://github.com/golang/mock)
 
@@ -32,3 +32,6 @@ mockgen -source=internal/authuser/gitlabjwt/gitlabjwt.go \
 mockgen -source=internal/brokercomms/broker.go \
     -destination=internal/mocks/mock_brokercomms/mock_boker.go \
     -package=mock_brokercomms
+mockgen -source=internal/authuser/validation/validation.go \
+    -destination=internal/mocks/mock_validation/mock_validation.go \
+    -package=mock_validation

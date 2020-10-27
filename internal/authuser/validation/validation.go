@@ -1,0 +1,149 @@
+// Package validation maintains Jacamar's interactions with admin defined
+// validation scripts. These scripts can be used not sure to convey
+// pass/fail status but also directly influence ongoing user context
+// in the authorization flow.
+package validation
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"reflect"
+	"syscall"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/support"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+)
+
+// RunAsValidator implements an interface for interacting with admin defined
+// validation scripts/plugins.
+type RunAsValidator interface {
+	// Execute leverages an admin defined script/plugin in conjunctions with the
+	// currently identified job context in order to provide a complete set of
+	// verified override values. All override values returned must be observed,
+	// barring any error encountered.
+	Execute(jwtClaims gitlabjwt.Claims, curUsername string) (support.RunAsOverride, error)
+}
+
+// NewRunAs establishing a RunAs Validator based upon established job context and
+// admin configuration. If no RunAs is established by the configuration a nil
+// Validator will be returned.
+func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
+	if auth.RunAs.ValidationScript == "" {
+		return nil, nil
+	}
+
+	target, err := getRunAsUser(
+		envparser.UserEnvPrefix + auth.RunAs.RunAsVariable,
+	)
+	if err != nil {
+		return nil, fmt.Errorf(
+			"invalid user provided account (defined by %s variable): %w",
+			auth.RunAs.RunAsVariable,
+			err,
+		)
+	}
+
+	rc := runAsCfg{
+		sha256:     auth.RunAs.SHA256,
+		targetUser: target,
+	}
+
+	rc.file = auth.RunAs.ValidationScript
+	return runAsScript{
+		runAsCfg: rc,
+	}, nil
+}
+
+// fileStatus verifies the presence of the file, permissions, and it's checksum in advance.
+func fileStatus(file, sha string) (err error) {
+	f, err := os.Open(file)
+	if err != nil {
+		return fmt.Errorf("unable to open file: %w", err)
+	}
+	defer f.Close()
+
+	if sha != "" {
+		err = checksum(f, sha)
+	}
+	return err
+}
+
+// checksum compares the sha256 of the provided file against a target.
+func checksum(f *os.File, sha string) error {
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return err
+	}
+
+	check := fmt.Sprintf("%x", h.Sum(nil))
+	if sha != check {
+		return fmt.Errorf("invalid checksum found for file: %s", f.Name())
+	}
+
+	return nil
+}
+
+// runCommand runs the supplied command, captures the output returning and a boolean,
+// false if exit status != 0 in addition to any output ([]byte).
+func runCommand(cmd *exec.Cmd) (bool, []byte) {
+	if cmd == nil {
+		return false, []byte{}
+	}
+
+	ret, err := cmd.Output()
+	if err != nil {
+		if exit, ok := err.(*exec.ExitError); ok {
+			if _, ok := exit.Sys().(syscall.WaitStatus); ok {
+				return false, ret
+			}
+		}
+		return false, []byte{}
+	}
+	return true, ret
+}
+
+// cmdEnv constructs an environment for GoLang's command based upon a valid
+// structure with 'env' tags. Since we tightly control the structures acceptable
+// in this package we can be insured of conformance to the rules.
+func cmdEnv(t reflect.Type, v reflect.Value) (env []string) {
+	for i := 0; i < t.NumField(); i++ {
+		vf := v.Field(i)
+		tf := t.Field(i)
+
+		value := vf.Interface()
+		key := tf.Tag.Get("env")
+
+		switch vf.Kind() {
+		case reflect.String:
+			env = append(env, fmt.Sprintf("%s=%s", key, value))
+		case reflect.Struct:
+			// Iterate over the struct fields
+			e := cmdEnv(tf.Type, reflect.ValueOf(value))
+			env = append(env, e...)
+		}
+	}
+
+	return
+}
+
+func parseScriptStdout(output []byte, over interface{}) error {
+	if len(output) == 0 { // No stdout, skip parsing
+		return nil
+	}
+
+	// No JSON found in stdout, assume error
+	if err := json.Unmarshal(output, over); err != nil {
+		return errors.New(
+			"invalid JSON returned by validate auth script, please contact your administrator",
+		)
+	}
+
+	return nil
+}

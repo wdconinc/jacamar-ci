@@ -15,6 +15,7 @@ env/
 pavilion2/
 __pycache__/
 *.pyc
+test/scripts/unit/*.so
 
 test/spack/*/.spack-env/
 test/spack/*/spack.lock

@@ -3,7 +3,6 @@ package authuser
 import (
 	"errors"
 	"fmt"
-	"os"
 	"os/user"
 	"reflect"
 	"testing"
@@ -13,10 +12,12 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/federation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/runas"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/support"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_validation"
+	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type processTests struct {
@@ -131,7 +132,6 @@ func Test_processFlow(t *testing.T) {
 			valid: validators{
 				jobJWT: buildMockClaimsCurrent(ctrl),
 			},
-			authFlow: true,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -201,7 +201,6 @@ func Test_processFromState(t *testing.T) {
 				uid:         usr.Uid,
 				gid:         usr.Gid,
 				username:    workingState.Username,
-				requestUser: "",
 				sharedGroup: "",
 				baseDir:     workingState.BaseDir,
 				buildsDir:   workingState.BuildsDir,
@@ -293,6 +292,33 @@ func TestUserContext_IntegerID(t *testing.T) {
 }
 
 func TestUserContext_validateUser(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockFailRA := mock_validation.NewMockRunAsValidator(ctrl)
+	mockFailRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
+		support.RunAsOverride{},
+		errors.New("runas failed"),
+	).Times(1)
+
+	mockSuccessRA := mock_validation.NewMockRunAsValidator(ctrl)
+	mockSuccessRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
+		support.RunAsOverride{
+			Username:    currentUsr.Username,
+			SharedGroup: currentUsr.Username,
+		},
+		nil,
+	).Times(2)
+
+	mockBadRA := mock_validation.NewMockRunAsValidator(ctrl)
+	mockBadRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
+		support.RunAsOverride{
+			Username:    "nonExistentUser",
+			SharedGroup: "nonExistentGroup",
+		},
+		nil,
+	).Times(1)
+
 	tests := map[string]processTests{
 		"valid current user, no runas enforced": {
 			claims: gitlabjwt.Claims{
@@ -309,50 +335,50 @@ func TestUserContext_validateUser(t *testing.T) {
 		},
 		"first checklist fails": {
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to identify (user.Lookup) on , please verify their existence on the system")
+				assert.EqualError(
+					t,
+					err,
+					"unable to identify (user.Lookup) on , please verify their existence on the system",
+				)
 			},
 		},
 		"runas enabled, failed validate": {
-			auth: configure.Auth{
-				RunAs: configure.RunAs{
-					ValidationScript: "script",
-				},
-			},
 			claims: gitlabjwt.Claims{
 				UserLogin: currentUsr.Username,
 			},
 			valid: validators{
-				runAs: func(script, tarUsername, curUsername string) (runas.Payload, error) {
-					return runas.Payload{}, errors.New("runas failed")
-				},
+				runAs: mockFailRA,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "runas failed")
 			},
 		},
-		"runas enabled, second checklists fails": {
-			auth: configure.Auth{
-				RunAs: configure.RunAs{
-					ValidationScript: "script",
-				},
-			},
+		"runas enabled, successfully user identified": {
 			claims: gitlabjwt.Claims{
 				UserLogin: currentUsr.Username,
 			},
 			valid: validators{
-				runAs: func(script, tarUsername, curUsername string) (runas.Payload, error) {
-					return runas.Payload{}, nil
-				},
+				runAs: mockSuccessRA,
+			},
+			assertError: tst.AssertNoError,
+		},
+		"runas enabled, second checklists fails": {
+			claims: gitlabjwt.Claims{
+				UserLogin: currentUsr.Username,
+			},
+			valid: validators{
+				runAs: mockBadRA,
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to identify (user.Lookup) on , please verify their existence on the system")
+				assert.EqualError(
+					t,
+					err,
+					"unable to identify (user.Lookup) on nonExistentUser, please verify their existence on the system",
+				)
 			},
 		},
 		"federation and run as pass, current username in payload": {
 			auth: configure.Auth{
-				RunAs: configure.RunAs{
-					ValidationScript: "script",
-				},
 				Federation: configure.Federation{
 					ValidationScript: "script",
 				},
@@ -366,11 +392,7 @@ func TestUserContext_validateUser(t *testing.T) {
 						Username: currentUsr.Username,
 					}, nil
 				},
-				runAs: func(script, tarUsername, curUsername string) (runas.Payload, error) {
-					return runas.Payload{
-						Username: currentUsr.Username,
-					}, nil
-				},
+				runAs: mockSuccessRA,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -406,109 +428,4 @@ func TestUserContext_validateCurrentUser(t *testing.T) {
 		assert.Equal(t, usr.Gid, u.gid, "excepted GID")
 		assert.Equal(t, usr.Uid, u.uid, "excepted UID")
 	})
-}
-
-func Test_getRunAsUser(t *testing.T) {
-	tests := []struct {
-		name        string
-		key         string
-		username    string
-		assertError func(*testing.T, error)
-		assertUser  bool
-	}{
-		{
-			name:     "letter only username found",
-			key:      "RUNAS_TARGET_USER",
-			username: "abcxyz",
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertUser: true,
-		}, {
-			name: "no key provided",
-			key:  "",
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertUser: true,
-		}, {
-			name:     "greater than 32 character name specified",
-			key:      "RUNAS_TARGET_USER",
-			username: "abcdefghijklmnopqrstuvwxyz7890123",
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid username detected")
-			},
-		}, {
-			name:     "alphanumeric username found",
-			key:      "RUNAS_TARGET_USER",
-			username: "ab12cd09",
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertUser: true,
-		}, {
-			name:     "underscore in username found",
-			key:      "RUNAS_TARGET_USER",
-			username: "user_name01",
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertUser: true,
-		}, {
-			name:     "no username found",
-			key:      "RUNAS_TARGET_USER",
-			username: "",
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertUser: true,
-		}, {
-			name:     "newline character in username",
-			key:      "RUNAS_TARGET_USER",
-			username: "\nTest",
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid username detected")
-			},
-		}, {
-			name:     "spaced found in username",
-			key:      "RUNAS_TARGET_USER",
-			username: "hello world",
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid username detected")
-			},
-		}, {
-			name:     "Bash command found in username",
-			key:      "RUNAS_TARGET_USER",
-			username: "$(env)",
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid username detected")
-			},
-		}, {
-			name:     "undercore command found in username",
-			key:      "RUNAS_TARGET_USER",
-			username: "user_name01",
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if tt.key != "" {
-				os.Setenv(tt.key, tt.username)
-				defer os.Unsetenv(tt.key)
-			}
-
-			got, err := getRunAsUser(tt.key)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-
-			if tt.assertUser {
-				assert.Equal(t, tt.username, got, "unexpected username returned")
-			}
-		})
-	}
 }

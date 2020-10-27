@@ -2,25 +2,22 @@ package authuser
 
 import (
 	"fmt"
-	"os"
 	"os/user"
-	"regexp"
-	"strings"
-
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 // processFlow manages all aspects of the user authorization flow, leveraging the supplied configuration as well
 // as context from the custom executor. The process supporting this will ensure the entire authorization flow
-// is strictly observed, as  such it is recommended to leverage stateful variabels to store key aspects of the
+// is strictly observed, as  such it is recommended to leverage stateful variables to store key aspects of the
 // user context after a successful authorization. Any issues encountered during this process will results in an
-// error returned. Though steps are taken to return a safe error externally defined scripts/syscalls are made
+// error returned. Though steps are taken to return a safe error externally defined scripts/syscall are made
 // that may return more information than required. It is strongly advised that the error message presented to
-// a CI user only inform them of the general failrues and more details are logged by the privileged user.
+// a CI user only inform them of the general failures and more details are logged by the privileged user.
 func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid validators, authFlow bool) (UserContext, error) {
 	u := &UserContext{}
 
@@ -71,7 +68,6 @@ func processFromState(s envparser.StatefulEnv, sLog logging.Logger) (UserContext
 		uid:         usr.Uid,
 		gid:         usr.Gid,
 		username:    s.Username,
-		requestUser: s.RequestUser,
 		sharedGroup: s.SharedGroup,
 		baseDir:     s.BaseDir,
 		buildsDir:   s.BuildsDir,
@@ -108,8 +104,8 @@ func (u *UserContext) validateUser(auth configure.Auth, valid validators, jwtCla
 		}
 	}
 
-	if auth.RunAs.ValidationScript != "" {
-		if err := u.processRunAs(auth, valid); err != nil {
+	if valid.runAs != nil {
+		if err := u.processRunAs(jwtClaims, valid.runAs); err != nil {
 			return err
 		}
 	}
@@ -122,22 +118,14 @@ func (u *UserContext) validateUser(auth configure.Auth, valid validators, jwtCla
 	return nil
 }
 
-func (u *UserContext) processRunAs(auth configure.Auth, valid validators) error {
-	target, err := getRunAsUser(envparser.UserEnvPrefix + auth.RunAs.RunAsVariable)
-	if err != nil {
-		return fmt.Errorf("unable to user provided service account (defined by %s variable): %w", auth.RunAs.RunAsVariable, err)
-	}
-
-	// Currently confirmed user is identified as a validated user requesting a service account.
-	u.requestUser = u.username
-
-	pay, err := valid.runAs(auth.RunAs.ValidationScript, target, u.username)
+func (u *UserContext) processRunAs(jwtClaims gitlabjwt.Claims, vra validation.RunAsValidator) error {
+	override, err := vra.Execute(jwtClaims, u.username)
 	if err != nil {
 		return err
 	}
 
-	u.username = pay.Username
-	u.sharedGroup = pay.Sharedgroup
+	u.username = override.Username
+	u.sharedGroup = override.SharedGroup
 
 	return nil
 }
@@ -198,30 +186,6 @@ func lookupUser(username string) (usr *user.User, groups []string, err error) {
 	}
 
 	return
-}
-
-// getRunAsUser attempts to find a user provided runAsUser in the custom executor
-// provided environment. Nonexistant key/values will not results in an error.
-func getRunAsUser(key string) (username string, err error) {
-	if key != "" {
-		username = strings.TrimSpace(os.Getenv(key))
-	}
-	err = checkUserName(username)
-	if err != nil {
-		return "", err
-	}
-	return
-}
-
-// checkUsername examines the provided username for validity based
-// upon adduser(8) caveats.
-func checkUserName(in string) error {
-	v := regexp.MustCompile(`^([a-z_][a-z0-9_]{0,31})$`)
-	check := v.FindAllString(in, 1)
-	if len(check) != 0 || in == "" {
-		return nil
-	}
-	return fmt.Errorf("invalid username detected")
 }
 
 func (u *UserContext) checkUserContext(auth configure.Auth) error {

@@ -182,7 +182,7 @@ func Test_job_Parse(t *testing.T) {
 			},
 		},
 		"successfully parse jwt and claims": {
-			encoded: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJqb2JfaWQiOiIxMjMiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRfdXNlciIsImF1dGhfdG9rZW4iOiJ0b2szbiIsImV4cCI6MzI0OTE4MjAxNjB9.ToNMR5AAvqSdTzpynjHtLV5Q3J8ONv27m2YJorT0JRhWivWmD6AUAPgIe3a7z9ukD1F44FM57X9jRCUd88neVk5IrvS5Ycj_HMz2HikwAdD5Vnh-b0eTnR0-xTN6oN6LsP3UzFuuTdD0yxJmVZgROhYJ8SvgVC6r4zTBkgeEFv0SB6DQgMXwtjocB5LRMCnKC48o6HCTJeCvwOiJ0GidYUpODQ_VK2oW97DQJekLgYH6FvK9BEl1QSxo1_-vr1rTPunQHJPMNfYomwFsUteeVoMt5L9dytIw9W6RISqcSkSHO9ykJKRribA--pSUNoe83cMn7I6uYEF4-zrvfdmftw",
+			encoded: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwiam9iX2lkIjoiMTIzIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZF91c2VyIiwiYXV0aF90b2tlbiI6InRvazNuIiwiZXhwIjozMjQ5MTgyMDE2MH0.jXdRqrlMixAmSAtugfNjbza0NdjsfAtlCg2LJalLsmAAQEcnKzfM0ULQY7IQrw_VV8qJRFpbEUm92Oi-kwZ2yjyLoGfdmTPsgsWKOwN268pS6W1t4_q9eEhPp0pBKz1BVZ9oRzPwH8mNIA8uUlyw0d41o4LHhvQ6dSTrb-clxzDy0thfSZESWHSO86fQQTcbUYW59rOcJGM2c3pdqTSKd9jdXFl6OCZLNLbm1Cl9doHCuQJ0oVcV4h42ZqKUf9-DW-A2xSP5AhieLygblI7dC885Nm4YNSnkzOCvRLk499KpfA0Eb92w9HNiOlOmDzJAt2qK-72dybIuFwqhU8WSnQ",
 			url:     "test.pass/-/jwks",
 			jobid:   "123",
 			client:  m,
@@ -192,10 +192,15 @@ func Test_job_Parse(t *testing.T) {
 			assertClaims: func(t *testing.T, c Claims) {
 				assert.Equal(t, Claims{
 					UserLogin:   "user",
+					UserEmail:   "user@example.com",
 					ProjectPath: "group/project",
+					ProjectID:   "2002",
 					JobID:       "123",
+					PipelineID:  "456",
+					UserID:      "789",
 					FedUserName: "fed_user",
 					AuthToken:   "tok3n",
+					NamespaceID: "1001",
 					StandardClaims: jwt.StandardClaims{
 						ExpiresAt: 32491820160,
 					},

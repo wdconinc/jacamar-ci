@@ -6,6 +6,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -44,16 +45,6 @@ func buildMockMinCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	return m
 }
 
-func buildCurUserCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
-	m := mock_configure.NewMockConfigurer(ctrl)
-	m.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
-	m.EXPECT().General().Return(configure.General{
-		DataDir: "/dir",
-	}).AnyTimes()
-
-	return m
-}
-
 func buildMissDirCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	m := mock_configure.NewMockConfigurer(ctrl)
 	m.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
@@ -63,7 +54,7 @@ func buildMissDirCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 }
 
 // buildMockLoggerAny returns a mock Logger that accepts any input
-// any number of time. Use this for mocking systme level logging
+// any number of time. Use this for mocking system level logging
 // for the time being, we do not have a finalized implementation of
 // that logger and some of the wording is subject to change.
 func buildMockLoggerAny(ctrl *gomock.Controller) *mock_logging.MockLogger {
@@ -97,7 +88,6 @@ func Test_Authorized_Interface(t *testing.T) {
 		BaseDir:     "baseDir",
 		BuildsDir:   "buildsDir",
 		CacheDir:    "cacheDir",
-		RequestUser: "",
 		ScriptDir:   "scriptDir",
 		SharedGroup: "",
 		Username:    "username",
@@ -107,7 +97,7 @@ func Test_Authorized_Interface(t *testing.T) {
 }
 
 func Test_CurrentUser(t *testing.T) {
-	// At this time the CurrentUser function should simply defere to calling the
+	// At this time the CurrentUser function should simply defer to calling the
 	// associated method in the user package. Enforce this until future changes may be made.
 	sysUsr, sysErr := user.Current()
 	usr, err := CurrentUser()

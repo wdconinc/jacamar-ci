@@ -63,7 +63,7 @@ func TestUserContext_validateABLists(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
-		"undefined in group allowlist (nomatch)": {
+		"undefined in group allowlist (no match)": {
 			auth:     full,
 			username: "u6",
 			groups:   []string{"g6"},
@@ -79,7 +79,7 @@ func TestUserContext_validateABLists(t *testing.T) {
 				assert.EqualError(t, err, "u7, is not on the user allowlist and is in the group blocklist")
 			},
 		},
-		"defined in user allowlist + user blocklist + group allowlist + group bloclist": {
+		"defined in user allowlist + user blocklist + group allowlist + group blocklist": {
 			auth:     full,
 			username: "u8",
 			groups:   []string{"g8"},
@@ -115,9 +115,6 @@ func Test_validateShell(t *testing.T) {
 			}
 		})
 	} else if runtime.GOOS == "linux" {
-		type args struct {
-			shells []string
-		}
 		tests := []struct {
 			name    string
 			UserUID string

@@ -18,9 +18,11 @@ type Configurer interface {
 	Batch() Batch
 }
 
-// RunAs represents configartion of the RunAs (e.g. service user) auth flow.
+// RunAs represents configuration of the RunAs (e.g. service user) to affect
+// or validate the user context in the auth flow.
 type RunAs struct {
 	ValidationScript string `toml:"validation_script"` // Specifies the path to a script where the RunAs user will be tested against pre-existing user groups.
+	SHA256           string `toml:"sha256"`            // SHA256 sum of plugin/script, if provided will be checked.
 	RunAsVariable    string `toml:"user_variable"`     // Defines the name of the variable the RunAs user will be passed in as from the .gitlab-ci.yml file.
 }
 

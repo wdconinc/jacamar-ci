@@ -57,7 +57,6 @@ type StatefulEnv struct {
 	BaseDir     string `key:"JACAMAR_CI_BASE_DIR" required:"true"`      // ValidUser.BaseDir
 	BuildsDir   string `key:"JACAMAR_CI_BUILDS_DIR" required:"true"`    // ValidUser.BuildsDir
 	CacheDir    string `key:"JACAMAR_CI_CACHE_DIR" required:"true"`     // ValidUser.CacheDir
-	RequestUser string `key:"JACAMAR_CI_REQUEST_USER" required:"false"` // ValidUser.RequestUser
 	ScriptDir   string `key:"JACAMAR_CI_SCRIPT_DIR" required:"true"`    // ValidUser.ScriptDir
 	SharedGroup string `key:"JACAMAR_CI_SHARED_GROUP" required:"false"` // ValidUser.SharedGroup
 	Username    string `key:"JACAMAR_CI_AUTH_USERNAME" required:"true"` // ValidUser.UserName

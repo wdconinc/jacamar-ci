@@ -25,11 +25,17 @@ type Validator interface {
 
 // Claims represent aspects of the JWT of interest to Jacamar.
 type Claims struct {
-	JobID       string `json:"job_id"`
-	ProjectPath string `json:"project_path"`
-	UserLogin   string `json:"user_login"`
-	FedUserName string `json:"federated_username"`
 	AuthToken   string `json:"auth_token"`
+	FedUserName string `json:"federated_username"`
+	JobID       string `json:"job_id"`
+	NamespaceID string `json:"namespace_id"`
+	PipelineID  string `json:"pipeline_id"`
+	ProjectID   string `json:"project_id"`
+	ProjectPath string `json:"project_path"`
+	UserEmail   string `json:"user_email"`
+	UserID      string `json:"user_id"`
+	UserLogin   string `json:"user_login"`
+
 	jwt.StandardClaims
 }
 

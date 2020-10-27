@@ -119,7 +119,7 @@ func execOptions(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit 
 
 	ec, err := ae.Cfg.PrepareState(req)
 	if err != nil {
-		StdError(c, "unable to PreapreState for specified configuration (--configuration), please verify encoding", ae.Msg, exit)
+		StdError(c, "unable to PrepareState for specified configuration (--configuration), please verify encoding", ae.Msg, exit)
 	}
 	os.Setenv(configure.EnvVariable, ec)
 	ae.ExecOptions = ec

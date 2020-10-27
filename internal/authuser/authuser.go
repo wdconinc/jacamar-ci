@@ -1,6 +1,6 @@
-// Package authuser (authorize user) maintains the complete authorization flow, leveraing rhw
-// configuration coupled with job context provided by the custom exector to ensure a fully
-// authorized user is identified for the CI job.
+// Package authuser (authorize user) maintains the complete authorization flow, leveraging the job's
+// configuration as well as context provided by the custom executor to ensure a fully authorized
+// user is identified for the CI job.
 package authuser
 
 import (
@@ -11,14 +11,14 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/federation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/runas"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
-// Authorized implements an interface allowing read-only access to the validated
-// user context. All information is established during a job's configuration stage
+// Authorized implements an interface allowing read-only access to the established
+// user context. All information is identified during a job's configuration stage
 // and remains consistent throughout the life of the job.
 type Authorized interface {
 	Username() string
@@ -39,7 +39,6 @@ type UserContext struct {
 	homeDir     string // Local job user's home directory.
 	uid         string // Local user identifier.
 	gid         string // Local group identifier.
-	requestUser string // Validated user(name) who is requesting access to a RunAs user.
 	sharedGroup string // Shared group between requesting and validated user.
 	baseDir     string // Base directory for CI job and command interactions.
 	buildsDir   string // Working directory where the job will be created.
@@ -48,12 +47,12 @@ type UserContext struct {
 }
 
 type validators struct {
-	runAs      func(script, tarUsername, curUsername string) (runas.Payload, error)
+	runAs      validation.RunAsValidator
 	federation func(script, authToken, fedUsername string) (federation.Payload, error)
 	jobJWT     gitlabjwt.Validator
 }
 
-// Username for the valdated user.
+// Username for the validated user.
 func (u UserContext) Username() string {
 	return u.username
 }
@@ -123,20 +122,33 @@ func CurrentUser() (*user.User, error) {
 	return user.Current()
 }
 
+func establishValidators(cfg configure.Configurer, env envparser.ExecutorEnv) (validators, error) {
+	rs, err := validation.NewRunAs(cfg.Auth())
+	if err != nil {
+		return validators{}, fmt.Errorf("failed to establish RunAs validator: %w", err)
+	}
+
+	return validators{
+		runAs:      rs,
+		federation: federation.ValidationFactory(),
+		jobJWT:     gitlabjwt.Factory(env.RequiredEnv),
+	}, nil
+}
+
 // NewAuthorizedUser processes and identifies a local user for the GitLab CI job. The
 // current environment and configuration are used to dictate how the user authorization process
 // will be handled. A boolean must be provided in order to convey if the authorization flow
-// is exected if job state cannot be established. Once the process is completed the user context is
+// is executed (job state cannot be established). Once the process is completed the user context is
 // immutable and should only be accessed through the provided interface.
 func NewAuthorizedUser(cfg configure.Configurer, env envparser.ExecutorEnv, sLog logging.Logger, authFlow bool) (Authorized, error) {
 	if env.StatefulEnv.Username != "" {
 		return processFromState(env.StatefulEnv, sLog)
 	}
 
-	vs := validators{
-		runAs:      runas.ValidationFactory(),
-		federation: federation.ValidationFactory(),
-		jobJWT:     gitlabjwt.Factory(env.RequiredEnv),
+	vs, err := establishValidators(cfg, env)
+	if err != nil {
+		sLog.Error(err.Error())
+		return nil, err
 	}
 
 	auth, err := processFlow(cfg, env, vs, authFlow)

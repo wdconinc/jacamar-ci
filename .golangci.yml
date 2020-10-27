@@ -69,5 +69,10 @@ issues:
     - path: internal/batch/tail_file.go
       linters:
         - gocognit
+    # We only need to account for known types.
+    - source: "switch vf.Kind()"
+      path: internal/authuser/validation/validation.go
+      linters:
+        - exhaustive
   max-issues-per-linter: 0
   max-same-issues: 0

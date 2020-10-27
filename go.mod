@@ -12,6 +12,7 @@ require (
 	github.com/radovskyb/watcher v1.0.7
 	github.com/square/go-jose v2.5.1+incompatible
 	github.com/stretchr/testify v1.6.1
+	gitlab.com/paulbry/plugins v0.0.0-20201026155720-1621d24435de
 	gopkg.in/check.v1 v1.0.0-20190902080502-41f04d3bba15 // indirect
 	gopkg.in/square/go-jose.v2 v2.5.1 // indirect
 	gopkg.in/validator.v2 v2.0.0-20200605151824-2b28d334fa05
