@@ -46,8 +46,8 @@ all:
 .PHONY: build
 build:
 	mkdir -p ${BUILDDIR}
-	${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
-	${GOCMD} build -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
+	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
+	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
 
 .PHONY: install
 install:
