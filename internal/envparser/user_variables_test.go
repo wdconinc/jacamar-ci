@@ -5,11 +5,12 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 // All these tests are incredibly basic when we consider the lack of complexity
-// with regardards to the actions these functions are preforming. However, I think
+// with regards to the actions these functions are preforming. However, I think
 // it is important to enforce functionality when it comes to the user interactions.
 // Changes to any of these should be caught via clearly defined tests before
 // they reach runtime. Regardless if the changes was accidental or desired, enforcing

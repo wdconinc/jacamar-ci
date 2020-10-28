@@ -7,6 +7,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
@@ -44,7 +45,10 @@ func TestMechanism_targetValidUser(t *testing.T) {
 			auth: mockAuthWorkingID(ctrl),
 			s:    &shell{cmd: nil},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "required cmd structure is nil, ensure proper generation in build()")
+				assert.EqualError(
+					t, err,
+					"required cmd structure is nil, ensure proper generation in build()",
+				)
 			},
 		},
 	}

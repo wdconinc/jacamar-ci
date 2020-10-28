@@ -5,6 +5,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
@@ -23,7 +24,7 @@ func TestConfigExec(t *testing.T) {
 
 	msg := mock_logging.NewMockMessenger(ctrl)
 	// We have other more comprehensive tests that verify stateful
-	// variables are properly formeted in the workflow. In this case
+	// variables are properly formatted in the workflow. In this case
 	// we need to just ensure that stdout is generated upon success.
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).Times(2)
 	msg.EXPECT().Stderr(gomock.Any(), gomock.Any()).Times(1)

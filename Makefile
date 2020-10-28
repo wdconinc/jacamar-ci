@@ -100,6 +100,7 @@ test-quality:
 		-E godox \
 		-E gofmt \
 		-E gosec \
+		-E lll \
 		-E maligned \
 		-E misspell \
 		-E nakedret \

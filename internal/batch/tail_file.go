@@ -9,22 +9,28 @@ import (
 	"time"
 
 	"github.com/radovskyb/watcher"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 var watchFactory = watch
 
-// TailFiles monitors all files supplied until either an end of file is reached, error encountered, or
-// channel done sent. Expected maxtime is the configured nfs_timeout (time duration string) and
-// identified the maximum time that could be required for the files to be available for tailing.
-// Output from these files is piped to stdout.
-func (j Job) TailFiles(filenames []string, done chan struct{}, maxwait time.Duration, msg logging.Messenger) error {
-	if maxwait < 0 {
-		return fmt.Errorf("invalid maxwait time (%v) provided, must be >= 0", maxwait)
+// TailFiles monitors all files supplied until either an end of file is reached, error encountered,
+// or channel done sent. Expected maximum time is the configured nfs_timeout (time duration string)
+// and potential the maximum wait that could be required for the files to be available for
+// tailing. Output from these files is piped exclusively to stdout.
+func (j Job) TailFiles(
+	filenames []string,
+	done chan struct{},
+	maxWait time.Duration,
+	msg logging.Messenger,
+) error {
+	if maxWait < 0 {
+		return fmt.Errorf("invalid time (%v) provided, must be >= 0", maxWait)
 	}
 
 	for _, file := range filenames {
-		if err := waitFile(file, maxwait); err != nil {
+		if err := waitFile(file, maxWait); err != nil {
 			return fmt.Errorf("unable to locate %s before timeout", file)
 		}
 	}
@@ -43,14 +49,13 @@ func (j Job) TailFiles(filenames []string, done chan struct{}, maxwait time.Dura
 	return nil
 }
 
-// waitFile waits until provided maxtime for a file to exist.
-// Returns error if file is never found.
-func waitFile(filename string, maxwait time.Duration) error {
+// waitFile waits until provided time for a file to exist.
+func waitFile(filename string, maxWait time.Duration) error {
 	sleep := 10 * time.Second // 10 second, default duration.
 
 	for !fileExists(filename) {
-		maxwait = maxwait - time.Duration(sleep)
-		if maxwait < 0 {
+		maxWait = maxWait - time.Duration(sleep)
+		if maxWait < 0 {
 			return fmt.Errorf("file %s not found", filename)
 		}
 		time.Sleep(sleep)
@@ -66,8 +71,8 @@ func fileExists(filename string) bool {
 	return !info.IsDir()
 }
 
-// watch uses the defined watcher library to examine the provided file for any
-// changes and print them to standard out.
+// watch uses the defined watcher library to examine the provided file for any changes and
+// print them to standard out.
 func watch(filename string, done chan struct{}, msg logging.Messenger) {
 	w := watcher.New()
 

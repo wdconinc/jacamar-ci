@@ -1,6 +1,5 @@
-// Package auth realizes the core of the jacamar-auth application. The core
-// responsibly of this application resides in authorizing the already authenticated
-// user provided by the upstream GitLab server/runner.
+// Package auth realizes the core of the jacamar-auth application by ensuring the realization
+// of the process of authorizing the already authenticated  user provided by the GitLab server.
 package auth
 
 import (
@@ -49,11 +48,20 @@ func Start(c arguments.ConcreteArgs) {
 	case c.Cleanup != nil:
 		cleanupExec(ae)
 	default:
-		preparations.StdError(c, "Invalid subcommand - See $ jacamar-auth --help", ae.Msg, sysExit)
+		preparations.StdError(
+			c,
+			"Invalid subcommand - See $ jacamar-auth --help",
+			ae.Msg,
+			sysExit,
+		)
 	}
 }
 
-func establishAbstract(c arguments.ConcreteArgs, msg logging.Messenger, done chan struct{}) (ae *executors.AbstractExecutor) {
+func establishAbstract(
+	c arguments.ConcreteArgs,
+	msg logging.Messenger,
+	done chan struct{},
+) (ae *executors.AbstractExecutor) {
 	var err error
 
 	ae, sLog, err = preparations.JobContext(c, sysExit)
@@ -89,12 +97,20 @@ func establishAbstract(c arguments.ConcreteArgs, msg logging.Messenger, done cha
 	return ae
 }
 
-// brokerService updates an AbstractExecutor (just before a Runner is identified)
-// to establish and potentially override context relating to sensitive tokens
-// in order to realize a configured broker service.
-func brokerService(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, sLog logging.Logger) error {
+// brokerService updates an AbstractExecutor to establish and potentially override context relating
+// to sensitive tokens in order to realize an optional broker service.
+func brokerService(
+	ae *executors.AbstractExecutor,
+	c arguments.ConcreteArgs,
+	sLog logging.Logger,
+) error {
 	if c.Config != nil {
-		reg, err := brokercomms.NewJob(ae.Cfg.Auth().Broker, ae.Env.RequiredEnv, ae.Auth.Username(), sLog)
+		reg, err := brokercomms.NewJob(
+			ae.Cfg.Auth().Broker,
+			ae.Env.RequiredEnv,
+			ae.Auth.Username(),
+			sLog,
+		)
 		if err != nil {
 			sLog.Error(fmt.Sprintf("Failed to establish NewJob for broker service: %v", err))
 			return err
@@ -114,18 +130,27 @@ func brokerService(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, sLo
 	return nil
 }
 
-func newRunner(ae *executors.AbstractExecutor, done chan struct{}) (run runmechanisms.Runner, err error) {
+func newRunner(
+	ae *executors.AbstractExecutor,
+	done chan struct{},
+) (run runmechanisms.Runner, err error) {
 	absCmdr := command.NewAbsCmdr(done)
 	absCmdr.EnableNotifyChild()
 
 	opt := ae.Cfg.Auth()
 	if opt.Downscope == "" {
-		return nil, fmt.Errorf("invalid runner configuration, downscope must be defined in order to support the authorization process")
+		return nil, fmt.Errorf(
+			"invalid runner configuration, downscope must be defined",
+		)
 	}
 
 	switch opt.Downscope {
 	case "setuid":
-		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateSetuidShell(ae.Auth, (opt.Broker.URL != ""), ae.Env.StatefulEnv)
+		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateSetuidShell(
+			ae.Auth,
+			opt.Broker.URL != "",
+			ae.Env.StatefulEnv,
+		)
 		if err != nil {
 			return nil, err
 		}
@@ -137,44 +162,70 @@ func newRunner(ae *executors.AbstractExecutor, done chan struct{}) (run runmecha
 		}
 		return basic.NewMechanism(cmdr, ae.Auth), nil
 	default:
-		return nil, errors.New("invalid runner configuration, ensure supported downscope is defined")
+		return nil, errors.New(
+			"invalid runner configuration, ensure supported downscope is defined",
+		)
 	}
 }
 
 func prepareExec(ae *executors.AbstractExecutor) {
 	cmd := jacamarCmd(ae.Cfg.Auth(), "prepare")
 	if err := ae.Runner.PipeOutput(cmd); err != nil {
-		sLog.Debug(fmt.Sprintf("Error encountered executing prepare_exec: %s", err.Error()))
+		sLog.Debug(
+			fmt.Sprintf("Error encountered executing prepare_exec: %s", err.Error()),
+		)
+
 		sysExit()
 	}
 }
 
 func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, sLog logging.Logger) {
-	if err := ae.Runner.TransferScript(c.Run.Script, c.Run.Stage, ae.Env, ae.Cfg.Auth()); err != nil {
-		sLog.Warning(fmt.Sprintf("Failed to transfer runner job script: %s", err.Error()))
-		preparations.StdError(c, strings.Join([]string{"failure to transfer script", c.Run.Script, "during stage", c.Run.Stage}, " "), ae.Msg, sysExit)
+	if err := ae.Runner.TransferScript(
+		c.Run.Script,
+		c.Run.Stage,
+		ae.Env,
+		ae.Cfg.Auth(),
+	); err != nil {
+		sLog.Warning(
+			fmt.Sprintf("Failed to transfer runner job script: %s", err.Error()),
+		)
+
+		preparations.StdError(c, strings.Join([]string{
+			"failure to transfer script",
+			c.Run.Script,
+			"during stage",
+			c.Run.Stage,
+		}, " "), ae.Msg, sysExit)
 	}
 
 	cmd := jacamarCmd(ae.Cfg.Auth(), fmt.Sprintf("run env-script %s", c.Run.Stage))
 	if err := ae.Runner.PipeOutput(cmd); err != nil {
-		sLog.Debug(strings.Join([]string{"Error encountered executing Jacamar command (", cmd, ") during run_exec: ", err.Error()}, ""))
+		sLog.Debug(strings.Join([]string{
+			"Error encountered executing Jacamar command (",
+			cmd,
+			") during run_exec: ",
+			err.Error(),
+		}, ""))
+
 		buildExit()
 	}
 }
 
 func cleanupExec(ae *executors.AbstractExecutor) {
-	ae.Runner.CommandDir(ae.Auth.HomeDir()) // Avoid potential issues with missing datadir.
+	ae.Runner.CommandDir(ae.Auth.HomeDir()) // Avoid potential issues with missing data_dir.
 
 	stdin := jacamarCmd(ae.Cfg.Auth(), "cleanup")
 	if err := ae.Runner.PipeOutput(stdin); err != nil {
-		sLog.Debug(fmt.Sprintf("Error encountered executing cleanup_exec: %s", err.Error()))
+		sLog.Debug(
+			fmt.Sprintf("Error encountered executing cleanup_exec: %s", err.Error()),
+		)
+
 		sysExit()
 	}
 }
 
 func init() {
-	// Initialize exit status requirements in order to facilitate potential
-	// failures at any stage of initlation.
+	// Initialize exit status in order to facilitate potential failures at any stage.
 	sys, build := envparser.ExitCodes()
 	sysExit = func() { os.Exit(sys) }
 	buildExit = func() { os.Exit(build) }

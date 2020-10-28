@@ -39,7 +39,10 @@ func TestExitCodes(t *testing.T) {
 			},
 		},
 		"Working environment, both build & system codes defined": {
-			targetEnv: map[string]string{"BUILD_FAILURE_EXIT_CODE": "11", "SYSTEM_FAILURE_EXIT_CODE": "22"},
+			targetEnv: map[string]string{
+				"BUILD_FAILURE_EXIT_CODE":  "11",
+				"SYSTEM_FAILURE_EXIT_CODE": "22",
+			},
 			assertExitStatus: func(t *testing.T, build, sys int) {
 				assert.Equal(t, 11, build)
 				assert.Equal(t, 22, sys)
@@ -112,7 +115,11 @@ func TestFetcher(t *testing.T) {
 			stateReq:  false,
 			targetEnv: map[string]string{},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "missing required variable TRUSTED_CI_CONCURRENT_PROJECT_ID, "+errSuffix)
+				assert.EqualError(
+					t,
+					err,
+					"missing required variable TRUSTED_CI_CONCURRENT_PROJECT_ID, "+errSuffix,
+				)
 			},
 			assertExecutorEnv: func(t *testing.T, env ExecutorEnv) {
 				assert.Equal(t, ExecutorEnv{}, env)
@@ -135,7 +142,11 @@ func TestFetcher(t *testing.T) {
 				"BUILD_FAILURE_EXIT_CODE":               "1",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "missing stateful variable JACAMAR_CI_BASE_DIR, "+errSuffix)
+				assert.EqualError(
+					t,
+					err,
+					"missing stateful variable JACAMAR_CI_BASE_DIR, "+errSuffix,
+				)
 			},
 		},
 		"invalid CI_JOB_JWT specified": {
@@ -155,7 +166,11 @@ func TestFetcher(t *testing.T) {
 				"BUILD_FAILURE_EXIT_CODE":               "1",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "non-standard CI_JOB_JWT detected in environment, do not attempt to influence this variable")
+				assert.EqualError(
+					t,
+					err,
+					"non-standard CI_JOB_JWT detected in environment, do not change this variable",
+				)
 			},
 		},
 	}
@@ -182,7 +197,10 @@ func TestRequiredEnv_keyVarMapping(t *testing.T) {
 		"Missing variables in the provided environment": {
 			targetEnv: map[string]string{},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "missing required variable TRUSTED_CI_CONCURRENT_PROJECT_ID, "+errSuffix)
+				assert.EqualError(
+					t,
+					err,
+					"missing required variable TRUSTED_CI_CONCURRENT_PROJECT_ID, "+errSuffix)
 			},
 		},
 		"All required variables provided": {
@@ -315,7 +333,11 @@ func TestRetrieveScriptEnv(t *testing.T) {
 				ScriptContentsPrefix + "0": "c2Nya%%0",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "error decoding script contents, illegal base64 data at input byte 5")
+				assert.EqualError(
+					t,
+					err,
+					"error decoding script contents, illegal base64 data at input byte 5",
+				)
 			},
 		},
 	}

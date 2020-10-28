@@ -28,27 +28,39 @@ func validateShell(shells []string, uid, username string) error {
 	return nil
 }
 
-// validateABLists manage the allowlist/blocklist implementation. All lists are established in the job configuration:
+// validateABLists manage the allowlist/blocklist implementation. All lists are established in
+// the job configuration:
 // 	- user_allowlist: An authoritative list of users who can execute CI jobs.
-// 	- user_blocklist: A list of usernames that are not allowed to run CI jobs. More authoritative than group lists, but can be overridden by user allowlist.
+// 	- user_blocklist: A list of usernames that are not allowed to run CI jobs. More authoritative
+// 	  than group lists, but can be overridden by user allowlist.
 // 	- groups_allowlist: A list of groups that are allowed to run CI jobs. Least authoritative
 // 	- groups_blocklist: A list of groups that are not allowed to run CI jobs.
-// If any defined list would prevent the target user from executing a job, an error will be returned.
+// If any defined list would prevent the target user from executing a job, an error will be
+// returned.
 func validateABLists(auth configure.Auth, target *user.User, userGroups []string) error {
 	if contains(auth.UserAllowlist, target.Username) {
 		return nil
 	} else if contains(auth.UserBlocklist, target.Username) {
-		return fmt.Errorf("%s, is not in the user allowlist and is in the user blocklist", target.Username)
+		return fmt.Errorf(
+			"%s, is not in the user allowlist and is in the user blocklist",
+			target.Username,
+		)
 	} else if checkGroupBlocklist(auth.GroupBlocklist, userGroups) {
-		return fmt.Errorf("%s, is not on the user allowlist and is in the group blocklist", target.Username)
+		return fmt.Errorf(
+			"%s, is not on the user allowlist and is in the group blocklist",
+			target.Username,
+		)
 	} else if checkGroupAllowlist(auth.GroupAllowlist, userGroups) {
 		return nil
 	}
 
-	return fmt.Errorf("a group allowlist exists, but %s is not a member of any defined group", target.Username)
+	return fmt.Errorf(
+		"a group allowlist exists, but %s is not a member of any defined group",
+		target.Username,
+	)
 }
 
-// checkGroupAllowlist checks if the user is in any group that is a member of the groups allowlist.
+// checkGroupAllowlist checks if the user is in any group that is a member.
 func checkGroupAllowlist(groupAllowlist, userGroups []string) bool {
 	if len(groupAllowlist) == 0 {
 		return true
@@ -62,7 +74,7 @@ func checkGroupAllowlist(groupAllowlist, userGroups []string) bool {
 	return false
 }
 
-// checkGroupBlocklist checks if the user is any group that is a member of the groups blocklist,
+// checkGroupBlocklist checks if the user is any group that is a member,
 // return all shared groups.
 func checkGroupBlocklist(groupBlocklist, userGroups []string) bool {
 	if len(groupBlocklist) == 0 {

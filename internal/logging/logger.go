@@ -20,7 +20,7 @@ func NewLogger(stage string, cfg configure.Configurer, req envparser.RequiredEnv
 		return none{}, nil
 	}
 
-	logwriter, err := syslog.New(syslog.LOG_INFO, "jacamar-auth")
+	writer, err := syslog.New(syslog.LOG_INFO, "jacamar-auth")
 	if err != nil {
 		return system{}, err
 	}
@@ -32,7 +32,7 @@ func NewLogger(stage string, cfg configure.Configurer, req envparser.RequiredEnv
 	}
 
 	return system{
-		logwriter: logwriter,
+		writer: writer,
 		job: context{
 			ID:       req.JobID,
 			Name:     cfg.General().Name,
@@ -49,7 +49,7 @@ type context struct {
 	ID string `json:"jobid"`
 	// Short contains the gitlab-runner identified short token.
 	Short string `json:"runner-short"`
-	// Name manages the associated valued provied to Jacamar via the configuration file.
+	// Name manages the associated valued provided to Jacamar via the configuration file.
 	Name string `json:"jacamar-name,omitempty"`
 	// Stage contains the currently running custom executor CI job stage.
 	Stage string `json:"ci-stage"`
@@ -60,40 +60,43 @@ type context struct {
 func (c context) buildJSON(msg string) string {
 	resp, err := json.Marshal(c)
 	if err != nil {
-		return strings.Join([]string{"{\"", msg, "\":{\"syserror\":\"unable to marshel job context\"}"}, "")
+		return strings.Join(
+			[]string{"{\"", msg, "\":{\"syserror\":\"unable to marshel job context\"}"},
+			"",
+		)
 	}
 	return strings.Join([]string{"{\"", msg, "\":", string(resp), "}"}, "")
 }
 
 type system struct {
-	logwriter *syslog.Writer
-	job       context
+	writer *syslog.Writer
+	job    context
 }
 
 // Debug logs to the system at a DEBUG level.
 func (s system) Debug(msg string) {
-	if err := s.logwriter.Debug(s.job.buildJSON(msg)); err != nil {
+	if err := s.writer.Debug(s.job.buildJSON(msg)); err != nil {
 		log.Println("Error encountered during system logging:", err.Error())
 	}
 }
 
 // Error logs to the system at a ERR level.
 func (s system) Error(msg string) {
-	if err := s.logwriter.Err(s.job.buildJSON(msg)); err != nil {
+	if err := s.writer.Err(s.job.buildJSON(msg)); err != nil {
 		log.Println("Error encountered during system logging:", err.Error())
 	}
 }
 
 // Info logs to the system at an INFO level.
 func (s system) Info(msg string) {
-	if err := s.logwriter.Info(s.job.buildJSON(msg)); err != nil {
+	if err := s.writer.Info(s.job.buildJSON(msg)); err != nil {
 		log.Println("Error encountered during system logging:", err.Error())
 	}
 }
 
 // Warning logs to the system at a WARN level.
 func (s system) Warning(msg string) {
-	if err := s.logwriter.Warning(s.job.buildJSON(msg)); err != nil {
+	if err := s.writer.Warning(s.job.buildJSON(msg)); err != nil {
 		log.Println("Error encountered during system logging:", err.Error())
 	}
 }

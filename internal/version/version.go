@@ -12,7 +12,7 @@ var (
 	buildDate string
 )
 
-// Obtain returns properly formated version (--version) details.
+// Obtain returns properly formatted version (--version) details.
 func Obtain() string {
 	var sb strings.Builder
 

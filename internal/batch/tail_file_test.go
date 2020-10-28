@@ -9,6 +9,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 )
@@ -21,7 +22,7 @@ const (
 
 type tailTests struct {
 	file      string
-	maxwait   time.Duration
+	maxWait   time.Duration
 	filenames []string
 	msg       logging.Messenger
 
@@ -34,14 +35,13 @@ type tailTests struct {
 }
 
 func Test_TailFiles(t *testing.T) {
-	f, _ := ioutil.TempFile("/tmp", "tailfiles")
-	defer os.Remove(f.Name())
+	f, _ := ioutil.TempFile(t.TempDir(), "tailFiles")
 
 	tests := map[string]tailTests{
 		"no filenames provided": {
 			filenames: []string{},
 			done:      make(chan struct{}),
-			maxwait:   ten,
+			maxWait:   ten,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err, "no filenames should not results in any error")
 			},
@@ -49,31 +49,39 @@ func Test_TailFiles(t *testing.T) {
 		"valid + invalid filename provided": {
 			filenames: []string{f.Name(), "/random/file/123.txt"},
 			done:      make(chan struct{}),
-			maxwait:   ten,
+			maxWait:   ten,
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, err.Error(), "unable to locate /random/file/123.txt before timeout")
+				assert.Equal(
+					t,
+					err.Error(),
+					"unable to locate /random/file/123.txt before timeout",
+				)
 			},
 		},
-		"invalid time duration (maxtime) provided": {
+		"invalid time duration provided": {
 			filenames: []string{},
 			done:      make(chan struct{}),
-			maxwait:   -1,
+			maxWait:   -1,
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, err.Error(), "invalid maxwait time (-1ns) provided, must be >= 0")
+				assert.Equal(t, err.Error(), "invalid time (-1ns) provided, must be >= 0")
 			},
 		},
-		"no maxtime configured + invlid filename": {
+		"no maxTime configured + invalid filename": {
 			filenames: []string{"/random/file/123.txt"},
 			done:      make(chan struct{}),
-			maxwait:   0,
+			maxWait:   0,
 			assertError: func(t *testing.T, err error) {
-				assert.Equal(t, err.Error(), "unable to locate /random/file/123.txt before timeout")
+				assert.Equal(
+					t,
+					err.Error(),
+					"unable to locate /random/file/123.txt before timeout",
+				)
 			},
 		},
 		"invoke empty watchFactory": {
 			filenames: []string{f.Name()},
 			done:      make(chan struct{}),
-			maxwait:   0,
+			maxWait:   0,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -91,7 +99,7 @@ func Test_TailFiles(t *testing.T) {
 			}
 
 			j := Job{}
-			err := j.TailFiles(tt.filenames, tt.done, tt.maxwait, logging.NewMessenger())
+			err := j.TailFiles(tt.filenames, tt.done, tt.maxWait, logging.NewMessenger())
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -101,34 +109,33 @@ func Test_TailFiles(t *testing.T) {
 }
 
 func Test_waitFile(t *testing.T) {
-	f, _ := ioutil.TempFile("/tmp", "waitfile")
-	defer os.Remove(f.Name())
+	f, _ := ioutil.TempFile(t.TempDir(), "waitFile")
 
 	tests := map[string]tailTests{
 		"unable to find file + valid max wait time": {
 			file:    "/random/file/123.txt",
-			maxwait: twelve, // 12s
+			maxWait: twelve, // 12s
 			assertError: func(t *testing.T, err error) {
 				assert.Equal(t, err.Error(), "file /random/file/123.txt not found")
 			},
 		},
 		"unable to find file + no max wait time": {
 			file:    "/random/file/123.txt",
-			maxwait: 0,
+			maxWait: 0,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
 		},
 		"test file exists + valid max timeout": {
 			file:    f.Name(),
-			maxwait: twelve,
+			maxWait: twelve,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
 		"no test file declared": {
 			file:    "",
-			maxwait: twelve,
+			maxWait: twelve,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
@@ -137,7 +144,7 @@ func Test_waitFile(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := waitFile(tt.file, tt.maxwait)
+			err := waitFile(tt.file, tt.maxWait)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -147,11 +154,8 @@ func Test_waitFile(t *testing.T) {
 }
 
 func Test_watch(t *testing.T) {
-	f1, _ := ioutil.TempFile(os.TempDir(), "watch")
-	defer os.Remove(f1.Name())
-
-	f2, _ := ioutil.TempFile(os.TempDir(), "watch")
-	defer os.Remove(f2.Name())
+	f1, _ := ioutil.TempFile(t.TempDir(), "watch")
+	f2, _ := ioutil.TempFile(t.TempDir(), "watch")
 
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -170,7 +174,7 @@ func Test_watch(t *testing.T) {
 			manageFile: func(filename string) {
 				time.Sleep(two)
 				f, _ := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 700)
-				f.WriteString("Hello\nWorld!\n")
+				_, _ = f.WriteString("Hello\nWorld!\n")
 				time.Sleep(two)
 			},
 		},
@@ -190,7 +194,7 @@ func Test_watch(t *testing.T) {
 			msg: logging.NewMessenger(),
 			manageFile: func(filename string) {
 				time.Sleep(two)
-				os.Remove(filename)
+				_ = os.Remove(filename)
 			},
 		},
 	}

@@ -30,10 +30,14 @@ type Manager interface {
 // Settings represents generic details that can apply to all job's that are planned
 // to be submitted to a supported underlying scheduling system.
 type Settings struct {
-	BatchCmd    string   // Command required for submission to the scheduler.
-	StateCmd    string   // Command to gather job state.
-	StopCmd     string   // Command to cancel a requested allocation.
-	IllegalArgs []string // Arguments reserved by the executor.
+	// BatchCmd required for submission to the scheduler.
+	BatchCmd string
+	// StateCmd to gather job state.
+	StateCmd string
+	// StopCmd to cancel a requested allocation.
+	StopCmd string
+	// IllegalArgs reserved by the executor.
+	IllegalArgs []string
 }
 
 // Job represents details/configurations associated with any batch executor
@@ -73,14 +77,17 @@ func (j Job) NFSTimeout(duration string, msg logging.Messenger) {
 	if duration != "" {
 		timeout, err := time.ParseDuration(duration)
 		if err != nil {
-			msg.Warn("Invalid nfs_timeout configuration specified by runner configuration: %s", err.Error())
+			msg.Warn(
+				"Invalid nfs_timeout configuration specified by runner configuration: %s",
+				err.Error(),
+			)
 		}
 		time.Sleep(timeout)
 	}
 }
 
-// CheckIllegalArgs compares the provided list of arguments against the scheduler
-// system defined list of illegal arguments. A warning message is returned.
+// CheckIllegalArgs compares the provided list of arguments against the scheduler  system defined
+// list of illegal arguments. A warning message is returned.
 func (j Job) CheckIllegalArgs() (msg string) {
 	var warnings string
 	for i := range j.userArgs {
@@ -109,8 +116,8 @@ func PrefixSchedulerPath(app, path string) string {
 	return app
 }
 
-// IdentifyUserArgs parses an environment provided by the custom executor.
-// Will observer default SCHEDULER_PARAMETER value and warn users if nothing is found.
+// identifyUserArgs parses an environment provided by the custom executor. Will observer default
+// SCHEDULER_PARAMETER value and warn users if nothing is found.
 func identifyUserArgs(keys []string, msg logging.Messenger) []string {
 	// Default to "SCHEDULER_PARAMETERS" always established.
 	keys = append(keys, "SCHEDULER_PARAMETERS")
@@ -122,12 +129,15 @@ func identifyUserArgs(keys []string, msg logging.Messenger) []string {
 		}
 	}
 
-	msg.Warn("No %s variable detected, please check your CI job if this is unexpected.", keys[0])
+	msg.Warn(
+		"No %s variable detected, please check your CI job if this is unexpected.",
+		keys[0],
+	)
 	return []string{}
 }
 
-// NewBatchJob uses the configuration and baseline Settings to establish an
-// interface for managing a scheduled CI job.
+// NewBatchJob uses the configuration and baseline Settings to establish an  interface for
+// managing a scheduled CI job.
 func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) Manager {
 	return Job{
 		batchCmd:    PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),

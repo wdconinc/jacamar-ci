@@ -14,7 +14,7 @@ import (
 )
 
 // RSA represent the implementation and support for the JWT
-// signing method. Implements a Registerer internface.
+// signing method. Implements a Registerer interface.
 type RSA struct {
 	encoded string
 	url     string
@@ -34,7 +34,7 @@ func (r *RSA) JacamarJWT() string {
 	return r.encoded
 }
 
-// PostJWT posts the endoed JWT to the target broker instance.
+// PostJWT posts the encoded JWT to the target broker instance.
 func (r *RSA) PostJWT() error {
 	return r.jobData.postJob(r.url, r.encoded)
 }
@@ -48,18 +48,27 @@ func fetchKey(cfg configure.Broker) (*rsa.PrivateKey, error) {
 	return jwt.ParseRSAPrivateKeyFromPEM(contents)
 }
 
-func newRSA(cfg configure.Broker, req envparser.RequiredEnv, username string, sLog logging.Logger) (*RSA, error) {
+func newRSA(
+	cfg configure.Broker,
+	req envparser.RequiredEnv,
+	username string,
+	sLog logging.Logger,
+) (*RSA, error) {
 	key, err := fetchKey(cfg)
 	if err != nil {
 		sLog.Debug(fmt.Sprintf("failed fetchKey (%s): %v", cfg.PEMFile, err))
-		return nil, errors.New("failed to retrieve PEM, please verify RSA configuration")
+		return nil, errors.New(
+			"failed to retrieve PEM, please verify RSA configuration",
+		)
 	}
 
 	token := tokenClaims(cfg, username, req.JobID)
 	encoded, err := token.SignedString(key)
 	if err != nil {
 		sLog.Debug(fmt.Sprintf("failed SignString: %v", err))
-		return nil, errors.New("failed to sign Jacamar JWT, please verify RSA configuration")
+		return nil, errors.New(
+			"failed to sign Jacamar JWT, please verify RSA configuration",
+		)
 	}
 
 	return &RSA{

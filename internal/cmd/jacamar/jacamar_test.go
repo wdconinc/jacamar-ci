@@ -29,11 +29,10 @@ type jacamarTests struct {
 
 var (
 	workingCfgEnv map[string]string
-	statefulEnv   map[string]string
 )
 
 func init() {
-	// overrise intialized exit behaviors
+	// override initialized exit behaviors
 	sysExit = func() {}
 	buildExit = func() {}
 
@@ -97,9 +96,7 @@ func TestNewExecutor(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	// reinforce the expectations configurations equate
-	// to the runner requirements.
-
+	// reinforce the expectations configurations equate to the runner requirements.
 	none := mock_configure.NewMockConfigurer(ctrl)
 	none.EXPECT().General().Return(
 		configure.General{
@@ -139,7 +136,11 @@ func TestNewExecutor(t *testing.T) {
 		"no executor defined": {
 			cfg: none,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unrecognized executor type defined in configuration")
+				assert.EqualError(
+					t,
+					err,
+					"unrecognized executor type defined in configuration",
+				)
 			},
 		},
 		"slurm executor defined": {

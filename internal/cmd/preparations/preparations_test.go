@@ -87,7 +87,10 @@ func TestJobContext(t *testing.T) {
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to establish Configurer: error executing ReadFile(), open /missing/file/config.toml: no such file or directory")
+				assert.EqualError(
+					t, err,
+					"unable to establish Configurer: error executing ReadFile(), open /missing/file/config.toml: no such file or directory",
+				)
 			},
 		},
 		"config_exec - invalid required environments": {
@@ -107,7 +110,10 @@ func TestJobContext(t *testing.T) {
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to establish Configurer: error executing ReadFile(), open /missing/file/config.toml: no such file or directory")
+				assert.EqualError(
+					t, err,
+					"unable to establish Configurer: error executing ReadFile(), open /missing/file/config.toml: no such file or directory",
+				)
 			},
 		},
 		"config_exec - valid configuration and environment": {

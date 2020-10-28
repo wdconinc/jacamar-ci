@@ -26,7 +26,7 @@ func createFiles(files []string, msg logging.Messenger) {
 }
 
 // qsubJobID parses the output from a successful qsub command in order
-// to identify the jobid. Verifies jobid by confirming integer conversion.
+// to identify the jobID. Verifies jobID by confirming integer conversion.
 func qsubJobID(out string) (string, error) {
 	out = strings.TrimSpace(out)
 	lines := strings.Split(out, "\n")
@@ -37,7 +37,7 @@ func qsubJobID(out string) (string, error) {
 	return id, nil
 }
 
-// exitStatus checks the (jobid).cobaltlog file for a
+// exitStatus checks the (jobID).cobaltlog file for a
 // string associated with a successful job.
 func exitStatus(log string) (es string, err error) {
 	f, err := os.Open(filepath.Clean(log))

@@ -31,7 +31,7 @@ func TestCloneCmd(t *testing.T) {
 		Gid: 1,
 	}
 
-	var newCmd *exec.Cmd = &exec.Cmd{}
+	newCmd := &exec.Cmd{}
 
 	tests := []struct {
 		name string

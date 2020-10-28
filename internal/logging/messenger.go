@@ -42,9 +42,9 @@ func (j jobLog) Error(msg string, a ...interface{}) {
 }
 
 func printStdout(msg ...interface{}) {
-	fmt.Fprintln(os.Stdout, msg...)
+	_, _ = fmt.Fprintln(os.Stdout, msg...)
 }
 
 func printStderr(msg ...interface{}) {
-	fmt.Fprintln(os.Stderr, msg...)
+	_, _ = fmt.Fprintln(os.Stderr, msg...)
 }

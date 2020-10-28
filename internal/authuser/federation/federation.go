@@ -20,20 +20,26 @@ type Payload struct {
 	Username string `json:"username"`
 }
 
-// ValidationFactory returns the configuration appropriate function that will
-// be responsible for validating the authorization token and federated user.
+// ValidationFactory returns the configuration appropriate function that will  be responsible
+// for validating the authorization token and federated user.
 func ValidationFactory() func(string, string, string) (Payload, error) {
 	return validationScript
 }
 
 func validationScript(script, authToken, fedUsername string) (Payload, error) {
 	if fedUsername == "" {
-		return Payload{}, fmt.Errorf("no federated username provided, please verify your social sign and IdP")
+		return Payload{}, fmt.Errorf(
+			"no federated username provided, please verify your social sign and IdP",
+		)
 	}
 
 	ok, output := invokeFederationScript(script, authToken, fedUsername)
 	if !ok {
-		return Payload{}, fmt.Errorf("federation validation failed, %s unable run on this system: %s", fedUsername, strings.TrimSuffix(string(output), "\n"))
+		return Payload{}, fmt.Errorf(
+			"federation validation failed, %s unable run on this system: %s",
+			fedUsername,
+			strings.TrimSuffix(string(output), "\n"),
+		)
 	}
 
 	pay, err := parseScriptStdout(output)
@@ -75,13 +81,15 @@ func parseScriptStdout(output []byte) (res Payload, err error) {
 
 	if err := json.Unmarshal(output, &res); err != nil {
 		// No JSON found in stdout, assume error
-		return res, fmt.Errorf("invalid JSON returned by validate auth script, please contact your administrator")
+		return res, fmt.Errorf(
+			"invalid JSON returned by auth script, please contact your administrator",
+		)
 	}
 	return
 }
 
-// runCommand runs the supplied command, captures the output returning and a boolean,
-// false if exit status != 0 in addition to any output ([]byte).
+// runCommand runs the supplied command, captures the output returning and a boolean, false if exit
+// status != 0 in addition to any output ([]byte).
 func runCommand(cmd *exec.Cmd) (bool, []byte) {
 	if cmd == nil {
 		return false, []byte{}

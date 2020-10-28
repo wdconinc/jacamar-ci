@@ -1,10 +1,8 @@
-// Package envparser manages the analyzing and retrieving of the current
-// application's environment in order to obtain context proved by the
-// GitLab Runner's custom executor. The ideal scenario involves fetching
-// the ExecutorEnv structure as early as possible during the job's
-// preparation phase. Any missing required variables can lead to unexpected
-// errors that should be avoided by strictly observing any error
-// raised as part of this package.
+// Package envparser manages the analyzing and retrieving of the current application's environment
+// in order to obtain context proved by the GitLab Runner's custom executor. The ideal scenario
+// involves fetching the ExecutorEnv structure as early as possible during the job's preparation
+// phase. Any missing required variables can lead to unexpected errors that should be avoided by
+// strictly observing any error raised as part of this package.
 package envparser
 
 import (
@@ -35,13 +33,13 @@ const (
 	SysCodePrefix = "SYSTEM_FAILURE_EXIT_CODE"
 	// BuildCodePrefix is the environment variable key for the preferred build failure exit status.
 	BuildCodePrefix = "BUILD_FAILURE_EXIT_CODE"
-	// ScriptContentsPrefix is the prefix for all environment variables set with the encoded script contents.
+	// ScriptContentsPrefix is the prefix for all environment variables set with encoded contents.
 	ScriptContentsPrefix = "JACAMAR_SCRIPT_CONTENTS_"
-	errSuffix            = "this error is not caused by the configuration of your CI job, verify the build of GitLab meets the Jacamar requirements."
+	errSuffix            = "error encountered, verify GitLab-Runner meets Jacamar requirements"
 )
 
 // RequiredEnv identifies and separate required variables from the CustomEnv
-// provided by the executor for easy retrival.
+// provided by the executor for easy retrieval.
 type RequiredEnv struct {
 	ConcurrentID string `key:"TRUSTED_CI_CONCURRENT_PROJECT_ID"`
 	JobID        string `key:"TRUSTED_CI_JOB_ID"`
@@ -102,9 +100,8 @@ func Fetcher(stateReq bool) (ExecutorEnv, error) {
 	return je, nil
 }
 
-// ExitCodes returns both the SYSTEM_FAILURE_EXIT_CODE (default: 2) and
-// BUILD_FAILURE_EXIT_CODE (default: 1 ) if defined by the custom
-// executor. Uses default values if none found.
+// ExitCodes returns both the SYSTEM_FAILURE_EXIT_CODE (default: 2) and BUILD_FAILURE_EXIT_CODE
+// (default: 1 ) if defined by the custom executor. Uses default values if none found.
 func ExitCodes() (sysExit, buildExit int) {
 	var buildErr, sysErr error
 	ce := os.Environ()
@@ -128,9 +125,8 @@ func ExitCodes() (sysExit, buildExit int) {
 	return
 }
 
-// EstablishScriptEnv splits the contents of a CI job script according to the
-// maximum environment character length and set's every environment variable
-// accordingly.
+// EstablishScriptEnv splits the contents of a CI job script according to the maximum environment
+// character length and set's every environment variable accordingly.
 func EstablishScriptEnv(contents string, maxEnvChars int) []string {
 	if contents == "" || maxEnvChars == 0 {
 		return []string{}
@@ -144,9 +140,19 @@ func EstablishScriptEnv(contents string, maxEnvChars int) []string {
 
 	for i := 0; i < l; i += maxEnvChars {
 		if (l - i) <= maxEnvChars {
-			env[n] = fmt.Sprintf("%s%d=%s", ScriptContentsPrefix, n, encoded[i:])
+			env[n] = fmt.Sprintf(
+				"%s%d=%s",
+				ScriptContentsPrefix,
+				n,
+				encoded[i:],
+			)
 		} else {
-			env[n] = fmt.Sprintf("%s%d=%s", ScriptContentsPrefix, n, encoded[i:i+maxEnvChars])
+			env[n] = fmt.Sprintf(
+				"%s%d=%s",
+				ScriptContentsPrefix,
+				n,
+				encoded[i:i+maxEnvChars],
+			)
 		}
 		n++
 	}
@@ -154,8 +160,8 @@ func EstablishScriptEnv(contents string, maxEnvChars int) []string {
 	return env
 }
 
-// RetrieveScriptEnv returns the full contents of a job script transferred
-// via environment variables. An empty string will result in an error.
+// RetrieveScriptEnv returns the full contents of a job script transferred via environment
+// variables. An empty string will result in an error.
 func RetrieveScriptEnv() (string, error) {
 	var sb strings.Builder
 	n := 0
@@ -165,11 +171,12 @@ func RetrieveScriptEnv() (string, error) {
 		if !exists {
 			break
 		}
-		sb.WriteString(val)
-		n++
 
 		// Avoid passing large variables to new processes when not required.
-		defer os.Unsetenv(ScriptContentsPrefix + strconv.Itoa(n))
+		_ = os.Unsetenv(ScriptContentsPrefix + strconv.Itoa(n))
+
+		sb.WriteString(val)
+		n++
 	}
 
 	if sb.Len() == 0 {
@@ -184,10 +191,9 @@ func RetrieveScriptEnv() (string, error) {
 	return string(decoded), nil
 }
 
-// SupportedPrefix ensures that the environment variable key provided
-// has a supported prefix (only). This should be used to avoid sharing
-// or closely analysing environment variables not associated with the
-// custom executor model. IMPORTANT: this does not guarantee security.
+// SupportedPrefix ensures that the environment variable key provided has a supported prefix.
+// This should be used to avoid sharing or closely analysing environment variables not associated
+// with the custom executor model. IMPORTANT: this does not guarantee security.
 func SupportedPrefix(s string) bool {
 	if strings.HasPrefix(s, UserEnvPrefix) ||
 		strings.HasPrefix(s, StatefulEnvPrefix) ||

@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_runmechanisms"
@@ -24,6 +26,7 @@ type cobaltTests struct {
 }
 
 func TestExecutor_Cleanup(t *testing.T) {
-	err := (&executor{}).Cleanup()
+	e := NewExecutor(&executors.AbstractExecutor{})
+	err := e.Cleanup()
 	assert.Nil(t, err, "Cleanup successfully skipped")
 }

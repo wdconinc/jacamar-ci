@@ -30,20 +30,20 @@ func UnsetEnv(m map[string]string) {
 // WriteTmpFile creates a temporary file with the provided prefix
 // and the contents. Full file path returned if successful.
 func WriteTmpFile(t *testing.T, prefix, contents string) string {
-	file, err := ioutil.TempFile(t.TempDir(), prefix)
-	assert.NoError(t, err, "error creation TempFile")
-	defer file.Close()
+	file, _ := ioutil.TempFile(t.TempDir(), prefix)
 
 	text := []byte(contents)
-	_, err = file.Write(text)
+	_, err := file.Write(text)
 	assert.NoError(t, err, "error writing contents")
+
+	file.Close()
+	_ = os.Chmod(file.Name(), 0700)
 
 	return file.Name()
 }
 
-// NewURL implements the Mockgen Matcher interface
-// to compare a URL string to a URL found in a
-// http.request structure.
+// NewURL implements the Mockgen Matcher interface  to compare a URL string to a URL found in
+// a http.request structure.
 func NewURL(u string) urlMatcher {
 	y, _ := url.Parse(u)
 	return urlMatcher{y: y}

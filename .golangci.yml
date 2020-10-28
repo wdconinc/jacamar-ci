@@ -34,6 +34,9 @@ linters-settings:
     local-prefixes: gitlab.com/ecp-ci/jacamar-ci
   govet:
     check-shadowing: true
+  lll:
+    line-length: 100
+    tab-width: 1
   maligned:
     suggest-new: true
   nakedret:
@@ -74,5 +77,12 @@ issues:
       path: internal/authuser/validation/validation.go
       linters:
         - exhaustive
+    # Prevented by struct tag conventions
+    - path: internal/arguments/arguments.go
+      linters:
+        - lll
+    - path: main.go
+      linters:
+        - lll
   max-issues-per-linter: 0
   max-same-issues: 0

@@ -58,11 +58,18 @@ func verifyBasePermissions(dir string) error {
 
 	uid, _ := strconv.Atoi(usr.Uid)
 	if info.Sys().(*syscall.Stat_t).Uid != uint32(uid) {
-		return fmt.Errorf("invalid ownership detected on directory %s, this must be manually addressed before jobs can continue", dir)
+		return fmt.Errorf(
+			"invalid ownership detected on directory %s, this must be manually addressed",
+			dir,
+		)
 	}
 
 	if info.Mode().String() != "drwx------" {
-		return fmt.Errorf("invalid permissions detected on directory %s (%s), this must be manually addressed before jobs can continue", dir, info.Mode().String())
+		return fmt.Errorf(
+			"invalid permissions detected on directory %s (%s), this must be manually addressed",
+			dir,
+			info.Mode().String(),
+		)
 	}
 
 	return nil

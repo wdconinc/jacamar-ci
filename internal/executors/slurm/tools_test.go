@@ -72,7 +72,11 @@ func Test_Mock_Sacct(t *testing.T) {
 			run:     m,
 			wantErr: true,
 			assertErrorMsg: func(t *testing.T, err error) {
-				assert.Equal(t, "slurm job failed, stage stuck in COMPLETING and timed out", err.Error())
+				assert.Equal(
+					t,
+					"slurm job failed, stage stuck in COMPLETING",
+					err.Error(),
+				)
 			},
 		},
 		"sacct return empty state": {
@@ -87,7 +91,7 @@ func Test_Mock_Sacct(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			err := obtainSacct(tt.stdin, tt.timeout, tt.timeout, tt.run)
 
-			assert.Equal(t, tt.wantErr, (err != nil), "sacctState() error")
+			assert.Equal(t, tt.wantErr, err != nil)
 
 			if tt.assertErrorMsg != nil {
 				tt.assertErrorMsg(t, err)
@@ -99,7 +103,12 @@ func Test_Mock_Sacct(t *testing.T) {
 func Test_sacctStdin(t *testing.T) {
 	t.Run("Sacct stdin creation", func(t *testing.T) {
 		s := sacctStdin("sacct", "123")
-		assert.Equal(t, "sacct -n -j 123 -L --format=state -S "+time.Now().AddDate(0, 0, -1).Format("01/02/06"), s)
+		assert.Equal(
+			t,
+			"sacct -n -j 123 -L --format=state -S "+
+				time.Now().AddDate(0, 0, -1).Format("01/02/06"),
+			s,
+		)
 	})
 }
 
@@ -147,7 +156,7 @@ func Test_sbatchJobID(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := sbatchJobID(tt.out)
-			assert.Equal(t, tt.wantErr, (err != nil), "sbatchJobID() error")
+			assert.Equal(t, tt.wantErr, err != nil)
 			if err == nil {
 				assert.Equal(t, tt.want, got, "sbatchJobID() return value")
 			}

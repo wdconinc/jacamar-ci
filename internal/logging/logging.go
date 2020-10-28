@@ -1,7 +1,7 @@
-// Package logging maintins interface for two core supproted types of logging
+// Package logging maintains interface for two core supported types of logging
 // that occur within Jacamar. First is communication with the job log that is
 // handled via a Messenger. Secondly is the optionally configured system
-// logging that is provided via the Logger. Any system loggin is targed at
+// logging that is provided via the Logger. Any system logging is targeted at
 // a privileged user with Jacamar-Auth.
 package logging
 
@@ -11,7 +11,6 @@ const (
 	ANSIBoldGreen = "\033[32;1m" // Notify
 	ANSIYellow    = "\033[0;33m" // Warning
 	ANSIReset     = "\033[0;m"
-	ANSIClear     = "\033[0K"
 )
 
 // Messenger is the interface to conveying key user information to the

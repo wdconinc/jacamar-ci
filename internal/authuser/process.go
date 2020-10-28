@@ -11,14 +11,21 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
-// processFlow manages all aspects of the user authorization flow, leveraging the supplied configuration as well
-// as context from the custom executor. The process supporting this will ensure the entire authorization flow
-// is strictly observed, as  such it is recommended to leverage stateful variables to store key aspects of the
-// user context after a successful authorization. Any issues encountered during this process will results in an
-// error returned. Though steps are taken to return a safe error externally defined scripts/syscall are made
-// that may return more information than required. It is strongly advised that the error message presented to
-// a CI user only inform them of the general failures and more details are logged by the privileged user.
-func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid validators, authFlow bool) (UserContext, error) {
+// processFlow manages all aspects of the user authorization flow, leveraging the supplied
+// configuration as well as context from the custom executor. The process supporting this will
+// ensure the entire authorization flow is strictly observed, as  such it is recommended to
+// leverage stateful variables to store key aspects of the user context after a successful
+// authorization. Any issues encountered during this process will results in an error returned.
+// Though steps are taken to return a safe error externally defined scripts/syscall are made
+// that may return more information than required. It is strongly advised that the error message
+// presented to a CI user only inform them of the general failures and more details are logged
+// by the privileged user.
+func processFlow(
+	cfg configure.Configurer,
+	env envparser.ExecutorEnv,
+	valid validators,
+	authFlow bool,
+) (UserContext, error) {
 	u := &UserContext{}
 
 	auth := cfg.Auth()
@@ -33,9 +40,9 @@ func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid vali
 			return UserContext{}, fmt.Errorf("invalid authorization target user: %w", err)
 		}
 
-		// Root can be a valid GitLab account and should not be allowed to run while auth is enabled
-		// and a non standard downscope has been identified we enforce not using it of the current
-		// service account.
+		// Root can be a valid GitLab account and should not be allowed to run while auth is
+		// enabled and a non standard downscope has been identified we enforce not using it
+		// of the current service account.
 		if err := u.checkUserContext(auth); err != nil {
 			return UserContext{}, err
 		}
@@ -52,9 +59,9 @@ func processFlow(cfg configure.Configurer, env envparser.ExecutorEnv, valid vali
 	return *u, nil
 }
 
-// processFromState returns a UserContext struct by leveraging the stateful variables established during the
-// config stage and provided to subsequent stages by the custom executor. No auth data is reconfirmed
-// as part of this process.
+// processFromState returns a UserContext struct by leveraging the stateful variables established
+// during the config stage and provided to subsequent stages by the custom executor. No auth data
+// is reconfirmed as part of this process.
 func processFromState(s envparser.StatefulEnv, sLog logging.Logger) (UserContext, error) {
 	usr, err := user.Lookup(s.Username)
 	if err != nil {
@@ -92,7 +99,11 @@ func (u *UserContext) validateCurrentUser() error {
 	return nil
 }
 
-func (u *UserContext) validateUser(auth configure.Auth, valid validators, jwtClaims gitlabjwt.Claims) error {
+func (u *UserContext) validateUser(
+	auth configure.Auth,
+	valid validators,
+	jwtClaims gitlabjwt.Claims,
+) error {
 	u.username = jwtClaims.UserLogin
 	if err := u.checkLists(auth); err != nil {
 		return err
@@ -118,7 +129,10 @@ func (u *UserContext) validateUser(auth configure.Auth, valid validators, jwtCla
 	return nil
 }
 
-func (u *UserContext) processRunAs(jwtClaims gitlabjwt.Claims, vra validation.RunAsValidator) error {
+func (u *UserContext) processRunAs(
+	jwtClaims gitlabjwt.Claims,
+	vra validation.RunAsValidator,
+) error {
 	override, err := vra.Execute(jwtClaims, u.username)
 	if err != nil {
 		return err
@@ -130,8 +144,16 @@ func (u *UserContext) processRunAs(jwtClaims gitlabjwt.Claims, vra validation.Ru
 	return nil
 }
 
-func (u *UserContext) processFederation(auth configure.Auth, valid validators, jwtClaims gitlabjwt.Claims) error {
-	pay, err := valid.federation(auth.Federation.ValidationScript, jwtClaims.AuthToken, jwtClaims.FedUserName)
+func (u *UserContext) processFederation(
+	auth configure.Auth,
+	valid validators,
+	jwtClaims gitlabjwt.Claims,
+) error {
+	pay, err := valid.federation(
+		auth.Federation.ValidationScript,
+		jwtClaims.AuthToken,
+		jwtClaims.FedUserName,
+	)
 	if err != nil {
 		return err
 	}
@@ -169,12 +191,18 @@ func (u *UserContext) checkLists(auth configure.Auth) error {
 func lookupUser(username string) (usr *user.User, groups []string, err error) {
 	usr, err = user.Lookup(username)
 	if err != nil {
-		return nil, nil, fmt.Errorf("unable to identify (user.Lookup) on %s, please verify their existence on the system", username)
+		return nil, nil, fmt.Errorf(
+			"unable to identify (user.Lookup) on %s, please verify their existence on the system",
+			username,
+		)
 	}
 
 	groupids, err := usr.GroupIds()
 	if err != nil {
-		return nil, nil, fmt.Errorf("unable to identify groups (usr.GroupIds) that user %s is a member of", username)
+		return nil, nil, fmt.Errorf(
+			"unable to identify groups (usr.GroupIds) that user %s is a member of",
+			username,
+		)
 	}
 	for _, gid := range groupids {
 		groupptr, err := user.LookupGroupId(gid)

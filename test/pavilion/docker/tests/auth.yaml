@@ -392,7 +392,7 @@ cleanup-fail-federation_405:
     parse:
       regex:
         - key: output
-          regex: 'invalid authorization target user: invalid JSON returned by validate auth script'
+          regex: 'invalid authorization target user: invalid JSON returned by auth script'
           action: store_true
     evaluate:
       result: 'output'
@@ -430,7 +430,7 @@ cleanup-miss-downscope_407:
     parse:
       regex:
         - key: output
-          regex: '^.*downscope must be defined in order to support the authorization process'
+          regex: '^.*downscope must be defined'
           action: store_true
     evaluate:
       result: 'output'

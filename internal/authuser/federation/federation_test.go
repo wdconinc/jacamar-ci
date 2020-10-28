@@ -1,30 +1,21 @@
 package federation
 
 import (
-	"io/ioutil"
 	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type fedTests struct {
 	script      string
-	authtoken   string
+	authToken   string
 	fedUsername string
 
 	assertError   func(*testing.T, error)
 	assertPayload func(*testing.T, Payload)
-}
-
-func createFile(t *testing.T, pattern, contents string) string {
-	f, err := ioutil.TempFile("/tmp", pattern)
-	assert.NoError(t, err, "failed to create test file")
-	defer f.Close()
-	os.Chmod(f.Name(), 0700)
-	_, err = f.WriteString(contents)
-	assert.NoError(t, err, "failed to write to test file")
-	return f.Name()
 }
 
 var script = `#!/bin/bash
@@ -52,11 +43,10 @@ exit 1
 `
 
 func Test_validationScript(t *testing.T) {
-	filename := createFile(t, "validationScript", script)
-	defer os.Remove(filename)
+	filename := jacamartst.WriteTmpFile(t, "validationScript", script)
 
 	tests := map[string]fedTests{
-		"no authtoken provided": {
+		"no authToken provided": {
 			script:      filename,
 			fedUsername: "fedUser",
 			assertError: func(t *testing.T, err error) {
@@ -72,12 +62,16 @@ func Test_validationScript(t *testing.T) {
 		},
 		"no federation username provided": {
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "no federated username provided, please verify your social sign and IdP")
+				assert.EqualError(
+					t,
+					err,
+					"no federated username provided, please verify your social sign and IdP",
+				)
 			},
 		},
-		"workking script and valid username/authtoken": {
+		"working script and valid username/authToken": {
 			script:      filename,
-			authtoken:   "abc123",
+			authToken:   "abc123",
 			fedUsername: "fedUser",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -101,15 +95,19 @@ func Test_validationScript(t *testing.T) {
 		},
 		"invalid token provided to script": {
 			script:      filename,
-			authtoken:   "badToken",
+			authToken:   "badToken",
 			fedUsername: "fedUser",
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "federation validation failed, fedUser unable run on this system: token error message")
+				assert.EqualError(
+					t,
+					err,
+					"federation validation failed, fedUser unable run on this system: token error message",
+				)
 			},
 		},
 		"valid JSON and username overrode by payload": {
 			script:      filename,
-			authtoken:   "override",
+			authToken:   "override",
 			fedUsername: "fedUser",
 			assertPayload: func(t *testing.T, pay Payload) {
 				assert.Equal(t, "overUser", pay.Username)
@@ -117,10 +115,14 @@ func Test_validationScript(t *testing.T) {
 		},
 		"invalid JSON found in payload returned": {
 			script:      filename,
-			authtoken:   "jsonError",
+			authToken:   "jsonError",
 			fedUsername: "fedUser",
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid JSON returned by validate auth script, please contact your administrator")
+				assert.EqualError(
+					t,
+					err,
+					"invalid JSON returned by auth script, please contact your administrator",
+				)
 			},
 		},
 	}
@@ -130,7 +132,7 @@ func Test_validationScript(t *testing.T) {
 			os.Setenv("CUSTOM_ENV_TEST", "example")
 			defer os.Unsetenv("CUSTOM_ENV_TEST")
 
-			pay, err := validationScript(tt.script, tt.authtoken, tt.fedUsername)
+			pay, err := validationScript(tt.script, tt.authToken, tt.fedUsername)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

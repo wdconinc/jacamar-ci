@@ -4,9 +4,9 @@ import (
 	"os"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
-	"github.com/golang/mock/gomock"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
@@ -56,10 +56,10 @@ func TestNewMechanism(t *testing.T) {
 
 		// We are going to ignore returns and just rely on
 		// the expectations of the MockCommander.
-		r.JobScriptOutput(script, stdin)
-		r.JobScriptReturn(script, stdin)
-		r.PipeOutput(stdin)
-		r.ReturnOutput(stdin)
+		_ = r.JobScriptOutput(script, stdin)
+		_, _ = r.JobScriptReturn(script, stdin)
+		_ = r.PipeOutput(stdin)
+		_, _ = r.ReturnOutput(stdin)
 		r.CommandDir(stdin)
 		r.SigtermReceived()
 		assert.Equal(t, "/builds/dir", r.BuildsDir())
@@ -75,7 +75,9 @@ func Test_mechanism_TransferScript(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_command.NewMockCommander(ctrl)
-	m.EXPECT().AppendEnv([]string{"JACAMAR_SCRIPT_CONTENTS_0=IyEvdXNyL2Jpbi9lbnYgYmFzaAoKc2V0IC1lbyBwaXBlZmFpbApzZXQgK28gbm9jbG9iYmVyCjogfCBldmFsICQnZWNobyAiUnVubmluZyBqb2Igc2NyaXB0Li4uIlxuJwpleGl0IDAK"}).Times(2)
+	m.EXPECT().AppendEnv([]string{
+		"JACAMAR_SCRIPT_CONTENTS_0=IyEvdXNyL2Jpbi9lbnYgYmFzaAoKc2V0IC1lbyBwaXBlZmFpbApzZXQgK28gbm9jbG9iYmVyCjogfCBldmFsICQnZWNobyAiUnVubmluZyBqb2Igc2NyaXB0Li4uIlxuJwpleGl0IDAK",
+	}).Times(2)
 
 	tests := map[string]basicTests{
 		"bad file path (src) provided": {

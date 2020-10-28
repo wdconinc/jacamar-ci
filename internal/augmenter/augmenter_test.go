@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-type restructTests struct {
+type rTests struct {
 	stage    string
 	filepath string
 	dir      string
@@ -26,8 +26,8 @@ type restructTests struct {
 }
 
 func TestRules_JobScript(t *testing.T) {
-	tests := map[string]restructTests{
-		"nonexistant filepath provided": {
+	tests := map[string]rTests{
+		"nonexistent filepath provided": {
 			filepath: "/file/does/not/exist",
 			stage:    "prepare_script",
 			assertError: func(t *testing.T, err error) {
@@ -66,7 +66,12 @@ exit 0
 				cmd.Stdin = bytes.NewBufferString(s)
 				out, err := cmd.CombinedOutput()
 				assert.NoError(t, err, "functional script expected")
-				assert.Equal(t, "pass VALUE_REMOVED VALUE_REMOVED\n", string(out), "expected variables not removed")
+				assert.Equal(
+					t,
+					"pass VALUE_REMOVED VALUE_REMOVED\n",
+					string(out),
+					"expected variables not removed",
+				)
 			},
 		},
 		"verify GIT_ASKPASS variable set for job script": {
@@ -85,7 +90,12 @@ exit 0
 				cmd.Stdin = bytes.NewBufferString(s)
 				out, err := cmd.CombinedOutput()
 				assert.NoError(t, err, "functional script expected")
-				assert.Equal(t, "/builds/0/test/.git/credentials/pass\n", string(out), "expected variables not removed")
+				assert.Equal(
+					t,
+					"/builds/0/test/.git/credentials/pass\n",
+					string(out),
+					"expected variables not removed",
+				)
 			},
 		},
 		"modify get_sources scripts to remove token from URLs": {
@@ -96,9 +106,16 @@ exit 0
 				assert.NoError(t, err)
 			},
 			assertString: func(t *testing.T, s string) {
-				re := regexp.MustCompile(`"origin"\s"https:\/\/gitlab-ci-token@gitlab\.example\.com\/user\/scratch-space\.git"`)
+				re := regexp.MustCompile(
+					`"origin"\s"https://gitlab-ci-token@gitlab\.example\.com/user/scratch-space\.git"`,
+				)
 				match := re.FindAllStringIndex(s, -1)
-				assert.Equal(t, 2, len(match), "expected that two add remote commands have been updated")
+				assert.Equal(
+					t,
+					2,
+					len(match),
+					"expected that two add remote commands have been updated",
+				)
 			},
 		},
 		"ensure that --token has been removed from artifact command": {
@@ -108,7 +125,11 @@ exit 0
 				assert.NoError(t, err)
 			},
 			assertString: func(t *testing.T, s string) {
-				assert.False(t, strings.Contains(s, "--token"), "no --token argument should be found")
+				assert.False(
+					t,
+					strings.Contains(s, "--token"),
+					"no --token argument should be found",
+				)
 				assert.True(t, strings.Contains(s, "export CI_JOB_TOKEN="))
 			},
 		},
@@ -169,8 +190,8 @@ exit 0
 }
 
 func Test_openScript(t *testing.T) {
-	tests := map[string]restructTests{
-		"nonexistant filepath provided": {
+	tests := map[string]rTests{
+		"nonexistent filepath provided": {
 			filepath: "/file/does/not/exist",
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
@@ -204,12 +225,11 @@ func Test_openScript(t *testing.T) {
 }
 
 func TestCreateGitAskpass(t *testing.T) {
-	tempDir, err := ioutil.TempDir("/tmp", "gitaskpass")
+	tempDir, err := ioutil.TempDir(t.TempDir(), "gitaskpass")
 	assert.NoError(t, err)
-	defer os.RemoveAll(tempDir)
-	os.Mkdir(tempDir+"/.git", 0700)
+	_ = os.Mkdir(tempDir+"/.git", 0700)
 
-	tests := map[string]restructTests{
+	tests := map[string]rTests{
 		"a .git directory does not exists": {
 			dir: tempDir + "/",
 			assertError: func(t *testing.T, err error) {
@@ -271,9 +291,6 @@ func TestCreateGitAskpass(t *testing.T) {
 }
 
 func Test_gitRemoveToken(t *testing.T) {
-	type args struct {
-		s string
-	}
 	tests := []struct {
 		name string
 		s    string
@@ -337,6 +354,6 @@ func TestGitAskpassDir(t *testing.T) {
 		assert.Equal(t, "/builds/dir/.git/credentials", got, "no suffix provided")
 
 		got = GitAskpassDir("/builds/dir/")
-		assert.Equal(t, "/builds/dir/.git/credentials", got, "suffix handeled")
+		assert.Equal(t, "/builds/dir/.git/credentials", got, "suffix handled")
 	})
 }

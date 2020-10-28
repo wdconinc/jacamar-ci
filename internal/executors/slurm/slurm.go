@@ -21,14 +21,17 @@ type executor struct {
 }
 
 const (
-	// completeingTimeout is the timeout enforced for jobs stuck in a COMPLETETING state.
+	// completingTimeout is the timeout enforced for jobs stuck in a COMPLETING state.
 	completingTimeout = 5 * time.Minute
 )
 
 func (e *executor) Prepare() error {
 	_, err := exec.LookPath(e.mng.BatchCmd())
 	if err != nil {
-		return fmt.Errorf("unable to locate Slurm (%s) in the CI environment", e.mng.BatchCmd())
+		return fmt.Errorf(
+			"unable to locate Slurm (%s) in the CI environment",
+			e.mng.BatchCmd(),
+		)
 	}
 
 	msg := e.mng.CheckIllegalArgs()
@@ -69,9 +72,15 @@ func (e *executor) runSlurm() error {
 	return nil
 }
 
-// submitJob schedules the job with the underlying Slurm application, capturing the JobID in the process.
+// submitJob schedules the job with the underlying Slurm application, capturing the JobID.
 func (e *executor) submitJob() error {
-	sbatchStdin := fmt.Sprintf("%s --output=%s %s", e.mng.BatchCmd(), e.outFile, e.mng.UserArgs())
+	sbatchStdin := fmt.Sprintf(
+		"%s --output=%s %s",
+		e.mng.BatchCmd(),
+		e.outFile,
+		e.mng.UserArgs(),
+	)
+
 	out, err := e.absExec.Runner.JobScriptReturn(e.absExec.ScriptPath, sbatchStdin)
 	if err != nil {
 		return fmt.Errorf("failed to request Slurm allocation: %s", out)
@@ -90,12 +99,13 @@ func (e *executor) submitJob() error {
 // monitorJob examines the job's output logs and status throughout duration.
 func (e *executor) monitorJob() error {
 	var wg sync.WaitGroup
-	wg.Add(3) // outputfile + sacct
+	wg.Add(3) // outfile + sacct
 
 	jobDone := make(chan struct{})
 	go func() {
 		defer wg.Done()
-		if err := e.mng.TailFiles([]string{e.outFile}, jobDone, 45*time.Second, e.absExec.Msg); err != nil {
+		err := e.mng.TailFiles([]string{e.outFile}, jobDone, 45*time.Second, e.absExec.Msg)
+		if err != nil {
 			e.absExec.Msg.Warn("Unable to monitor files, job output distrusted: %s", err.Error())
 		}
 	}()
@@ -108,7 +118,7 @@ func (e *executor) monitorJob() error {
 	jobErr := make(chan error, 1)
 	go func() {
 		defer wg.Done()
-		timeOut := time.Duration(completingTimeout)
+		timeOut := completingTimeout
 		stdin := sacctStdin(e.mng.StateCmd(), e.id)
 		err := obtainSacct(stdin, timeOut, e.sleepTime, e.absExec.Runner)
 		jobErr <- err
@@ -125,7 +135,7 @@ func (e *executor) monitorJob() error {
 	return err
 }
 
-// NewExecutor generates a valid Slurm executor that fullfills the executors.Executor interface.
+// NewExecutor generates a valid Slurm executor that fulfills the executors.Executor interface.
 func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 	e = &executor{
 		absExec: ae,
