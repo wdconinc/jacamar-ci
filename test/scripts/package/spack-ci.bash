@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 
-# Test locally maintained Spack pacakges as part of a CI job.
+# Test locally maintained Spack packages as part of a CI job.
 
 set -eo pipefail
 set -o xtrace 
  
 git clone https://github.com/spack/spack --branch develop --single-branch spack
-cd spack && git checkout ${SPACK_COMMIT} && cd ..
+
+pushd spack
+  git checkout ${SPACK_COMMIT}
+popd
+
 source spack/share/spack/setup-env.sh
 
 pushd ${CI_PROJECT_DIR}/test/spack/gitlab
     spack env activate .
-    spack install jacamar-ci ^gitlab-runner +jacamar+federation
+    spack external find git go tar
+    spack install jacamar-ci ^gitlab-runner+jacamar+federation
 popd
