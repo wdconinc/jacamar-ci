@@ -1,6 +1,5 @@
-// Package brokercomms maintains functionality required to generate,
-// identify, and register and Jacamar JWT for purposes of establishing
-// communication with a token broker service.
+// Package brokercomms maintains functionality required to generate and register a Jacamar
+// JWT for purposes of establishing communication with a token broker service.
 package brokercomms
 
 import (
@@ -19,7 +18,8 @@ import (
 )
 
 const (
-	expiration = time.Minute * time.Duration(5) // Target expiration for any generated JWT.
+	// expiration is a default time duration for any generated JWT.
+	expiration = time.Minute * time.Duration(5)
 )
 
 // Registerer interface supports the identification and POST request
@@ -49,13 +49,20 @@ var (
 // NewJob based upon the Jacamar configuration will generate a signed and encoded
 // JWT for use with the token broker service along with defining a supporting
 // interface for communications with the broker.
-func NewJob(cfg configure.Broker, req envparser.RequiredEnv, username string, sLog logging.Logger) (Registerer, error) {
+func NewJob(
+	cfg configure.Broker,
+	req envparser.RequiredEnv,
+	username string,
+	sLog logging.Logger,
+) (Registerer, error) {
 	switch {
 	case supportedRSA()[cfg.Alg]:
 		return newRSA(cfg, req, username, sLog)
 	}
 
-	return nil, fmt.Errorf("unsupported alg (%s) defined for broker configuration", cfg.Alg)
+	return nil, fmt.Errorf(
+		"unsupported alg (%s) defined for broker configuration", cfg.Alg,
+	)
 }
 
 func tokenClaims(cfg configure.Broker, username, jobID string) *jwt.Token {
@@ -80,7 +87,10 @@ func (j JobData) postJob(url, token string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	req, err := http.NewRequestWithContext(ctx, "POST", url+"-/broker/job", bytes.NewBuffer(reqBody))
+	req, err := http.NewRequestWithContext(
+		ctx, "POST",
+		url+"-/broker/job", bytes.NewBuffer(reqBody),
+	)
 	if err != nil {
 		return err
 	}
@@ -93,7 +103,7 @@ func (j JobData) postJob(url, token string) error {
 	if err != nil {
 		return err
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 
 	if resp.StatusCode != http.StatusCreated {
 		return fmt.Errorf("failed to post job data to broker, %s", resp.Status)

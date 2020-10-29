@@ -10,8 +10,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
-// sbatchJobID parses stdout patterns from sbatch call to retrieve jobid
-// returns system error if encountered.
+// sbatchJobID parses stdout patterns from sbatch call to retrieve the jobID.
 func sbatchJobID(out string) (string, error) {
 	a := regexp.MustCompile(`[S-s]ubmitted\sbatch\sjob\s(\d+)`)
 	matches := a.FindStringSubmatch(out)
@@ -21,10 +20,10 @@ func sbatchJobID(out string) (string, error) {
 	return matches[1], nil
 }
 
-func outputFile(jobid, file string) string {
+func outputFile(jobID, file string) string {
 	// fix up %j's in the filenames in j.out (%% is the escape for %)
 	fixupJob := regexp.MustCompile(`(^|[^%])%j`)
-	out := fixupJob.ReplaceAllString(file, "${1}"+jobid)
+	out := fixupJob.ReplaceAllString(file, "${1}"+jobID)
 	return out
 }
 
@@ -40,9 +39,14 @@ func sacctState(out string) string {
 	return strings.TrimSpace(lines[0])
 }
 
-// obtainSacct uses Slurm's sacct program to obtain the accouting information for both running
+// obtainSacct uses Slurm's sacct program to obtain the accounting information for both running
 // and completed jobs.
-func obtainSacct(stdin string, timeLimit, sleepTime time.Duration, run runmechanisms.Runner) error {
+func obtainSacct(
+	stdin string,
+	timeLimit time.Duration,
+	sleepTime time.Duration,
+	run runmechanisms.Runner,
+) error {
 	var completing *time.Timer
 
 	time.Sleep(sleepTime) // sleep so that Slurm assigns state and job id
@@ -64,7 +68,7 @@ Loop:
 			}
 			select {
 			case <-completing.C:
-				return errors.New("slurm job failed, stage stuck in COMPLETING and timed out")
+				return errors.New("slurm job failed, stage stuck in COMPLETING")
 			default:
 				out, err = run.ReturnOutput(stdin)
 				time.Sleep(sleepTime)

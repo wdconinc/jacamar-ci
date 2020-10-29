@@ -111,7 +111,10 @@ func (j job) fetchKey(kid, alg string) (interface{}, error) {
 		return nil, fmt.Errorf("no matching entry for kid %s found", kid)
 	}
 	if (keys[0]).Algorithm != alg {
-		return nil, fmt.Errorf("algorithm expted by JWKS (%s) does not match JWT (%s)", (keys[0]).Algorithm, alg)
+		return nil, fmt.Errorf(
+			"algorithm expected by JWKS (%s) does not match JWT (%s)",
+			(keys[0]).Algorithm, alg,
+		)
 	}
 
 	return (keys[0]).Key, nil
@@ -141,7 +144,7 @@ func checkHeader(encoded string) (Header, error) {
 	header := Header{}
 	seg, err := jwt.DecodeSegment(strings.Split(encoded, ".")[0])
 	if err != nil {
-		return header, fmt.Errorf("unabled to decode: %w", err)
+		return header, fmt.Errorf("unable to decode: %w", err)
 	}
 
 	if err := json.Unmarshal(seg, &header); err != nil {

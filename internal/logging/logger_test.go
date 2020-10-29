@@ -1,16 +1,14 @@
 package logging
 
 import (
-	"log/syslog"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
 
 type loggerTests struct {
-	logwriter *syslog.Writer
-	c         context
-	msg       string
+	c   context
+	msg string
 
 	assertString func(*testing.T, string)
 }
@@ -26,14 +24,22 @@ func Test_context_buildJSON(t *testing.T) {
 			},
 			msg: "error message",
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, `{"error message":{"jobid":"123","runner-short":"abc123","jacamar-name":"example runner","ci-stage":"config_exec","hostname":""}}`, s)
+				assert.Equal(
+					t,
+					`{"error message":{"jobid":"123","runner-short":"abc123","jacamar-name":"example runner","ci-stage":"config_exec","hostname":""}}`,
+					s,
+				)
 			},
 		},
 		"Log message provided but not context specified": {
 			c:   context{},
 			msg: "error message",
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, `{"error message":{"jobid":"","runner-short":"","ci-stage":"","hostname":""}}`, s)
+				assert.Equal(
+					t,
+					`{"error message":{"jobid":"","runner-short":"","ci-stage":"","hostname":""}}`,
+					s,
+				)
 			},
 		},
 	}

@@ -11,14 +11,20 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
-func (s *shell) targetValidUser(au authuser.Authorized, broker bool, state envparser.StatefulEnv) error {
+func (s *shell) targetValidUser(
+	au authuser.Authorized,
+	broker bool,
+	state envparser.StatefulEnv,
+) error {
 	uid, gid, err := au.IntegerID()
 	if err != nil {
 		return err
 	}
 
 	if s.cmd == nil || s.cmd.SysProcAttr == nil {
-		return errors.New("required cmd structure is nil, ensure proper generation in build()")
+		return errors.New(
+			"required cmd structure is nil, ensure proper generation in build()",
+		)
 	}
 
 	s.cmd.Env = safeEnv(au, broker, state.JacamarJWT)

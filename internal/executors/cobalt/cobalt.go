@@ -29,9 +29,14 @@ type executor struct {
 
 func (e *executor) Prepare() error {
 	if e.absExec.Cfg.Batch().SchedulerBin == "" {
-		_, err := exec.LookPath(batch.PrefixSchedulerPath("qsub", e.absExec.Cfg.Batch().SchedulerBin))
+		_, err := exec.LookPath(
+			batch.PrefixSchedulerPath("qsub", e.absExec.Cfg.Batch().SchedulerBin),
+		)
 		if err != nil {
-			return fmt.Errorf("unable to locate Cobalt (%s) in the CI environment", e.mng.BatchCmd())
+			return fmt.Errorf(
+				"unable to locate Cobalt (%s) in the CI environment",
+				e.mng.BatchCmd(),
+			)
 		}
 	}
 
@@ -52,10 +57,14 @@ func (e *executor) Cleanup() error {
 
 func (e *executor) runCobalt() error {
 	if err := e.submitJob(); err != nil {
-		return fmt.Errorf("error while attempting to submit job to Cobalt: %w", err)
+		return fmt.Errorf(
+			"error while attempting to submit job to Cobalt: %w", err,
+		)
 	}
 	if err := e.monitorJob(); err != nil {
-		return fmt.Errorf("error while attempting to monitor job (%s): %w", e.jobID, err)
+		return fmt.Errorf(
+			"error while attempting to monitor job (%s): %w", e.jobID, err,
+		)
 	}
 	return nil
 }
@@ -67,11 +76,11 @@ func (e *executor) submitJob() error {
 		return fmt.Errorf("failed to request Cobalt allocation: %s", out)
 	}
 
-	jobid, err := qsubJobID(out)
+	jobID, err := qsubJobID(out)
 	if err != nil {
 		return fmt.Errorf("failed to identify jobid from qsub stdout: %s", out)
 	}
-	e.jobID = jobid
+	e.jobID = jobID
 	fmt.Printf("Submitted batch job %s\n", e.jobID)
 
 	// generate expected output/error files
@@ -95,13 +104,18 @@ func cancelJob(cmd, jobID string, run runmechanisms.Runner) error {
 // monitorJob examines the job's output logs and status throughout duration.
 func (e *executor) monitorJob() error {
 	var wg sync.WaitGroup
-	wg.Add(2) // outputfiles
+	wg.Add(2) // output files
 
 	jobDone := make(chan struct{})
 	go func() {
 		defer wg.Done()
-		if err := e.mng.TailFiles([]string{e.outLog, e.errLog}, jobDone, 45*time.Second, e.absExec.Msg); err != nil {
-			e.absExec.Msg.Warn("Unable to monitor files, job output distrusted: %s", err.Error())
+		err := e.mng.TailFiles(
+			[]string{e.outLog, e.errLog}, jobDone, 45*time.Second, e.absExec.Msg,
+		)
+		if err != nil {
+			e.absExec.Msg.Warn(
+				"Unable to monitor files, job output distrusted: %s", err.Error(),
+			)
 		}
 	}()
 
@@ -134,7 +148,7 @@ func (e *executor) monitorJob() error {
 	return nil
 }
 
-// NewExecutor generates a valid Slurm executor that fullfills the executors.Executor interface.
+// NewExecutor generates a valid Slurm executor that fulfills the executors.Executor interface.
 func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 	e = &executor{
 		absExec: ae,

@@ -9,15 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_runmechanisms"
-
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_runmechanisms"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -26,9 +26,9 @@ type executorsTests struct {
 	cfg         *mock_configure.MockConfigurer
 	runner      *mock_runmechanisms.MockRunner
 	env         envparser.ExecutorEnv
-	scriptpath  string
-	execoptions string
-	targetpath  string
+	scriptPath  string
+	execOptions string
+	targetPath  string
 	stage       string
 	buildsDir   string
 	targetEnv   map[string]string
@@ -74,7 +74,14 @@ func Test_printPrepareMessage(t *testing.T) {
 			auth: validAuth(ctrl),
 			cfg:  c,
 			assertString: func(t *testing.T, s string) {
-				assert.True(t, strings.HasPrefix(s, "Targeting test execution\nRunning as ...\nLocal time:"), "check prefix for message structure")
+				assert.True(
+					t,
+					strings.HasPrefix(
+						s,
+						"Targeting test execution\nRunning as ...\nLocal time:",
+					),
+					"check prefix for message structure",
+				)
 			},
 		},
 	}
@@ -109,14 +116,12 @@ func sha256File(file string) (string, error) {
 }
 
 func Test_relocateJobScript(t *testing.T) {
-	dir, err := ioutil.TempDir(os.TempDir(), "relocateJobScript")
-	//defer os.RemoveAll(dir)
-	assert.NoError(t, err)
+	dir, _ := ioutil.TempDir(t.TempDir(), "relocateJobScript")
 
 	tests := map[string]executorsTests{
 		"prepare_script provided via command line, no changes required": {
-			scriptpath: "../../test/testdata/jobscript.bash",
-			targetpath: dir + "/prepare_nochange.bash",
+			scriptPath: "../../test/testdata/jobscript.bash",
+			targetPath: dir + "/prepare_nochange.bash",
 			stage:      "prepare_script",
 			buildsDir:  dir,
 			targetEnv: map[string]string{
@@ -128,12 +133,16 @@ func Test_relocateJobScript(t *testing.T) {
 			assertString: func(t *testing.T, s string) {
 				sum, err := sha256File(s)
 				assert.NoError(t, err, "failed to obtain sha256 sum")
-				assert.Equal(t, "7d83836141882826a5417fc3d06da0907d763538b10aa0869eec43c7cff9d39c", sum)
+				assert.Equal(
+					t,
+					"7d83836141882826a5417fc3d06da0907d763538b10aa0869eec43c7cff9d39c",
+					sum,
+				)
 			},
 		},
 		"prepare_script provided via command line, login shell": {
-			scriptpath: "../../test/testdata/jobscript.bash",
-			targetpath: dir + "/prepare_login.bash",
+			scriptPath: "../../test/testdata/jobscript.bash",
+			targetPath: dir + "/prepare_login.bash",
 			stage:      "prepare_script",
 			buildsDir:  dir,
 			assertError: func(t *testing.T, err error) {
@@ -142,12 +151,16 @@ func Test_relocateJobScript(t *testing.T) {
 			assertString: func(t *testing.T, s string) {
 				sum, err := sha256File(s)
 				assert.NoError(t, err, "failed to obtain sha256 sum")
-				assert.Equal(t, "7d83836141882826a5417fc3d06da0907d763538b10aa0869eec43c7cff9d39c", sum)
+				assert.Equal(
+					t,
+					"7d83836141882826a5417fc3d06da0907d763538b10aa0869eec43c7cff9d39c",
+					sum,
+				)
 			},
 		},
 		"prepare_script contents provided via env, source /etc/profile": {
-			scriptpath: "env-script",
-			targetpath: dir + "/prepare_profile.bash",
+			scriptPath: "env-script",
+			targetPath: dir + "/prepare_profile.bash",
 			stage:      "prepare_script",
 			buildsDir:  dir,
 			targetEnv: map[string]string{
@@ -160,28 +173,38 @@ func Test_relocateJobScript(t *testing.T) {
 			assertString: func(t *testing.T, s string) {
 				sum, err := sha256File(s)
 				assert.NoError(t, err, "failed to obtain sha256 sum")
-				assert.Equal(t, "5004417fdcf8e9f5669f6226c4113602104585da1368db8bb64a82c2129d36b5", sum)
+				assert.Equal(
+					t,
+					"5004417fdcf8e9f5669f6226c4113602104585da1368db8bb64a82c2129d36b5",
+					sum,
+				)
 			},
 		},
 		"invalid script contents provided env": {
-			scriptpath: "env-script",
-			targetpath: dir + "/prepare_profile.bash",
+			scriptPath: "env-script",
+			targetPath: dir + "/prepare_profile.bash",
 			stage:      "prepare_script",
 			buildsDir:  dir,
 			targetEnv: map[string]string{
 				envparser.ScriptContentsPrefix + "0": "BASE%%64",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to RetrieveScriptEnv: error decoding script contents, illegal base64 data at input byte 4")
+				assert.EqualError(
+					t, err,
+					"unable to RetrieveScriptEnv: error decoding script contents, illegal base64 data at input byte 4",
+				)
 			},
 		},
-		"invlaid source file path provided": {
-			scriptpath: "/file/doesnt/exist.bash",
-			targetpath: dir + "/prepare_error.bash",
+		"invalid source file path provided": {
+			scriptPath: "/file/doesnt/exist.bash",
+			targetPath: dir + "/prepare_error.bash",
 			stage:      "prepare_script",
 			buildsDir:  dir,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to augment CI JobScript: open /file/doesnt/exist.bash: no such file or directory")
+				assert.EqualError(
+					t, err,
+					"unable to augment CI JobScript: open /file/doesnt/exist.bash: no such file or directory",
+				)
 			},
 		},
 	}
@@ -191,13 +214,13 @@ func Test_relocateJobScript(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			err := relocateJobScript(tt.scriptpath, tt.targetpath, tt.stage, tt.buildsDir)
+			err := relocateJobScript(tt.scriptPath, tt.targetPath, tt.stage, tt.buildsDir)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
 			if tt.assertString != nil {
-				tt.assertString(t, tt.targetpath)
+				tt.assertString(t, tt.targetPath)
 			}
 		})
 	}

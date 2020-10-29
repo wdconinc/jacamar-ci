@@ -19,7 +19,11 @@ func Test_Version(t *testing.T) {
 	gitBranch = "test"
 
 	t.Run("verify Obtain() function - Git present", func(t *testing.T) {
-		assert.Equal(t, "Version: 0\nGit Commit: abc\nGit Branch: test\nGo Version: go1\nBuilt: 2020\n", Obtain())
+		assert.Equal(
+			t,
+			"Version: 0\nGit Commit: abc\nGit Branch: test\nGo Version: go1\nBuilt: 2020\n",
+			Obtain(),
+		)
 	})
 
 	t.Run("verify Version() function", func(t *testing.T) {

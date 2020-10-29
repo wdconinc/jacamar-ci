@@ -23,7 +23,7 @@ type bashTests struct {
 	targetEnv map[string]string
 
 	s       *shell
-	abscmdr *command.AbstractCommander
+	absCmdr *command.AbstractCommander
 	auth    *mock_authuser.MockAuthorized
 	cmdr    *mock_command.MockCommander
 
@@ -147,13 +147,16 @@ func TestFactory_CreateStdShell(t *testing.T) {
 
 	tests := map[string]bashTests{
 		"avoid panic by catching improper factory": {
-			abscmdr: nil,
+			absCmdr: nil,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "AbstractCommander structure is nil, verify factory for CreateStdShell")
+				assert.EqualError(
+					t, err,
+					"AbstractCommander structure is nil, verify factory for CreateStdShell",
+				)
 			},
 		},
 		"valid standard bash command generated": {
-			abscmdr: command.NewAbsCmdr(done),
+			absCmdr: command.NewAbsCmdr(done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -167,7 +170,7 @@ func TestFactory_CreateStdShell(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			f := Factory{tt.abscmdr}
+			f := Factory{tt.absCmdr}
 			s, err := f.CreateStdShell()
 
 			if tt.assertShell != nil {
@@ -191,14 +194,17 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 
 	tests := map[string]bashTests{
 		"avoid panic by catching improper factory": {
-			abscmdr: nil,
+			absCmdr: nil,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "AbstractCommander structure is nil, verify factory for CreateBaseShell")
+				assert.EqualError(
+					t, err,
+					"AbstractCommander structure is nil, verify factory for CreateBaseShell",
+				)
 			},
 		},
 		"valid base bash command generated": {
 			auth:    m,
-			abscmdr: command.NewAbsCmdr(done),
+			absCmdr: command.NewAbsCmdr(done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -213,7 +219,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 				envparser.UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE": "true",
 			},
 			auth:    m,
-			abscmdr: command.NewAbsCmdr(done),
+			absCmdr: command.NewAbsCmdr(done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -230,7 +236,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 				envparser.UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY": "true",
 			},
 			auth:    m,
-			abscmdr: command.NewAbsCmdr(done),
+			absCmdr: command.NewAbsCmdr(done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -249,7 +255,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			f := Factory{tt.abscmdr}
+			f := Factory{tt.absCmdr}
 			s, err := f.CreateBaseShell(tt.auth)
 
 			if tt.assertShell != nil {
@@ -271,21 +277,27 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 
 	tests := map[string]bashTests{
 		"avoid panic by catching improper factory": {
-			abscmdr: nil,
+			absCmdr: nil,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "AbstractCommander structure is nil, verify factory for CreateSetuidShell")
+				assert.EqualError(
+					t, err,
+					"AbstractCommander structure is nil, verify factory for CreateSetuidShell",
+				)
 			},
 		},
 		"error attempting to validate target use context": {
 			auth:    mockAuthErrorID(ctrl),
-			abscmdr: command.NewAbsCmdr(done),
+			absCmdr: command.NewAbsCmdr(done),
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to generate setuid command: error message")
+				assert.EqualError(
+					t, err,
+					"unable to generate setuid command: error message",
+				)
 			},
 		},
 		"valid setuid bash command generated": {
 			auth:    mockAuthWorkingID(ctrl),
-			abscmdr: command.NewAbsCmdr(done),
+			absCmdr: command.NewAbsCmdr(done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -298,7 +310,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		},
 		"SigtermReceived functions correctly against defaults": {
 			auth:    mockAuthWorkingID(ctrl),
-			abscmdr: command.NewAbsCmdr(done),
+			absCmdr: command.NewAbsCmdr(done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -308,7 +320,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		},
 		"underlying command AppendEnv properly function": {
 			auth:    mockAuthWorkingID(ctrl),
-			abscmdr: command.NewAbsCmdr(done),
+			absCmdr: command.NewAbsCmdr(done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -322,7 +334,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			f := Factory{tt.abscmdr}
+			f := Factory{tt.absCmdr}
 			s, err := f.CreateSetuidShell(tt.auth, tt.broker, tt.state)
 
 			if tt.assertShell != nil {

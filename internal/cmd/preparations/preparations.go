@@ -17,8 +17,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
-// StdError output provided message using mechanism appropriate
-// to the current stage. Exits using the provided exit function.
+// StdError output provided message using mechanism appropriate to the current stage.
 func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, exit func()) {
 	prefix := "Error encountered during job: %s"
 	if c.Run != nil || c.Prepare != nil {
@@ -29,11 +28,13 @@ func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, e
 	exit()
 }
 
-// JobContext generates AbstractExecutor struct with available context
-// provided by the custom executor providing an established Configurer,
-// ExecutorEnv, and stage specific values. Along with a Logger generated
-// based upon the identified context.
-func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecutor, logging.Logger, error) {
+// JobContext generates AbstractExecutor struct with available context provided by the custom
+// executor providing an established Configurer, ExecutorEnv, and stage specific values. Along
+// with a Logger generated based upon the identified context.
+func JobContext(
+	c arguments.ConcreteArgs,
+	exit func(),
+) (*executors.AbstractExecutor, logging.Logger, error) {
 	cfg, err := newConfigurer(c)
 	if err != nil {
 		return nil, nil, fmt.Errorf("unable to establish Configurer: %w", err)
@@ -77,7 +78,9 @@ func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
 func newExecutorEnv(stateful bool) (env envparser.ExecutorEnv, err error) {
 	env, err = envparser.Fetcher(stateful)
 	if err != nil {
-		return envparser.ExecutorEnv{}, fmt.Errorf("unable to parse runner environment: %w", err)
+		return envparser.ExecutorEnv{}, fmt.Errorf(
+			"unable to parse runner environment: %w", err,
+		)
 	}
 	return
 }
@@ -92,8 +95,7 @@ func stateReq(c arguments.ConcreteArgs) bool {
 	return true
 }
 
-// stageConfig realizes custom executor stage specific configuration
-// not mainted through other factories.
+// stageConfig realizes stage specific configuration not maintained in other factories.
 func stageConfig(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	switch {
 	case c.Config != nil:
@@ -119,7 +121,12 @@ func execOptions(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit 
 
 	ec, err := ae.Cfg.PrepareState(req)
 	if err != nil {
-		StdError(c, "unable to PrepareState for specified configuration (--configuration), please verify encoding", ae.Msg, exit)
+		StdError(
+			c,
+			"unable to PrepareState for configuration (--configuration), please verify encoding",
+			ae.Msg,
+			exit,
+		)
 	}
 	os.Setenv(configure.EnvVariable, ec)
 	ae.ExecOptions = ec

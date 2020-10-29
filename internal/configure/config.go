@@ -26,7 +26,9 @@ func NewConfig(tar string) (cfg Config, err error) {
 		var decoded []byte
 		decoded, err = base64.StdEncoding.DecodeString(encoded)
 		if err != nil {
-			return Config{}, fmt.Errorf("error executing DecodeString() on %s contents, %w", EnvVariable, err)
+			return Config{}, fmt.Errorf(
+				"error executing DecodeString() on %s contents, %w", EnvVariable, err,
+			)
 		}
 		cfg.opt, err = loadContents(string(decoded))
 	} else {
@@ -95,7 +97,9 @@ func loadFile(file string) (Options, error) {
 // loadContents decodes the already read contents of a TOML file into the Options struct.
 func loadContents(contents string) (Options, error) {
 	if contents == "" {
-		return Options{}, fmt.Errorf("missing configuration, expected in runner environment (%s)", EnvVariable)
+		return Options{}, fmt.Errorf(
+			"missing configuration, expected in runner environment (%s)", EnvVariable,
+		)
 	}
 
 	var cfg Options

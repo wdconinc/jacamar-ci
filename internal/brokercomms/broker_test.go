@@ -27,7 +27,7 @@ type brokerTests struct {
 }
 
 func createPEM(t *testing.T) string {
-	// Key from jwt.io (already pubically availabe).
+	// Key from jwt.io (already publicly available).
 	key := `-----BEGIN RSA PRIVATE KEY-----
 MIIEogIBAAKCAQEAnzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA+kzeVOVpVWw
 kWdVha4s38XM/pa/yr47av7+z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr/Mr
@@ -67,7 +67,9 @@ func TestNewJob(t *testing.T) {
 	defer ctrl.Finish()
 
 	slog := mock_logging.NewMockLogger(ctrl)
-	slog.EXPECT().Debug(gomock.Eq("failed fetchKey (/invalid/key/file/): open /invalid/key/file/: no such file or directory")).Times(1)
+	slog.EXPECT().Debug(
+		gomock.Eq("failed fetchKey (/invalid/key/file/): open /invalid/key/file/: no such file or directory"),
+	).Times(1)
 
 	tests := map[string]brokerTests{
 		"unsupported none algorithm type defined": {
@@ -75,7 +77,10 @@ func TestNewJob(t *testing.T) {
 				Alg: "none",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unsupported alg (none) defined for broker configuration")
+				assert.EqualError(
+					t, err,
+					"unsupported alg (none) defined for broker configuration",
+				)
 			},
 		},
 		"HMAC (HS256) unsupported": {
@@ -84,7 +89,10 @@ func TestNewJob(t *testing.T) {
 				Alg: "HS256",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unsupported alg (HS256) defined for broker configuration")
+				assert.EqualError(
+					t, err,
+					"unsupported alg (HS256) defined for broker configuration",
+				)
 			},
 		},
 		"RSA (RS256) signed JWT successfully created": {
@@ -104,7 +112,7 @@ func TestNewJob(t *testing.T) {
 			assertRegisterer: func(t *testing.T, r Registerer) {
 				// exp/nbf are set we can't check against a static value
 				encoded := r.JacamarJWT()
-				assert.NotZero(t, encoded, "emptry encoded jwt returned")
+				assert.NotZero(t, encoded, "empty encoded jwt returned")
 			},
 		},
 		"RSA (RS256) failed to fetch key": {
@@ -115,7 +123,10 @@ func TestNewJob(t *testing.T) {
 				PEMFile: "/invalid/key/file/",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "failed to retrieve PEM, please verify RSA configuration")
+				assert.EqualError(
+					t, err,
+					"failed to retrieve PEM, please verify RSA configuration",
+				)
 			},
 		},
 	}
@@ -181,7 +192,10 @@ func TestRSA_PostJWT(t *testing.T) {
 		"bad http request (400) encountered": {
 			reg: mockRSA("bad-request.localhost/", pem),
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "failed to post job data to broker, 400 Bad Request")
+				assert.EqualError(
+					t, err,
+					"failed to post job data to broker, 400 Bad Request",
+				)
 			},
 		},
 		"go error encountered during http request": {

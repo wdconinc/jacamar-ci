@@ -112,7 +112,7 @@ func (r Rules) realize(stage, dir string, eval []string) []string {
 	return eval
 }
 
-// restrictCmdLine realizes the specific implemention of the UnrestrictedCmdline rule.
+// restrictCmdLine realizes the specific implementation of the UnrestrictedCmdline rule.
 func (r Rules) restrictCmdLine(stage, dir string, eval []string) []string {
 	if potentialGitStage(stage) {
 		eval = append(eval, "")
@@ -158,7 +158,7 @@ func replaceSlice(s []string, old, new string) []string {
 	return s
 }
 
-// restrictUserCreds realizes the specific implemention of the AllowUserCredentials rule.
+// restrictUserCreds realizes the specific implementation of the AllowUserCredentials rule.
 func (r Rules) restrictUserCreds(eval []string) []string {
 	index := len(git)
 	for i := range eval {
@@ -170,7 +170,7 @@ func (r Rules) restrictUserCreds(eval []string) []string {
 	return eval
 }
 
-// redactVars realizes the specific implemention of the RedactedEnvVars rule.
+// redactVars realizes the specific implementation of the RedactedEnvVars rule.
 func (r Rules) redactVars(eval []string) []string {
 	for _, pre := range r.redactedPrefixes {
 		for i, val := range eval {
@@ -185,7 +185,7 @@ func (r Rules) redactVars(eval []string) []string {
 
 // gitRemoveToken parses any provided git command for a token in the https:// url
 // and removes it. Example url where the goal is to remove 'ciJobToken':
-//"https://gitlab-ci-token:ciJobToken@gitlab.example.com/user/scratch-space.git"
+// "https://gitlab-ci-token:ciJobToken@gitlab.example.com/user/scratch-space.git"
 func gitRemoveToken(s string) string {
 	i := strings.Index(s, gitCIUser)
 	j := strings.Index(s[i:], "@")
@@ -207,9 +207,10 @@ func openScript(filepath string) (s []string, err error) {
 }
 
 // artifactsExportToken removes the use of --id to provide a token to the
-// artifact uploader/downloader and insted relies on export (Bash).
+// artifact uploader/downloader and instead relies on export (Bash).
 func artifactsExportToken(s string) string {
-	// $\'gitlab-runner\' "artifacts-uploader" "--url" "https://gitlab.example.com/" "--token" "ciJobToken" "--id" "12"
+	// $\'gitlab-runner\' "artifacts-uploader" "--url" "https://gitlab.example.com/"
+	// "--token" "ciJobToken" "--id" "12"
 	re := regexp.MustCompile(`"--token"\s"(.*?)"`)
 	match := re.FindAllStringSubmatch(s, -1)
 	for _, v := range match {
@@ -224,7 +225,7 @@ func artifactsExportToken(s string) string {
 	return s
 }
 
-// CreateGitAskpass safely generates a script for handeling Git credentials
+// CreateGitAskpass safely generates a script for handling Git credentials
 // (see https://git-scm.com/docs/gitcredentials) that will provide the token
 // back to any git command so long as the GIT_ASKPASS environment variable
 // is set. Invoking this function is required to realize the AllowUserCredentials

@@ -59,7 +59,7 @@ func Test_jacamarCmd(t *testing.T) {
 
 // All *Error functions realize very basic test cases on simply function. They are only
 // here to enforce the desired functionality in avoiding exposing unknown error messages to the CI users.
-func Test_ErrorNessages(t *testing.T) {
+func Test_ErrorMessages(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -74,40 +74,72 @@ func Test_ErrorNessages(t *testing.T) {
 
 	m := mock_logging.NewMockMessenger(ctrl)
 	// jobCtxError
-	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("unable to identify job context, please verify configuration/deployment")).Times(1)
-	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("error during JobContext() process, full error message")).Times(1)
+	m.EXPECT().Stderr(
+		gomock.Any(),
+		gomock.Eq("unable to identify job context, please verify configuration/deployment"),
+	).Times(1)
+	m.EXPECT().Stderr(
+		gomock.Any(),
+		gomock.Eq("error during JobContext() process, full error message"),
+	).Times(1)
 	// authError
-	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("you are current unauthorized to use this runner")).Times(1)
-	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("error during NewValidUser() process, full error message")).Times(1)
+	m.EXPECT().Stderr(
+		gomock.Any(),
+		gomock.Eq("you are current unauthorized to use this runner"),
+	).Times(1)
+	m.EXPECT().Stderr(
+		gomock.Any(),
+		gomock.Eq("error during NewValidUser() process, full error message"),
+	).Times(1)
 	// runMechError
-	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("error during runMechanism() creation full error message")).Times(1)
-	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("error encountered while attempting to initialize runner mechanism")).Times(1)
+	m.EXPECT().Stderr(
+		gomock.Any(),
+		gomock.Eq("error during runMechanism() creation full error message"),
+	).Times(1)
+	m.EXPECT().Stderr(
+		gomock.Any(),
+		gomock.Eq("error encountered while attempting to initialize runner mechanism"),
+	).Times(1)
 	// brokerError
-	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("error during broker service configuration, full error message")).Times(1)
-	m.EXPECT().Stderr(gomock.Any(), gomock.Eq("error encountered while configuring support for broker service")).Times(1)
+	m.EXPECT().Stderr(
+		gomock.Any(),
+		gomock.Eq("error during broker service configuration, full error message"),
+	).Times(1)
+	m.EXPECT().Stderr(
+		gomock.Any(),
+		gomock.Eq("error encountered while configuring support for broker service"),
+	).Times(1)
 
-	t.Run("jobCtxError - cleanup phase error, complete message", func(t *testing.T) {
-		jobCtxError(clean, m, errMsg)
-	})
-	t.Run("jobCtxError - non-cleanup phase error, protected message", func(t *testing.T) {
-		jobCtxError(config, m, errMsg)
-	})
-	t.Run("authError - cleanup phase error, complete message", func(t *testing.T) {
-		authError(clean, m, errMsg)
-	})
-	t.Run("authError - non-cleanup phase error, protected message", func(t *testing.T) {
-		authError(config, m, errMsg)
-	})
-	t.Run("runMechError - cleanup phase error, complete message", func(t *testing.T) {
-		runMechError(clean, m, errMsg)
-	})
-	t.Run("runMechError - non-cleanup phase error, protected message", func(t *testing.T) {
-		runMechError(config, m, errMsg)
-	})
-	t.Run("brokerError - cleanup phase error, complete message", func(t *testing.T) {
-		brokerError(clean, m, errMsg)
-	})
-	t.Run("brokerError - non-cleanup phase error, protected message", func(t *testing.T) {
-		brokerError(config, m, errMsg)
-	})
+	t.Run("jobCtxError - cleanup phase error, complete message",
+		func(t *testing.T) {
+			jobCtxError(clean, m, errMsg)
+		})
+	t.Run("jobCtxError - non-cleanup phase error, protected message",
+		func(t *testing.T) {
+			jobCtxError(config, m, errMsg)
+		})
+	t.Run("authError - cleanup phase error, complete message",
+		func(t *testing.T) {
+			authError(clean, m, errMsg)
+		})
+	t.Run("authError - non-cleanup phase error, protected message",
+		func(t *testing.T) {
+			authError(config, m, errMsg)
+		})
+	t.Run("runMechError - cleanup phase error, complete message",
+		func(t *testing.T) {
+			runMechError(clean, m, errMsg)
+		})
+	t.Run("runMechError - non-cleanup phase error, protected message",
+		func(t *testing.T) {
+			runMechError(config, m, errMsg)
+		})
+	t.Run("brokerError - cleanup phase error, complete message",
+		func(t *testing.T) {
+			brokerError(clean, m, errMsg)
+		})
+	t.Run("brokerError - non-cleanup phase error, protected message",
+		func(t *testing.T) {
+			brokerError(config, m, errMsg)
+		})
 }

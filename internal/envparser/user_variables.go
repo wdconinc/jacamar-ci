@@ -12,17 +12,15 @@ func TrustJobToken() string {
 	return os.Getenv("TRUSTED_CI_JOB_TOKEN")
 }
 
-// NoBashProfile returns a boolean if the CI user has specified they are
-// expecting a baseline bash environment created with the '--noprofile'
-// argument.
+// NoBashProfile returns a boolean if the CI user has specified they are expecting a baseline
+// bash environment created with the '--noprofile' argument.
 func NoBashProfile() bool {
 	return trueEnvVar(UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE")
 }
 
-// EtcProfileOnly returns a boolean if the CI user has specified they are
-// expecting a baseline bash environment created with the
-// '--noprofile' argument and further ensuring /etc/profile is sourced
-// prior to script execution.
+// EtcProfileOnly returns a boolean if the CI user has specified they are expecting a baseline
+// bash environment created with the '--noprofile' argument and further ensuring /etc/profile
+// is sourced prior to script execution.
 func EtcProfileOnly() bool {
 	return trueEnvVar(UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY")
 }
@@ -46,7 +44,9 @@ func verifyJWTFromat() (string, error) {
 	if found {
 		re := regexp.MustCompile(`^[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]*$`)
 		if !re.MatchString(encoded) {
-			return "", errors.New("non-standard CI_JOB_JWT detected in environment, do not attempt to influence this variable")
+			return "", errors.New(
+				"non-standard CI_JOB_JWT detected in environment, do not change this variable",
+			)
 		}
 	}
 	return encoded, nil

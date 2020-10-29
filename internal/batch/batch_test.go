@@ -6,6 +6,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 )
@@ -47,7 +48,11 @@ func TestJob_CheckIllegalArgs(t *testing.T) {
 				userArgs:    []string{"-o", "output", "-b", "--Time=1h"},
 			},
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, s, "Illegal argument detected, may cause unwanted results. Please remove: -o --Time=1h")
+				assert.Equal(
+					t,
+					s,
+					"Illegal argument detected, may cause unwanted results. Please remove: -o --Time=1h",
+				)
 			},
 		},
 		"multiple illegal argument that also contains a string literal": {
@@ -56,7 +61,11 @@ func TestJob_CheckIllegalArgs(t *testing.T) {
 				userArgs:    []string{"-a", "test", "--Time=%s", "--Error=%e"},
 			},
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, s, "Illegal argument detected, may cause unwanted results. Please remove:--Time=%s --Error=%e")
+				assert.Equal(
+					t,
+					s,
+					"Illegal argument detected, may cause unwanted results. Please remove:--Time=%s --Error=%e",
+				)
 			},
 		},
 	}
@@ -77,7 +86,10 @@ func Test_NewBatchJob(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_logging.NewMockMessenger(ctrl)
-	m.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").Times(1)
+	m.EXPECT().Warn(
+		"No %s variable detected, please check your CI job if this is unexpected.",
+		"SCHEDULER_PARAMETERS",
+	).Times(1)
 
 	tests := map[string]batchTests{
 		"valid Manager created, no SchedulerBin or ArgumentsVariable defined": {
@@ -93,7 +105,12 @@ func Test_NewBatchJob(t *testing.T) {
 				assert.Equal(t, mng.BatchCmd(), "batch")
 				assert.Equal(t, mng.StateCmd(), "state")
 				assert.Equal(t, mng.StopCmd(), "stop")
-				assert.Equal(t, mng.UserArgs(), "", "no user arguments should be defined")
+				assert.Equal(
+					t,
+					mng.UserArgs(),
+					"",
+					"no user arguments should be defined",
+				)
 			},
 		},
 		"valid Manager created, SchedulerBin and ArgumentsVariables defined": {
@@ -161,7 +178,10 @@ func TestJob_NFSTimeout(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_logging.NewMockMessenger(ctrl)
-	m.EXPECT().Warn("Invalid nfs_timeout configuration specified by runner configuration: %s", "time: invalid duration \"string\"").Times(1)
+	m.EXPECT().Warn(
+		"Invalid nfs_timeout configuration specified by runner configuration: %s",
+		"time: invalid duration \"string\"",
+	).Times(1)
 
 	tests := map[string]batchTests{
 		"valid time duration string provided": {

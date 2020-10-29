@@ -1,5 +1,5 @@
 // Package basic implements a non-interfering runner interface that
-// redirects all input to the undering commander for execution.
+// redirects all input to the underlying commander for execution.
 package basic
 
 import (
@@ -52,7 +52,12 @@ func (m *mechanism) CacheDir() string {
 	return m.cacheDir
 }
 
-func (m *mechanism) TransferScript(path, stage string, env envparser.ExecutorEnv, cfg configure.Auth) error {
+func (m *mechanism) TransferScript(
+	path string,
+	stage string,
+	env envparser.ExecutorEnv,
+	cfg configure.Auth,
+) error {
 	rules := augmenter.Rules{
 		UnrestrictedCmdline:  false,
 		AllowUserCredentials: false,

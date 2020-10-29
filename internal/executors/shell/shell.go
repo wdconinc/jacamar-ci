@@ -29,7 +29,7 @@ func (e *executor) Cleanup() error {
 	return nil
 }
 
-// NewExecutor generates a valid Shell executor that fullfills the executors.Executor interface.
+// NewExecutor generates a valid Shell executor that fulfills the executors.Executor interface.
 func NewExecutor(ae *executors.AbstractExecutor) *executor {
 	return &executor{
 		absExec: ae,

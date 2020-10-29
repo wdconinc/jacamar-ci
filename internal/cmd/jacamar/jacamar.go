@@ -60,7 +60,11 @@ func Start(c arguments.ConcreteArgs) {
 	}
 }
 
-func establishAbstract(c arguments.ConcreteArgs, msg logging.Messenger, done chan struct{}) *executors.AbstractExecutor {
+func establishAbstract(
+	c arguments.ConcreteArgs,
+	msg logging.Messenger,
+	done chan struct{},
+) *executors.AbstractExecutor {
 	ae, sLog, err := preparations.JobContext(c, sysExit)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
@@ -85,19 +89,31 @@ func establishAbstract(c arguments.ConcreteArgs, msg logging.Messenger, done cha
 	return ae
 }
 
-func prepareExec(ae *executors.AbstractExecutor, exec executors.Executor, c arguments.ConcreteArgs) {
+func prepareExec(
+	ae *executors.AbstractExecutor,
+	exec executors.Executor,
+	c arguments.ConcreteArgs,
+) {
 	if err := ae.Prepare(exec); err != nil {
 		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
 	}
 }
 
-func runExec(ae *executors.AbstractExecutor, exec executors.Executor, c arguments.ConcreteArgs) {
+func runExec(
+	ae *executors.AbstractExecutor,
+	exec executors.Executor,
+	c arguments.ConcreteArgs,
+) {
 	if err := ae.Run(exec); err != nil {
 		preparations.StdError(c, err.Error(), ae.Msg, buildExit)
 	}
 }
 
-func cleanupExec(ae *executors.AbstractExecutor, exec executors.Executor, c arguments.ConcreteArgs) {
+func cleanupExec(
+	ae *executors.AbstractExecutor,
+	exec executors.Executor,
+	c arguments.ConcreteArgs,
+) {
 	if err := usertools.PreCleanupVerification(ae.Auth); err != nil {
 		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
 	}
@@ -139,8 +155,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
 }
 
 func init() {
-	// Initialize exit status requirements in order to facilitate potential
-	// failures at any stage of initlation.
+	// Initialize exit status in order to facilitate potential failures at any stage.
 	sys, build := envparser.ExitCodes()
 	sysExit = func() { os.Exit(sys) }
 	buildExit = func() { os.Exit(build) }

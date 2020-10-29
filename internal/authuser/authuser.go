@@ -1,6 +1,6 @@
-// Package authuser (authorize user) maintains the complete authorization flow, leveraging the job's
-// configuration as well as context provided by the custom executor to ensure a fully authorized
-// user is identified for the CI job.
+// Package authuser (authorize user) maintains the complete authorization flow, leveraging
+// the job's configuration as well as context provided by the custom executor to ensure a
+// fully authorized user is identified for the CI job.
 package authuser
 
 import (
@@ -66,11 +66,15 @@ func (u UserContext) HomeDir() string {
 func (u UserContext) IntegerID() (uid int, gid int, err error) {
 	uid, err = strconv.Atoi(u.uid)
 	if err != nil {
-		return -1, -1, fmt.Errorf(fmt.Sprintf("unable to convert valid user's UID (%s)", u.uid))
+		return -1, -1, fmt.Errorf(
+			fmt.Sprintf("unable to convert valid user's UID (%s)", u.uid),
+		)
 	}
 	gid, err = strconv.Atoi(u.gid)
 	if err != nil {
-		return -1, -1, fmt.Errorf(fmt.Sprintf("unable to convert valid user's GID (%s)", u.gid))
+		return -1, -1, fmt.Errorf(
+			fmt.Sprintf("unable to convert valid user's GID (%s)", u.gid),
+		)
 	}
 	return
 }
@@ -122,7 +126,10 @@ func CurrentUser() (*user.User, error) {
 	return user.Current()
 }
 
-func establishValidators(cfg configure.Configurer, env envparser.ExecutorEnv) (validators, error) {
+func establishValidators(
+	cfg configure.Configurer,
+	env envparser.ExecutorEnv,
+) (validators, error) {
 	rs, err := validation.NewRunAs(cfg.Auth())
 	if err != nil {
 		return validators{}, fmt.Errorf("failed to establish RunAs validator: %w", err)
@@ -140,7 +147,12 @@ func establishValidators(cfg configure.Configurer, env envparser.ExecutorEnv) (v
 // will be handled. A boolean must be provided in order to convey if the authorization flow
 // is executed (job state cannot be established). Once the process is completed the user context is
 // immutable and should only be accessed through the provided interface.
-func NewAuthorizedUser(cfg configure.Configurer, env envparser.ExecutorEnv, sLog logging.Logger, authFlow bool) (Authorized, error) {
+func NewAuthorizedUser(
+	cfg configure.Configurer,
+	env envparser.ExecutorEnv,
+	sLog logging.Logger,
+	authFlow bool,
+) (Authorized, error) {
 	if env.StatefulEnv.Username != "" {
 		return processFromState(env.StatefulEnv, sLog)
 	}
@@ -153,9 +165,13 @@ func NewAuthorizedUser(cfg configure.Configurer, env envparser.ExecutorEnv, sLog
 
 	auth, err := processFlow(cfg, env, vs, authFlow)
 	if err != nil {
-		sLog.Error(strings.Join([]string{"Failed to authorize user for CI job execution: ", err.Error()}, ""))
+		sLog.Error(strings.Join([]string{
+			"Failed to authorize user for CI job execution: ", err.Error(),
+		}, ""))
 	} else {
-		sLog.Info(strings.Join([]string{"User ", auth.Username(), " authorized for CI job execution."}, ""))
+		sLog.Info(strings.Join([]string{
+			"User ", auth.Username(), " authorized for CI job execution.",
+		}, ""))
 	}
 	return auth, err
 }

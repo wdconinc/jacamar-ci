@@ -24,13 +24,18 @@ type proj struct {
 	Driver   map[string]string `json:"driver"`
 }
 
-// ConfigExec realizes the config_exec custom executor stage. It will run without leveraing any authorized
-// user, instead valid JSON payload is created for the upstream runner to ingest.
+// ConfigExec realizes the config_exec custom executor stage. It will run without leveraging
+// any authorized user, instead valid JSON payload is created for the upstream runner to ingest.
 // No local system changes should made as part of this stage.
 func ConfigExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit func()) {
 	js, err := configJSON(ae)
 	if err != nil {
-		StdError(c, fmt.Sprintf("unable to construct job configuration payload: %s", err.Error()), ae.Msg, exit)
+		StdError(
+			c,
+			fmt.Sprintf("unable to construct job configuration payload: %s", err.Error()),
+			ae.Msg,
+			exit,
+		)
 	}
 	ae.Msg.Stdout(js) // Print configuration.
 }

@@ -4,9 +4,6 @@ import (
 	"errors"
 	"testing"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
-
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
@@ -14,6 +11,8 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
@@ -60,8 +59,14 @@ func Test_establishAbstract(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_logging.NewMockMessenger(ctrl)
-	m.EXPECT().Stderr(gomock.Any(), "unable to identify job context, please verify configuration/deployment")
-	m.EXPECT().Stderr(gomock.Any(), "you are current unauthorized to use this runner")
+	m.EXPECT().Stderr(
+		gomock.Any(),
+		"unable to identify job context, please verify configuration/deployment",
+	)
+	m.EXPECT().Stderr(
+		gomock.Any(),
+		"you are current unauthorized to use this runner",
+	)
 
 	tests := map[string]authTests{
 		"config_exec - failed to establish job context": {
@@ -146,7 +151,11 @@ func Test_runMechanism(t *testing.T) {
 				Cfg: missing,
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid runner configuration, downscope must be defined in order to support the authorization process")
+				assert.EqualError(
+					t,
+					err,
+					"invalid runner configuration, downscope must be defined",
+				)
 			},
 		},
 		"none downscope mechanism defined": {
@@ -163,7 +172,11 @@ func Test_runMechanism(t *testing.T) {
 				Cfg: setgid,
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
+				assert.EqualError(
+					t,
+					err,
+					"invalid runner configuration, ensure supported downscope is defined",
+				)
 			},
 		},
 		"configuration, setuid run mechanism": {

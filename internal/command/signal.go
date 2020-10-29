@@ -39,7 +39,7 @@ func (a *AbstractCommander) MonitorTermination(cmd *exec.Cmd, done chan struct{}
 		default:
 			if a.TermCaptured {
 				a.Mutex.Lock()
-				a.manaageTermination(cmd.Process)
+				a.manageTermination(cmd.Process)
 				a.Mutex.Unlock()
 				return
 			}
@@ -48,7 +48,7 @@ func (a *AbstractCommander) MonitorTermination(cmd *exec.Cmd, done chan struct{}
 	}
 }
 
-func (a *AbstractCommander) manaageTermination(proc *os.Process) {
+func (a *AbstractCommander) manageTermination(proc *os.Process) {
 	if proc == nil {
 		return
 	}

@@ -52,7 +52,10 @@ func TestUserContext_validateABLists(t *testing.T) {
 			auth:     full,
 			username: "u3",
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "u3, is not in the user allowlist and is in the user blocklist")
+				assert.EqualError(
+					t, err,
+					"u3, is not in the user allowlist and is in the user blocklist",
+				)
 			},
 		},
 		"defined in group allowlist (match)": {
@@ -68,7 +71,10 @@ func TestUserContext_validateABLists(t *testing.T) {
 			username: "u6",
 			groups:   []string{"g6"},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "a group allowlist exists, but u6 is not a member of any defined group")
+				assert.EqualError(
+					t, err,
+					"a group allowlist exists, but u6 is not a member of any defined group",
+				)
 			},
 		},
 		"defined in group blocklist": {
@@ -76,7 +82,10 @@ func TestUserContext_validateABLists(t *testing.T) {
 			username: "u7",
 			groups:   []string{"g7"},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "u7, is not on the user allowlist and is in the group blocklist")
+				assert.EqualError(
+					t, err,
+					"u7, is not on the user allowlist and is in the group blocklist",
+				)
 			},
 		},
 		"defined in user allowlist + user blocklist + group allowlist + group blocklist": {

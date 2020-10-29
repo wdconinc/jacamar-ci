@@ -5,6 +5,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 )
 
@@ -61,38 +62,3 @@ func Test_PreCleanupVerification(t *testing.T) {
 		})
 	}
 }
-
-/*
-func Test_VerifyDirectories(t *testing.T) {
-	tests := map[string]dirTests{
-		"a specified directory does not exist": {
-			dirs: []string{"/var/tmp", "/directory/does/not/exist"},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "expected directory /directory/does/not/exist not found")
-			},
-		},
-		"only valid (existing) directory specified": {
-			dirs: []string{"/var/tmp"},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"no directories specified": {
-			dirs: []string{},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			err := VerifyDirectories(tt.dirs)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
-}
-*/

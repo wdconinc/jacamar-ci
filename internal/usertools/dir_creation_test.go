@@ -2,6 +2,8 @@ package usertools
 
 import (
 	"errors"
+	"fmt"
+	"io/ioutil"
 	"os"
 	"os/user"
 	"testing"
@@ -23,12 +25,12 @@ type dirTests struct {
 	assertCreation func(*testing.T, []string)
 }
 
-func mocksFunctional(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
+func mocksFunctional(ctrl *gomock.Controller, dir string) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BaseDir().Return("/var/tmp/ci").AnyTimes()
-	m.EXPECT().BuildsDir().Return("/var/tmp/ci/builds").AnyTimes()
-	m.EXPECT().CacheDir().Return("/var/tmp/ci/cache").AnyTimes()
-	m.EXPECT().ScriptDir().Return("/var/tmp/ci/script").AnyTimes()
+	m.EXPECT().BaseDir().Return(dir).AnyTimes()
+	m.EXPECT().BuildsDir().Return(dir + "/builds").AnyTimes()
+	m.EXPECT().CacheDir().Return(dir + "/cache").AnyTimes()
+	m.EXPECT().ScriptDir().Return(dir + "/script").AnyTimes()
 	return m
 }
 
@@ -51,10 +53,9 @@ func mocksInvalidBuilds(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 }
 
 func TestCreateDirectories(t *testing.T) {
+	baseDir, _ := ioutil.TempDir(t.TempDir(), "ci-dir")
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
-
-	defer os.RemoveAll("/var/tmp/ci")
 
 	tests := map[string]dirTests{
 		"undefined basedir": {
@@ -64,7 +65,7 @@ func TestCreateDirectories(t *testing.T) {
 			},
 		},
 		"functional directory creation process": {
-			au: mocksFunctional(ctrl),
+			au: mocksFunctional(ctrl, baseDir),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -105,19 +106,15 @@ func TestCreateDirectories(t *testing.T) {
 }
 
 func Test_verifyBasePermissions(t *testing.T) {
-	os.Mkdir("/var/tmp/ci", FilePermissions)
-	defer os.RemoveAll("/var/tmp/ci")
-
-	badPerm := "/var/tmp/badpermissions"
-	os.Mkdir(badPerm, 0706)
-	os.Chmod(badPerm, 0706) // Bypass syscall to umask
-	defer os.RemoveAll(badPerm)
+	goodDir, _ := ioutil.TempDir(t.TempDir(), "ci-permissions")
+	badPerm, _ := ioutil.TempDir(t.TempDir(), "bad-permissions")
+	_ = os.Chmod(badPerm, 0706) // Bypass syscall to umask
 
 	usr, _ := user.Current()
 
 	tests := map[string]dirTests{
 		"correct directory permissions found": {
-			dir: "/var/tmp/ci",
+			dir: goodDir,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -141,7 +138,7 @@ func Test_verifyBasePermissions(t *testing.T) {
 			},
 		},
 		"invalid current user detected": {
-			dir: "/var/tmp/ci",
+			dir: goodDir,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
@@ -150,16 +147,23 @@ func Test_verifyBasePermissions(t *testing.T) {
 			},
 		},
 		"invalid ownership detected": {
-			dir: "/var/tmp/ci",
+			dir: goodDir,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid ownership detected on directory /var/tmp/ci, this must be manually addressed before jobs can continue")
+				assert.EqualError(
+					t,
+					err,
+					fmt.Sprintf(
+						"invalid ownership detected on directory %s, this must be manually addressed",
+						goodDir,
+					),
+				)
 			},
 			mockCurUsrFactory: func() (*user.User, error) {
 				return &user.User{Uid: "42"}, nil
 			},
 		},
 		"nested directory does not exist": {
-			dir: "/var/tmp/ci/builds/test",
+			dir: goodDir + "/builds/test",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -184,8 +188,7 @@ func Test_verifyBasePermissions(t *testing.T) {
 }
 
 func Test_mkdir(t *testing.T) {
-	tarPath := "/var/tmp/Test_mkdir"
-	defer os.RemoveAll(tarPath)
+	tarPath, _ := ioutil.TempDir(t.TempDir(), "mkdir")
 
 	tests := map[string]dirTests{
 		"target directory successfully created": {

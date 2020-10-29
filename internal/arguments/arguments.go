@@ -19,7 +19,7 @@ type RunCmd struct {
 
 // CleanupCmd defines the arguments for the cleanup_exec stage.
 type CleanupCmd struct {
-	Configuration string `arg:"" help:"Target configuration for the runner, expected full path to TOML compliant file. Resupplying to cleanup can assist in better identifying error messages that may have lead to early failures in the config stage."`
+	Configuration string `arg:"" help:"Target configuration for the runner, expected full path to TOML compliant file."`
 }
 
 // ConcreteArgs organizes all supported subcommands.

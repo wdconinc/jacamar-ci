@@ -11,12 +11,19 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
-// IdentifyDirectories updates the appropriate directories in the UserContext (Basedir, BuildsDir, CacheDir),
-// returning an error if encountered in the process. A fully validated user's context is required before
-// invoking this method. No directories are created as part of this process.
-func (u *UserContext) identifyDirectories(gen configure.General, req envparser.RequiredEnv, jwtClaims gitlabjwt.Claims) error {
+// IdentifyDirectories updates the appropriate directories in the UserContext (Basedir,
+// BuildsDir, CacheDir), returning an error if encountered in the process. A fully
+// validated user's context is required before invoking this method. No directories
+// are created as part of this process.
+func (u *UserContext) identifyDirectories(
+	gen configure.General,
+	req envparser.RequiredEnv,
+	jwtClaims gitlabjwt.Claims,
+) error {
 	if u.homeDir == "" || u.username == "" {
-		return fmt.Errorf("incomplete user context detected, aborting build directory identification")
+		return fmt.Errorf(
+			"incomplete user context detected, aborting build directory identification",
+		)
 	}
 
 	if gen.DataDir == "$HOME" {
@@ -28,10 +35,16 @@ func (u *UserContext) identifyDirectories(gen configure.General, req envparser.R
 	}
 
 	// Missing upstream context for the defined (config.toml) build/cache directory.
-	return fmt.Errorf("undefined 'data_dir' unsupported, please updated your configuration")
+	return fmt.Errorf(
+		"undefined 'data_dir' unsupported, please updated your configuration",
+	)
 }
 
-func (u *UserContext) prepHomeDataDir(gen configure.General, req envparser.RequiredEnv, jwtClaims gitlabjwt.Claims) {
+func (u *UserContext) prepHomeDataDir(
+	gen configure.General,
+	req envparser.RequiredEnv,
+	jwtClaims gitlabjwt.Claims,
+) {
 	u.baseDir = u.homeDir + "/.jacamar-ci"
 	u.buildsDir = buildDir(u.baseDir, req)
 	u.cacheDir = cacheDir(u.baseDir)
@@ -46,7 +59,11 @@ func (u *UserContext) prepHomeDataDir(gen configure.General, req envparser.Requi
 	}
 }
 
-func (u *UserContext) prepDefinedDataDir(gen configure.General, req envparser.RequiredEnv, jwtClaims gitlabjwt.Claims) {
+func (u *UserContext) prepDefinedDataDir(
+	gen configure.General,
+	req envparser.RequiredEnv,
+	jwtClaims gitlabjwt.Claims,
+) {
 	u.baseDir = strings.TrimSpace(gen.DataDir) + "/" + u.username
 	u.buildsDir = buildDir(u.baseDir, req)
 	u.cacheDir = cacheDir(u.baseDir)

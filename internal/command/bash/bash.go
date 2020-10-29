@@ -28,7 +28,7 @@ func (s *shell) PipeOutput(stdin string) error {
 	}
 
 	s.abs.Mutex.Lock()
-	var cmd *exec.Cmd = &exec.Cmd{}
+	cmd := &exec.Cmd{}
 	command.CloneCmd(s.cmd, cmd)
 
 	if s.abs.ManageSig {
@@ -51,7 +51,7 @@ func (s *shell) ReturnOutput(stdin string) (string, error) {
 	}
 
 	s.abs.Mutex.Lock()
-	var cmd *exec.Cmd = &exec.Cmd{}
+	cmd := &exec.Cmd{}
 	command.CloneCmd(s.cmd, cmd)
 
 	if s.abs.ManageSig {
@@ -100,14 +100,16 @@ type Factory struct {
 	AbsCmdr *command.AbstractCommander
 }
 
-// CreateStdShell generates a shell that is targed at authorization level command execution.
+// CreateStdShell generates a shell that is targeted at authorization level command execution.
 // Upon successful creation a command ($ bash) will be defined for future runs, via
 // stdin. No setuid (or similar) mechanism are enabled and the current environment is
 // replicated in the command. It is expected that this is used as part of a Jacamar-Auth
 // application with no downscoping specified.
 func (f Factory) CreateStdShell() (*shell, error) {
 	if f.AbsCmdr == nil {
-		return nil, errors.New("AbstractCommander structure is nil, verify factory for CreateStdShell")
+		return nil, errors.New(
+			"AbstractCommander structure is nil, verify factory for CreateStdShell",
+		)
 	}
 
 	s := &shell{
@@ -120,13 +122,15 @@ func (f Factory) CreateStdShell() (*shell, error) {
 	return s, nil
 }
 
-// CreateBaseShell generates a shell that is targed at job level command/script execution.
+// CreateBaseShell generates a shell that is targeted at job level command/script execution.
 // Upon successful creation a command ($ env -i HOME=? bash ?) will be defined for future
 // runs, via stdin. Runs are always presented with a completely clean bash login shell.
 // It is expected that this is invoked as part of the Jacamar application.
 func (f Factory) CreateBaseShell(au authuser.Authorized) (*shell, error) {
 	if f.AbsCmdr == nil {
-		return nil, errors.New("AbstractCommander structure is nil, verify factory for CreateBaseShell")
+		return nil, errors.New(
+			"AbstractCommander structure is nil, verify factory for CreateBaseShell",
+		)
 	}
 
 	s := &shell{
@@ -158,9 +162,15 @@ func (f Factory) CreateBaseShell(au authuser.Authorized) (*shell, error) {
 // runs, via stdin. Runs are always presented with a controlled command environment. Only
 // custom executor defined variables (e.g. CUSTOM_ENV_) will be replicated. It is
 // expected that this is used as part of a Jacamar-Auth application when downscoping is specified.
-func (f Factory) CreateSetuidShell(au authuser.Authorized, broker bool, state envparser.StatefulEnv) (*shell, error) {
+func (f Factory) CreateSetuidShell(
+	au authuser.Authorized,
+	broker bool,
+	state envparser.StatefulEnv,
+) (*shell, error) {
 	if f.AbsCmdr == nil {
-		return nil, errors.New("AbstractCommander structure is nil, verify factory for CreateSetuidShell")
+		return nil, errors.New(
+			"AbstractCommander structure is nil, verify factory for CreateSetuidShell",
+		)
 	}
 
 	s := &shell{
