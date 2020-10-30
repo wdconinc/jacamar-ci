@@ -67,9 +67,10 @@ package:
 rpm-ci:
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash ci
 
-.PHONY: rpm-release
+.PHONY: release
 rpm-release:
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash release
+	$(MAKE) package
 
 ###########
 # Testing #

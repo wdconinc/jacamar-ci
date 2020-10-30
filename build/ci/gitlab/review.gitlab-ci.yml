@@ -2,12 +2,30 @@
   stage: review
   timeout: 2m
 
-coverage:
+.review-extends: &review-extends
   extends:
     - .debian-go
     - .review-stage
     - .merge-main-web
+
+coverage:
+  <<: *review-extends
   script:
     - go tool cover -func=cover.out
   needs:
     - gotest
+
+build-results:
+  <<: *review-extends
+  script:
+    - apt-get install -y xz-utils
+    - make package
+    - tar -cJf jacamar-${CI_PIPELINE_ID}-results.tar.xz rpms/* jacamar-ci-v*.tar.xz
+  needs:
+    - binaries-x86_64
+    - rpm-jacamar-x86_64
+    - rpm-runner-x86_64
+  artifacts:
+    paths:
+      - jacamar-${CI_PIPELINE_ID}-results.tar.xz
+    expire_in: 3 days

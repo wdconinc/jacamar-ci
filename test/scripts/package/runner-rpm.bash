@@ -33,8 +33,8 @@ build() {
 
     pushd ${HOME}/rpmbuild
         rpmbuild -ba SPECS/gitlab-runner-ecp.spec \
-            --define "_version 13.4.0" \
-            --define "_sha256sum 40f5224437e66650a5b66ae6041abd5a3745b5edd865c70e8d04278830151ba2" \
+            --define "_version 13.5.0" \
+            --define "_sha256sum 765c1556ed9dd4c1b36f9946224c62f068b171e2c1581eeb8f71055327d8a274" \
             --undefine="_disable_source_fetch"
     popd
 }

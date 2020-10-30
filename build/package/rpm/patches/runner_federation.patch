@@ -1,6 +1,6 @@
-diff -uNr gitlab-runner-v13.4.0/commands/register.go gitlab-runner-v13.4.0f/commands/register.go
---- gitlab-runner-v13.4.0/commands/register.go	2020-09-18 05:13:48.000000000 -0600
-+++ gitlab-runner-v13.4.0f/commands/register.go	2020-10-08 07:48:01.000000000 -0600
+diff -uNr gitlab-runner/commands/register.go gitlab-runner-f/commands/register.go
+--- gitlab-runner/commands/register.go	2020-09-18 05:13:48.000000000 -0600
++++ gitlab-runner-f/commands/register.go	2020-10-08 07:48:01.000000000 -0600
 @@ -6,6 +6,7 @@
  	"os"
  	"os/signal"
@@ -66,9 +66,9 @@ diff -uNr gitlab-runner-v13.4.0/commands/register.go gitlab-runner-v13.4.0f/comm
  //nolint:funlen
  func (s *RegisterCommand) askExecutorOptions() {
  	kubernetes := s.Kubernetes
-diff -uNr gitlab-runner-v13.4.0/common/config.go gitlab-runner-v13.4.0f/common/config.go
---- gitlab-runner-v13.4.0/common/config.go	2020-09-18 05:13:48.000000000 -0600
-+++ gitlab-runner-v13.4.0f/common/config.go	2020-10-08 07:47:34.000000000 -0600
+diff -uNr gitlab-runner/common/config.go gitlab-runner-f/common/config.go
+--- gitlab-runner/common/config.go	2020-09-18 05:13:48.000000000 -0600
++++ gitlab-runner-f/common/config.go	2020-10-08 07:47:34.000000000 -0600
 @@ -439,6 +439,10 @@
  	Limit              int    `toml:"limit,omitzero" json:"limit" long:"limit" env:"RUNNER_LIMIT" description:"Maximum number of builds processed by this runner"`
  	OutputLimit        int    `toml:"output_limit,omitzero" long:"output-limit" env:"RUNNER_OUTPUT_LIMIT" description:"Maximum build trace size in kilobytes"`
@@ -80,9 +80,9 @@ diff -uNr gitlab-runner-v13.4.0/common/config.go gitlab-runner-v13.4.0f/common/c
  
  	RunnerCredentials
  	RunnerSettings
-diff -uNr gitlab-runner-v13.4.0/common/network.go gitlab-runner-v13.4.0f/common/network.go
---- gitlab-runner-v13.4.0/common/network.go	2020-09-18 05:13:48.000000000 -0600
-+++ gitlab-runner-v13.4.0f/common/network.go	2020-10-08 07:47:56.000000000 -0600
+diff -uNr gitlab-runner/common/network.go gitlab-runner-f/common/network.go
+--- gitlab-runner/common/network.go	2020-09-18 05:13:48.000000000 -0600
++++ gitlab-runner-f/common/network.go	2020-10-08 07:47:56.000000000 -0600
 @@ -87,13 +87,17 @@
  }
  

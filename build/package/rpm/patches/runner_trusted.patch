@@ -1,6 +1,6 @@
-diff -uNr gitlab-runner-v13.4.0/executors/custom/custom.go gitlab-runner-v13.4.0t/executors/custom/custom.go
---- gitlab-runner-v13.4.0/executors/custom/custom.go	2020-09-18 05:13:48.000000000 -0600
-+++ gitlab-runner-v13.4.0t/executors/custom/custom.go	2020-10-08 08:03:25.000000000 -0600
+diff -uNr gitlab-runner/executors/custom/custom.go gitlab-runner-t/executors/custom/custom.go
+--- gitlab-runner/executors/custom/custom.go	2020-09-18 05:13:48.000000000 -0600
++++ gitlab-runner-t/executors/custom/custom.go	2020-10-08 08:03:25.000000000 -0600
 @@ -206,6 +206,14 @@
  		cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("CUSTOM_ENV_%s=%s", variable.Key, variable.Value))
  	}
