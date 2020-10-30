@@ -173,7 +173,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 	sl.EXPECT().Error(gomock.Any()).AnyTimes()
 
 	tests := map[string]prepTests{
-		"process authorized user from availabe state": {
+		"process authorized user from available state": {
 			ae: &executors.AbstractExecutor{
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
