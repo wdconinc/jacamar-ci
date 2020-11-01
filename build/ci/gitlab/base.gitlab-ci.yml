@@ -19,7 +19,7 @@
     CGO_ENABLED: 1 
     GOLANGCI_VERSION: "1.28.3"
   before_script:
-    - apt-get update && apt install -y musl-dev
+    - apt-get update && apt-get install -y musl-dev
     - go version
 
 .centos7-go:

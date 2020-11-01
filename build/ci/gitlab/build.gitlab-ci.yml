@@ -33,7 +33,7 @@ spack-x86_64:
     - bash ./test/scripts/package/spack-ci.bash
   timeout: 10m
 
-rpms-jacamar-x86_64:
+rpm-jacamar-x86_64:
   extends:
     - .centos7-go
     - .build-stage
@@ -42,7 +42,7 @@ rpms-jacamar-x86_64:
   script:
     - make rpm-ci
 
-rpms-runner-x86_64:
+rpm-runner-x86_64:
   extends:
     - .centos7-go
     - .build-stage

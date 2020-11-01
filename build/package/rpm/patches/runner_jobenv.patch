@@ -1,6 +1,6 @@
-diff -uNr gitlab-runner-v13.4.0/docs/executors/custom.md gitlab-runner-v13.4.0j/docs/executors/custom.md
---- gitlab-runner-v13.4.0/docs/executors/custom.md	2020-09-18 05:13:48.000000000 -0600
-+++ gitlab-runner-v13.4.0j/docs/executors/custom.md	2020-10-08 07:55:48.000000000 -0600
+diff -uNr gitlab-runner/docs/executors/custom.md gitlab-runner-j/docs/executors/custom.md
+--- gitlab-runner/docs/executors/custom.md	2020-09-18 05:13:48.000000000 -0600
++++ gitlab-runner-j/docs/executors/custom.md	2020-10-08 07:55:48.000000000 -0600
 @@ -136,6 +136,9 @@
    "driver": {
      "name": "test driver",
@@ -19,9 +19,9 @@ diff -uNr gitlab-runner-v13.4.0/docs/executors/custom.md gitlab-runner-v13.4.0j/
  
  The `STDERR` of the executable will print to the job log.
  
-diff -uNr gitlab-runner-v13.4.0/executors/custom/api/config.go gitlab-runner-v13.4.0j/executors/custom/api/config.go
---- gitlab-runner-v13.4.0/executors/custom/api/config.go	2020-09-18 05:13:48.000000000 -0600
-+++ gitlab-runner-v13.4.0j/executors/custom/api/config.go	2020-10-08 07:56:09.000000000 -0600
+diff -uNr gitlab-runner/executors/custom/api/config.go gitlab-runner-j/executors/custom/api/config.go
+--- gitlab-runner/executors/custom/api/config.go	2020-09-18 05:13:48.000000000 -0600
++++ gitlab-runner-j/executors/custom/api/config.go	2020-10-08 07:56:09.000000000 -0600
 @@ -12,6 +12,8 @@
  	CacheDir  *string `json:"cache_dir,omitempty"`
  
@@ -31,9 +31,9 @@ diff -uNr gitlab-runner-v13.4.0/executors/custom/api/config.go gitlab-runner-v13
  }
  
  // DriverInfo wraps the information about Custom Executor driver details
-diff -uNr gitlab-runner-v13.4.0/executors/custom/custom.go gitlab-runner-v13.4.0j/executors/custom/custom.go
---- gitlab-runner-v13.4.0/executors/custom/custom.go	2020-09-18 05:13:48.000000000 -0600
-+++ gitlab-runner-v13.4.0j/executors/custom/custom.go	2020-10-08 07:59:20.000000000 -0600
+diff -uNr gitlab-runner/executors/custom/custom.go gitlab-runner-j/executors/custom/custom.go
+--- gitlab-runner/executors/custom/custom.go	2020-09-18 05:13:48.000000000 -0600
++++ gitlab-runner-j/executors/custom/custom.go	2020-10-08 07:59:20.000000000 -0600
 @@ -52,6 +52,10 @@
  	}
  
