@@ -18,10 +18,15 @@ const (
 // of sufficient lever can be wrapped in appropriate ANSI characters to
 // increase visibility to the user.
 type Messenger interface {
+	// Stdout prints a formatted message (no color) to stdout.
 	Stdout(string, ...interface{})
+	// Stderr prints a formatted message (no color) to stderr.
 	Stderr(string, ...interface{})
+	// Warn prints a formatted message (yellow text) to stdout.
 	Warn(string, ...interface{})
+	// Notify prints a formatted message (bold green text) to stdout.
 	Notify(string, ...interface{})
+	// Error prints a formatted message (bold red text) to stderr.
 	Error(string, ...interface{})
 }
 
