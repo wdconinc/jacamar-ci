@@ -88,7 +88,7 @@ func establishAbstract(
 
 	run, err := newRunner(ae, done)
 	if err != nil {
-		sLog.Warning(err.Error())
+		sLog.Warning(fmt.Sprintf("error encoutred generating runner: %s", err.Error()))
 		runMechError(c, ae.Msg, err)
 		return
 	}
@@ -135,7 +135,7 @@ func newRunner(
 	done chan struct{},
 ) (run runmechanisms.Runner, err error) {
 	absCmdr := command.NewAbsCmdr(done)
-	absCmdr.EnableNotifyChild()
+	absCmdr.EnableNotifyTerm()
 
 	opt := ae.Cfg.Auth()
 	if opt.Downscope == "" {

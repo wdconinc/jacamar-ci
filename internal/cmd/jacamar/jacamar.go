@@ -64,7 +64,7 @@ func establishAbstract(
 	c arguments.ConcreteArgs,
 	msg logging.Messenger,
 	done chan struct{},
-) *executors.AbstractExecutor {
+) (ae *executors.AbstractExecutor) {
 	ae, sLog, err := preparations.JobContext(c, sysExit)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)

@@ -53,7 +53,7 @@ func (a *AbstractCommander) manageTermination(proc *os.Process) {
 		return
 	}
 
-	if a.NotifyChild {
+	if a.NotifyTerm {
 		notifyProcess(proc)
 		time.Sleep(a.KillTimeout) // Wait before killing process.
 	}
@@ -70,7 +70,6 @@ func notifyProcess(proc *os.Process) {
 
 func killProcess(proc *os.Process) {
 	if proc != nil {
-		/* #nosec */
 		if proc.Pid > 0 {
 			_ = syscall.Kill(-proc.Pid, syscall.SIGKILL)
 		} else {
