@@ -79,20 +79,18 @@ func TestStdError(t *testing.T) {
 }
 
 func TestJobContext(t *testing.T) {
+	workingContext := map[string]string{
+		"TRUSTED_CI_CONCURRENT_PROJECT_ID":     "1",
+		"TRUSTED_CI_JOB_ID":                    "123",
+		"TRUSTED_CI_JOB_TOKEN":                 "JoBt0k3n",
+		"TRUSTED_CI_RUNNER_SHORT_TOKEN":        "abc",
+		"TRUSTED_CI_BUILDS_DIR":                "/gitlab/builds",
+		"TRUSTED_CI_CACHE_DIR":                 "/gitlab/cache",
+		envparser.UserEnvPrefix + "CI_JOB_JWT": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
+		"TRUSTED_CI_SERVER_URL":                "gitlab.url",
+	}
+
 	tests := map[string]prepTests{
-		"config_exec - invalid configuration file": {
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{
-					Configuration: "/missing/file/config.toml",
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t, err,
-					"unable to establish Configurer: error executing ReadFile(), open /missing/file/config.toml: no such file or directory",
-				)
-			},
-		},
 		"config_exec - invalid required environments": {
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{
@@ -103,12 +101,13 @@ func TestJobContext(t *testing.T) {
 				assert.Error(t, err)
 			},
 		},
-		"cleanup_exec - invalid configuration file": {
+		"config_exec - invalid configuration file": {
 			c: arguments.ConcreteArgs{
-				Cleanup: &arguments.CleanupCmd{
+				Config: &arguments.ConfigCmd{
 					Configuration: "/missing/file/config.toml",
 				},
 			},
+			targetEnv: workingContext,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
@@ -122,16 +121,7 @@ func TestJobContext(t *testing.T) {
 					Configuration: "../../../test/testdata/valid_exec_config.toml",
 				},
 			},
-			targetEnv: map[string]string{
-				"TRUSTED_CI_CONCURRENT_PROJECT_ID":     "1",
-				"TRUSTED_CI_JOB_ID":                    "123",
-				"TRUSTED_CI_JOB_TOKEN":                 "JoBt0k3n",
-				"TRUSTED_CI_RUNNER_SHORT_TOKEN":        "abc",
-				"TRUSTED_CI_BUILDS_DIR":                "/gitlab/builds",
-				"TRUSTED_CI_CACHE_DIR":                 "/gitlab/cache",
-				envparser.UserEnvPrefix + "CI_JOB_JWT": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
-				"TRUSTED_CI_SERVER_URL":                "gitlab.url",
-			},
+			targetEnv: workingContext,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -143,18 +133,10 @@ func TestJobContext(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			ae, slog, err := JobContext(tt.c, func() {})
-
+			_, _, err := JobContext(tt.c, func() {})
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
-			if tt.assertAbstract != nil {
-				tt.assertAbstract(t, ae)
-			}
-			if tt.assertSlog != nil {
-				tt.assertSlog(t, slog)
-			}
-
 		})
 	}
 }
