@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
@@ -123,7 +124,7 @@ func identifyUserArgs(keys []string, msg logging.Messenger) []string {
 	keys = append(keys, "SCHEDULER_PARAMETERS")
 
 	for _, k := range keys {
-		v, f := os.LookupEnv(k)
+		v, f := os.LookupEnv(envparser.UserEnvPrefix + k)
 		if f {
 			return strings.Split(v, " ")
 		}
