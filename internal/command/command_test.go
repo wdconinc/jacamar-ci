@@ -15,8 +15,11 @@ func TestNewAbsCmdr(t *testing.T) {
 		a := NewAbsCmdr(done)
 
 		assert.True(t, a.ManageSig, "ManageSig expected default is true")
-		assert.False(t, a.NotifyChild, "NotifyChild expected default is false")
+		assert.False(t, a.NotifyTerm, "NotifyTerm expected default is false")
 		assert.False(t, a.TermCaptured, "TermCaptured expected default is false")
+
+		a.EnableNotifyTerm()
+		assert.True(t, a.NotifyTerm, "NotifyTerm expected to be changed")
 
 		close(done)
 	})

@@ -38,15 +38,14 @@ type AbstractCommander struct {
 	Mutex        sync.Mutex
 	KillTimeout  time.Duration
 	ManageSig    bool // Monitor and manage any incoming signal(7)
-	NotifyChild  bool // Notify child processes of SIGTERM prior to kill.
+	NotifyTerm   bool // Send SIGTERM to sub-processes
 	TermCaptured bool
 }
 
-// EnableNotifyChild safely enables the functionality relating to notifying
-// any child processes of a SIGTERM event.
-func (a *AbstractCommander) EnableNotifyChild() {
+// EnableNotifyTerm safely enables the use of SIGKILL.
+func (a *AbstractCommander) EnableNotifyTerm() {
 	a.Mutex.Lock()
-	a.NotifyChild = true
+	a.NotifyTerm = true
 	a.Mutex.Unlock()
 }
 
@@ -72,7 +71,7 @@ func CloneCmd(src, dest *exec.Cmd) {
 func NewAbsCmdr(done chan struct{}) *AbstractCommander {
 	a := &AbstractCommander{
 		ManageSig:    true,
-		NotifyChild:  false,
+		NotifyTerm:   false,
 		KillTimeout:  killDuration * time.Second,
 		TermCaptured: false,
 	}

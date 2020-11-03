@@ -142,7 +142,6 @@ func (f Factory) CreateBaseShell(au authuser.Authorized) (*shell, error) {
 
 	// Override and enforce default behaviors.
 	s.abs.KillTimeout = 0 * time.Second
-	s.abs.NotifyChild = false
 
 	arg := []string{"-i", fmt.Sprintf("HOME=%s", au.HomeDir()), "bash"}
 
