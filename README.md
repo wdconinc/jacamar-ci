@@ -4,7 +4,8 @@
 [![coverage report](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/coverage.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop)
 [![Go Report Card](https://goreportcard.com/badge/gitlab.com/ecp-ci/jacamar-ci)](https://goreportcard.com/report/gitlab.com/ecp-ci/jacamar-ci)
 
-Jacamar is the HPC focused CI/CD driver for GitLab’s [custom executor](https://docs.gitlab.com/runner/executors/custom.html).
+Jacamar is the HPC focused CI/CD driver for GitLab’s
+[custom executor](https://docs.gitlab.com/runner/executors/custom.html).
 The core goal of this project is to establish a maintainable, yet extensively configurable
 tool that will bridge the gap between GitLab’s testing model and the requirements of ECP CI.
 
@@ -20,7 +21,11 @@ If new to Jacamar CI we recommend viewing the
 
 ### Installation
 
-Installation is supported via `make` and requires:
+For complete documentation on deployment as well as installation of a
+supported release package please see Jacamar's
+[official documentation](https://ecp-ci.gitlab.io/docs/admin/jacamar/deployment.html).
+
+Installation from source supported via `make` and requires:
 
 * Bash
 * Git
@@ -48,21 +53,19 @@ spack install gitlab-runner+jacamar+federation
 
 Following the above commands will create a `gitlab-runner` package you can use
 for testing. Remember in our case the version of the runner only matters
-in regards to the `gitlab-runner run` command (though there will need to
+with regard to the `gitlab-runner run` command (though there will need to
 be a runner available on the user's `PATH`).
 
-Please note that once Jacamar is ready for production we aim to have an even more
-minimally influenced runner released along side. At this moment we do not
-advise using Jacamar in production as there is still more testing/acceptance
-required.
+Please note that once Jacamar is ready for production we aim to further limit
+the modifications to the runner.
 
 ### Configuration
 
 If you've administered a GitLab Runner before, the
 [configuration](https://docs.gitlab.com/runner/configuration/advanced-configuration.html)
-will be familiar. With Jacamar it is no different as it not only relies upon
+will be familiar. With Jacamar, it is no different as it not only relies upon
 specific management of the upstream runner but also its own configuration. Both
-configuration leverage [TOML](https://github.com/toml-lang/toml).
+configurations leverage [TOML](https://github.com/toml-lang/toml).
 
 #### GitLab Runner
 
