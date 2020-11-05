@@ -90,7 +90,7 @@ leverage the supported
     run_args = ["run"]
 
     cleanup_exec = "jacamar-auth"
-    cleanup_args = ["cleanup", "--configuration", "--configuration", "/etc/gitlab-runner/custom-config.toml"]
+    cleanup_args = ["cleanup", "--configuration", "/etc/gitlab-runner/custom-config.toml"]
 ```
 
 #### Jacamar
