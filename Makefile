@@ -16,12 +16,15 @@ endif
 INSTALL_PREFIX := $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
 
 # Version variables.
-GITCOMMIT := $(shell git log --pretty=format:'%h' -n 1)$(shell git diff --quiet || echo '%')
-GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD)
+GITCOMMIT := $(shell ./test/scripts/gitcommit.bash)
+GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null)
 GOVERSION := $(shell go version | cut -c12- | awk '{ gsub (" ", "-", $$0); print}')
-GOARCH := $(shell go env GOARCH)
 BUILDDATE := $(shell date -u +"%Y-%m-%dT%T%z")
-VERSION ?= $(shell cat VERSION).pre${GITCOMMIT}
+ifndef GITCOMMIT
+VERSION ?= $(shell cat VERSION)-pre
+else
+VERSION ?= $(shell cat VERSION)-pre.${GITCOMMIT}
+endif
 
 # Go variables.
 GOCMD := go
