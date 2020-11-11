@@ -21,9 +21,9 @@ GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null)
 GOVERSION := $(shell go version | cut -c12- | awk '{ gsub (" ", "-", $$0); print}')
 BUILDDATE := $(shell date -u +"%Y-%m-%dT%T%z")
 ifndef GITCOMMIT
-VERSION ?= $(shell cat VERSION)-pre
+VERSION ?= $(shell cat VERSION)
 else
-VERSION ?= $(shell cat VERSION)-pre.${GITCOMMIT}
+VERSION ?= $(shell cat VERSION).pre.${GITCOMMIT}
 endif
 
 # Go variables.
