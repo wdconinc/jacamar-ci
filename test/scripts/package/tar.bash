@@ -5,6 +5,8 @@
 set -eo pipefail
 set -o xtrace
 
+GOARCH=$(go env GOARCH)
+
 make install PREFIX=$(pwd)
 
 tar \

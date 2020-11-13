@@ -64,7 +64,7 @@ install:
 
 .PHONY: package
 package:
-	VERSION=${VERSION} GOARCH=${GOARCH} bash ./test/scripts/package/tar.bash
+	VERSION=${VERSION} bash ./test/scripts/package/tar.bash
 
 .PHONY: rpm-ci
 rpm-ci:
