@@ -28,16 +28,11 @@ type executor struct {
 }
 
 func (e *executor) Prepare() error {
-	if e.absExec.Cfg.Batch().SchedulerBin == "" {
-		_, err := exec.LookPath(
-			batch.PrefixSchedulerPath("qsub", e.absExec.Cfg.Batch().SchedulerBin),
-		)
-		if err != nil {
-			return fmt.Errorf(
-				"unable to locate Cobalt (%s) in the CI environment",
-				e.mng.BatchCmd(),
-			)
-		}
+	_, err := exec.LookPath(
+		batch.PrefixSchedulerPath("qsub", e.absExec.Cfg.Batch().SchedulerBin),
+	)
+	if err != nil {
+		return errors.New("unable to locate Cobalt (qsub) in the CI environment")
 	}
 
 	return nil
@@ -154,7 +149,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 		absExec: ae,
 	}
 
-	if ae.Stage == "build_script" {
+	if e.absExec.Stage == "step_script" || ae.Stage == "build_script" {
 		set := batch.Settings{
 			BatchCmd:    "qsub",
 			StateCmd:    "qstat",

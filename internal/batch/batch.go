@@ -24,7 +24,6 @@ type Manager interface {
 	StopCmd() string
 	UserArgs() string
 	NFSTimeout(string, logging.Messenger)
-	CheckIllegalArgs() string
 	TailFiles([]string, chan struct{}, time.Duration, logging.Messenger) error
 }
 
@@ -87,24 +86,6 @@ func (j Job) NFSTimeout(duration string, msg logging.Messenger) {
 	}
 }
 
-// CheckIllegalArgs compares the provided list of arguments against the scheduler  system defined
-// list of illegal arguments. A warning message is returned.
-func (j Job) CheckIllegalArgs() (msg string) {
-	var warnings string
-	for i := range j.userArgs {
-		for k := range j.illegalArgs {
-			if strings.HasPrefix(j.userArgs[i], j.illegalArgs[k]) {
-				warnings = warnings + " " + j.userArgs[i]
-			}
-		}
-	}
-
-	if warnings != "" {
-		msg = "Illegal argument detected, may cause unwanted results. Please remove: " + warnings
-	}
-	return
-}
-
 // PrefixSchedulerPath returns the full path to an application by checking for the admin
 // defined SchedulerBin. THe validity of the SchedulerBin is not checked.
 func PrefixSchedulerPath(app, path string) string {
@@ -115,6 +96,23 @@ func PrefixSchedulerPath(app, path string) string {
 	}
 
 	return app
+}
+
+// checkIllegalArgs compares the provided list of arguments against the scheduler  system defined
+// list of illegal arguments. A warning message is returned.
+func (j Job) checkIllegalArgs(msg logging.Messenger) {
+	var warnings string
+	for i := range j.userArgs {
+		for k := range j.illegalArgs {
+			if strings.HasPrefix(j.userArgs[i], j.illegalArgs[k]) {
+				warnings = warnings + " " + j.userArgs[i]
+			}
+		}
+	}
+
+	if warnings != "" {
+		msg.Warn("Illegal argument detected. Please remove:" + warnings)
+	}
 }
 
 // identifyUserArgs parses an environment provided by the custom executor. Will observer default
@@ -137,14 +135,19 @@ func identifyUserArgs(keys []string, msg logging.Messenger) []string {
 	return []string{}
 }
 
-// NewBatchJob uses the configuration and baseline Settings to establish an  interface for
-// managing a scheduled CI job.
+// NewBatchJob uses the configuration and baseline Settings to establish an interface for
+// managing a scheduled CI job. At the same time warning messages will be created when
+// potentially undesirable states (e.g. illegal arguments or missing parameters)
+// are encountered.
 func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) Manager {
-	return Job{
+	mgr := Job{
 		batchCmd:    PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
 		stateCmd:    PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
 		stopCmd:     PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
 		illegalArgs: s.IllegalArgs,
 		userArgs:    identifyUserArgs(opt.ArgumentsVariable, msg),
 	}
+	mgr.checkIllegalArgs(msg)
+
+	return mgr
 }

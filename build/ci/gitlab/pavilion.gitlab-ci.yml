@@ -15,9 +15,21 @@ pavilion-tests:
     - .pavilion-stage
     - .pavilion-artifacts
     - .dind
-    - .merge-main-web
+    - .merge-manual-main
   needs:
     - binaries-x86_64
   script:
     - apk add --no-cache bash make git
     - make pav-docker
+
+slurm-tests:
+  extends:
+    - .pavilion-stage
+    - .pavilion-artifacts
+    - .dind
+    - .merge-manual-main
+  needs:
+    - binaries-x86_64
+  script:
+    - apk add --no-cache bash make git
+    - make pav-docker-slurm
