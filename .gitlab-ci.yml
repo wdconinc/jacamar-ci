@@ -1,6 +1,7 @@
 stages:
   - test
   - build
+  - package
   - pavilion
   - review
 
@@ -8,6 +9,7 @@ include:
   - local: '/build/ci/gitlab/base.gitlab-ci.yml'
   - local: '/build/ci/gitlab/test.gitlab-ci.yml'
   - local: '/build/ci/gitlab/build.gitlab-ci.yml'
+  - local: '/build/ci/gitlab/package.gitlab-ci.yml'
   - local: '/build/ci/gitlab/pavilion.gitlab-ci.yml'
   - local: '/build/ci/gitlab/review.gitlab-ci.yml'
 
