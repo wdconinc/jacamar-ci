@@ -57,5 +57,3 @@
     - <<: *if-mr-main
     - <<: *if-mr-event
       when: manual
-    - <<: *if-default-branch
-      when: manual
