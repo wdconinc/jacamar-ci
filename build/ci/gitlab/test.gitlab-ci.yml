@@ -1,21 +1,18 @@
-.test-stage:
+.test-stage: &test-stage
   stage: test
+  extends:
+    - .debian-go
+    - .merge-main-dev
   timeout: 5m
 
 quality:
-  extends:
-    - .debian-go
-    - .test-stage
-    - .merge-main-web
+  <<: *test-stage
   script:
     - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v${GOLANGCI_VERSION}
     - make test-quality
 
 gotest:
-  extends:
-    - .debian-go
-    - .test-stage
-    - .merge-main-web
+  <<: *test-stage
   script:
     - make test
   artifacts:

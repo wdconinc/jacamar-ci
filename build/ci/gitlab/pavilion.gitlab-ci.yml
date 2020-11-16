@@ -1,8 +1,9 @@
-.pavilion-stage:
+.pavilion-stage: &pavilion-stage
+  extends:
+    - .dind
+    - .merge-manual-main-only
   stage: pavilion
   timeout: 5m
-
-.pavilion-artifacts:
   artifacts:
     name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
     paths:
@@ -11,11 +12,7 @@
     when: on_failure
 
 pavilion-tests:
-  extends:
-    - .pavilion-stage
-    - .pavilion-artifacts
-    - .dind
-    - .merge-manual-main-only
+  <<: *pavilion-stage
   needs:
     - binaries-x86_64
   script:
@@ -23,11 +20,7 @@ pavilion-tests:
     - make pav-docker
 
 slurm-tests:
-  extends:
-    - .pavilion-stage
-    - .pavilion-artifacts
-    - .dind
-    - .merge-manual-main-only
+  <<: *pavilion-stage
   needs:
     - binaries-x86_64
   script:
