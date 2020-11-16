@@ -2,21 +2,22 @@
   stage: review
   timeout: 2m
 
-.review-extends: &review-extends
+coverage:
   extends:
     - .debian-go
     - .review-stage
     - .merge-main-web
-
-coverage:
-  <<: *review-extends
   script:
     - go tool cover -func=cover.out
   needs:
     - gotest
 
 build-results:
-  <<: *review-extends
+  extends:
+    - .debian-go
+    - .review-stage
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "main"'
   script:
     - apt-get install -y xz-utils
     - make package-ci

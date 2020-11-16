@@ -15,7 +15,7 @@ pavilion-tests:
     - .pavilion-stage
     - .pavilion-artifacts
     - .dind
-    - .merge-manual-main
+    - .merge-manual-main-only
   needs:
     - binaries-x86_64
   script:
@@ -27,7 +27,7 @@ slurm-tests:
     - .pavilion-stage
     - .pavilion-artifacts
     - .dind
-    - .merge-manual-main
+    - .merge-manual-main-only
   needs:
     - binaries-x86_64
   script:
