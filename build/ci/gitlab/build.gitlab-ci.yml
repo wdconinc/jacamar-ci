@@ -7,7 +7,7 @@ binaries-x86_64:
   extends:
     - .debian-go
     - .build-stage
-    - .merge-main-web
+    - .merge-main-dev
   script:
     - make version
     - make all
@@ -15,14 +15,3 @@ binaries-x86_64:
     paths:
       - binaries/
     expire_in: 1 hrs
-
-spack-x86_64:
-  extends:
-    - .debian-go
-    - .build-stage
-    - .spack-changes
-  before_script:
-    - apt-get update && apt-get install -y patch
-  script:
-    - bash ./test/scripts/package/spack-ci.bash
-  timeout: 10m

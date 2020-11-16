@@ -6,18 +6,20 @@ coverage:
   extends:
     - .debian-go
     - .review-stage
-    - .merge-main-web
+    - .merge-main-dev
   script:
     - go tool cover -func=cover.out
   needs:
     - gotest
 
-build-results:
+.limited-review: &limited-review
   extends:
     - .debian-go
     - .review-stage
-  rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "main"'
+    - .merge-manual-main-only
+
+build-results:
+  <<: *limited-review
   script:
     - apt-get install -y xz-utils
     - make package-ci
@@ -30,3 +32,11 @@ build-results:
     paths:
       - jacamar-${CI_PIPELINE_ID}-results.tar.xz
     expire_in: 5 days
+
+spack-x86_64:
+  <<: *limited-review
+  before_script:
+    - apt-get update && apt-get install -y patch
+  script:
+    - bash ./test/scripts/package/spack-ci.bash
+  timeout: 10m
