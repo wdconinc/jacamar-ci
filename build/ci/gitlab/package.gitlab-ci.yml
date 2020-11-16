@@ -14,7 +14,7 @@
     - .centos7-go
     - .package-stage
     - .rpm-artifacts
-    - .merge-main-web
+    - .merge-manual-main-dev
 
 rpm-jacamar-x86_64:
   <<: *pkg-extends

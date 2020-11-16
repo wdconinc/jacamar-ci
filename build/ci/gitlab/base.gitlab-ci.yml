@@ -29,10 +29,23 @@
 # Rules #
 #########
 
+.if-main-branch: &if-main-branch
+  if: '$CI_COMMIT_BRANCH == "main"'
+
+.if-default-branch: &if-default-branch
+  if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+.if-mr-event: &if-mr-event
+  if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+.if-mr-main: &if-mr-main
+  if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+
 .merge-main-web:
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "main"'
+    - <<: *if-mr-event
+    - <<: *if-main-branch
+    - <<: *if-default-branch
 
 .tagged-release:
   rules:
@@ -40,26 +53,26 @@
 
 .mr-only:
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - <<: *if-mr-event
+
+.merge-manual-main-only:
+  rules:
+    - <<: *if-main-branch
+    - <<: *if-mr-main
+    - <<: *if-mr-event
       when: manual
 
-.merge-manual-main:
+.merge-manual-main-dev:
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - <<: *if-default-branch
+    - <<: *if-main-branch
+    - <<: *if-mr-main
+    - <<: *if-mr-event
       when: manual
-    - if: '$CI_PIPELINE_SOURCE == "web"'
-      when: manual
-    - when: never
 
 .spack-changes:
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+    - <<: *if-mr-event
       changes:
         - "build/package/spack/**/*"
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_PIPELINE_SOURCE == "web"'
-      when: manual
-    - when: never
+    - <<: *if-mr-main
