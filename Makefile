@@ -62,8 +62,8 @@ install:
 # Packaging #
 #############
 
-.PHONY: package
-package:
+.PHONY: package-ci
+package-ci:
 	VERSION=${VERSION} bash ./test/scripts/package/tar.bash
 
 .PHONY: rpm-ci
@@ -71,7 +71,7 @@ rpm-ci:
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash ci
 
 .PHONY: release
-rpm-release:
+release:
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash release
 	$(MAKE) package
 

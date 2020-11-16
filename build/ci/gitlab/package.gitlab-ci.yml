@@ -1,0 +1,27 @@
+.package-stage:
+  stage: package
+  dependencies: []
+  timeout: 6m
+
+.rpm-artifacts:
+  artifacts:
+    paths:
+      - rpms/
+    expire_in: 1 hrs
+
+.pkg-extends: &pkg-extends
+  extends:
+    - .centos7-go
+    - .package-stage
+    - .rpm-artifacts
+    - .merge-main-web
+
+rpm-jacamar-x86_64:
+  <<: *pkg-extends
+  script:
+    - make rpm-ci
+
+rpm-runner-x86_64:
+  <<: *pkg-extends
+  script:
+    - bash ./test/scripts/package/runner-rpm.bash ci

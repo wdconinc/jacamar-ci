@@ -19,7 +19,7 @@ build-results:
   <<: *review-extends
   script:
     - apt-get install -y xz-utils
-    - make package
+    - make package-ci
     - tar -cJf jacamar-${CI_PIPELINE_ID}-results.tar.xz rpms/* jacamar-ci-v*.tar.xz
   needs:
     - binaries-x86_64
@@ -28,4 +28,4 @@ build-results:
   artifacts:
     paths:
       - jacamar-${CI_PIPELINE_ID}-results.tar.xz
-    expire_in: 3 days
+    expire_in: 5 days

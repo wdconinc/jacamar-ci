@@ -21,4 +21,4 @@ gotest:
   artifacts:
     paths:
       - cover.out
-    expire_in: 5 days
+    expire_in: 1 hrs

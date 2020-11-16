@@ -1,13 +1,7 @@
 .build-stage:
   stage: build
   dependencies: []
-  timeout: 6m
-
-.rpm-artifacts:
-  artifacts:
-    paths:
-      - rpms/
-    expire_in: 3 days
+  timeout: 5m
 
 binaries-x86_64:
   extends:
@@ -20,7 +14,7 @@ binaries-x86_64:
   artifacts:
     paths:
       - binaries/
-    expire_in: 3 days
+    expire_in: 1 hrs
 
 spack-x86_64:
   extends:
@@ -32,21 +26,3 @@ spack-x86_64:
   script:
     - bash ./test/scripts/package/spack-ci.bash
   timeout: 10m
-
-rpm-jacamar-x86_64:
-  extends:
-    - .centos7-go
-    - .build-stage
-    - .merge-main-web
-    - .rpm-artifacts
-  script:
-    - make rpm-ci
-
-rpm-runner-x86_64:
-  extends:
-    - .centos7-go
-    - .build-stage
-    - .merge-main-web
-    - .rpm-artifacts
-  script:
-    - bash ./test/scripts/package/runner-rpm.bash ci
