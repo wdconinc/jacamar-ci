@@ -105,24 +105,19 @@ func brokerService(
 	sLog logging.Logger,
 ) error {
 	if c.Config != nil {
-		reg, err := brokercomms.NewJob(
+		reg := brokercomms.NewJob(
 			ae.Cfg.Auth().Broker,
 			ae.Env.RequiredEnv,
 			ae.Auth.Username(),
-			sLog,
 		)
-		if err != nil {
+
+		if err := reg.PostJob(); err != nil {
 			sLog.Error(fmt.Sprintf("Failed to establish NewJob for broker service: %v", err))
 			return err
 		}
 
-		if err := reg.PostJWT(); err != nil {
-			sLog.Error(fmt.Sprintf("Failed to establish NewJob for broker service: %v", err))
-			return err
-		}
-
-		ae.Env.RequiredEnv.JobToken = reg.JacamarJWT()
-		ae.Env.StatefulEnv.JacamarJWT = reg.JacamarJWT()
+		ae.Env.RequiredEnv.JobToken = reg.JobIdentifier()
+		ae.Env.StatefulEnv.JacamarJWT = reg.JobIdentifier()
 	} else {
 		ae.Env.RequiredEnv.JobToken = ae.Env.StatefulEnv.JacamarJWT
 	}
