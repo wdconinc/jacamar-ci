@@ -1,6 +1,7 @@
 package lsf
 
 import (
+	"errors"
 	"fmt"
 	"os/exec"
 
@@ -18,12 +19,7 @@ func (e *executor) Prepare() error {
 		batch.PrefixSchedulerPath("bsub", e.absExec.Cfg.Batch().SchedulerBin),
 	)
 	if err != nil {
-		return fmt.Errorf("unable to locate LSF (%s) in the CI environment", e.mng.BatchCmd())
-	}
-
-	msg := e.mng.CheckIllegalArgs()
-	if msg != "" {
-		e.absExec.Msg.Warn(msg)
+		return errors.New("unable to locate LSF (bsub) in the CI environment")
 	}
 
 	return nil
@@ -53,7 +49,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 		absExec: ae,
 	}
 
-	if e.absExec.Stage == "step_script" || ae.Stage == "build_script" || ae.Stage == "prepare_exec" {
+	if e.absExec.Stage == "step_script" || ae.Stage == "build_script" {
 		set := batch.Settings{
 			BatchCmd:    "bsub",
 			IllegalArgs: []string{"-e", "-o", "-eo", "-I"},

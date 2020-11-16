@@ -103,17 +103,15 @@ func (mr *MockManagerMockRecorder) NFSTimeout(arg0, arg1 interface{}) *gomock.Ca
 }
 
 // CheckIllegalArgs mocks base method
-func (m *MockManager) CheckIllegalArgs() string {
+func (m *MockManager) CheckIllegalArgs(messenger logging.Messenger) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CheckIllegalArgs")
-	ret0, _ := ret[0].(string)
-	return ret0
+	m.ctrl.Call(m, "CheckIllegalArgs", messenger)
 }
 
 // CheckIllegalArgs indicates an expected call of CheckIllegalArgs
-func (mr *MockManagerMockRecorder) CheckIllegalArgs() *gomock.Call {
+func (mr *MockManagerMockRecorder) CheckIllegalArgs(messenger interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CheckIllegalArgs", reflect.TypeOf((*MockManager)(nil).CheckIllegalArgs))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CheckIllegalArgs", reflect.TypeOf((*MockManager)(nil).CheckIllegalArgs), messenger)
 }
 
 // TailFiles mocks base method

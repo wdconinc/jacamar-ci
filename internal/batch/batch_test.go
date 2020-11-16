@@ -26,58 +26,49 @@ type batchTests struct {
 	assertManager func(t *testing.T, mng Manager)
 }
 
-func TestJob_CheckIllegalArgs(t *testing.T) {
+func TestJob_checkIllegalArgs(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().Warn(
+		gomock.Eq(`Illegal argument detected. Please remove: --Error=foo`),
+	)
+	m.EXPECT().Warn(
+		gomock.Eq("Illegal argument detected. Please remove: -o --Time=1h"),
+	)
+
 	tests := map[string]batchTests{
 		"empty illegal arguments and empty user arguments": {
 			job: Job{},
-			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, s, "")
-			},
+			msg: m, // none
 		},
 		"arguments defined but not illegal argument detected": {
 			job: Job{
 				illegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
 				userArgs:    []string{"-a", "test", "-b"},
 			},
-			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, s, "")
-			},
+			msg: m, //none
 		},
 		"multiple illegal arguments found": {
 			job: Job{
 				illegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
 				userArgs:    []string{"-o", "output", "-b", "--Time=1h"},
 			},
-			assertString: func(t *testing.T, s string) {
-				assert.Equal(
-					t,
-					s,
-					"Illegal argument detected, may cause unwanted results. Please remove: -o --Time=1h",
-				)
-			},
+			msg: m,
 		},
-		"multiple illegal argument that also contains a string literal": {
+		"single illegal argument found": {
 			job: Job{
 				illegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
-				userArgs:    []string{"-a", "test", "--Time=%s", "--Error=%e"},
+				userArgs:    []string{"-a", "test", "--Error=foo"},
 			},
-			assertString: func(t *testing.T, s string) {
-				assert.Equal(
-					t,
-					s,
-					"Illegal argument detected, may cause unwanted results. Please remove:--Time=%s --Error=%e",
-				)
-			},
+			msg: m,
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			msg := tt.job.CheckIllegalArgs()
-
-			if tt.assertError != nil {
-				tt.assertString(t, msg)
-			}
+			tt.job.checkIllegalArgs(tt.msg)
 		})
 	}
 }

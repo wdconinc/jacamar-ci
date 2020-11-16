@@ -133,6 +133,10 @@ prep-pavilion:
 pav-docker:
 	@bash ./test/scripts/pav/docker.bash test
 
+.PHONY: pav-docker-slurm
+pav-docker-slurm:
+	@bash ./test/scripts/pav/slurm.bash test
+
 .PHONY: pav-docker-clean
 pav-docker-clean:
 	@bash ./test/scripts/pav/docker.bash clean
@@ -142,18 +146,18 @@ pav-docker-clean:
 pav-theta:
 	@bash ./test/scripts/pav/theta.bash test
 
-.PHONY: pav-alcf-clean
+.PHONY: pav-theta-clean
 pav-alcf-clean:
 	@bash ./test/scripts/pav/theta.bash clean
 
 # OLCF Testing
 .PHONY: pav-ascent
 pav-ascent:
-	@bash ./test/scripts/pav/theta.bash test
+	@bash ./test/scripts/pav/ascent.bash test
 
-.PHONY: pav-olcf-clean
+.PHONY: pav-ascent-clean
 pav-olcf-clean:
-	@bash ./test/scripts/pav/theta.bash clean
+	@bash ./test/scripts/pav/ascent.bash clean
 
 #########
 # Misc. #

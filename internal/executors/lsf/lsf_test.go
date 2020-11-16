@@ -19,48 +19,54 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_runmechanisms"
 )
 
-func Test_executor_Prepare(t *testing.T) {
-	os.Setenv(envparser.UserEnvPrefix+"TEST_BSUB_PARAMETERS", "-e test.txt")
-	defer os.Unsetenv(envparser.UserEnvPrefix + "TEST_BSUB_PARAMETERS")
-
+func Test_executor_Prepare1(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Warn(
-		gomock.Eq("Illegal argument detected, may cause unwanted results. Please remove:  -e"),
-	).Times(1)
+	miss := mock_configure.NewMockConfigurer(ctrl)
+	miss.EXPECT().Batch().Return(configure.Batch{})
 
-	cfg := mock_configure.NewMockConfigurer(ctrl)
-	cfg.EXPECT().Batch().Return(configure.Batch{
-		NFSTimeout:        "30s",
-		ArgumentsVariable: []string{"TEST_BSUB_PARAMETERS"},
-	}).AnyTimes()
-
-	e := NewExecutor(&executors.AbstractExecutor{
-		Cfg:   cfg,
-		Msg:   msg,
-		Stage: "prepare_exec",
-	})
-
-	ogPath := os.Getenv("PATH")
 	path, _ := filepath.Abs("../../../test/scripts/schedulers")
-	_ = os.Setenv("PATH", ogPath+":"+path)
-
-	t.Run("bsub identified in user's PATH", func(t *testing.T) {
-		err := e.Prepare()
-		assert.NoError(t, err)
+	found := mock_configure.NewMockConfigurer(ctrl)
+	found.EXPECT().Batch().Return(configure.Batch{
+		SchedulerBin: path,
 	})
 
-	os.Setenv("PATH", ogPath)
+	tests := map[string]struct {
+		cfg         configure.Configurer
+		assertError func(*testing.T, error)
+	}{
+		"bsub identified": {
+			cfg: found,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"bsub not found": {
+			cfg: miss,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unable to locate LSF (bsub) in the CI environment")
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			e := &executor{
+				absExec: &executors.AbstractExecutor{
+					Cfg:   tt.cfg,
+					Stage: "prepare_exec",
+				},
+			}
+			err := e.Prepare()
 
-	t.Run("bsub not found in user's PATH", func(t *testing.T) {
-		err := e.Prepare()
-		assert.EqualError(t, err, "unable to locate LSF (bsub) in the CI environment")
-	})
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
 }
 
-func TestExecutor_Cleanup(t *testing.T) {
+func Test_executor_Cleanup(t *testing.T) {
 	// If a cleanup phase is added this will needed updated.
 	t.Run("verify default cleanup skipped", func(t *testing.T) {
 		e := NewExecutor(&executors.AbstractExecutor{})
@@ -169,18 +175,21 @@ func Test_executor_Run(t *testing.T) {
 }
 
 func TestNewExecutor(t *testing.T) {
+	os.Setenv(envparser.UserEnvPrefix+"TEST_BSUB_PARAMETERS", "-e test.txt")
+	defer os.Unsetenv(envparser.UserEnvPrefix + "TEST_BSUB_PARAMETERS")
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
 	msg.EXPECT().Warn(
-		gomock.Eq("No %s variable detected, please check your CI job if this is unexpected."),
-		gomock.Eq("SCHEDULER_PARAMETERS"),
-	).Times(2)
+		gomock.Eq("Illegal argument detected. Please remove: -e"),
+	).Times(1)
 
 	cfg := mock_configure.NewMockConfigurer(ctrl)
 	cfg.EXPECT().Batch().Return(configure.Batch{
-		NFSTimeout: "30s",
+		NFSTimeout:        "30s",
+		ArgumentsVariable: []string{"TEST_BSUB_PARAMETERS"},
 	}).AnyTimes()
 
 	type args struct {
@@ -196,18 +205,6 @@ func TestNewExecutor(t *testing.T) {
 					Cfg:   cfg,
 					Msg:   msg,
 					Stage: "step_script",
-				},
-			},
-			assertExecutor: func(t *testing.T, e *executor) {
-				assert.NotNil(t, e)
-			},
-		},
-		"new executor for prepare_exec": {
-			args: args{
-				ae: &executors.AbstractExecutor{
-					Cfg:   cfg,
-					Msg:   msg,
-					Stage: "prepare_exec",
 				},
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
