@@ -49,12 +49,6 @@ type Logging struct {
 type Broker struct {
 	// URL (e.g. broker.example.gov) for the token broker service. Required to use the broker.
 	URL string `toml:"url"`
-	// Alg (algorithm) to be used for signing the Jacamar generated JWT (e.g. RS256 or HS256).
-	Alg string `toml:"alg"`
-	// PEMFile to be used for RSA algorithms. Expected that the public key is shared with broker.
-	PEMFile string `toml:"pem_file"`
-	// Kid required when registering with the broker. Must be unique.
-	Kid string `toml:"kid"`
 }
 
 // Auth represents authorization process configuration for establishing a local
