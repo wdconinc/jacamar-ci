@@ -116,8 +116,8 @@ func Test_mechanism_TransferScript(t *testing.T) {
 			dest: "prepare_script",
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
-					BuildsDir:  "/var/tmp",
-					JacamarJWT: "jacamar.example.jwt",
+					BuildsDir:   "/var/tmp",
+					BrokerToken: "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
 				},
 				RequiredEnv: envparser.RequiredEnv{
 					ServerURL: "https://gitlab.example.gov/",

@@ -116,10 +116,10 @@ func brokerService(
 			return err
 		}
 
-		ae.Env.RequiredEnv.JobToken = reg.JobIdentifier()
-		ae.Env.StatefulEnv.JacamarJWT = reg.JobIdentifier()
+		ae.Env.RequiredEnv.JobToken = reg.JobBrokerToken()
+		ae.Env.StatefulEnv.BrokerToken = reg.JobBrokerToken()
 	} else {
-		ae.Env.RequiredEnv.JobToken = ae.Env.StatefulEnv.JacamarJWT
+		ae.Env.RequiredEnv.JobToken = ae.Env.StatefulEnv.BrokerToken
 	}
 
 	return nil

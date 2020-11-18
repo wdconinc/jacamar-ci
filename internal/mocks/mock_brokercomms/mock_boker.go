@@ -33,18 +33,18 @@ func (m *MockRegisterer) EXPECT() *MockRegistererMockRecorder {
 	return m.recorder
 }
 
-// JobIdentifier mocks base method
-func (m *MockRegisterer) JobIdentifier() string {
+// JobBrokerToken mocks base method
+func (m *MockRegisterer) JobBrokerToken() string {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "JobIdentifier")
+	ret := m.ctrl.Call(m, "JobBrokerToken")
 	ret0, _ := ret[0].(string)
 	return ret0
 }
 
-// JobIdentifier indicates an expected call of JobIdentifier
-func (mr *MockRegistererMockRecorder) JobIdentifier() *gomock.Call {
+// JobBrokerToken indicates an expected call of JobBrokerToken
+func (mr *MockRegistererMockRecorder) JobBrokerToken() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobIdentifier", reflect.TypeOf((*MockRegisterer)(nil).JobIdentifier))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobBrokerToken", reflect.TypeOf((*MockRegisterer)(nil).JobBrokerToken))
 }
 
 // PostJob mocks base method

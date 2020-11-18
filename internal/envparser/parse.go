@@ -58,7 +58,7 @@ type StatefulEnv struct {
 	ScriptDir   string `key:"JACAMAR_CI_SCRIPT_DIR" required:"true"`    // ValidUser.ScriptDir
 	SharedGroup string `key:"JACAMAR_CI_SHARED_GROUP" required:"false"` // ValidUser.SharedGroup
 	Username    string `key:"JACAMAR_CI_AUTH_USERNAME" required:"true"` // ValidUser.UserName
-	JacamarJWT  string `key:"JACAMAR_CI_JWT" required:"false"`          // Brokercomms
+	BrokerToken string `key:"JACAMAR_CI_BROKER_TOKEN" required:"false"` // Brokercomms
 }
 
 // ExecutorEnv maintains a view of all environment variables that are necessary for

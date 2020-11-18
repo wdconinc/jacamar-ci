@@ -97,12 +97,12 @@ func Test_safeEnv(t *testing.T) {
 				envparser.UserEnvPrefix + "CI_JOB_JWT": "T0k3n",
 				"TRUSTED_CI_JOB_TOKEN":                 "T0k3n",
 			},
-			encoded: "jacamar.example.jwt",
+			encoded: "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
 			broker:  true,
 			auth:    m,
 			assertEnv: func(t *testing.T, e []string) {
 				assert.NotContains(t, e, "Tok3n")
-				assert.Contains(t, e, envparser.UserEnvPrefix+"A"+"=jacamar.example.jwt")
+				assert.Contains(t, e, envparser.UserEnvPrefix+"A"+"=e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317")
 			},
 		},
 	}

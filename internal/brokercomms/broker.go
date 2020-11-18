@@ -22,9 +22,9 @@ import (
 // to target the broker service at which Jacamar has been previously
 // registered outside of the job flow.
 type Registerer interface {
-	// JobIdentifier returns the unique and hashed job identifier that can be
+	// JobBrokerToken returns the unique and hashed job identifier that can be
 	// provided the CI user.
-	JobIdentifier() string
+	JobBrokerToken() string
 	// PostJob will register the unique job identifier to the configured broker
 	// service via a POST request.
 	PostJob() error
@@ -32,10 +32,10 @@ type Registerer interface {
 
 // JobData represent the body of a /-/broker/job POST request.
 type JobData struct {
-	// Identifier is a required unique value that is used by Jacamar to identify a job and
+	// BrokerToken is a required unique value that is used by Jacamar to identify a job and
 	// signify desire to leverage the Token/JWT. Is is expected to be a SHA-256 hash of
 	// the CI_JOB_JWT and will be verified by the broker.
-	Identifier string `json:"identifier"`
+	BrokerToken string `json:"broker_token"`
 	// JobToken is the GitLab issued ci job token.
 	JobToken string `json:"ci_job_token"`
 	// ServiceUser is the GitLab username who has been identified by the runner as
@@ -64,7 +64,7 @@ func NewJob(cfg configure.Broker, req envparser.RequiredEnv, username string) Re
 		encoded: req.CIJobJWT,
 		url:     cfg.URL,
 		j: JobData{
-			Identifier:  hex.EncodeToString(b[:]),
+			BrokerToken: hex.EncodeToString(b[:]),
 			JobToken:    req.JobToken,
 			ServiceUser: username,
 		},
@@ -110,8 +110,8 @@ type ciJobJWT struct {
 	j       JobData
 }
 
-func (c ciJobJWT) JobIdentifier() string {
-	return c.j.Identifier
+func (c ciJobJWT) JobBrokerToken() string {
+	return c.j.BrokerToken
 }
 
 func (c ciJobJWT) PostJob() error {
