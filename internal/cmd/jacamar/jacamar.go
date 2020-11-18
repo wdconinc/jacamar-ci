@@ -143,11 +143,11 @@ func NewExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
 	switch strings.TrimSpace(strings.ToLower(tar)) {
 	case "shell":
 		return shell.NewExecutor(ae), nil
-	case "cobalt":
+	case "cobalt", "qsub":
 		return cobalt.NewExecutor(ae), nil
-	case "lsf":
+	case "lsf", "bsub":
 		return lsf.NewExecutor(ae), nil
-	case "slurm":
+	case "slurm", "sbatch":
 		return slurm.NewExecutor(ae), nil
 	default:
 		return nil, errors.New("unrecognized executor type defined in configuration")
