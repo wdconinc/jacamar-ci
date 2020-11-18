@@ -71,7 +71,7 @@ func (m *mechanism) TransferScript(
 
 	if cfg.Broker.URL != "" {
 		rules.TrustedJobToken = os.Getenv("TRUSTED_CI_JOB_TOKEN")
-		rules.TargetJobToken = env.StatefulEnv.JacamarJWT
+		rules.TargetJobToken = env.StatefulEnv.BrokerToken
 		rules.TrustedURL = urlScheme(env.RequiredEnv.ServerURL)
 		rules.TargetURL = urlScheme(cfg.Broker.URL)
 	}

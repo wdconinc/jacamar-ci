@@ -37,7 +37,7 @@ func TestNewJob(t *testing.T) {
 				CIJobJWT: "place.holder.jwt",
 			},
 			assertRegisterer: func(t *testing.T, r Registerer) {
-				i := r.JobIdentifier()
+				i := r.JobBrokerToken()
 				assert.Equal(t, "a425583f30245a5f3dddf7863051dcc125bc286873ca71859ae4f7c0f92631b9", i)
 			},
 		},

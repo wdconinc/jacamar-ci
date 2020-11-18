@@ -140,7 +140,7 @@ exit 0
 				TrustedURL:      "gitlab.example.gov",
 				TargetURL:       "broker.example.gov",
 				TrustedJobToken: "ciJobToken",
-				TargetJobToken:  "jacamar.example.jwt",
+				TargetJobToken:  "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)

@@ -27,7 +27,7 @@ func (s *shell) targetValidUser(
 		)
 	}
 
-	s.cmd.Env = safeEnv(au, broker, state.JacamarJWT)
+	s.cmd.Env = safeEnv(au, broker, state.BrokerToken)
 
 	s.cmd.SysProcAttr.Credential = &syscall.Credential{
 		Uid:         uint32(uid),
@@ -39,7 +39,7 @@ func (s *shell) targetValidUser(
 	return nil
 }
 
-func safeEnv(au authuser.Authorized, broker bool, jacamarJWT string) []string {
+func safeEnv(au authuser.Authorized, broker bool, brokerToken string) []string {
 	var safe []string
 	for _, e := range os.Environ() {
 		if envparser.SupportedPrefix(e) {
@@ -50,7 +50,7 @@ func safeEnv(au authuser.Authorized, broker bool, jacamarJWT string) []string {
 			}
 
 			if broker {
-				e = strings.ReplaceAll(e, envparser.TrustJobToken(), jacamarJWT)
+				e = strings.ReplaceAll(e, envparser.TrustJobToken(), brokerToken)
 			}
 
 			safe = append(safe, e)
