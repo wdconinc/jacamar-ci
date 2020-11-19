@@ -7,10 +7,11 @@ _cfg-env:
       TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
       TRUSTED_CI_JOB_ID: 123
       TRUSTED_CI_JOB_TOKEN: T0k3n4Job
-      # "user_login": "user",
-      # "project_path": "slug/test",
-      # "job_id": "123",
-      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.JMvii6iL_66H6AAs4EAiKFtDeEBKyCjht8noQaqI-KC9BK817QL_9hHkNymq0U-vUqv5cpPc0H0InyjUhdKXgQ7DeM3Fta4z62THd3tP29c3g_W-X7_5EqiwbQGnBTulU4FpRd2JeSj8SAIGHh1xqfgw6tQKAZKmUtSnrWS7lqqGyJnfygGltPx2lvgzoO9tQEoPHt-wPD89mVQ3KgxlqPNOmPHzlpe4DwTHXG9DwrLvpnl58RXh9srWzN3aNzeuBJN5WhBAt0OLi1BIKYCj78U2y_N8_9frqLxGUupSsgcz5VeuHNS_LShnO6Rl5CdtyXfmrkGTdKgTjrAKUzf4Iw
+      # "user_login": "user"
+      # "project_path": "slug/test"
+      # "job_id": "123"
+      # "sub": "job_123"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJleHAiOjMyNDkxODIwMTYwfQ.KqGqfLxTTud_tZxZQcnPN110Ia7RpA7hNDnUBckhW2dsPV8saPDdyej2hMJ-28AonU9Z832rLhGAnKkaJb3ef5kniBVWSx2mudU1XiS6c5G7wnxFl691dyvY3ZdSp503EoBFZnXWl5lVnXuYW7y7GC4bPhrovI_yNwCUgxqsxV5XD2B-6uxyFDqJSd3I8JhWBovjuaqX_nCQZc2DFeWZvgig975N1f6UA2U8IBHwHIXh-owIOrwI4UBr0LxdvUMr9qOlzCvC3E18Fz2a9X15qSQjMN29U4NGB7RsiPDOB_Kg5OLiyvKm-yJOwli4gyLBMeAywSfPs2wUTTG74XzDzQ
       TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
       TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
 

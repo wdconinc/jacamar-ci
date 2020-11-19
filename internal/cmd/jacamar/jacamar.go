@@ -38,7 +38,7 @@ func Start(c arguments.ConcreteArgs) {
 	ae := establishAbstract(c, msg, done)
 
 	if c.Config != nil {
-		preparations.ConfigExec(ae, c, sysExit)
+		preparations.ConfigExec(ae, c, nil, sysExit)
 		return
 	}
 

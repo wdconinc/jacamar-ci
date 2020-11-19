@@ -29,6 +29,9 @@ func TestConfigExec(t *testing.T) {
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).Times(2)
 	msg.EXPECT().Stderr(gomock.Any(), gomock.Any()).Times(1)
 
+	sLog := mock_logging.NewMockLogger(ctrl)
+	sLog.EXPECT().Debug(gomock.Any()).AnyTimes()
+
 	auth := mock_authuser.NewMockAuthorized(ctrl)
 	auth.EXPECT().BuildState().Return(envparser.StatefulEnv{
 		BaseDir:   "/base",
@@ -66,7 +69,7 @@ func TestConfigExec(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			ConfigExec(tt.ae, tt.c, func() {})
+			ConfigExec(tt.ae, tt.c, sLog, func() {})
 		})
 	}
 }
@@ -118,7 +121,7 @@ func Test_buildState(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, err := buildState(tt.ae.Auth)
+			got, err := buildState(tt.ae)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

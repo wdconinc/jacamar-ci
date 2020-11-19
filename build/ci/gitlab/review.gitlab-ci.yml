@@ -1,25 +1,12 @@
-.review-stage:
+.review-stage: &review-stage
   stage: review
-  timeout: 2m
-
-coverage:
   extends:
     - .debian-go
-    - .review-stage
-    - .merge-main-dev
-  script:
-    - go tool cover -func=cover.out
-  needs:
-    - gotest
-
-.limited-review: &limited-review
-  extends:
-    - .debian-go
-    - .review-stage
     - .merge-manual-main-only
 
 build-results:
-  <<: *limited-review
+  <<: *review-stage
+  timeout: 2m
   script:
     - apt-get install -y xz-utils
     - make package-ci
@@ -34,7 +21,7 @@ build-results:
     expire_in: 5 days
 
 spack-x86_64:
-  <<: *limited-review
+  <<: *review-stage
   before_script:
     - apt-get update && apt-get install -y patch
   script:
