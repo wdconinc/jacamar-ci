@@ -16,19 +16,16 @@ class GitlabRunner(MakefilePackage):
     maintainers = ['paulbry']
     executables = ['gitlab-runner']
 
-    version('13.5.0', sha256='765c1556ed9dd4c1b36f9946224c62f068b171e2c1581eeb8f71055327d8a274')
-    version('13.4.0', sha256='40f5224437e66650a5b66ae6041abd5a3745b5edd865c70e8d04278830151ba2')
-    version('13.2.1', sha256='98ab212244a6c11294c1fe4ca15ef37e6935f6056a30e51404cddf8e2f9f2655')
-    version('13.2.0', sha256='da822db4761c8e18a424c6e58d2b9c8fc47bfcd03e72bff51b3e7ce239aee72f')
+    version('13.6.0', sha256='ae40744bb94f59ef91ec81ca79d79cd126daab865f8a342d1116075f263d7f29')
 
-    depends_on('go@1.13:', type=('build'))
+    depends_on('go@1.15:', type=('build'))
     depends_on('go-gox', type=('build'))
     depends_on('git', type=('run'))
     depends_on('tar', type=('run'))
     
     variant('jacamar', default=False, description='Support for Jacamar custom executor driver.')
-    patch('jacamar_3c47631ae.patch', when='+jacamar',
-          sha256='4e19aae04b0231f4591bd78f84f5f9280b24915e1a3f2418ce055088c1923c1a')
+    patch('jacamar_b4cde22ee.patch', when='+jacamar',
+          sha256='395c4a2f157f6a791bce44110fb80aae12b343da088f46664eaffee0a70f8d6d')
     
     variant('federation', default=False, description='Support for the ECP Federated runner registration process.')
     patch('federation_b4abe98c0.patch', when='+federation',

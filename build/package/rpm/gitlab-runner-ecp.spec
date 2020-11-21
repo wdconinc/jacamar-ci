@@ -1,4 +1,4 @@
-%{!?_version: %define _version 13.5.0 }
+%{!?_version: %define _version 13.6.0 }
 
 Name:           gitlab-runner-ecp
 Version:        %{_version}
@@ -12,8 +12,7 @@ License:        MIT
 URL:            https://gitlab.com/gitlab-org/gitlab-runner
 Source0:        https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v%{version}/gitlab-runner-v%{version}.tar.gz
 Patch0:         runner_federation.patch
-Patch1:         runner_jobenv.patch
-Patch2:         runner_trusted.patch
+Patch1:         runner_trusted.patch
 
 # Go is required for build but a newer version (see go.mod)
 # than is available on most distributions.
@@ -52,7 +51,6 @@ echo "%{_sha256sum}  %SOURCE0" | sha256sum -c -
 
 %patch0 -p1
 %patch1 -p1
-%patch2 -p1
 
 %build
 
