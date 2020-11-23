@@ -24,17 +24,13 @@ build() {
         ${HOME}/rpmbuild/SOURCES/runner_federation.patch
 
     cp \
-        ${CI_PROJECT_DIR}/build/package/rpm/patches/runner_jobenv.patch \
-        ${HOME}/rpmbuild/SOURCES/runner_jobenv.patch
-
-    cp \
         ${CI_PROJECT_DIR}/build/package/rpm/patches/runner_trusted.patch \
         ${HOME}/rpmbuild/SOURCES/runner_trusted.patch
 
     pushd ${HOME}/rpmbuild
         rpmbuild -ba SPECS/gitlab-runner-ecp.spec \
-            --define "_version 13.5.0" \
-            --define "_sha256sum 765c1556ed9dd4c1b36f9946224c62f068b171e2c1581eeb8f71055327d8a274" \
+            --define "_version 13.6.0" \
+            --define "_sha256sum ae40744bb94f59ef91ec81ca79d79cd126daab865f8a342d1116075f263d7f29" \
             --undefine="_disable_source_fetch"
     popd
 }
