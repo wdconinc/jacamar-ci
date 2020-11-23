@@ -29,6 +29,15 @@ type jwtTest struct {
 	assertClaims    func(*testing.T, Claims)
 }
 
+const (
+	// testingJWT header/signature correct but missing claims.
+	testingJWT = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJqb2JfaWQiOiIxMjMiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRfdXNlciIsImF1dGhfdG9rZW4iOiJ0b2szbiIsInN1YiI6ImpvYl8xMjMiLCJleHAiOjMyNDkxODIwMTYwfQ.Z9Y1O4eyvhwtzH4O0WSPzenbbcmrmBI6Mr_ZYKRuiQJBfJmwZmQBUOqEYyNh1X39CuKUXEzdA8d2f8ewwxuDBgyHAvmzC0bFD7vTcemcPhVGnG_H_z2iRJn_dYwwhznl0-wbNFEPqWunjCsliQaLCsUrulKOzhfNHEusYS-ZZgQtyOL7Q0hied2JjWByVXDD1ebXKyOG8j-Y5A9iwhhd2y6-e8Y-Zi4ta_g4PlSkD7PixFnpKkuJpcEa20Uu6UkI9_cTEaqnCptrPEu2hwbI8yRCEGAnwFA-xG7BWaPQSNkZybpcgXO8zNAMpnfdicOf2ExryYJl5j75cTTIUIsy3A"
+	// workingJWT header/signature/claims correct.
+	workingJWT = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwiam9iX2lkIjoiMTIzIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZF91c2VyIiwiYXV0aF90b2tlbiI6InRvazNuIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.WHWvWckMj-ZaK6tolpKCs4XJtlVwmSdnmyTk5F3Aqw4hHK-tzk9JrfLf1MeWtXpU1H2ZTUTCKjD57wYBZsLoy5sHySd5cny_ao_MwJMbsE7s9pKEilr_4o4S57aL9-2pD56jt4w1lezgic9gQXxjCXuiPVNpCZqixUPimZ2lD3Vm1Hy2PTc8lTlHozKtdq8pttvBA1TlgiDOMxmn0DaPdFs59iBhvaGCeWhB3ZMcARDtOQxtwhBHo0Th9gquGxXxDCYoxI6c_lNhWoAlSeD3fbWp_oT8XjEb5V5se7-plxOHaJSWaWPkw6Kx17T1VyvH9ddY17HBEW7crGIYiYrGHw"
+	// badSubject header/signature correct but subject (sub) incorrect in claims.
+	badSubject = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwiam9iX2lkIjoiMTIzIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZF91c2VyIiwiYXV0aF90b2tlbiI6InRvazNuIiwic3ViIjoiam9iXzQ1NiIsImV4cCI6MzI0OTE4MjAxNjB9.T5S8J5wvGrm0KrmjOxaz9-jVpXT9iaNnEXJOxz9kfPUqFkPsLPPZnyk8UG1c2YKyToUxqr58tO0jU-F_VdM3YJA-8PSeTn2aUaN3koLQpaPu7DjFSdohbqEC_H4R58Fcmn_ygAWRpzn0G3VTcyjNFQOwIED9aONlf0xQ19whFQiqRGqMadFHReMCHvTfd3eieOkGNlNlNXLIGaVPJu0eHmGo-GVTGMZNISKG6Mf4UfqE8s7D4_6AF4CTPXR9AH6i1aQfXjfeIX162fFRHF-GG4zpJD_tiIf35vrXuqe5_rAjRDuT-gatOY5hC1yMZumIIUQ_G66CeD7f7jCYa-X-Bg"
+)
+
 func TestFactory(t *testing.T) {
 	tests := map[string]jwtTest{
 		"properly formatted CI_JOB_JWT": {
@@ -166,7 +175,7 @@ func Test_job_Parse(t *testing.T) {
 			},
 		},
 		"jwks endpoint bad request": {
-			encoded: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJqb2JfaWQiOiIxMjMiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRfdXNlciIsImF1dGhfdG9rZW4iOiJ0b2szbiIsImV4cCI6MzI0OTE4MjAxNjB9.ToNMR5AAvqSdTzpynjHtLV5Q3J8ONv27m2YJorT0JRhWivWmD6AUAPgIe3a7z9ukD1F44FM57X9jRCUd88neVk5IrvS5Ycj_HMz2HikwAdD5Vnh-b0eTnR0-xTN6oN6LsP3UzFuuTdD0yxJmVZgROhYJ8SvgVC6r4zTBkgeEFv0SB6DQgMXwtjocB5LRMCnKC48o6HCTJeCvwOiJ0GidYUpODQ_VK2oW97DQJekLgYH6FvK9BEl1QSxo1_-vr1rTPunQHJPMNfYomwFsUteeVoMt5L9dytIw9W6RISqcSkSHO9ykJKRribA--pSUNoe83cMn7I6uYEF4-zrvfdmftw",
+			encoded: testingJWT,
 			url:     "test.bad/-/jwks",
 			client:  m,
 			assertError: func(t *testing.T, err error) {
@@ -177,7 +186,7 @@ func Test_job_Parse(t *testing.T) {
 			},
 		},
 		"https request error encountered": {
-			encoded: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJqb2JfaWQiOiIxMjMiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRfdXNlciIsImF1dGhfdG9rZW4iOiJ0b2szbiIsImV4cCI6MzI0OTE4MjAxNjB9.ToNMR5AAvqSdTzpynjHtLV5Q3J8ONv27m2YJorT0JRhWivWmD6AUAPgIe3a7z9ukD1F44FM57X9jRCUd88neVk5IrvS5Ycj_HMz2HikwAdD5Vnh-b0eTnR0-xTN6oN6LsP3UzFuuTdD0yxJmVZgROhYJ8SvgVC6r4zTBkgeEFv0SB6DQgMXwtjocB5LRMCnKC48o6HCTJeCvwOiJ0GidYUpODQ_VK2oW97DQJekLgYH6FvK9BEl1QSxo1_-vr1rTPunQHJPMNfYomwFsUteeVoMt5L9dytIw9W6RISqcSkSHO9ykJKRribA--pSUNoe83cMn7I6uYEF4-zrvfdmftw",
+			encoded: testingJWT,
 			url:     "test.error/-/jwks",
 			client:  m,
 			assertError: func(t *testing.T, err error) {
@@ -188,7 +197,7 @@ func Test_job_Parse(t *testing.T) {
 			},
 		},
 		"https request successfully, decoder error encountered": {
-			encoded: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJqb2JfaWQiOiIxMjMiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRfdXNlciIsImF1dGhfdG9rZW4iOiJ0b2szbiIsImV4cCI6MzI0OTE4MjAxNjB9.ToNMR5AAvqSdTzpynjHtLV5Q3J8ONv27m2YJorT0JRhWivWmD6AUAPgIe3a7z9ukD1F44FM57X9jRCUd88neVk5IrvS5Ycj_HMz2HikwAdD5Vnh-b0eTnR0-xTN6oN6LsP3UzFuuTdD0yxJmVZgROhYJ8SvgVC6r4zTBkgeEFv0SB6DQgMXwtjocB5LRMCnKC48o6HCTJeCvwOiJ0GidYUpODQ_VK2oW97DQJekLgYH6FvK9BEl1QSxo1_-vr1rTPunQHJPMNfYomwFsUteeVoMt5L9dytIw9W6RISqcSkSHO9ykJKRribA--pSUNoe83cMn7I6uYEF4-zrvfdmftw",
+			encoded: testingJWT,
 			url:     "test.decoder/-/jwks",
 			client:  m,
 			assertError: func(t *testing.T, err error) {
@@ -199,7 +208,7 @@ func Test_job_Parse(t *testing.T) {
 			},
 		},
 		"multiple keys returned with same kid": {
-			encoded: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJqb2JfaWQiOiIxMjMiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRfdXNlciIsImF1dGhfdG9rZW4iOiJ0b2szbiIsImV4cCI6MzI0OTE4MjAxNjB9.ToNMR5AAvqSdTzpynjHtLV5Q3J8ONv27m2YJorT0JRhWivWmD6AUAPgIe3a7z9ukD1F44FM57X9jRCUd88neVk5IrvS5Ycj_HMz2HikwAdD5Vnh-b0eTnR0-xTN6oN6LsP3UzFuuTdD0yxJmVZgROhYJ8SvgVC6r4zTBkgeEFv0SB6DQgMXwtjocB5LRMCnKC48o6HCTJeCvwOiJ0GidYUpODQ_VK2oW97DQJekLgYH6FvK9BEl1QSxo1_-vr1rTPunQHJPMNfYomwFsUteeVoMt5L9dytIw9W6RISqcSkSHO9ykJKRribA--pSUNoe83cMn7I6uYEF4-zrvfdmftw",
+			encoded: testingJWT,
 			url:     "test.keys/-/jwks",
 			client:  m,
 			assertError: func(t *testing.T, err error) {
@@ -210,7 +219,7 @@ func Test_job_Parse(t *testing.T) {
 			},
 		},
 		"kid identified but incorrect alg specified": {
-			encoded: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJqb2JfaWQiOiIxMjMiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRfdXNlciIsImF1dGhfdG9rZW4iOiJ0b2szbiIsImV4cCI6MzI0OTE4MjAxNjB9.ToNMR5AAvqSdTzpynjHtLV5Q3J8ONv27m2YJorT0JRhWivWmD6AUAPgIe3a7z9ukD1F44FM57X9jRCUd88neVk5IrvS5Ycj_HMz2HikwAdD5Vnh-b0eTnR0-xTN6oN6LsP3UzFuuTdD0yxJmVZgROhYJ8SvgVC6r4zTBkgeEFv0SB6DQgMXwtjocB5LRMCnKC48o6HCTJeCvwOiJ0GidYUpODQ_VK2oW97DQJekLgYH6FvK9BEl1QSxo1_-vr1rTPunQHJPMNfYomwFsUteeVoMt5L9dytIw9W6RISqcSkSHO9ykJKRribA--pSUNoe83cMn7I6uYEF4-zrvfdmftw",
+			encoded: testingJWT,
 			url:     "test.alg/-/jwks",
 			client:  m,
 			assertError: func(t *testing.T, err error) {
@@ -221,7 +230,7 @@ func Test_job_Parse(t *testing.T) {
 			},
 		},
 		"successfully parse jwt and claims": {
-			encoded: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwiam9iX2lkIjoiMTIzIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZF91c2VyIiwiYXV0aF90b2tlbiI6InRvazNuIiwiZXhwIjozMjQ5MTgyMDE2MH0.jXdRqrlMixAmSAtugfNjbza0NdjsfAtlCg2LJalLsmAAQEcnKzfM0ULQY7IQrw_VV8qJRFpbEUm92Oi-kwZ2yjyLoGfdmTPsgsWKOwN268pS6W1t4_q9eEhPp0pBKz1BVZ9oRzPwH8mNIA8uUlyw0d41o4LHhvQ6dSTrb-clxzDy0thfSZESWHSO86fQQTcbUYW59rOcJGM2c3pdqTSKd9jdXFl6OCZLNLbm1Cl9doHCuQJ0oVcV4h42ZqKUf9-DW-A2xSP5AhieLygblI7dC885Nm4YNSnkzOCvRLk499KpfA0Eb92w9HNiOlOmDzJAt2qK-72dybIuFwqhU8WSnQ",
+			encoded: workingJWT,
 			url:     "test.pass/-/jwks",
 			jobID:   "123",
 			client:  m,
@@ -240,6 +249,7 @@ func Test_job_Parse(t *testing.T) {
 					FedUserName: "fed_user",
 					AuthToken:   "tok3n",
 					NamespaceID: "1001",
+					Subject:     "job_123",
 					StandardClaims: jwt.StandardClaims{
 						ExpiresAt: 32491820160,
 					},
@@ -281,7 +291,7 @@ func Test_job_parseClaims(t *testing.T) {
 
 	tests := map[string]jwtTest{
 		"successfully parse jwt and claims": {
-			encoded: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJqb2JfaWQiOiIxMjMiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRfdXNlciIsImF1dGhfdG9rZW4iOiJ0b2szbiIsImV4cCI6MzI0OTE4MjAxNjB9.ToNMR5AAvqSdTzpynjHtLV5Q3J8ONv27m2YJorT0JRhWivWmD6AUAPgIe3a7z9ukD1F44FM57X9jRCUd88neVk5IrvS5Ycj_HMz2HikwAdD5Vnh-b0eTnR0-xTN6oN6LsP3UzFuuTdD0yxJmVZgROhYJ8SvgVC6r4zTBkgeEFv0SB6DQgMXwtjocB5LRMCnKC48o6HCTJeCvwOiJ0GidYUpODQ_VK2oW97DQJekLgYH6FvK9BEl1QSxo1_-vr1rTPunQHJPMNfYomwFsUteeVoMt5L9dytIw9W6RISqcSkSHO9ykJKRribA--pSUNoe83cMn7I6uYEF4-zrvfdmftw",
+			encoded: testingJWT,
 			jobID:   "123",
 			key:     public,
 			assertError: func(t *testing.T, err error) {
@@ -294,6 +304,7 @@ func Test_job_parseClaims(t *testing.T) {
 					JobID:       "123",
 					FedUserName: "fed_user",
 					AuthToken:   "tok3n",
+					Subject:     "job_123",
 					StandardClaims: jwt.StandardClaims{
 						ExpiresAt: 32491820160,
 					},
@@ -301,7 +312,7 @@ func Test_job_parseClaims(t *testing.T) {
 			},
 		},
 		"different job id provided via jwt and runner": {
-			encoded: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJqb2JfaWQiOiIxMjMiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRfdXNlciIsImF1dGhfdG9rZW4iOiJ0b2szbiIsImV4cCI6MzI0OTE4MjAxNjB9.ToNMR5AAvqSdTzpynjHtLV5Q3J8ONv27m2YJorT0JRhWivWmD6AUAPgIe3a7z9ukD1F44FM57X9jRCUd88neVk5IrvS5Ycj_HMz2HikwAdD5Vnh-b0eTnR0-xTN6oN6LsP3UzFuuTdD0yxJmVZgROhYJ8SvgVC6r4zTBkgeEFv0SB6DQgMXwtjocB5LRMCnKC48o6HCTJeCvwOiJ0GidYUpODQ_VK2oW97DQJekLgYH6FvK9BEl1QSxo1_-vr1rTPunQHJPMNfYomwFsUteeVoMt5L9dytIw9W6RISqcSkSHO9ykJKRribA--pSUNoe83cMn7I6uYEF4-zrvfdmftw",
+			encoded: testingJWT,
 			jobID:   "456",
 			key:     public,
 			assertError: func(t *testing.T, err error) {
@@ -332,6 +343,14 @@ func Test_job_parseClaims(t *testing.T) {
 			key:     public,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "failed to establish GitLabClaims from JWT")
+			},
+		},
+		"incorrect jwt subject": {
+			encoded: badSubject,
+			jobID:   "123",
+			key:     public,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unsupported JWT subject detected")
 			},
 		},
 	}

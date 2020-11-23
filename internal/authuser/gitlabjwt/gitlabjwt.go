@@ -35,6 +35,7 @@ type Claims struct {
 	UserEmail   string `json:"user_email"`
 	UserID      string `json:"user_id"`
 	UserLogin   string `json:"user_login"`
+	Subject     string `json:"sub"`
 
 	jwt.StandardClaims
 }
@@ -135,6 +136,8 @@ func (j job) parseClaims(key interface{}) (Claims, error) {
 		return Claims{}, errors.New("failed to establish GitLabClaims from JWT")
 	} else if jc.JobID != j.jobid {
 		return Claims{}, fmt.Errorf("stolen JWT detected from job id %s", jc.JobID)
+	} else if jc.checkSubject() {
+		return Claims{}, errors.New("unsupported JWT subject detected")
 	}
 
 	return jc, nil
@@ -156,6 +159,10 @@ func checkHeader(encoded string) (Header, error) {
 	}
 
 	return header, nil
+}
+
+func (c Claims) checkSubject() bool {
+	return c.Subject == "" || c.Subject != fmt.Sprintf("job_%s", c.JobID)
 }
 
 func init() {
