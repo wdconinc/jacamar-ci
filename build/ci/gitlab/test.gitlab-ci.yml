@@ -2,7 +2,7 @@
   stage: test
   extends:
     - .debian-go
-    - .merge-main-dev
+    - .merge-manual-main-dev
   timeout: 5m
 
 quality:
@@ -15,7 +15,4 @@ gotest:
   <<: *test-stage
   script:
     - make test
-  artifacts:
-    paths:
-      - cover.out
-    expire_in: 1 hrs
+    - go tool cover -func=cover.out

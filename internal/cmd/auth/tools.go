@@ -39,7 +39,7 @@ func jacamarCmd(auth configure.Auth, stage string) string {
 
 // Error message generated in Jacamar-Auth can be attributed to potentially sensitive
 // processes carried out by a privileged user. As such all error messages should be
-// minimzed when they are potentially conveyed directly to the user's job log.
+// minimized when they are potentially conveyed directly to the user's job log.
 
 func jobCtxError(c arguments.ConcreteArgs, msg logging.Messenger, err error) {
 	if c.Cleanup == nil {
