@@ -2,7 +2,7 @@
   stage: test
   extends:
     - .debian-go
-    - .merge-manual-main-dev
+    - .merge-main-dev
   timeout: 5m
 
 quality:

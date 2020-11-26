@@ -19,7 +19,7 @@ class JacamarCi(MakefilePackage):
     executables = ['jacamar', 'jacamar-auth']
 
     version('develop', branch='develop')
-    version('0.3.0', sha256='304b67414617807a0b0c6869ae4a9ec1e8e06b97e0bfa8fb286e70af89bf5fa3')
+    version('0.3.0', sha256='ce4e619eb88d99bcc795e782a3ad584e2b6038100e3d30be5e12f62bead56a2e')
 
     depends_on('go@1.15:', type=('build'))
     depends_on('gitlab-runner+jacamar', type=('run'))

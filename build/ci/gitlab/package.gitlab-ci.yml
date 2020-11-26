@@ -2,7 +2,7 @@
   stage: package
   extends:
     - .centos7-go
-    - .merge-manual-main-only
+    - .merge-only
   dependencies: []
   timeout: 6m
   artifacts:

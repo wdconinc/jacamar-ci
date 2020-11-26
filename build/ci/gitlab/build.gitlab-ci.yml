@@ -7,7 +7,7 @@ binaries-x86_64:
   extends:
     - .debian-go
     - .build-stage
-    - .merge-manual-main-dev
+    - .merge-only
   script:
     - make version
     - make all

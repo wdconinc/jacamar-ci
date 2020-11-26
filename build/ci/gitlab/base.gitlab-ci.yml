@@ -41,16 +41,16 @@
 .if-mr-main: &if-mr-main
   if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
 
-.merge-manual-main-dev:
+.merge-main-dev:
   rules:
     - <<: *if-main-branch
     - <<: *if-default-branch
+    - <<: *if-mr-main
     - <<: *if-mr-event
       when: manual
 
-.merge-manual-main-only:
+.merge-only:
   rules:
-    - <<: *if-main-branch
     - <<: *if-mr-main
     - <<: *if-mr-event
       when: manual

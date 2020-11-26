@@ -2,7 +2,7 @@
   stage: review
   extends:
     - .debian-go
-    - .merge-manual-main-only
+    - .merge-only
 
 build-results:
   <<: *review-stage

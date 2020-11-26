@@ -1,7 +1,7 @@
 .pavilion-stage: &pavilion-stage
   extends:
     - .dind
-    - .merge-manual-main-only
+    - .merge-only
   stage: pavilion
   timeout: 5m
   artifacts:
