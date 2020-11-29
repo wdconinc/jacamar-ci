@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Executor Pavilion tests on Theta.
+# Execute Pavilion tests on Theta.
 
 set -eo pipefail
 set +o noclobber
@@ -8,33 +8,33 @@ set +o noclobber
 [ -z "${ROOT_DIR}" ] && ROOT_DIR=$(pwd)
 export PAV_CONFIG_DIR="${ROOT_DIR}/test/pavilion/aclf"
 
-test() {
-    chmod -R 700 ${PAV_CONFIG_DIR}/scripts \
-        ${ROOT_DIR}/test/pavilion/shared/scripts \
-        ${PAV_CONFIG_DIR}/configs
-
-    python test/pavilion/shared/sequence.py \
-        ${PAV_CONFIG_DIR}/tests/theta.yaml \
-        ${PAV_CONFIG_DIR}
-    
-    pav status -a -l 1000 | if grep -q FAIL; then exit 1; fi
-}
-
 clean() {
 	pushd ${PAV_CONFIG_DIR}/working_dir
 		ls | grep -v .gitignore | xargs rm -rf
-    popd
+  popd
+}
+
+test() {
+  chmod -R 700 ${PAV_CONFIG_DIR}/scripts \
+    ${ROOT_DIR}/test/pavilion/shared/scripts \
+    ${PAV_CONFIG_DIR}/configs
+
+  python test/pavilion/shared/sequence.py \
+    ${PAV_CONFIG_DIR}/tests/theta.yaml \
+    ${PAV_CONFIG_DIR}
+
+  pav status -a -l 1000 | if grep -q FAIL; then exit 1; fi
 }
 
  case "${1}" in
-    test)
-        test
-        ;;
-    clean)
-        clean
-        ;;
-    *)
-        echo "Invalid argument: ${0} (build|clean)"
-        exit 1
+  clean)
+    clean
     ;;
+  test)
+    test
+    ;;
+  *)
+    echo "Invalid argument: ${0} (clean|test)"
+    exit 1
+  ;;
  esac

@@ -1,0 +1,10 @@
+[general]
+executor = "slurm"
+data_dir = "$HOME"
+custom_build_dir = true
+
+[batch]
+arguments_variable = [
+    "SLURM_CI_PARAMETERS",
+]
+nfs_timeout = "5s"

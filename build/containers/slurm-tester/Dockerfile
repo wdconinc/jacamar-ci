@@ -1,0 +1,31 @@
+FROM giovtorres/docker-centos7-slurm:19.05.4
+
+RUN useradd -ms /bin/bash user \
+    && echo "user ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+
+RUN yum -y -q install https://packages.endpoint.com/rhel/7/os/x86_64/endpoint-repo-1.7-1.x86_64.rpm \
+    && yum update -y -q \
+    && yum install -y -q \
+        git \
+        rsyslog \
+    && yum clean all \
+    && touch /var/log/syslog \
+    && mkdir /ecp \
+    && chmod 777 /ecp
+
+ARG PAV_SHA="dde1d79072ef8580ec571af4eadb6e6e8009be36"
+
+RUN git clone -q https://github.com/hpc/pavilion2.git \
+    && cd pavilion2 \
+        && git checkout ${PAV_SHA} \
+        && git submodule update --init --recursive \
+        && pip -q install -r requirements.txt \
+        && mv bin/* /usr/local/bin/ \
+        && mv lib/* /usr/local/lib/ \
+    && cd .. \
+    && rm -rf pavilion2 \
+    && bash -c pav --help
+
+RUN pip install pyyaml flask
+
+WORKDIR /

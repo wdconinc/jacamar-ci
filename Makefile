@@ -16,12 +16,15 @@ endif
 INSTALL_PREFIX := $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
 
 # Version variables.
-GITCOMMIT := $(shell git log --pretty=format:'%h' -n 1)$(shell git diff --quiet || echo '%')
-GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD)
+GITCOMMIT := $(shell ./test/scripts/gitcommit.bash)
+GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null)
 GOVERSION := $(shell go version | cut -c12- | awk '{ gsub (" ", "-", $$0); print}')
-GOARCH := $(shell go env GOARCH)
 BUILDDATE := $(shell date -u +"%Y-%m-%dT%T%z")
-VERSION ?= $(shell cat VERSION).pre${GITCOMMIT}
+ifndef GITCOMMIT
+VERSION ?= $(shell cat VERSION)
+else
+VERSION ?= $(shell cat VERSION).pre.${GITCOMMIT}
+endif
 
 # Go variables.
 GOCMD := go
@@ -59,16 +62,16 @@ install:
 # Packaging #
 #############
 
-.PHONY: package
-package:
-	VERSION=${VERSION} GOARCH=${GOARCH} bash ./test/scripts/package/tar.bash
+.PHONY: package-ci
+package-ci:
+	VERSION=${VERSION} bash ./test/scripts/package/tar.bash
 
 .PHONY: rpm-ci
 rpm-ci:
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash ci
 
 .PHONY: release
-rpm-release:
+release:
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash release
 	$(MAKE) package
 
@@ -130,6 +133,10 @@ prep-pavilion:
 pav-docker:
 	@bash ./test/scripts/pav/docker.bash test
 
+.PHONY: pav-docker-slurm
+pav-docker-slurm:
+	@bash ./test/scripts/pav/slurm.bash test
+
 .PHONY: pav-docker-clean
 pav-docker-clean:
 	@bash ./test/scripts/pav/docker.bash clean
@@ -139,18 +146,18 @@ pav-docker-clean:
 pav-theta:
 	@bash ./test/scripts/pav/theta.bash test
 
-.PHONY: pav-alcf-clean
+.PHONY: pav-theta-clean
 pav-alcf-clean:
 	@bash ./test/scripts/pav/theta.bash clean
 
 # OLCF Testing
 .PHONY: pav-ascent
 pav-ascent:
-	@bash ./test/scripts/pav/theta.bash test
+	@bash ./test/scripts/pav/ascent.bash test
 
-.PHONY: pav-olcf-clean
+.PHONY: pav-ascent-clean
 pav-olcf-clean:
-	@bash ./test/scripts/pav/theta.bash clean
+	@bash ./test/scripts/pav/ascent.bash clean
 
 #########
 # Misc. #

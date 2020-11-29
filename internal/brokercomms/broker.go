@@ -1,25 +1,20 @@
-// Package brokercomms maintains functionality required to generate and register a Jacamar
-// JWT for purposes of establishing communication with a token broker service.
+// Package brokercomms maintains functionality required to generate and register an identifier
+// with a configured CI token broker instance. There is no validation steps for the CI job
+// token or JWT. It is expected that these steps have taken place earlier in the process.
 package brokercomms
 
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"time"
 
-	"github.com/dgrijalva/jwt-go"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
-)
-
-const (
-	// expiration is a default time duration for any generated JWT.
-	expiration = time.Minute * time.Duration(5)
 )
 
 // Registerer interface supports the identification and POST request
@@ -27,14 +22,26 @@ const (
 // to target the broker service at which Jacamar has been previously
 // registered outside of the job flow.
 type Registerer interface {
-	JacamarJWT() string
-	PostJWT() error
+	// JobBrokerToken returns the unique and hashed job identifier that can be
+	// provided the CI user.
+	JobBrokerToken() string
+	// PostJob will register the unique job identifier to the configured broker
+	// service via a POST request.
+	PostJob() error
 }
 
 // JobData represent the body of a /-/broker/job POST request.
 type JobData struct {
-	JobToken string `json:"ci_job_token,omitempty"`
-	JobJwt   string `json:"ci_job_jwt,omitempty"`
+	// BrokerToken is a required unique value that is used by Jacamar to identify a job and
+	// signify desire to leverage the Token/JWT. Is is expected to be a SHA-256 hash of
+	// the CI_JOB_JWT and will be verified by the broker.
+	BrokerToken string `json:"broker_token"`
+	// JobToken is the GitLab issued ci job token.
+	JobToken string `json:"ci_job_token"`
+	// ServiceUser is the GitLab username who has been identified by the runner as
+	// the target local service (RunAs) user. This account's access credentials
+	// are used to validate incoming requests.
+	ServiceUser string `json:"service_user"`
 }
 
 // HTTPClient implements a client to post a HTTP api endpoint.
@@ -46,36 +53,22 @@ var (
 	client HTTPClient
 )
 
-// NewJob based upon the Jacamar configuration will generate a signed and encoded
-// JWT for use with the token broker service along with defining a supporting
-// interface for communications with the broker.
-func NewJob(
-	cfg configure.Broker,
-	req envparser.RequiredEnv,
-	username string,
-	sLog logging.Logger,
-) (Registerer, error) {
-	switch {
-	case supportedRSA()[cfg.Alg]:
-		return newRSA(cfg, req, username, sLog)
+// NewJob based upon the Jacamar configuration will create a proper identifier and
+// establish a functional Registerer interface by which interactions with the broker
+// can be established. Note, you must invoke the functions through the interface to
+// in order to ensure that the desired job is registered with the service.
+func NewJob(cfg configure.Broker, req envparser.RequiredEnv, username string) Registerer {
+	b := sha256.Sum256([]byte(req.CIJobJWT))
+
+	return &ciJobJWT{
+		encoded: req.CIJobJWT,
+		url:     cfg.URL,
+		j: JobData{
+			BrokerToken: hex.EncodeToString(b[:]),
+			JobToken:    req.JobToken,
+			ServiceUser: username,
+		},
 	}
-
-	return nil, fmt.Errorf(
-		"unsupported alg (%s) defined for broker configuration", cfg.Alg,
-	)
-}
-
-func tokenClaims(cfg configure.Broker, username, jobID string) *jwt.Token {
-	token := jwt.NewWithClaims(jwt.GetSigningMethod(cfg.Alg), jwt.MapClaims{
-		"ci_job_id":    jobID,
-		"service_user": username,
-		"nbf":          time.Now().Unix(),
-		// "exp" will only be checked during registration, else the broker will rely
-		// only on the expiration identified by the CI_JOB_JWT.
-		"exp": time.Now().Add(expiration).Unix(),
-	})
-	token.Header["kid"] = cfg.Kid
-	return token
 }
 
 func (j JobData) postJob(url, token string) error {
@@ -109,6 +102,20 @@ func (j JobData) postJob(url, token string) error {
 		return fmt.Errorf("failed to post job data to broker, %s", resp.Status)
 	}
 	return nil
+}
+
+type ciJobJWT struct {
+	encoded string
+	url     string
+	j       JobData
+}
+
+func (c ciJobJWT) JobBrokerToken() string {
+	return c.j.BrokerToken
+}
+
+func (c ciJobJWT) PostJob() error {
+	return c.j.postJob(c.url, c.encoded)
 }
 
 func init() {

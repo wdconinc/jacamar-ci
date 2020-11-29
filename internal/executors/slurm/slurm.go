@@ -26,17 +26,11 @@ const (
 )
 
 func (e *executor) Prepare() error {
-	_, err := exec.LookPath(e.mng.BatchCmd())
+	_, err := exec.LookPath(
+		batch.PrefixSchedulerPath("sbatch", e.absExec.Cfg.Batch().SchedulerBin),
+	)
 	if err != nil {
-		return fmt.Errorf(
-			"unable to locate Slurm (%s) in the CI environment",
-			e.mng.BatchCmd(),
-		)
-	}
-
-	msg := e.mng.CheckIllegalArgs()
-	if msg != "" {
-		e.absExec.Msg.Warn(msg)
+		return errors.New("unable to locate Slurm (sbatch) in the CI environment")
 	}
 
 	return nil
@@ -141,7 +135,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 		absExec: ae,
 	}
 
-	if ae.Stage == "build_script" || ae.Stage == "prepare_exec" {
+	if e.absExec.Stage == "step_script" || ae.Stage == "build_script" {
 		set := batch.Settings{
 			BatchCmd:    "sbatch",
 			StateCmd:    "sacct",

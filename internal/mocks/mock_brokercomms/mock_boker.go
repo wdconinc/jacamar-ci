@@ -33,32 +33,32 @@ func (m *MockRegisterer) EXPECT() *MockRegistererMockRecorder {
 	return m.recorder
 }
 
-// JacamarJWT mocks base method
-func (m *MockRegisterer) JacamarJWT() string {
+// JobBrokerToken mocks base method
+func (m *MockRegisterer) JobBrokerToken() string {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "JacamarJWT")
+	ret := m.ctrl.Call(m, "JobBrokerToken")
 	ret0, _ := ret[0].(string)
 	return ret0
 }
 
-// JacamarJWT indicates an expected call of JacamarJWT
-func (mr *MockRegistererMockRecorder) JacamarJWT() *gomock.Call {
+// JobBrokerToken indicates an expected call of JobBrokerToken
+func (mr *MockRegistererMockRecorder) JobBrokerToken() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JacamarJWT", reflect.TypeOf((*MockRegisterer)(nil).JacamarJWT))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobBrokerToken", reflect.TypeOf((*MockRegisterer)(nil).JobBrokerToken))
 }
 
-// PostJWT mocks base method
-func (m *MockRegisterer) PostJWT() error {
+// PostJob mocks base method
+func (m *MockRegisterer) PostJob() error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PostJWT")
+	ret := m.ctrl.Call(m, "PostJob")
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
-// PostJWT indicates an expected call of PostJWT
-func (mr *MockRegistererMockRecorder) PostJWT() *gomock.Call {
+// PostJob indicates an expected call of PostJob
+func (mr *MockRegistererMockRecorder) PostJob() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PostJWT", reflect.TypeOf((*MockRegisterer)(nil).PostJWT))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PostJob", reflect.TypeOf((*MockRegisterer)(nil).PostJob))
 }
 
 // MockHTTPClient is a mock of HTTPClient interface

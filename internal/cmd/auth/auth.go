@@ -40,7 +40,7 @@ func Start(c arguments.ConcreteArgs) {
 
 	switch {
 	case c.Config != nil:
-		preparations.ConfigExec(ae, c, sysExit)
+		preparations.ConfigExec(ae, c, sLog, sysExit)
 	case c.Prepare != nil:
 		prepareExec(ae)
 	case c.Run != nil:
@@ -88,7 +88,7 @@ func establishAbstract(
 
 	run, err := newRunner(ae, done)
 	if err != nil {
-		sLog.Warning(fmt.Sprintf("error encoutred generating runner: %s", err.Error()))
+		sLog.Warning(fmt.Sprintf("Error encountered generating runner: %s", err.Error()))
 		runMechError(c, ae.Msg, err)
 		return
 	}
@@ -105,26 +105,22 @@ func brokerService(
 	sLog logging.Logger,
 ) error {
 	if c.Config != nil {
-		reg, err := brokercomms.NewJob(
+		reg := brokercomms.NewJob(
 			ae.Cfg.Auth().Broker,
 			ae.Env.RequiredEnv,
 			ae.Auth.Username(),
-			sLog,
 		)
-		if err != nil {
+
+		if err := reg.PostJob(); err != nil {
 			sLog.Error(fmt.Sprintf("Failed to establish NewJob for broker service: %v", err))
 			return err
 		}
 
-		if err := reg.PostJWT(); err != nil {
-			sLog.Error(fmt.Sprintf("Failed to establish NewJob for broker service: %v", err))
-			return err
-		}
-
-		ae.Env.RequiredEnv.JobToken = reg.JacamarJWT()
-		ae.Env.StatefulEnv.JacamarJWT = reg.JacamarJWT()
+		ae.Env.RequiredEnv.JobToken = reg.JobBrokerToken()
+		ae.Env.StatefulEnv.BrokerToken = reg.JobBrokerToken()
+		sLog.Debug("Successfully registered job with broker service")
 	} else {
-		ae.Env.RequiredEnv.JobToken = ae.Env.StatefulEnv.JacamarJWT
+		ae.Env.RequiredEnv.JobToken = ae.Env.StatefulEnv.BrokerToken
 	}
 
 	return nil

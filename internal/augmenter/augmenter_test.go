@@ -137,10 +137,10 @@ exit 0
 			filepath: "../../test/testdata/job-scripts/ci/broker_rules",
 			stage:    "after_script",
 			r: Rules{
-				TrustedURL:      "gitlab.example.gov",
-				TargetURL:       "broker.example.gov",
+				TrustedURL:      "https://gitlab.example.gov",
+				TargetURL:       "https://broker.example.gov",
 				TrustedJobToken: "ciJobToken",
-				TargetJobToken:  "jacamar.example.jwt",
+				TargetJobToken:  "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -356,4 +356,45 @@ func TestGitAskpassDir(t *testing.T) {
 		got = GitAskpassDir("/builds/dir/")
 		assert.Equal(t, "/builds/dir/.git/credentials", got, "suffix handled")
 	})
+}
+
+func Test_urlHost(t *testing.T) {
+	tests := map[string]struct {
+		s    string
+		want string
+	}{
+		"invalid url provided": {
+			// Ensuring the validity of a url string is not in the scope of the package.
+			s:    "notaurl",
+			want: "notaurl",
+		},
+		"host only defined": {
+			s:    "gitlab.example.com",
+			want: "gitlab.example.com",
+		},
+		"empty string": {
+			s:    "",
+			want: "",
+		},
+		"traditional url": {
+			s:    "https://gitlab.example.com",
+			want: "gitlab.example.com",
+		},
+		"traditional url with port": {
+			s:    "https://gitlab.example.com:3000",
+			want: "gitlab.example.com:3000",
+		},
+		"traditional url with slash": {
+			s:    "https://gitlab.example.com/",
+			want: "gitlab.example.com",
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if got := urlHost(tt.s); got != tt.want {
+				t.Errorf("urlHost() = %v, want %v", got, tt.want)
+			}
+		})
+	}
 }
