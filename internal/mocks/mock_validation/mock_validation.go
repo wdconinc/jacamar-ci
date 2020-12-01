@@ -6,8 +6,8 @@ package mock_validation
 
 import (
 	gomock "github.com/golang/mock/gomock"
-	gitlabjwt "gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
 	support "gitlab.com/ecp-ci/jacamar-ci/internal/authuser/support"
+	gitlabjwt "gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	reflect "reflect"
 )
 

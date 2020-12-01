@@ -5,6 +5,7 @@
 set -eo pipefail
 set -o xtrace
 
+# Internal Packages
 mockgen -source=internal/runmechanisms/runmechanisms.go \
     -destination=internal/mocks/mock_runmechanisms/mock_run.go \
     -package=mock_runmechanisms
@@ -26,12 +27,14 @@ mockgen -source=internal/logging/logging.go \
 mockgen -source=internal/command/command.go \
     -destination=internal/mocks/mock_command/mock_command.go \
     -package=mock_command
-mockgen -source=internal/authuser/gitlabjwt/gitlabjwt.go \
-    -destination=internal/authuser/gitlabjwt/gitlabjwt_mock.go \
-    -package=gitlabjwt
 mockgen -source=internal/brokercomms/broker.go \
     -destination=internal/mocks/mock_brokercomms/mock_boker.go \
     -package=mock_brokercomms
 mockgen -source=internal/authuser/validation/validation.go \
     -destination=internal/mocks/mock_validation/mock_validation.go \
     -package=mock_validation
+
+# Public Packages
+mockgen -source=pkg/gitlabjwt/gitlabjwt.go \
+    -destination=test/mocks/mock_gitlabjwt/gitlabjwt_mock.go \
+    -package=mock_gitlabjwt

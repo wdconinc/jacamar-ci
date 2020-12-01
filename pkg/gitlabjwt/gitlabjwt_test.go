@@ -12,17 +12,16 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_httpclient"
 )
 
 type jwtTest struct {
-	client    *MockHTTPClient
+	client    *mock_httpclient.MockHTTPClient
 	key       *rsa.PublicKey
-	req       envparser.RequiredEnv
 	encoded   string
 	jobID     string
+	serverURL string
 	targetEnv map[string]string
-	url       string
 
 	assertError     func(*testing.T, error)
 	assertValidator func(*testing.T, Validator)
@@ -41,22 +40,18 @@ const (
 func TestFactory(t *testing.T) {
 	tests := map[string]jwtTest{
 		"properly formatted CI_JOB_JWT": {
-			req: envparser.RequiredEnv{
-				JobID:     "1",
-				ServerURL: "https://gitlab.example.gov/",
-				CIJobJWT:  "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
-			},
+			jobID:     "1",
+			serverURL: "https://gitlab.example.gov/",
+			encoded:   "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
 			assertValidator: func(t *testing.T, v Validator) {
 				assert.NotNil(t, v)
 				assert.Equal(t, "https://gitlab.example.gov/-/jwks", v.(job).jwksURL)
 			},
 		},
 		"server URL does not have backslash suffix": {
-			req: envparser.RequiredEnv{
-				JobID:     "1",
-				ServerURL: "https://gitlab.example.gov",
-				CIJobJWT:  "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
-			},
+			jobID:     "1",
+			serverURL: "https://gitlab.example.gov",
+			encoded:   "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
 			assertValidator: func(t *testing.T, v Validator) {
 				assert.NotNil(t, v)
 				assert.Equal(t, "https://gitlab.example.gov/-/jwks", v.(job).jwksURL)
@@ -66,7 +61,7 @@ func TestFactory(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got := Factory(tt.req)
+			got := Factory(tt.encoded, tt.jobID, tt.serverURL)
 
 			if tt.assertValidator != nil {
 				tt.assertValidator(t, got)
@@ -88,7 +83,7 @@ func Test_job_Parse(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	m := NewMockHTTPClient(ctrl)
+	m := mock_httpclient.NewMockHTTPClient(ctrl)
 	m.EXPECT().Get(gomock.Eq("test.bad/-/jwks")).Return(&http.Response{
 		Status:     "400 Bad Request",
 		StatusCode: http.StatusBadRequest,
@@ -128,23 +123,21 @@ func Test_job_Parse(t *testing.T) {
 			`{"keys":[{"kty":"RSA","kid":"test","e":"AQAB","n":"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mw", "use":"sig","alg":"RS256"}]}`),
 		}},
 		nil).Times(1)
-
 	tests := map[string]jwtTest{
 		"invalid base64 encoded jwt provided": {
 			encoded: "eyJ:)y.eyJoZWx.sm0r7FO",
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t, err,
-					"unable to valid JWT header segment: unable to decode: illegal base64 data at input byte 3",
-				)
+				assert.Error(t, err)
 			},
 		},
+
 		"unable to Unmarshal header, integer provided instead of string": {
 			encoded: "eyJhbGciOiJQUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6MTIzNH0.segment.segment",
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
-					t, err,
-					"unable to valid JWT header segment: unable to unmarshal JSON: json: cannot unmarshal number into Go struct field Header.kid of type string",
+					t,
+					err,
+					"unable to validate JWT header: json: cannot unmarshal number into Go struct field Header.kid of type string",
 				)
 			},
 		},
@@ -152,8 +145,9 @@ func Test_job_Parse(t *testing.T) {
 			encoded: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6IjEyMzQifQ.segment.segment",
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
-					t, err,
-					"unable to valid JWT header segment: unable to validate contents: Alg: regular expression mismatch",
+					t,
+					err,
+					"unable to validate JWT header: Key: 'Header.Alg' Error:Field validation for 'Alg' failed on the 'startswith' tag",
 				)
 			},
 		},
@@ -161,8 +155,9 @@ func Test_job_Parse(t *testing.T) {
 			encoded: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6IiQobWFsaWNpb3VzKSJ9.segment.segment",
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
-					t, err,
-					"unable to valid JWT header segment: unable to validate contents: Kid: regular expression mismatch",
+					t,
+					err,
+					"unable to validate JWT header: Key: 'Header.Kid' Error:Field validation for 'Kid' failed on the 'kid' tag",
 				)
 			},
 		},
@@ -170,14 +165,16 @@ func Test_job_Parse(t *testing.T) {
 			encoded: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.segment.segment",
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
-					t, err, "unable to valid JWT header segment: unable to validate contents: Kid: regular expression mismatch",
+					t,
+					err,
+					"unable to validate JWT header: Key: 'Header.Kid' Error:Field validation for 'Kid' failed on the 'kid' tag",
 				)
 			},
 		},
 		"jwks endpoint bad request": {
-			encoded: testingJWT,
-			url:     "test.bad/-/jwks",
-			client:  m,
+			encoded:   testingJWT,
+			serverURL: "test.bad/-/jwks",
+			client:    m,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
@@ -186,9 +183,9 @@ func Test_job_Parse(t *testing.T) {
 			},
 		},
 		"https request error encountered": {
-			encoded: testingJWT,
-			url:     "test.error/-/jwks",
-			client:  m,
+			encoded:   testingJWT,
+			serverURL: "test.error/-/jwks",
+			client:    m,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
@@ -197,9 +194,9 @@ func Test_job_Parse(t *testing.T) {
 			},
 		},
 		"https request successfully, decoder error encountered": {
-			encoded: testingJWT,
-			url:     "test.decoder/-/jwks",
-			client:  m,
+			encoded:   testingJWT,
+			serverURL: "test.decoder/-/jwks",
+			client:    m,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
@@ -208,9 +205,9 @@ func Test_job_Parse(t *testing.T) {
 			},
 		},
 		"multiple keys returned with same kid": {
-			encoded: testingJWT,
-			url:     "test.keys/-/jwks",
-			client:  m,
+			encoded:   testingJWT,
+			serverURL: "test.keys/-/jwks",
+			client:    m,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
@@ -219,9 +216,9 @@ func Test_job_Parse(t *testing.T) {
 			},
 		},
 		"kid identified but incorrect alg specified": {
-			encoded: testingJWT,
-			url:     "test.alg/-/jwks",
-			client:  m,
+			encoded:   testingJWT,
+			serverURL: "test.alg/-/jwks",
+			client:    m,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
@@ -230,10 +227,10 @@ func Test_job_Parse(t *testing.T) {
 			},
 		},
 		"successfully parse jwt and claims": {
-			encoded: workingJWT,
-			url:     "test.pass/-/jwks",
-			jobID:   "123",
-			client:  m,
+			encoded:   workingJWT,
+			serverURL: "test.pass/-/jwks",
+			jobID:     "123",
+			client:    m,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -262,8 +259,8 @@ func Test_job_Parse(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			j := job{
 				encoded: tt.encoded,
-				jobid:   tt.jobID,
-				jwksURL: tt.url,
+				jobID:   tt.jobID,
+				jwksURL: tt.serverURL,
 			}
 			if tt.client != nil {
 				client = tt.client
@@ -291,7 +288,7 @@ func Test_job_parseClaims(t *testing.T) {
 
 	tests := map[string]jwtTest{
 		"successfully parse jwt and claims": {
-			encoded: testingJWT,
+			encoded: workingJWT,
 			jobID:   "123",
 			key:     public,
 			assertError: func(t *testing.T, err error) {
@@ -305,6 +302,11 @@ func Test_job_parseClaims(t *testing.T) {
 					FedUserName: "fed_user",
 					AuthToken:   "tok3n",
 					Subject:     "job_123",
+					NamespaceID: "1001",
+					ProjectID:   "2002",
+					UserEmail:   "user@example.com",
+					PipelineID:  "456",
+					UserID:      "789",
 					StandardClaims: jwt.StandardClaims{
 						ExpiresAt: 32491820160,
 					},
@@ -316,7 +318,7 @@ func Test_job_parseClaims(t *testing.T) {
 			jobID:   "456",
 			key:     public,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "stolen JWT detected from job id 123")
+				assert.EqualError(t, err, "stolen JWT detected")
 			},
 		},
 		"invalid job claims in jwt": {
@@ -325,8 +327,9 @@ func Test_job_parseClaims(t *testing.T) {
 			key:     public,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
-					t, err,
-					"failed to validated GitLab JWT: json: cannot unmarshal number into Go struct field Claims.job_id of type string",
+					t,
+					err,
+					"json: cannot unmarshal number into Go struct field Claims.job_id of type string",
 				)
 			},
 		},
@@ -350,7 +353,11 @@ func Test_job_parseClaims(t *testing.T) {
 			jobID:   "123",
 			key:     public,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unsupported JWT subject detected")
+				assert.EqualError(
+					t,
+					err,
+					"Key: 'Claims.Subject' Error:Field validation for 'Subject' failed on the 'sub' tag",
+				)
 			},
 		},
 	}
@@ -359,7 +366,7 @@ func Test_job_parseClaims(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			j := job{
 				encoded: tt.encoded,
-				jobid:   tt.jobID,
+				jobID:   tt.jobID,
 			}
 
 			got, err := j.parseClaims(tt.key)

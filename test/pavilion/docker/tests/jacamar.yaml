@@ -7,11 +7,16 @@ _cfg-env:
       TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
       TRUSTED_CI_JOB_ID: 123
       TRUSTED_CI_JOB_TOKEN: T0k3n4Job
-      # "user_login": "user"
-      # "project_path": "slug/test"
-      # "job_id": "123"
-      # "sub": "job_123"
-      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJleHAiOjMyNDkxODIwMTYwfQ.KqGqfLxTTud_tZxZQcnPN110Ia7RpA7hNDnUBckhW2dsPV8saPDdyej2hMJ-28AonU9Z832rLhGAnKkaJb3ef5kniBVWSx2mudU1XiS6c5G7wnxFl691dyvY3ZdSp503EoBFZnXWl5lVnXuYW7y7GC4bPhrovI_yNwCUgxqsxV5XD2B-6uxyFDqJSd3I8JhWBovjuaqX_nCQZc2DFeWZvgig975N1f6UA2U8IBHwHIXh-owIOrwI4UBr0LxdvUMr9qOlzCvC3E18Fz2a9X15qSQjMN29U4NGB7RsiPDOB_Kg5OLiyvKm-yJOwli4gyLBMeAywSfPs2wUTTG74XzDzQ
+      # "job_id": "123",
+      # "namespace_id": "1001",
+      # "pipeline_id": "456",
+      # "project_id": "2002",
+      # "project_path": "slug/test",
+      # "user_email": "user@example.com",
+      # "user_id": "789",
+      # "user_login": "user",
+      # "sub": "job_123",
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJqb2JfaWQiOiIxMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwidXNlcl9pZCI6Ijc4OSIsInVzZXJfbG9naW4iOiJ1c2VyIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.HKtnPbwfhz9lO3Dq9QniKo5ovoc48hdUQVzf992UI2HIDeKnUG0LINextcJA_CP7ZAhpvmgihpeUUz9L1v-G6kbrVPvTYaJA4aWYt5OKgYn6n8BZubLdfZeDjUIR-bsV2kIuUDwJ_ejJGZ5Bjyb0Y73RbcxKfAsGRdGCwnM0XJTdl07C-zHoHIIgXVyelP8CSJuPM_OgJB_OnQCL3k-X_HILkkms_jSZlSZZmH7lYcrmIdAbzFCcy9tykq8_bxvzTrZMiZCaguTHCxk4MV8J0DAcX2EsAKsA7jusPLmlGSxSKNoCWZ5-DGdnoh1t-jTp7cob4OwcFOhJRLke84OQxg
       TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
       TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
 
