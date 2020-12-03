@@ -4,7 +4,9 @@ package basic
 
 import (
 	"fmt"
+	"net/url"
 	"os"
+	"reflect"
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
@@ -21,11 +23,25 @@ type mechanism struct {
 }
 
 func (m *mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
-	return m.PipeOutput(strings.TrimSpace(fmt.Sprint(stdin...) + " " + script))
+	return m.PipeOutput(m.prepStdin(script, stdin...))
 }
 
 func (m *mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
-	return m.ReturnOutput(strings.TrimSpace(fmt.Sprint(stdin...) + " " + script))
+	return m.ReturnOutput(m.prepStdin(script, stdin...))
+}
+
+func (m *mechanism) prepStdin(script string, stdin ...interface{}) string {
+	var sb strings.Builder
+
+	r := reflect.ValueOf(stdin)
+	if !r.IsZero() {
+		sb.WriteString(fmt.Sprint(stdin...))
+		sb.WriteString(" ")
+	}
+
+	sb.WriteString(script)
+
+	return sb.String()
 }
 
 func (m *mechanism) PipeOutput(stdin string) error {
@@ -86,18 +102,9 @@ func (m *mechanism) TransferScript(
 	return nil
 }
 
-func urlScheme(url string) string {
-	if strings.HasSuffix(url, "/") {
-		url = url[:len(url)-1]
-	}
-
-	if strings.HasPrefix(url, "https:") {
-		return url[8:]
-	} else if strings.HasPrefix(url, "http:") {
-		return url[7:]
-	}
-
-	return url
+func urlScheme(s string) string {
+	u, _ := url.Parse(s)
+	return u.Host
 }
 
 // NewMechanism generates a basic Runner interface that will insert

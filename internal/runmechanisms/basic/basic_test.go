@@ -46,6 +46,7 @@ func TestNewMechanism(t *testing.T) {
 	mCmdr.EXPECT().ReturnOutput(stdin).Return("out", nil).Times(1)
 	mCmdr.EXPECT().CommandDir(stdin).Times(1)
 	mCmdr.EXPECT().SigtermReceived().Return(true).Times(1)
+	mCmdr.EXPECT().PipeOutput(script).Return(nil).Times(1)
 
 	mAuth := mock_authuser.NewMockAuthorized(ctrl)
 	mAuth.EXPECT().BuildsDir().Return("/builds/dir").Times(1)
@@ -57,6 +58,7 @@ func TestNewMechanism(t *testing.T) {
 		// We are going to ignore returns and just rely on
 		// the expectations of the MockCommander.
 		_ = r.JobScriptOutput(script, stdin)
+		_ = r.JobScriptOutput(script)
 		_, _ = r.JobScriptReturn(script, stdin)
 		_ = r.PipeOutput(stdin)
 		_, _ = r.ReturnOutput(stdin)
