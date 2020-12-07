@@ -186,6 +186,22 @@ run-fail-script_302:
       evaluate:
         result: 'return_value == 1'
 
+run-background-script_303:
+  inherits_from: _job-home-env
+  summary: Run passing job that background sleep process.
+  run:
+    cmds:
+      - cp {{scripts}}/job-background.bash {{root_script}}
+      - 'jacamar run {{root_script}}/job-background.bash step_script'
+      - pgrep sleep -u $(whoami) || echo "SUCCESS-303"
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'SUCCESS-303'
+          action: store_true
+    evaluate:
+      result: 'output'
 ###############################################################################
 # cleanup_exec tests (400-499)
 ###############################################################################

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strings"
@@ -27,22 +28,15 @@ func (s *shell) PipeOutput(stdin string) error {
 		return errors.New("command (exec.Cmd) not found, verify properly built")
 	}
 
-	s.abs.Mutex.Lock()
 	cmd := &exec.Cmd{}
-	command.CloneCmd(s.cmd, cmd)
+	s.abs.CloneCmd(s.cmd, cmd)
 
-	if s.abs.ManageSig {
-		done := make(chan struct{})
-		defer close(done)
-		go s.abs.MonitorTermination(cmd, done)
-	}
-
+	var stdoutBuf, stderrBuf bytes.Buffer
+	cmd.Stdout = io.MultiWriter(os.Stdout, &stdoutBuf)
+	cmd.Stderr = io.MultiWriter(os.Stderr, &stderrBuf)
 	cmd.Stdin = bytes.NewBufferString(s.prepStdin(stdin))
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	s.abs.Mutex.Unlock()
 
-	return cmd.Run()
+	return s.abs.RunCmd(cmd)
 }
 
 func (s *shell) ReturnOutput(stdin string) (string, error) {
@@ -50,22 +44,17 @@ func (s *shell) ReturnOutput(stdin string) (string, error) {
 		return "", errors.New("command (exec.Cmd) not found, verify properly built")
 	}
 
-	s.abs.Mutex.Lock()
 	cmd := &exec.Cmd{}
-	command.CloneCmd(s.cmd, cmd)
+	s.abs.CloneCmd(s.cmd, cmd)
 
-	if s.abs.ManageSig {
-		done := make(chan struct{})
-		defer close(done)
-		go s.abs.MonitorTermination(cmd, done)
-	}
-
+	b := bytes.Buffer{}
+	cmd.Stdout = &b
+	cmd.Stderr = &b
 	cmd.Stdin = bytes.NewBufferString(s.prepStdin(stdin))
-	s.abs.Mutex.Unlock()
 
-	out, err := cmd.CombinedOutput()
+	err := s.abs.RunCmd(cmd)
 
-	return string(out), err
+	return b.String(), err
 }
 
 func (s *shell) prepStdin(stdin string) string {
@@ -151,7 +140,7 @@ func (f Factory) CreateBaseShell(au authuser.Authorized) (*shell, error) {
 		arg = append(arg, "--login")
 	}
 
-	s.build("env", arg...)
+	s.build("/usr/bin/env", arg...)
 
 	return s, nil
 }
