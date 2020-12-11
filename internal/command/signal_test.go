@@ -1,6 +1,7 @@
 package command
 
 import (
+	"log"
 	"os"
 	"os/exec"
 	"testing"
@@ -15,8 +16,9 @@ type signalTests struct {
 
 	mockInteraction func(*exec.Cmd, chan struct{}, *AbstractCommander)
 
-	assertCommand func(*testing.T, *exec.Cmd)
 	assertAbsMech func(*testing.T, *AbstractCommander)
+	assertCommand func(*testing.T, *exec.Cmd)
+	assertError   func(*testing.T, error)
 }
 
 func TestAbstractCommander_MonitorSignal(t *testing.T) {
@@ -24,7 +26,7 @@ func TestAbstractCommander_MonitorSignal(t *testing.T) {
 		"completed (done) without signal received": {
 			a: &AbstractCommander{},
 			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
-				time.Sleep(10 * time.Second)
+				time.Sleep(3 * time.Second)
 				close(done)
 			},
 			assertAbsMech: func(t *testing.T, a *AbstractCommander) {
@@ -34,7 +36,7 @@ func TestAbstractCommander_MonitorSignal(t *testing.T) {
 		"signal identified, TermCaptured (use notifyProcess)": {
 			a: &AbstractCommander{},
 			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
-				time.Sleep(10 * time.Second)
+				time.Sleep(3 * time.Second)
 				proc := &os.Process{
 					Pid: os.Getpid(),
 				}
@@ -74,18 +76,34 @@ func TestAbstractCommander_MonitorTermination(t *testing.T) {
 				Process: nil,
 			},
 			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
-				time.Sleep(10 * time.Second)
-				a.Mutex.Lock()
+				// need to close to stop monitoring
 				a.TermCaptured = true
-				a.Mutex.Unlock()
 			},
 		},
 		"completed (done) without signal received": {
 			a:   &AbstractCommander{},
 			cmd: &exec.Cmd{},
 			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
-				time.Sleep(10 * time.Second)
+				time.Sleep(3 * time.Second)
 				close(done)
+			},
+		},
+		"terminate command, short notification window": {
+			a: &AbstractCommander{
+				NotifyTerm:  true,
+				KillTimeout: 1 * time.Second,
+			},
+			cmd: exec.Command("sleep", "30"),
+			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
+				err := cmd.Run()
+				if err != nil {
+					log.Fatal(err)
+				}
+				a.TermCaptured = true
+				_ = cmd.Wait()
+			},
+			assertCommand: func(t *testing.T, cmd *exec.Cmd) {
+				assert.True(t, cmd.ProcessState.Exited())
 			},
 		},
 	}
@@ -98,6 +116,10 @@ func TestAbstractCommander_MonitorTermination(t *testing.T) {
 			}
 
 			tt.a.MonitorTermination(tt.cmd, done)
+
+			if tt.assertCommand != nil {
+				tt.assertCommand(t, tt.cmd)
+			}
 		})
 	}
 }

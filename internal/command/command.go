@@ -37,7 +37,6 @@ type Commander interface {
 type AbstractCommander struct {
 	Mutex        sync.Mutex
 	KillTimeout  time.Duration
-	ManageSig    bool // Monitor and manage any incoming signal(7)
 	NotifyTerm   bool // Send SIGTERM to sub-processes
 	TermCaptured bool
 }
@@ -51,11 +50,15 @@ func (a *AbstractCommander) EnableNotifyTerm() {
 
 // CloneCmd clones all values from the source exec.Cmd struct to the
 // provided destination.
-func CloneCmd(src, dest *exec.Cmd) {
+func (a *AbstractCommander) CloneCmd(src, dest *exec.Cmd) {
+	a.Mutex.Lock()
+	defer a.Mutex.Unlock()
+
 	if src == nil || dest == nil {
 		// Lets avoid a panic.
 		return
 	}
+
 	val := reflect.ValueOf(src)
 	if val.Kind() == reflect.Ptr {
 		ex := val.Elem()
@@ -66,11 +69,39 @@ func CloneCmd(src, dest *exec.Cmd) {
 	}
 }
 
+// RunCmd runs the provided exec.Cmd and integrates monitoring for SIGTERM into waiting for
+// any spawned processes to complete.
+func (a *AbstractCommander) RunCmd(cmd *exec.Cmd) (err error) {
+	stopMonitor := make(chan struct{})
+	cmdErr := make(chan error)
+	defer close(stopMonitor)
+	defer close(cmdErr)
+
+	go a.MonitorTermination(cmd, stopMonitor)
+
+	err = cmd.Start()
+	if err != nil {
+		return err
+	}
+
+	go func() {
+		err = cmd.Wait()
+		cmdErr <- err
+	}()
+
+	select {
+	case <-stopMonitor:
+		// If required the process will be terminated by MonitorTermination function.
+	case err = <-cmdErr:
+	}
+
+	return
+}
+
 // NewAbsCmdr generate a valid AbstractCommander structure with application defaults
 // establish signal (SIGTERM) monitoring.
 func NewAbsCmdr(done chan struct{}) *AbstractCommander {
 	a := &AbstractCommander{
-		ManageSig:    true,
 		NotifyTerm:   false,
 		KillTimeout:  killDuration * time.Second,
 		TermCaptured: false,
