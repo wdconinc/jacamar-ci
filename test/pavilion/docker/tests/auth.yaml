@@ -7,11 +7,16 @@ _cfg-env:
       TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
       TRUSTED_CI_JOB_ID: 123
       TRUSTED_CI_JOB_TOKEN: T0k3n4Job
-      # "user_login": "user"
-      # "project_path": "slug/test"
       # "job_id": "123"
+      # "namespace_id": "1001",
+      # "pipeline_id": "456",
+      # "project_id": "2002",
+      # "project_path": "slug/test"
+      # "user_email": "user@example.com",
+      # "user_id": "789",
+      # "user_login": "user"
       # "sub": "job_123"
-      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJleHAiOjMyNDkxODIwMTYwfQ.KqGqfLxTTud_tZxZQcnPN110Ia7RpA7hNDnUBckhW2dsPV8saPDdyej2hMJ-28AonU9Z832rLhGAnKkaJb3ef5kniBVWSx2mudU1XiS6c5G7wnxFl691dyvY3ZdSp503EoBFZnXWl5lVnXuYW7y7GC4bPhrovI_yNwCUgxqsxV5XD2B-6uxyFDqJSd3I8JhWBovjuaqX_nCQZc2DFeWZvgig975N1f6UA2U8IBHwHIXh-owIOrwI4UBr0LxdvUMr9qOlzCvC3E18Fz2a9X15qSQjMN29U4NGB7RsiPDOB_Kg5OLiyvKm-yJOwli4gyLBMeAywSfPs2wUTTG74XzDzQ
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImV4cCI6MzI0OTE4MjAxNjB9.Jpmsk3TTZL6eeqM4pvBKW4ZFse39hmqjr5kFmepEzqo0kFse8b52ub-9R8OYkmOZSGO_IComJ1N0yPvEmQE1P00Ab7S2wLBuBuOaeCzxxd6z2Ns2dcCN1B572SRyJlyYSPP2L9hXF-C0RAHCYfd6TOWphagTC_O2YmszPjYwYIVmiLZfd8e2L0cPEniMy2GhL5t3yRQztaLdHaiF_D3d8PszwZqfo4wRdPF64WKL1CJtF7klFWHFLl1fVCQGD95rus4jJIjg03sr2Z2hADSAwm_vN69R30kFsJT1bRzuJEG_LvDPQiGBFwPVZsOVFiIRvJ0QkB8LxwSttenCLP0mYA
       TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
       TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
 
@@ -142,11 +147,16 @@ config-user-root_113:
   summary: GitLab trigger user is root, with auth/setuid enabled. Expect restricted failure message.
   run:
     env:
-      # "user_login": "root"
-      # "project_path": "slug/test"
-      # "job_id": "123"
-      # "sub": "job_123"
-      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoicm9vdCIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJleHAiOjMyNDkxODIwMTYwfQ.krUTqPT9WNGpswTT5PHJRQrPR2Umk3WlYYa8ShcJL-k3aSvLMr99FLe938CINoKqupVU1RyDedw84D_g9w7v1AU3Ro-ZvCcQkQ8nhPZy84GgMBPPXHWihEzbbMp4dnuoKTJr3HqaoGZi9kvcSIdS3a3VyJjCW9HdDzz1978rEn2Iqm4de24buhUu6eqL_Durz4AqGmv5ErXZVQjMbW2mALa_a8cPBzv7OV8a8hUOlkZB39NAMqN7Ioo0LrAIEMZaQ3HLnT9yWCARMUriL-lGOtuH93-_MKVwQERn19hgoNptzCrvto-RumYBCGYh3UxKEyOWLuXZddk7Se1FNlVuUA
+      # "job_id": "123",
+      # "namespace_id": "1001",
+      # "pipeline_id": "456",
+      # "project_id": "2002",
+      # "project_path": "slug/test",
+      # "user_email": "user@example.com",
+      # "user_id": "789",
+      # "user_login": "root",
+      # "sub": "job_123",
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJqb2JfaWQiOiIxMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwidXNlcl9pZCI6Ijc4OSIsInVzZXJfbG9naW4iOiJyb290Iiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.aRr_pVCg--F4B0QMsDGTwxHctRpkOn9QcmEKE8J8vyxP4LVzHvECzKALluy44MPBFQvBkyKbrNS75cXs1q736O2KN2R6e0mhW2ozkoUMFN893V2WgtKDmjXUnIdayI73E4z415tJiVQSd90H4u47AYUGzb7_rueUIDFG4fhNVfEg2tilesITNSSfaU88UKO6gchpOHTODqmzCl3egDI3wxkVyqAlTtwCBEyyLdM0sJ46F1TbSRjspOr9huGLzobdzj9rEWpaSW1bEN9cj89WrMOLTyagKDMFetfZkI71eUyC5WoL53jgeFqcQt1ixUt0KjJH19nThxjf18NMd7zNSQ
     cmds:
       - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'  
   results:
@@ -163,13 +173,18 @@ config-valid-federation_114:
   summary: Validate federation user against script, user overrode by payload.
   run:
     env:
-      # "user_login": "user"
-      # "project_path": "slug/test"
-      # "job_id": "123"
-      # "auth_token": "override"
-      # "federated_Username": "fedUser"
-      # "sub": "job_123"
-      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJqb2JfaWQiOiIxMjMiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRVc2VyIiwiYXV0aF90b2tlbiI6Im92ZXJyaWRlIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.VCety4fM2a-3iMfKoykqGG8CVn8VzOC5IKWWuqnpZyJNbDiI5h9LuhN--dhDSuXUQhyF9fcVElrh8XlgHIoEZoCN2CdnCrv2F_0XiEGLi7ldsbUi6lZC067WNhakNLBJaX5QNck0-Foy_VWobhQFbDJtw8f6U8Do22Opj6btQSc3qdaahWMRT8Fae0nThffUgXwRsE5Ez4IRnxyPKI0VYFTa9-bFFatKFxgMUsxyK8tmaI0E_Tm1d_xk9OTuUB-iLy7VaJCVqEs6Q-pK1v_eQH_07EqUMQ6PvlsMYXmoD4bPInAMCN9ekOVKldLyXjP7DPMzzo2Pz0orqL36UtRItA
+      # "auth_token": "override",
+      # "federated_username": "fedUser",
+      # "job_id": "123",
+      # "namespace_id": "1001",
+      # "pipeline_id": "456",
+      # "project_id": "2002",
+      # "project_path": "group/project",
+      # "user_email": "user@example.com",
+      # "user_login": "user",
+      # "user_id": "789",
+      # "sub": "job_123",
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJhdXRoX3Rva2VuIjoib3ZlcnJpZGUiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRVc2VyIiwiam9iX2lkIjoiMTIzIiwibmFtZXNwYWNlX2lkIjoiMTAwMSIsInBpcGVsaW5lX2lkIjoiNDU2IiwicHJvamVjdF9pZCI6IjIwMDIiLCJwcm9qZWN0X3BhdGgiOiJncm91cC9wcm9qZWN0IiwidXNlcl9lbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VyX2xvZ2luIjoidXNlciIsInVzZXJfaWQiOiI3ODkiLCJzdWIiOiJqb2JfMTIzIiwiZXhwIjozMjQ5MTgyMDE2MH0.FOfVc9rEOE0Meh8FM6kOwd2JMtPVcSXdKSY1bl10CMOBf1QQgUoAFy0oe3bkJuyhW_UpdhhYvhn4r8DqoffCVorl9di5ZXgxku9LoF2T_YcqKevmIM-a0JE5dxiYW7KBaQ4OWBQ8dESDm0Vxp7tzmahNX7btbPTjqD75T8OCi-6mFQIKzBQ7Smyl3AOHNrupALwXkck1eYCHJCsvolQ1JcuTcEtgtl4wbwEl-3OdWNnNt9Jt26QuL_O8__o2_YVpf4XLgrUgMnX_4aCJkCasjSeRnGl_cpzc8H4QxzohGenwmp92sax8xnE9lNYUk-lUwO-J86jMm2lJGaYLwJb1gQ
     cmds:
       - 'jacamar-auth config --configuration {{configs}}/auth/federation_enabled.toml'
   results:
@@ -203,13 +218,18 @@ config-complete-authflow_116:
   summary: Validate federation and runas via scripts, successful flow desired.
   run:
     env:
-      # "user_login": "user"
-      # "project_path": "slug/test"
-      # "job_id": "123"
-      # "auth_token": "abc123"
-      # "federated_Username": "fedUser"
-      # "sub": "job_123"
-      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZFVzZXIiLCJhdXRoX3Rva2VuIjoiYWJjMTIzIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.EZRgeo9l1PbwMN477yxM2Vj-MmOcRvj-Y4uqw5qKCUC-zRCA6gMGinopUWQtfvY-KRB890z3YbXCntUrUHPwq2DrwgpipqsWM3AEdLTXgdedJTBQBIkm4qSrvpavJ63eduzzPxzjjgVE-c5G_wSW32OgUPMQnfONfdGvZ4mAIsnA97sFSBAMOgeEHm9lCCj0J89PIdpNydJjqEhq8K8TBrK78A1hNq-FEYMEF4JZA8hV27qqSmPIHGD-18efrc3aetM3NVa7mQGW59w3WO2k5R3H_w7a2IVR3qqL2yE8lQds1ApGHQCnTVJ-_kvy8pUXX4oyd09gcNYT4epQU1z6pA
+      # "auth_token": "abc123",
+      # "federated_username": "fedUser",
+      # "job_id": "123",
+      # "namespace_id": "1001",
+      # "pipeline_id": "456",
+      # "project_id": "2002",
+      # "project_path": "slug/test",
+      # "user_email": "user@example.com",
+      # "user_login": "user",
+      # "user_id": "789",
+      # "sub": "job_123",
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJhdXRoX3Rva2VuIjoiYWJjMTIzIiwiZmVkZXJhdGVkX3VzZXJuYW1lIjoiZmVkVXNlciIsImpvYl9pZCI6IjEyMyIsIm5hbWVzcGFjZV9pZCI6IjEwMDEiLCJwaXBlbGluZV9pZCI6IjQ1NiIsInByb2plY3RfaWQiOiIyMDAyIiwicHJvamVjdF9wYXRoIjoic2x1Zy90ZXN0IiwidXNlcl9lbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VyX2xvZ2luIjoidXNlciIsInVzZXJfaWQiOiI3ODkiLCJzdWIiOiJqb2JfMTIzIiwiZXhwIjozMjQ5MTgyMDE2MH0.jT6lGy5K4z-zDVQcQDMPxmDwODwCKoqkjbEXUnNjlRKYl27SF0vzEeJZMqspqUuJwc8w6FVj_BhAuX6ij6-03ynUw2Hic1VlCSkvcpjiL_Ck6uqggfT1bDe6aYiIql10WbVGcFOAQflWFxo47VzQOjD7aM1okKDren3FDnbae0HkPEtNuj0anEqDUNYudeF8mEQmHV2RIMv7JHB8AkMJf69eNwMiUGAkOUNCo3l7Ru0_QsQm_MCmPHZZL7IZ-5VJI7HoUwv_2p4WJ34o7JHA7mB0ggvxsEeASC_I92N3rB5nKqIyZoqIGbgboiMrBbaOIjrwVlw6xtcPXaOxJk4Daw
     cmds:
       - 'jacamar-auth config --configuration {{configs}}/auth/complete_auth_flow.toml'
   results:
@@ -226,11 +246,16 @@ config-miss-downscope_117:
   summary: Missing downscope configuration leads to job failure.
   run:
     env:
-      # "user_login": "root"
-      # "project_path": "slug/test"
-      # "job_id": "123"
-      # "sub": "job_123"
-      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoicm9vdCIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJleHAiOjMyNDkxODIwMTYwfQ.krUTqPT9WNGpswTT5PHJRQrPR2Umk3WlYYa8ShcJL-k3aSvLMr99FLe938CINoKqupVU1RyDedw84D_g9w7v1AU3Ro-ZvCcQkQ8nhPZy84GgMBPPXHWihEzbbMp4dnuoKTJr3HqaoGZi9kvcSIdS3a3VyJjCW9HdDzz1978rEn2Iqm4de24buhUu6eqL_Durz4AqGmv5ErXZVQjMbW2mALa_a8cPBzv7OV8a8hUOlkZB39NAMqN7Ioo0LrAIEMZaQ3HLnT9yWCARMUriL-lGOtuH93-_MKVwQERn19hgoNptzCrvto-RumYBCGYh3UxKEyOWLuXZddk7Se1FNlVuUA
+      # "namespace_id": "1001",
+      # "pipeline_id": "456",
+      # "project_path": "slug/test",
+      # "project_id": "2002",
+      # "job_id": "123",
+      # "user_email": "user@example.com",
+      # "user_id": "789",
+      # "user_login": "root",
+      # "sub": "job_123",
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X3BhdGgiOiJzbHVnL3Rlc3QiLCJwcm9qZWN0X2lkIjoiMjAwMiIsImpvYl9pZCI6IjEyMyIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwidXNlcl9pZCI6Ijc4OSIsInVzZXJfbG9naW4iOiJyb290Iiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.dPtGkllcFf5_BBd59E-N2r-m8NmgUfFNRFeDWVMMajCFi55TBBuSmopW4nDgtOIM7imWw5vu9A-32RYUMyYHSkg1CBxTUv9GHsU9wF9I36DqaNj4aN0kS296PBPT6vxEtBbknNs1bXExkUWvoe7b93ZHeMIWp3k8-M1p95Q7BvHSc-nlgl5Kx4H94d0CfxOaxuFbDOQrUUH1K5EE02A7pPBKuNBP9mqKce8_HX5dZxYKjCodTKzuG0aW_OwZWuREpWmIZamof0eIT66gM40A7LFsQDMXmrP8eGN0OjBTEBbT_WdEFMKlQtgZKDjQigbrE6zjN6UVt7ZvPlK7Btw5Kw
     cmds:
       - 'jacamar-auth config --configuration {{configs}}/auth/job_home_no_downscope.toml'
   results:
@@ -340,11 +365,16 @@ cleanup-user-root_402:
   run:
     env:
       JACAMAR_CI_CONFIG_STR:
-      # "user_login": "root"
-      # "project_path": "slug/test"
-      # "job_id": "123"
-      # "sub": "job_123"
-      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoicm9vdCIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJleHAiOjMyNDkxODIwMTYwfQ.krUTqPT9WNGpswTT5PHJRQrPR2Umk3WlYYa8ShcJL-k3aSvLMr99FLe938CINoKqupVU1RyDedw84D_g9w7v1AU3Ro-ZvCcQkQ8nhPZy84GgMBPPXHWihEzbbMp4dnuoKTJr3HqaoGZi9kvcSIdS3a3VyJjCW9HdDzz1978rEn2Iqm4de24buhUu6eqL_Durz4AqGmv5ErXZVQjMbW2mALa_a8cPBzv7OV8a8hUOlkZB39NAMqN7Ioo0LrAIEMZaQ3HLnT9yWCARMUriL-lGOtuH93-_MKVwQERn19hgoNptzCrvto-RumYBCGYh3UxKEyOWLuXZddk7Se1FNlVuUA
+      # "job_id": "123",
+      # "namespace_id": "1001",
+      # "pipeline_id": "456",
+      # "project_id": "2002",
+      # "project_path": "slug/test",
+      # "user_email": "user@example.com",
+      # "user_login": "root",
+      # "user_id": "789",
+      # "sub": "job_123",
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJqb2JfaWQiOiIxMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwidXNlcl9sb2dpbiI6InJvb3QiLCJ1c2VyX2lkIjoiNzg5Iiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.Acjx9hMaz-k-M_kGaYuXPHY7K3afy2WHlgsb41kwakiDMauPp_nECFLxZd2rKBbkMQLL5ueOaccZJJHAr3xtoNgMj7xbl1xcw16kNSd7yRjcChcnFHmzIRYHlgoDoZQf0igjkT8B6rTH3TuDbXRL_Ir-NOdolhWx5iR5c6k7F_5R_KI2wA-iAuONcC0tsDmErQuPluo0AS-mw1YMqFaDZm12xb2G5jTfKo5wZEPm-AzA4doF3g32_O_YPOGy2Tot7APX5_No4gnkE81iz2ScP5mNlKwD-8s2HIxUFFAeRO_PDRRDhyflyt1z2GyA7RcUokUCzxIc5upNXmeKFB221g
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'  
   results:
@@ -386,13 +416,18 @@ cleanup-fail-federation_405:
   summary: Failed federation validation.
   run:
     env:
-      # "user_login": "user"
-      # "project_path": "slug/test"
-      # "job_id": "123"
-      # "auth_token": "jsonError"
-      # "federated_Username": "fedUser"
-      # "sub": "job_123"
-      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRVc2VyIiwiYXV0aF90b2tlbiI6Impzb25FcnJvciIsImV4cCI6MzI0OTE4MjAxNjB9.c_EnYvEnRJ3sv8KxXoLUatPuVKdFsm5-m53vObDYK_uyjm0qmJs8d9wit4PPDMTlxD7isNrrXDa6gsV0no8pJyiI_DCKN6Al2m_GWcMG58l__Fqpofm2BQ6UZ16lluBm0Fzu61b_-TZey6LGHDJqVarxpOJNxjLX_49wLJ0tgqUvn8YXpwKbJ9NATn-9TzmCYNvfop2SHvawmp2h6PMqYxwyWy2T4QQ7t3ZIDN-KSWvlBs_fprS_Iw2L0SmeVze0Wl0y9Z83cA5s69o7J6q-FrLRe-at62TePkmt3fxex7fT_ZQotPUh-I8EHnuRCSNL8iLgMDRSHaFThhXXF_F25Q
+      # "auth_token": "jsonError",
+      # "federated_username": "fedUser",
+      # "job_id": "123",
+      # "namespace_id": "1001",
+      # "pipeline_id": "456",
+      # "project_id": "2002",
+      # "project_path": "slug/test",
+      # "user_email": "user@example.com",
+      # "user_login": "user",
+      # "user_id": "789",
+      # "sub": "job_123",
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJhdXRoX3Rva2VuIjoianNvbkVycm9yIiwiZmVkZXJhdGVkX3VzZXJuYW1lIjoiZmVkVXNlciIsImpvYl9pZCI6IjEyMyIsIm5hbWVzcGFjZV9pZCI6IjEwMDEiLCJwaXBlbGluZV9pZCI6IjQ1NiIsInByb2plY3RfaWQiOiIyMDAyIiwicHJvamVjdF9wYXRoIjoic2x1Zy90ZXN0IiwidXNlcl9lbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VyX2xvZ2luIjoidXNlciIsInVzZXJfaWQiOiI3ODkiLCJzdWIiOiJqb2JfMTIzIiwiZXhwIjozMjQ5MTgyMDE2MH0.S5psYyCJXwjQd54O19XdrUtt-yfDXwoy3CAH4S-6A2uRx0FbY5lIbjXUKoBkxIpyrk1wuo1g-cc5uHbd4b6lOrzLOmU-TP6eIRE_BZuFrEq25qnbmy2T4gAQLFovUVCMwyDEcTGmmDjWmjZE1NhXS_aLduBe_G8EaBNQRNv3xU1F5ybxRo3dI0AiQKHw6VgE8lrU58rAMemfbkcbc6kBfvCAORuqI8EpBsS0WwU5S5s-xoAM--370eCxnqVViXI5sYAXzntl_xYA4S4HTSWeXVYQfg8EMyEXE-sS5whPDax-sYOEp8xl-p-5vCnIw087k5TOHIsYK2F4HjHu0zhpIQ
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
   results:
@@ -426,11 +461,16 @@ cleanup-miss-downscope_407:
   summary: Missing downscope configuration leads to job failure.
   run:
     env:
-      # "user_login": "root"
-      # "project_path": "slug/test"
-      # "job_id": "123"
-      # "sub": "job_123"
-      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoicm9vdCIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJleHAiOjMyNDkxODIwMTYwfQ.krUTqPT9WNGpswTT5PHJRQrPR2Umk3WlYYa8ShcJL-k3aSvLMr99FLe938CINoKqupVU1RyDedw84D_g9w7v1AU3Ro-ZvCcQkQ8nhPZy84GgMBPPXHWihEzbbMp4dnuoKTJr3HqaoGZi9kvcSIdS3a3VyJjCW9HdDzz1978rEn2Iqm4de24buhUu6eqL_Durz4AqGmv5ErXZVQjMbW2mALa_a8cPBzv7OV8a8hUOlkZB39NAMqN7Ioo0LrAIEMZaQ3HLnT9yWCARMUriL-lGOtuH93-_MKVwQERn19hgoNptzCrvto-RumYBCGYh3UxKEyOWLuXZddk7Se1FNlVuUA
+      # "job_id": "123",
+      # "namespace_id": "1001",
+      # "pipeline_id": "456",
+      # "project_path": "slug/test",
+      # "project_id": "2002",
+      # "user_email": "user@example.com",
+      # "user_login": "root",
+      # "user_id": "789",
+      # "sub": "job_123",
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJqb2JfaWQiOiIxMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X3BhdGgiOiJzbHVnL3Rlc3QiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwidXNlcl9sb2dpbiI6InJvb3QiLCJ1c2VyX2lkIjoiNzg5Iiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.TRZ10R4P-6VQDfedWVcdglHPC4598aabSHQP5TbSMR9cectt0OXJP46cdMKQYPshMY14Fkr_fG17rtrqmKUGRycTlthBF9H6WwsznHbqiQAZQmaUGrexLpHpi58BUeptOgX2oFXUL8DVgYrLJ6Bu7m7yzc7lolY7-13jUwjVgnpnXJtpsyCN2igWJU7TVT26GgwAQkJ2X8AxOnH6HBGeMdrE3EIFP7JhCzg0M2Qf6HetBQll4tIwYyVGwggj-tcEdzf6ICfZEwCXkIKul2qWPm2J81W4V7kGuJUm4d8Xq2n6bnzE2MOHaGuYn4u60IP3NC1Qu0ilQcFmv0zeyJNb3w
       JACAMAR_CI_CONFIG_STR:
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/job_home_no_downscope.toml'  

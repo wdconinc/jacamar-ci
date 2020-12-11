@@ -11,12 +11,13 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/federation"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/support"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_validation"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gitlabjwt"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -49,8 +50,8 @@ func buildMockValidCurrentCfg(ctrl *gomock.Controller) *mock_configure.MockConfi
 	return m
 }
 
-func buildMockClaimsCurrent(ctrl *gomock.Controller) *gitlabjwt.MockValidator {
-	m := gitlabjwt.NewMockValidator(ctrl)
+func buildMockClaimsCurrent(ctrl *gomock.Controller) *mock_gitlabjwt.MockValidator {
+	m := mock_gitlabjwt.NewMockValidator(ctrl)
 	m.EXPECT().Parse().Return(gitlabjwt.Claims{
 		UserLogin:   currentUsr.Username,
 		ProjectPath: "group/project",
@@ -58,16 +59,16 @@ func buildMockClaimsCurrent(ctrl *gomock.Controller) *gitlabjwt.MockValidator {
 	return m
 }
 
-func buildMockClaimsRoot(ctrl *gomock.Controller) *gitlabjwt.MockValidator {
-	m := gitlabjwt.NewMockValidator(ctrl)
+func buildMockClaimsRoot(ctrl *gomock.Controller) *mock_gitlabjwt.MockValidator {
+	m := mock_gitlabjwt.NewMockValidator(ctrl)
 	m.EXPECT().Parse().Return(gitlabjwt.Claims{
 		UserLogin: "root",
 	}, nil).AnyTimes()
 	return m
 }
 
-func buildMockClaimsError(ctrl *gomock.Controller) *gitlabjwt.MockValidator {
-	m := gitlabjwt.NewMockValidator(ctrl)
+func buildMockClaimsError(ctrl *gomock.Controller) *mock_gitlabjwt.MockValidator {
+	m := mock_gitlabjwt.NewMockValidator(ctrl)
 	m.EXPECT().Parse().Return(gitlabjwt.Claims{}, errors.New("error message")).AnyTimes()
 	return m
 }

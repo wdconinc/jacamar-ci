@@ -10,11 +10,11 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/federation"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
 // Authorized implements an interface allowing read-only access to the established
@@ -138,7 +138,11 @@ func establishValidators(
 	return validators{
 		runAs:      rs,
 		federation: federation.ValidationFactory(),
-		jobJWT:     gitlabjwt.Factory(env.RequiredEnv),
+		jobJWT: gitlabjwt.Factory(
+			env.RequiredEnv.CIJobJWT,
+			env.RequiredEnv.JobID,
+			env.RequiredEnv.ServerURL,
+		),
 	}, nil
 }
 
