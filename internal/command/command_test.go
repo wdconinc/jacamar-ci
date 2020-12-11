@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -12,16 +13,18 @@ import (
 func TestNewAbsCmdr(t *testing.T) {
 	t.Run("enforce new abstract commander default behavior", func(t *testing.T) {
 		done := make(chan struct{})
+		go func() {
+			// We can just close, we aren't testing this here.
+			time.Sleep(1 * time.Second)
+			close(done)
+		}()
 		a := NewAbsCmdr(done)
 
-		assert.True(t, a.ManageSig, "ManageSig expected default is true")
 		assert.False(t, a.NotifyTerm, "NotifyTerm expected default is false")
 		assert.False(t, a.TermCaptured, "TermCaptured expected default is false")
 
 		a.EnableNotifyTerm()
 		assert.True(t, a.NotifyTerm, "NotifyTerm expected to be changed")
-
-		close(done)
 	})
 }
 
@@ -57,10 +60,39 @@ func TestCloneCmd(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			CloneCmd(tt.src, tt.dest)
+			a := &AbstractCommander{}
+			a.CloneCmd(tt.src, tt.dest)
 
 			if tt.dest != nil && tt.src != nil {
 				assert.True(t, reflect.DeepEqual(tt.src, tt.dest))
+			}
+		})
+	}
+}
+
+func TestAbstractCommander_RunCmd(t *testing.T) {
+	tests := map[string]signalTests{
+		"run successful command": {
+			a:   &AbstractCommander{},
+			cmd: exec.Command("date"),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"run unsuccessful command": {
+			a:   &AbstractCommander{},
+			cmd: exec.Command("exit", "1"),
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			err := tt.a.RunCmd(tt.cmd)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
 			}
 		})
 	}

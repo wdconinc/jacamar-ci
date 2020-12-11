@@ -27,20 +27,27 @@ func (a *AbstractCommander) MonitorSignal(done chan struct{}) {
 
 // MonitorTermination associates a command with the process of awaiting an identified
 // termination signal. If encountered the commanded with be properly terminated.
-func (a *AbstractCommander) MonitorTermination(cmd *exec.Cmd, done chan struct{}) {
+func (a *AbstractCommander) MonitorTermination(cmd *exec.Cmd, stopMonitor chan struct{}) {
 	if cmd == nil {
 		return
 	}
 
 	for {
 		select {
-		case <-done:
+		case <-stopMonitor:
+			// command stopped/failed so monitoring no longer required
 			return
 		default:
 			if a.TermCaptured {
 				a.Mutex.Lock()
 				a.manageTermination(cmd.Process)
 				a.Mutex.Unlock()
+				// avoid blocking for certain edge cases
+				select {
+				case stopMonitor <- struct{}{}:
+				default:
+				}
+
 				return
 			}
 			break
