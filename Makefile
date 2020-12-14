@@ -35,7 +35,6 @@ LDFLAGS = -X ${INTERNAL_PKG}/version.version=${VERSION} \
 		  -X ${INTERNAL_PKG}/version.buildDate=${BUILDDATE} \
 		  -s \
 		  -w
-export CGO_ENABLED := 1
 
 .PHONY: all
 all:
@@ -49,8 +48,8 @@ all:
 .PHONY: build
 build:
 	mkdir -p ${BUILDDIR}
-	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
-	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
+	CGO_ENABLED=1 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
+	CGO_ENABLED=1 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
 
 .PHONY: install
 install:

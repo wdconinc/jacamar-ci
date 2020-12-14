@@ -22,10 +22,21 @@ type CleanupCmd struct {
 	Configuration string `arg:"" help:"Target configuration for the runner, expected full path to TOML compliant file."`
 }
 
+// TranslateCmd defines arguments for the utils package support for TOML translation.
+type TranslateCmd struct {
+	Source string `arg:"positional" help:"The GitLab configuration TOML you wish to translate (default: /etc/gitlab-runner/config.toml)." default:"/etc/gitlab-runner/config.toml"`
+	Target string `arg:"positional" help:"Optional target file for the newly generated Jacamar configuration file, default to current working directory when not provided."`
+}
+
+// RegisterCmd define arguments for the interactive Jacamar + GitLab-Runner registration process.
+type RegisterCmd struct{}
+
 // ConcreteArgs organizes all supported subcommands.
 type ConcreteArgs struct {
-	Config  *ConfigCmd
-	Prepare *PrepareCmd
-	Run     *RunCmd
-	Cleanup *CleanupCmd
+	Config    *ConfigCmd
+	Prepare   *PrepareCmd
+	Run       *RunCmd
+	Cleanup   *CleanupCmd
+	Translate *TranslateCmd
+	Register  *RegisterCmd
 }
