@@ -8,6 +8,7 @@ class Go(Package):
 
     extendable = True
 
+    version('1.15.6', sha256='d4174fc217e749ac049eacc8827df879689f2246ac230d04991ae7df336f7cb2')
     version('1.15.1', sha256='50bdca87edc30bdc12956dab765c1b85249373a156a7a00eb998cdc70790fb94')
     version('1.14.6', sha256='8eb4c84e7b6aa9edb966c467dd6764d131a57d27afbd87cc8f6d10535df9e898')
     version('1.14.4', sha256='b335f85bc935ca3f553ad1bac37da311aaec887ffd8a48cb58a0abb0d8adf324')

@@ -1,8 +1,0 @@
-[general]
-executor = "lsf"
-data_dir = "$HOME"
-retain_logs = true
-
-[batch]
-arguments_variable = "TEST_LSF_PARAMS"
-nfs_timeout = "60s"

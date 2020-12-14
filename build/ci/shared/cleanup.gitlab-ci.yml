@@ -1,10 +1,7 @@
-.cleanup-stage:
-  stage: cleanup
-
 remove-spack:
   extends:
     - .shell-runner
-    - .cleanup-stage
+  stage: cleanup
   script:
     - ls -la ${SPACK_ROOT}
     - sleep 120

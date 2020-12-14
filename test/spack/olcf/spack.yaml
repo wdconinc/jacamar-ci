@@ -18,35 +18,24 @@ spack:
       extra_rpaths: []
 ###############################################################################
   config:
-    install_tree: $HOME/spack-deploy/opt
+    install_tree: /gpfs/wolf/gen014/proj-shared/ecp-ci/spack-deploy/opt
     build_stage:
       - $spack/var/spack/stage
     verify_ssl: true
     checksum: true
-    source_cache: $HOME/spack-deploy/cache
-    misc_cache: $HOME/spack-deploy/mcache
+    source_cache: /gpfs/wolf/gen014/proj-shared/ecp-ci/spack-deploy/cache
+    misc_cache: /gpfs/wolf/gen014/proj-shared/ecp-ci/spack-deploy/mcache
 ###############################################################################
   packages:
-    git:
-      version: [2.20.1]
-      paths: {}
-      buildable: true
-      target: []
-      compiler: []
-      providers: {}
-      modules:
-        git@2.20.1: git/2.20.1
-    # (paulbry) We cant cross compile in our workflow so we are going to
-    # rely on an available go module to act as our bootstrap version.
-    go-bootstrap:
-      version: [1.11.5]
-      paths: {}
-      buildable: false
-      target: []
-      compiler: []
-      providers: {}
-      modules:
-        go-bootstrap@1.11.5: go/1.11.5
+    packages:
+      git:
+        externals:
+          - spec: git@2.20.1~tcltk
+            prefix: /autofs/nccsopen-svm1_sw/ascent/.swci/0-core/opt/spack/20180914/linux-rhel7-ppc64le/gcc-4.8.5/git-2.20.1-6zhngdgjqjq4qhp5lxfz6czu3qc2b5lh
+      tar:
+        externals:
+          - spec: tar@1.26
+            prefix: /usr
     all:
       target: [power9le]
       compiler: [gcc@8.1.0]

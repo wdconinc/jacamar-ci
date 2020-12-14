@@ -120,15 +120,6 @@ coverage:
 # Pavilion Testing #
 ####################
 
-# Install Pavilion for local testing requirements.
-.PHONY: prep-pavilion
-prep-pavilion:
-	@rm -rf pavilion2
-	@git clone https://github.com/hpc/pavilion2.git
-	@cd pavilion2 \
-		&& git checkout -fq dde1d79072ef8580ec571af4eadb6e6e8009be36 \
-		&& git submodule update --init --recursive
-
 .PHONY: pav-docker
 pav-docker:
 	@bash ./test/scripts/pav/docker.bash test
