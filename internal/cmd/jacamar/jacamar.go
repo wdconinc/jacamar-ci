@@ -20,6 +20,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/utils"
 )
 
 var (
@@ -30,6 +31,8 @@ var (
 // Start initializes the jacamar-ci application process, requires valid command arguments and
 // custom executor provided environmental variables to be present.
 func Start(c arguments.ConcreteArgs) {
+	utilsSupport(c)
+
 	msg := logging.NewMessenger()
 
 	done := make(chan struct{})
@@ -151,6 +154,13 @@ func NewExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
 		return slurm.NewExecutor(ae), nil
 	default:
 		return nil, errors.New("unrecognized executor type defined in configuration")
+	}
+}
+
+// utilsSupport hand off command process if utils focused subcommand invoked.
+func utilsSupport(c arguments.ConcreteArgs) {
+	if c.Translate != nil || c.Register != nil {
+		utils.Run(c)
 	}
 }
 
