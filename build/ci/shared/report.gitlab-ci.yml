@@ -1,15 +1,23 @@
-.report-stage:
-  stage: report
+pending:
+  extends:
+    - .shell-runner
+    - .report-status
+  stage: .pre
+  cache:
+    key: python-requests
+    paths:
+      - env/
+    policy: pull-push
 
 success:
   extends:
     - .shell-runner
-    - .report-stage
     - .report-status
+  stage: .post
 
 failed:
   extends:
     - .shell-runner
-    - .report-stage
     - .report-status
+  stage: .post
   when: on_failure
