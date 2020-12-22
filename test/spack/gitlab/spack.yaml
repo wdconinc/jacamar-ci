@@ -22,7 +22,7 @@ spack:
   packages:
     go:
       externals:
-      - spec: go@1.15.1
+      - spec: go@1.15.6
         prefix: /usr/local/go
     git:
       externals:
