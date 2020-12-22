@@ -6,7 +6,6 @@ stages:
   - prepare
   - build
   - test
-  - report
   - cleanup
 
 include:
