@@ -1,6 +1,6 @@
 #!/bin/bash
 
-token=${GITLAB_AUTH_TOKEN}
+token=${FEDERATED_AUTH_TOKEN}
 user="$1"
 
 if [ "$user" == "fedUser" ] ; then
@@ -15,6 +15,11 @@ if [ "$user" == "fedUser" ] ; then
 		exit 0
 	fi
 	exit 1
+elif [ "$user" == "envchecker" ] ; then
+  [ -z "$FEDERATED_AUTH_TOKEN" ] && exit 1
+  [ -z "$FEDERATED_USERNAME" ] && exit 1
+  echo '{"username": "user"}'
+  exit 0
 fi
 
 exit 1

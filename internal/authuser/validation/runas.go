@@ -8,15 +8,19 @@ import (
 	"reflect"
 	"strings"
 
+	"github.com/go-playground/validator/v10"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/support"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
 )
 
 type runAsCfg struct {
 	file       string
 	sha256     string
 	targetUser string
+	federated  bool
 }
 
 type runAsScript struct {
@@ -27,6 +31,11 @@ func (rs runAsScript) Execute(
 	jwtClaims gitlabjwt.Claims,
 	curUsername string,
 ) (over support.RunAsOverride, err error) {
+	if rs.federated && jwtClaims.FedUserName != "" {
+		// A federated username is not a guarantee in the auth hash.
+		curUsername = jwtClaims.FedUserName
+	}
+
 	initializer, err := rs.runAsCfg.runAsPrep(jwtClaims, curUsername)
 	if err != nil {
 		return over, err
@@ -58,12 +67,11 @@ func finalizeOverride(
 		}
 	}
 
-	err := over.Validator()
-	if err != nil {
-		err = fmt.Errorf("error in override: %w", err)
+	if err := over.Validator(); err != nil {
+		return support.RunAsOverride{}, err
 	}
 
-	return over, err
+	return over, nil
 }
 
 func (rc runAsCfg) runAsPrep(
@@ -83,7 +91,7 @@ func (rc runAsCfg) create(
 	jwtClaims gitlabjwt.Claims,
 	curUsername string,
 ) support.RunAsInit {
-	return support.RunAsInit{
+	ra := support.RunAsInit{
 		TargetUser:  rc.targetUser,
 		CurrentUser: curUsername,
 		JobJWT: support.JobJWT{
@@ -97,6 +105,14 @@ func (rc runAsCfg) create(
 			UserLogin:   jwtClaims.UserLogin,
 		},
 	}
+
+	if rc.federated {
+		// Only need to provide if federation is enabled/expected.
+		ra.AuthToken = jwtClaims.AuthToken
+		ra.FedUsername = jwtClaims.FedUserName
+	}
+
+	return ra
 }
 
 // getRunAsUser attempts to find a user provided name in the custom executor
@@ -105,10 +121,10 @@ func getRunAsUser(key string) (username string, err error) {
 	if key != "" {
 		username = strings.TrimSpace(os.Getenv(key))
 	}
-	err = support.CheckUsername(username)
-	if err != nil {
-		return "", err
-	}
+
+	v := validator.New()
+	_ = v.RegisterValidation("username", rules.CheckUsername)
+	err = v.Var(username, "username")
 
 	return
 }

@@ -10,7 +10,6 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/federation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/support"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -309,7 +308,7 @@ func TestUserContext_validateUser(t *testing.T) {
 			SharedGroup: currentUsr.Username,
 		},
 		nil,
-	).Times(2)
+	).Times(1)
 
 	mockBadRA := mock_validation.NewMockRunAsValidator(ctrl)
 	mockBadRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
@@ -376,27 +375,6 @@ func TestUserContext_validateUser(t *testing.T) {
 					err,
 					"unable to identify (user.Lookup) on nonExistentUser, please verify their existence on the system",
 				)
-			},
-		},
-		"federation and run as pass, current username in payload": {
-			auth: configure.Auth{
-				Federation: configure.Federation{
-					ValidationScript: "script",
-				},
-			},
-			claims: gitlabjwt.Claims{
-				UserLogin: currentUsr.Username,
-			},
-			valid: validators{
-				federation: func(script, authToken, fedUsername string) (federation.Payload, error) {
-					return federation.Payload{
-						Username: currentUsr.Username,
-					}, nil
-				},
-				runAs: mockSuccessRA,
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
 			},
 		},
 	}
