@@ -20,7 +20,7 @@ _cfg-env:
       TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
       TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
 
-_user-authorized-setuid:
+_user-home-dir:
   inherits_from: _cfg-env
   run:
     env:
@@ -29,8 +29,20 @@ _user-authorized-setuid:
       JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
+
+_user-authorized-setuid:
+  inherits_from: _user-home-dir
+  run:
+    env:
       # test/pavilion/docker/configs/auth/user_authorized_setuid.toml
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL2RvY2tlci9zY3JpcHRzIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5icm9rZXJdCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHVybCA9ICIiCiAgICBhbGcgPSAiIgogICAgcGVtX2ZpbGUgPSAiIgogICAga2lkID0gIiIK
+
+_jacamar-authorized-setuid:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      # test/pavilion/docker/configs/auth/jacamar_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS9iaW5hcmllcyIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gMAogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmZlZGVyYXRpb25dCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCg==
 
 _job-dir-env:
   inherits_from: _cfg-env
@@ -317,6 +329,23 @@ run-setuid-valid_300:
       regex:
         - key: output
           regex: 'uid=\\d*\\(user\\)'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+run-background-script_301:
+  inherits_from: _jacamar-authorized-setuid
+  summary: Run passing job that background sleep process.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-background.bash /tmp/job-301.bash'
+      - 'jacamar-auth run /tmp/job-301.bash step_script'
+      - 'pgrep sleep -u user || echo "SUCCESS-301"'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'SUCCESS-301'
           action: store_true
     evaluate:
       result: 'output'
