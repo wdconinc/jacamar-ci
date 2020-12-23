@@ -1,5 +1,7 @@
 #!/bin/bash
 
+# Note, checksum validated, verify before updating.
+
 if [ "$#" -eq 1 ]; then
 	user="$1"
 	if [ "$user" == "user" ] ; then

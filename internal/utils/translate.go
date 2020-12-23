@@ -34,7 +34,6 @@ type runnerConfig struct {
 	runnerSettings
 
 	Name                     string `toml:"name"`
-	ValidateAuth             string `toml:"validate_auth"`
 	SetUIDDataDir            string `toml:"setuid_data_dir"`
 	SetUIDValidateRunAs      string `toml:"setuid_validate_run_as"`
 	SetUIDRunAsUser          string `toml:"setuid_run_as_user"`
@@ -45,6 +44,7 @@ type runnerConfig struct {
 	SchedulerBin             string `toml:"scheduler_bin"`
 
 	SetUID              bool `toml:"setuid"`
+	Federated           bool `toml:"federated"`
 	RetainSchedulerLogs bool `toml:"retain_scheduler_logs"`
 	HideSensitiveEnv    bool `toml:"hide_sensitive_env"`
 }
@@ -140,7 +140,7 @@ func optSetuid(cur runnerConfig, opt *configure.Options) {
 		opt.Auth.RunAs.RunAsVariable = cur.SetUIDRunAsUser
 
 		// federation
-		opt.Auth.Federation.ValidationScript = cur.ValidateAuth
+		opt.Auth.RunAs.Federated = cur.Federated
 
 		// lists
 		opt.Auth.GroupBlocklist = cur.SetUIDGroupBlacklist

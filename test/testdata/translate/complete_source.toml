@@ -19,7 +19,7 @@ session_timeout = 1800
     setuid = true
     setuid_data_dir = "/ecp"
 
-    validate_auth = "/etc/gitlab-runner/auth.py"
+    federated = true
     setuid_validate_run_as = "/etc/gitlab-runner/runas.bash"
 
     retain_scheduler_logs = true

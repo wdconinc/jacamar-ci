@@ -53,6 +53,7 @@ func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
 	rc := runAsCfg{
 		sha256:     auth.RunAs.SHA256,
 		targetUser: target,
+		federated:  auth.RunAs.Federated,
 	}
 
 	rc.file = auth.RunAs.ValidationScript
@@ -122,7 +123,9 @@ func cmdEnv(t reflect.Type, v reflect.Value) (env []string) {
 
 		switch vf.Kind() {
 		case reflect.String:
-			env = append(env, fmt.Sprintf("%s=%s", key, value))
+			if value != "" {
+				env = append(env, fmt.Sprintf("%s=%s", key, value))
+			}
 		case reflect.Struct:
 			// Iterate over the struct fields
 			e := cmdEnv(tf.Type, reflect.ValueOf(value))

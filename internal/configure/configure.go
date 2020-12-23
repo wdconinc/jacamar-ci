@@ -29,13 +29,9 @@ type RunAs struct {
 	// RunAsVariable defines the name of the variable the RunAs user will be passed in as
 	// from the .gitlab-ci.yml file.
 	RunAsVariable string `toml:"user_variable"`
-}
-
-// Federation represents configuration of the Federation auth flow.
-type Federation struct {
-	// ValidationScript the path to a script where the Federation user and auth token
-	// will be validated against.
-	ValidationScript string `toml:"validation_script"`
+	// Federated enables the any validation script/plugin to be provided additional
+	// federated context.
+	Federated bool
 }
 
 // Logging represents configuration of how the jacamar-auth application
@@ -54,8 +50,7 @@ type Broker struct {
 // Auth represents authorization process configuration for establishing a local
 // target account that is associated with the GitLab user who trigger the job.
 type Auth struct {
-	RunAs      RunAs      `toml:"runas"`
-	Federation Federation `toml:"federation"`
+	RunAs RunAs `toml:"runas"`
 
 	// UserAllowlist is an authoritative list of users who can execute CI jobs.
 	UserAllowlist []string `toml:"user_allowlist"`

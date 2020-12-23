@@ -2,6 +2,7 @@ package validation
 
 import (
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -161,6 +162,20 @@ func Test_runasScript_Execute(t *testing.T) {
 			curUsername: "user",
 			assertError: tst.AssertError,
 		},
+		"federation enabled and username declared in auth": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					ValidationScript: testScript,
+					Federated:        true,
+				},
+			},
+			curUsername: "not_a_user",
+			jwtClaims: gitlabjwt.Claims{
+				FedUserName: "gitlab",
+				AuthToken:   "t0k3n",
+			},
+			assertError: tst.AssertNoError,
+		},
 	}
 
 	for name, tt := range tests {
@@ -175,6 +190,59 @@ func Test_runasScript_Execute(t *testing.T) {
 			}
 			if tt.assertRunAsOverride != nil {
 				tt.assertRunAsOverride(t, got)
+			}
+		})
+	}
+}
+
+func Test_finalizeOverride(t *testing.T) {
+	type args struct {
+		initializer support.RunAsInit
+		over        support.RunAsOverride
+		curUsername string
+	}
+	tests := map[string]struct {
+		args    args
+		want    support.RunAsOverride
+		wantErr bool
+	}{
+		"override username present": {
+			args: args{
+				over: support.RunAsOverride{
+					Username: "good_user",
+				},
+			},
+			want: support.RunAsOverride{
+				Username: "good_user",
+			},
+		},
+		"invalid username provided in override": {
+			args: args{
+				over: support.RunAsOverride{
+					Username: "$(user)",
+				},
+			},
+			wantErr: true,
+		},
+		"no override, use current user": {
+			args: args{
+				curUsername: "current",
+			},
+			want: support.RunAsOverride{
+				Username: "current",
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			got, err := finalizeOverride(tt.args.initializer, tt.args.over, tt.args.curUsername)
+
+			if (err != nil) != tt.wantErr {
+				t.Errorf("finalizeOverride() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("finalizeOverride() got = %v, want %v", got, tt.want)
 			}
 		})
 	}

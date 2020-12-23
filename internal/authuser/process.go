@@ -109,12 +109,6 @@ func (u *UserContext) validateUser(
 		return err
 	}
 
-	if auth.Federation.ValidationScript != "" {
-		if err := u.processFederation(auth, valid, jwtClaims); err != nil {
-			return err
-		}
-	}
-
 	if valid.runAs != nil {
 		if err := u.processRunAs(jwtClaims, valid.runAs); err != nil {
 			return err
@@ -140,25 +134,6 @@ func (u *UserContext) processRunAs(
 
 	u.username = override.Username
 	u.sharedGroup = override.SharedGroup
-
-	return nil
-}
-
-func (u *UserContext) processFederation(
-	auth configure.Auth,
-	valid validators,
-	jwtClaims gitlabjwt.Claims,
-) error {
-	pay, err := valid.federation(
-		auth.Federation.ValidationScript,
-		jwtClaims.AuthToken,
-		jwtClaims.FedUserName,
-	)
-	if err != nil {
-		return err
-	}
-
-	u.username = pay.Username
 
 	return nil
 }

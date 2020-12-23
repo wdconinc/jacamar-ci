@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/federation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -47,9 +46,8 @@ type UserContext struct {
 }
 
 type validators struct {
-	runAs      validation.RunAsValidator
-	federation func(script, authToken, fedUsername string) (federation.Payload, error)
-	jobJWT     gitlabjwt.Validator
+	runAs  validation.RunAsValidator
+	jobJWT gitlabjwt.Validator
 }
 
 // Username for the validated user.
@@ -136,8 +134,7 @@ func establishValidators(
 	}
 
 	return validators{
-		runAs:      rs,
-		federation: federation.ValidationFactory(),
+		runAs: rs,
 		jobJWT: gitlabjwt.Factory(
 			env.RequiredEnv.CIJobJWT,
 			env.RequiredEnv.JobID,

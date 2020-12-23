@@ -32,7 +32,11 @@ func TestOverride_Validator(t *testing.T) {
 				Username: "$(invalid)",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid username detected")
+				assert.EqualError(
+					t,
+					err,
+					"Key: 'RunAsOverride.Username' Error:Field validation for 'Username' failed on the 'username' tag",
+				)
 			},
 		},
 	}

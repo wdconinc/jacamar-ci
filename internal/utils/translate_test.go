@@ -116,9 +116,7 @@ func Test_translateConfiguration(t *testing.T) {
 						Auth: configure.Auth{
 							RunAs: configure.RunAs{
 								ValidationScript: "/etc/gitlab-runner/runas.bash",
-							},
-							Federation: configure.Federation{
-								ValidationScript: "/etc/gitlab-runner/auth.py",
+								Federated:        true,
 							},
 							UserAllowlist:  []string{"usr1", "usr2"},
 							UserBlocklist:  []string{"usr3"},

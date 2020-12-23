@@ -434,7 +434,7 @@ cleanup-fail-federation_405:
     parse:
       regex:
         - key: output
-          regex: 'invalid authorization target user: invalid JSON returned by auth script'
+          regex: 'invalid JSON returned by validate auth script'
           action: store_true
     evaluate:
       result: 'output'
@@ -451,7 +451,7 @@ cleanup-fail-runas_406:
     parse:
       regex:
         - key: output
-          regex: 'invalid authorization target user: no federated username provided'
+          regex: 'invalid authorization target user'
           action: store_true
     evaluate:
       result: 'output'
@@ -479,6 +479,54 @@ cleanup-miss-downscope_407:
       regex:
         - key: output
           regex: '^.*downscope must be defined'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+cleanup-federation-env_408:
+  inherits_from: _cfg-env
+  summary: Check the federation environment for username + auth token.
+  run:
+    env:
+      # "auth_token": "override",
+      # "federated_username": "fedUser",
+      # "job_id": "123",
+      # "namespace_id": "1001",
+      # "pipeline_id": "456",
+      # "project_id": "2002",
+      # "project_path": "group/project",
+      # "user_email": "user@example.com",
+      # "user_login": "user",
+      # "user_id": "789",
+      # "sub": "job_123",
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJhdXRoX3Rva2VuIjoib3ZlcnJpZGUiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJlbnZjaGVja2VyIiwiam9iX2lkIjoiMTIzIiwibmFtZXNwYWNlX2lkIjoiMTAwMSIsInBpcGVsaW5lX2lkIjoiNDU2IiwicHJvamVjdF9pZCI6IjIwMDIiLCJwcm9qZWN0X3BhdGgiOiJncm91cC9wcm9qZWN0IiwidXNlcl9lbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VyX2xvZ2luIjoidXNlciIsInVzZXJfaWQiOiI3ODkiLCJzdWIiOiJqb2JfMTIzIiwiZXhwIjozMjQ5MTgyMDE2MH0.Ri4AiB8emdp9tMgkFEUUU-geEL7QEFuVgTAIvd1iuQG97rsYTW7Kudkhkf-umFvFZTSGcG8RkESVGdRO2cfKIaf1rIRVh9GNA7gv8ekf0I7Gpe8xTV9BQKohDAqlIdRcyR7zaSTgPvxizJft35dgJzzRO42PxOAaB-WL51wQMUX_XUN3lZLQsGki_6sCuTIH5tVxKusYcacgA1K5VFKw-vj1voMuYiHnsdupWPzCaRf-bmTWAjBl8c6Z7ED8Mlssm6v9GeMa2_ekDqSJG1-Vh5wlnUKsopy822nfTSyuiiONY_u2_OAE0XbPUifb-KlcqpZuS2vaV55SYKIcjlqj0w
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
+
+cleanup-bad-runas-checksum_409:
+  inherits_from: _cfg-env
+  summary: Validate script defined but invalid checksum identified.
+  run:
+    env:
+      # "auth_token": "override",
+      # "federated_username": "fedUser",
+      # "job_id": "123",
+      # "namespace_id": "1001",
+      # "pipeline_id": "456",
+      # "project_id": "2002",
+      # "project_path": "group/project",
+      # "user_email": "user@example.com",
+      # "user_login": "user",
+      # "user_id": "789",
+      # "sub": "job_123",
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJhdXRoX3Rva2VuIjoib3ZlcnJpZGUiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJlbnZjaGVja2VyIiwiam9iX2lkIjoiMTIzIiwibmFtZXNwYWNlX2lkIjoiMTAwMSIsInBpcGVsaW5lX2lkIjoiNDU2IiwicHJvamVjdF9pZCI6IjIwMDIiLCJwcm9qZWN0X3BhdGgiOiJncm91cC9wcm9qZWN0IiwidXNlcl9lbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VyX2xvZ2luIjoidXNlciIsInVzZXJfaWQiOiI3ODkiLCJzdWIiOiJqb2JfMTIzIiwiZXhwIjozMjQ5MTgyMDE2MH0.Ri4AiB8emdp9tMgkFEUUU-geEL7QEFuVgTAIvd1iuQG97rsYTW7Kudkhkf-umFvFZTSGcG8RkESVGdRO2cfKIaf1rIRVh9GNA7gv8ekf0I7Gpe8xTV9BQKohDAqlIdRcyR7zaSTgPvxizJft35dgJzzRO42PxOAaB-WL51wQMUX_XUN3lZLQsGki_6sCuTIH5tVxKusYcacgA1K5VFKw-vj1voMuYiHnsdupWPzCaRf-bmTWAjBl8c6Z7ED8Mlssm6v9GeMa2_ekDqSJG1-Vh5wlnUKsopy822nfTSyuiiONY_u2_OAE0XbPUifb-KlcqpZuS2vaV55SYKIcjlqj0w
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/validate_invalid_checksum.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'invalid checksum found for file'
           action: store_true
     evaluate:
       result: 'output'

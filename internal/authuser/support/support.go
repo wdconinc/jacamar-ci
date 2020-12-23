@@ -7,6 +7,12 @@
 // something like gitlab.com/ecp-ci/jacamar-support (name?).
 package support
 
+import (
+	"github.com/go-playground/validator/v10"
+
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
+)
+
 // JobJWT contains key payload values from a CI_JOB_JWT whose signature and checksum
 // have been validated by Jacamar.
 type JobJWT struct {
@@ -41,6 +47,10 @@ type RunAsInit struct {
 	// CI trigger user. This can differ from the JWT's UserLogin depending
 	// on configuration of the authorization flow.
 	CurrentUser string `env:"RUNAS_CURRENT_USER"`
+	// AuthToken the IdP supplied token during a federated workflow.
+	AuthToken string `env:"FEDERATED_AUTH_TOKEN"`
+	// FedUsername the IdP supplied username during a federated workflow.
+	FedUsername string `env:"FEDERATED_USERNAME"`
 	JobJWT
 }
 
@@ -50,17 +60,16 @@ type RunAsInit struct {
 type RunAsOverride struct {
 	// Username is the valid local account that will be the target henceforth
 	// for the authorization process.
-	Username string `json:"username"`
+	Username string `json:"username" validate:"username"`
 	// SharedGroup is an identified group that both the original requesting
 	// user and the new target user.
-	SharedGroup string `json:"shared"`
+	SharedGroup string `json:"shared" validate:"username"`
 }
 
 // Validator is used to ensure that all payload values confirm to
 // Jacamar expectations.
 func (ro RunAsOverride) Validator() error {
-	if err := CheckUsername(ro.SharedGroup); err != nil {
-		return err
-	}
-	return CheckUsername(ro.Username)
+	v := validator.New()
+	_ = v.RegisterValidation("username", rules.CheckUsername)
+	return v.Struct(ro)
 }
