@@ -78,14 +78,14 @@ release:
 # Testing #
 ###########
 
-.PHONY: test-all
-test-all:
-	$(MAKE) test
-	$(MAKE) test-quality
-
 .PHONY: test 
 test:
 	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -timeout 2m -v ./...
+	${GOCMD} tool cover -func=${COVER_REPORT}
+
+.PHONY: test-dind
+test-dind:
+	@bash ./test/scripts/test_dind.bash test
 
 .PHONY: test-quality
 test-quality: 
