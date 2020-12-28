@@ -124,7 +124,6 @@ func Test_translateConfiguration(t *testing.T) {
 							GroupBlocklist: []string{"grp2", "grp3"},
 							ShellAllowlist: []string{"/bin/bash"},
 							Downscope:      "setuid",
-							MaxEnvChars:    10000,
 							Logging: configure.Logging{
 								Enabled: false,
 							},
