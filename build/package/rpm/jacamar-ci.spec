@@ -1,4 +1,4 @@
-%{!?_version: %define _version 0.3.0 }
+%{!?_version: %define _version 0.3.2 }
 
 Name:           jacamar-ci
 Version:        %{_version}
