@@ -130,7 +130,7 @@ func newRunner(
 	ae *executors.AbstractExecutor,
 	done chan struct{},
 ) (run runmechanisms.Runner, err error) {
-	absCmdr := command.NewAbsCmdr(done)
+	absCmdr := command.NewAbsCmdr(ae.Cfg.General(), ae.Msg, done)
 	absCmdr.EnableNotifyTerm()
 
 	opt := ae.Cfg.Auth()

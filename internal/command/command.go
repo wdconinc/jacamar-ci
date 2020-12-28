@@ -5,10 +5,13 @@ import (
 	"reflect"
 	"sync"
 	"time"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 const (
-	killDuration = 20 // Default duration.
+	killDuration = 30 // backup duration
 )
 
 // Commander interface provides the lowest level mechanisms that are supported by
@@ -100,10 +103,20 @@ func (a *AbstractCommander) RunCmd(cmd *exec.Cmd) (err error) {
 
 // NewAbsCmdr generate a valid AbstractCommander structure with application defaults
 // establish signal (SIGTERM) monitoring.
-func NewAbsCmdr(done chan struct{}) *AbstractCommander {
+func NewAbsCmdr(
+	gen configure.General,
+	msg logging.Messenger,
+	done chan struct{},
+) *AbstractCommander {
+	t, err := time.ParseDuration(gen.KillTimeout)
+	if err != nil {
+		// backup if invalid time duration provided
+		t = killDuration * time.Second
+		msg.Warn("Invalid time duration in configuration (KillTimeout), defaults to 30s.")
+	}
 	a := &AbstractCommander{
 		NotifyTerm:   false,
-		KillTimeout:  killDuration * time.Second,
+		KillTimeout:  t,
 		TermCaptured: false,
 	}
 

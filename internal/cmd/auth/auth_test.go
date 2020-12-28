@@ -112,11 +112,17 @@ func Test_runMechanism(t *testing.T) {
 			Downscope: "none",
 		},
 	).Times(1)
+	none.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).Times(1)
 
 	missing := mock_configure.NewMockConfigurer(ctrl)
 	missing.EXPECT().Auth().Return(
 		configure.Auth{},
 	).Times(1)
+	missing.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).Times(1)
 
 	setgid := mock_configure.NewMockConfigurer(ctrl)
 	setgid.EXPECT().Auth().Return(
@@ -124,6 +130,9 @@ func Test_runMechanism(t *testing.T) {
 			Downscope: "setgid",
 		},
 	).Times(1)
+	setgid.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).Times(1)
 
 	setuid := mock_configure.NewMockConfigurer(ctrl)
 	setuid.EXPECT().Auth().Return(
@@ -131,6 +140,9 @@ func Test_runMechanism(t *testing.T) {
 			Downscope: "setuid",
 		},
 	).AnyTimes()
+	setuid.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
 
 	pass := mock_authuser.NewMockAuthorized(ctrl)
 	pass.EXPECT().Username().Return("user").Times(1)

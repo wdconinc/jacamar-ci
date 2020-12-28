@@ -5,7 +5,10 @@ package configure
 
 const (
 	// EnvVariable is expected in the job's environment for the stateful configuration.
-	EnvVariable = "JACAMAR_CI_CONFIG_STR"
+	EnvVariable    = "JACAMAR_CI_CONFIG_STR"
+	defMaxEnvChars = 10000
+	defNFSTimeout  = "30s"
+	defKillTimeout = "30s"
 )
 
 // Configurer implements an interface for loading and interacting with the the executor's
@@ -89,7 +92,7 @@ type Batch struct {
 	// CommandDelay is the sleep time for all command line interactions with the underlying
 	// scheduler, this is a duration string (default: 30s).
 	CommandDelay string `toml:"command_delay"`
-	// NFSTimeout si the largest possible delay expected from NFS for files, this is a
+	// NFSTimeout is the largest possible delay expected from NFS for files, this is a
 	// duration string (e.g. 1m).
 	NFSTimeout string `toml:"nfs_timeout"`
 	// SchedulerBin a directory path used as prefix for all jop submission commands
@@ -114,6 +117,9 @@ type General struct {
 	// CustomBuildDir allow users to specify their CI_BUILDS_DIR for CI jobs, the runner will
 	// ensure unique paths and fail jobs if permissions are invalid.
 	CustomBuildDir bool `toml:"custom_build_dir"`
+	// KillTimeout represents the maximum timeout the Jacamar-Auth application will wait
+	// before sending a SIGKILL to the underlying Jacamar process.
+	KillTimeout string `toml:"kill_timeout"`
 }
 
 // Options represent all defined aspects of a potential job that are

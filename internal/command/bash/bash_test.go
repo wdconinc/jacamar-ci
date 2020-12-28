@@ -9,9 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -51,7 +54,18 @@ func mockAuthErrorID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 func Test_shell_PipeOutput(t *testing.T) {
 	done := make(chan struct{})
 	defer close(done)
-	bash, _ := (Factory{command.NewAbsCmdr(done)}).CreateStdShell()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+
+	cfg := mock_configure.NewMockConfigurer(ctrl)
+	cfg.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	bash, _ := (Factory{command.NewAbsCmdr(cfg.General(), m, done)}).CreateStdShell()
 
 	tests := map[string]bashTests{
 		"nil command value provided": {
@@ -96,7 +110,18 @@ func Test_shell_PipeOutput(t *testing.T) {
 func Test_shell_ReturnOutput(t *testing.T) {
 	done := make(chan struct{})
 	defer close(done)
-	bash, _ := (Factory{command.NewAbsCmdr(done)}).CreateStdShell()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+
+	cfg := mock_configure.NewMockConfigurer(ctrl)
+	cfg.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	bash, _ := (Factory{command.NewAbsCmdr(cfg.General(), m, done)}).CreateStdShell()
 
 	tests := map[string]bashTests{
 		"nil command value provided": {
@@ -145,6 +170,16 @@ func TestFactory_CreateStdShell(t *testing.T) {
 	done := make(chan struct{})
 	defer close(done)
 
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+
+	cfg := mock_configure.NewMockConfigurer(ctrl)
+	cfg.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
 	tests := map[string]bashTests{
 		"avoid panic by catching improper factory": {
 			absCmdr: nil,
@@ -156,7 +191,7 @@ func TestFactory_CreateStdShell(t *testing.T) {
 			},
 		},
 		"valid standard bash command generated": {
-			absCmdr: command.NewAbsCmdr(done),
+			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -189,8 +224,16 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().HomeDir().Return("/home/user").Times(3)
+
+	m := mock_logging.NewMockMessenger(ctrl)
+
+	cfg := mock_configure.NewMockConfigurer(ctrl)
+	cfg.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	auth := mock_authuser.NewMockAuthorized(ctrl)
+	auth.EXPECT().HomeDir().Return("/home/user").Times(3)
 
 	tests := map[string]bashTests{
 		"avoid panic by catching improper factory": {
@@ -203,8 +246,8 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 			},
 		},
 		"valid base bash command generated": {
-			auth:    m,
-			absCmdr: command.NewAbsCmdr(done),
+			auth:    auth,
+			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -218,8 +261,8 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 			targetEnv: map[string]string{
 				envparser.UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE": "true",
 			},
-			auth:    m,
-			absCmdr: command.NewAbsCmdr(done),
+			auth:    auth,
+			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -235,8 +278,8 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 			targetEnv: map[string]string{
 				envparser.UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY": "true",
 			},
-			auth:    m,
-			absCmdr: command.NewAbsCmdr(done),
+			auth:    auth,
+			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -275,6 +318,13 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
+	m := mock_logging.NewMockMessenger(ctrl)
+
+	cfg := mock_configure.NewMockConfigurer(ctrl)
+	cfg.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
 	tests := map[string]bashTests{
 		"avoid panic by catching improper factory": {
 			absCmdr: nil,
@@ -287,7 +337,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		},
 		"error attempting to validate target use context": {
 			auth:    mockAuthErrorID(ctrl),
-			absCmdr: command.NewAbsCmdr(done),
+			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
@@ -297,7 +347,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		},
 		"valid setuid bash command generated": {
 			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(done),
+			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -310,7 +360,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		},
 		"SigtermReceived functions correctly against defaults": {
 			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(done),
+			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -320,7 +370,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		},
 		"underlying command AppendEnv properly function": {
 			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(done),
+			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},

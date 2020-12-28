@@ -46,10 +46,11 @@ func TestNewConfig(t *testing.T) {
 func init() {
 	fullOptions = Options{
 		General: General{
-			Name:       "Complete config",
-			Executor:   "batch",
-			RetainLogs: true,
-			DataDir:    "/ecp",
+			Name:        "Complete config",
+			Executor:    "batch",
+			RetainLogs:  true,
+			DataDir:     "/ecp",
+			KillTimeout: "30s",
 		},
 		Auth: Auth{
 			Downscope:      "setuid",
@@ -74,9 +75,7 @@ func init() {
 	prepOptions = Options{
 		General: fullOptions.General,
 		Batch:   fullOptions.Batch,
-		Auth: Auth{
-			MaxEnvChars: 10000,
-		},
+		Auth:    Auth{},
 	}
 }
 
@@ -119,7 +118,7 @@ arguments_variable = ["SCHEDULER_PARAMETERS"]
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := loadContents(tt.args.contents)
-			assert.Equal(t, tt.wantErr, (err != nil))
+			assert.Equal(t, tt.wantErr, err != nil)
 		})
 	}
 }

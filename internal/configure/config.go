@@ -35,8 +35,6 @@ func NewConfig(tar string) (cfg Config, err error) {
 		cfg.opt, err = loadFile(tar)
 	}
 
-	defaults(&cfg)
-
 	return
 }
 
@@ -73,13 +71,17 @@ func (c Config) Batch() Batch {
 	return c.opt.Batch
 }
 
-func defaults(cfg *Config) {
-	if cfg.opt.Auth.MaxEnvChars == 0 {
-		cfg.opt.Auth.MaxEnvChars = 10000
-	}
-
-	if cfg.opt.Batch.NFSTimeout == "" {
-		cfg.opt.Batch.NFSTimeout = "30s"
+func defaults() Options {
+	return Options{
+		Auth: Auth{
+			MaxEnvChars: defMaxEnvChars,
+		},
+		Batch: Batch{
+			NFSTimeout: defNFSTimeout,
+		},
+		General: General{
+			KillTimeout: defKillTimeout,
+		},
 	}
 }
 
@@ -102,7 +104,7 @@ func loadContents(contents string) (Options, error) {
 		)
 	}
 
-	var cfg Options
+	cfg := defaults()
 	r := strings.NewReader(contents)
 	if _, err := toml.DecodeReader(r, &cfg); err != nil {
 		return Options{}, fmt.Errorf("error executing DecodeReader(), %w", err)

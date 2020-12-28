@@ -7,10 +7,26 @@ import (
 	"testing"
 	"time"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 )
 
 func TestNewAbsCmdr(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().Warn(gomock.Eq(
+		"Invalid time duration in configuration (KillTimeout), defaults to 30s.",
+	))
+
+	cfg := mock_configure.NewMockConfigurer(ctrl)
+	cfg.EXPECT().General().Return(configure.General{})
+
 	t.Run("enforce new abstract commander default behavior", func(t *testing.T) {
 		done := make(chan struct{})
 		go func() {
@@ -18,7 +34,7 @@ func TestNewAbsCmdr(t *testing.T) {
 			time.Sleep(1 * time.Second)
 			close(done)
 		}()
-		a := NewAbsCmdr(done)
+		a := NewAbsCmdr(cfg.General(), m, done)
 
 		assert.False(t, a.NotifyTerm, "NotifyTerm expected default is false")
 		assert.False(t, a.TermCaptured, "TermCaptured expected default is false")
