@@ -105,8 +105,11 @@ func (u *UserContext) validateUser(
 	jwtClaims gitlabjwt.Claims,
 ) error {
 	u.username = jwtClaims.UserLogin
-	if err := u.checkLists(auth); err != nil {
-		return err
+
+	if auth.ListsPreValidation {
+		if err := u.checkLists(auth); err != nil {
+			return err
+		}
 	}
 
 	if valid.runAs != nil {
