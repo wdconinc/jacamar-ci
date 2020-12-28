@@ -79,6 +79,9 @@ type Auth struct {
 	// MaxEnvChars is the maximum number of characters one can have in the environment
 	// (default: 10000)
 	MaxEnvChars int `toml:"max_env_chars"`
+	// ListsPreValidation indicates if the allow/block list rules should be observed
+	// prior to the execution of the RunAS validate script.
+	ListsPreValidation bool `toml:"lists_pre_validation"`
 
 	Logging Logging `toml:"logging"`
 	Broker  Broker  `toml:"broker"`

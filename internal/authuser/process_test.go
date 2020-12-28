@@ -141,6 +141,16 @@ func Test_processFlow(t *testing.T) {
 				assert.Equal(t, fmt.Sprintf("/ci/%s", u.username), u.baseDir, "target basedir")
 			},
 		},
+		"invalid authorization target, failed validateUser lists (ListsPreValidation)": {
+			cfg: buildMockPreListsCfg(ctrl),
+			valid: validators{
+				jobJWT: buildMockClaimsRoot(ctrl),
+			},
+			authFlow: true,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "invalid authorization target user: a group allowlist exists, but root is not a member of any defined group")
+			},
+		},
 	}
 
 	for name, tt := range tests {

@@ -33,6 +33,22 @@ func buildMockFullCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	return m
 }
 
+func buildMockPreListsCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
+	m := mock_configure.NewMockConfigurer(ctrl)
+	m.EXPECT().Auth().Return(configure.Auth{
+		ListsPreValidation: true,
+		UserAllowlist:      []string{"u1", "u4", "u8"},
+		UserBlocklist:      []string{"u3", "u4", "u8"},
+		GroupAllowlist:     []string{"g2", "g5", "g8"},
+		GroupBlocklist:     []string{"g7", "g8"},
+	}).AnyTimes()
+	m.EXPECT().General().Return(configure.General{
+		DataDir: "/ci",
+	}).AnyTimes()
+
+	return m
+}
+
 func buildMockMinCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	m := mock_configure.NewMockConfigurer(ctrl)
 	m.EXPECT().Auth().Return(configure.Auth{
