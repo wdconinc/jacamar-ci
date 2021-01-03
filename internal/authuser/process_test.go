@@ -9,8 +9,8 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-plugins"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/support"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
@@ -207,14 +207,13 @@ func Test_processFromState(t *testing.T) {
 				state: workingState,
 			},
 			want: UserContext{
-				homeDir:     usr.HomeDir,
-				uid:         usr.Uid,
-				gid:         usr.Gid,
-				username:    workingState.Username,
-				sharedGroup: "",
-				baseDir:     workingState.BaseDir,
-				buildsDir:   workingState.BuildsDir,
-				cacheDir:    workingState.CacheDir,
+				homeDir:   usr.HomeDir,
+				uid:       usr.Uid,
+				gid:       usr.Gid,
+				username:  workingState.Username,
+				baseDir:   workingState.BaseDir,
+				buildsDir: workingState.BuildsDir,
+				cacheDir:  workingState.CacheDir,
 			},
 		},
 	}
@@ -307,24 +306,22 @@ func TestUserContext_validateUser(t *testing.T) {
 
 	mockFailRA := mock_validation.NewMockRunAsValidator(ctrl)
 	mockFailRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
-		support.RunAsOverride{},
+		jacamarplugins.RunAsOverride{},
 		errors.New("runas failed"),
 	).Times(1)
 
 	mockSuccessRA := mock_validation.NewMockRunAsValidator(ctrl)
 	mockSuccessRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
-		support.RunAsOverride{
-			Username:    currentUsr.Username,
-			SharedGroup: currentUsr.Username,
+		jacamarplugins.RunAsOverride{
+			Username: currentUsr.Username,
 		},
 		nil,
 	).Times(1)
 
 	mockBadRA := mock_validation.NewMockRunAsValidator(ctrl)
 	mockBadRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
-		support.RunAsOverride{
-			Username:    "nonExistentUser",
-			SharedGroup: "nonExistentGroup",
+		jacamarplugins.RunAsOverride{
+			Username: "nonExistentUser",
 		},
 		nil,
 	).Times(1)

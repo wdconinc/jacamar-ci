@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	jp "gitlab.com/ecp-ci/jacamar-plugins"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/support"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
@@ -22,7 +22,7 @@ type runasTests struct {
 	curUsername string
 
 	assertError         func(*testing.T, error)
-	assertRunAsOverride func(*testing.T, support.RunAsOverride)
+	assertRunAsOverride func(*testing.T, jp.RunAsOverride)
 }
 
 func Test_runasEnv(t *testing.T) {
@@ -47,6 +47,36 @@ func Test_runasEnv(t *testing.T) {
 	})
 }
 
+func Test_runasPlugin_Execute(t *testing.T) {
+	tests := map[string]runasTests{
+		"incorrect sha256 encountered for file": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					ValidationPlugin: "../../../test/scripts/unit/runas.bash",
+					SHA256:           "123456",
+				},
+			},
+			curUsername: "user",
+			assertError: tst.AssertError,
+		},
+		// Other aspects of this addition are currently tested via Pavilion.
+		// We can investigate further testing/mocking if required in the future?
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			rs, err := NewRunAs(tt.auth)
+			assert.NoError(t, err)
+
+			_, err = rs.Execute(tt.jwtClaims, tt.curUsername)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
+}
+
 func Test_runasScript_Execute(t *testing.T) {
 	testScript, _ := filepath.Abs("../../../test/scripts/unit/runas.bash")
 
@@ -68,9 +98,8 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "user",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over support.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
 				assert.Equal(t, "pass", over.Username)
-				assert.Equal(t, "", over.SharedGroup)
 			},
 		},
 		"no current user specified": {
@@ -96,9 +125,8 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "gitlab",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over support.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
 				assert.Equal(t, "new", over.Username)
-				assert.Equal(t, "", over.SharedGroup)
 			},
 		},
 		"failing, invalid user + target": {
@@ -122,7 +150,7 @@ func Test_runasScript_Execute(t *testing.T) {
 				assert.EqualError(
 					t,
 					err,
-					"invalid JSON returned by validate auth script, please contact your administrator",
+					"invalid character ':' after top-level value",
 				)
 			},
 		},
@@ -134,21 +162,20 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "shared",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over support.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
 				assert.Equal(t, "new", over.Username)
-				assert.Equal(t, "test", over.SharedGroup)
 			},
 		},
 		"correct sha256, no payload or target username provided": {
 			auth: configure.Auth{
 				RunAs: configure.RunAs{
 					ValidationScript: testScript,
-					SHA256:           "286c8d231255e78db17438cfb32f4c08e9f7a63a5edd5d5b27d7a6e8754e4e25",
+					SHA256:           "88293f1cc0017dba4b9e516301de078160cd5e2ceccc73ae6e7c83515a0e2392",
 				},
 			},
 			curUsername: "none",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over support.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
 				assert.Equal(t, "none", over.Username)
 			},
 		},
@@ -197,28 +224,28 @@ func Test_runasScript_Execute(t *testing.T) {
 
 func Test_finalizeOverride(t *testing.T) {
 	type args struct {
-		initializer support.RunAsInit
-		over        support.RunAsOverride
+		initializer jp.RunAsInit
+		over        jp.RunAsOverride
 		curUsername string
 	}
 	tests := map[string]struct {
 		args    args
-		want    support.RunAsOverride
+		want    jp.RunAsOverride
 		wantErr bool
 	}{
 		"override username present": {
 			args: args{
-				over: support.RunAsOverride{
+				over: jp.RunAsOverride{
 					Username: "good_user",
 				},
 			},
-			want: support.RunAsOverride{
+			want: jp.RunAsOverride{
 				Username: "good_user",
 			},
 		},
 		"invalid username provided in override": {
 			args: args{
-				over: support.RunAsOverride{
+				over: jp.RunAsOverride{
 					Username: "$(user)",
 				},
 			},
@@ -228,7 +255,7 @@ func Test_finalizeOverride(t *testing.T) {
 			args: args{
 				curUsername: "current",
 			},
-			want: support.RunAsOverride{
+			want: jp.RunAsOverride{
 				Username: "current",
 			},
 		},

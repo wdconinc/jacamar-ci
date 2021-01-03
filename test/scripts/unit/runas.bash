@@ -5,6 +5,9 @@
 
 if [ "$#" -eq 1 ]; then
 	user="$1"
+
+	[ ! -z "${FEDERATED_USERNAME}" ] && user=${FEDERATED_USERNAME}
+
 	if [ "$user" == "gitlab" ] ; then
 		echo '{"username": "new"}'
 		exit 0
