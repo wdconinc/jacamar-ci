@@ -12,6 +12,7 @@ RUN apt-get update \
     && apt-get install -qy \
         gcc \
         git \
+        make \
         procps \
         rsyslog \
         wget \

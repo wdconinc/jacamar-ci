@@ -17,6 +17,16 @@ test() {
   pav_image="registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:latest"
   docker pull ${pav_image}
 
+  build_image="registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:latest"
+  docker pull ${build_image}
+
+  echo "Building Jacamar Binaries..."
+  docker run \
+    -v "${ROOT_DIR}:${ci_dir}" \
+    -w ${ci_dir} \
+    -t ${build_image} \
+    bash -c "make build"
+
   echo "Testing Jacamar + Shell Executor..."
   docker run \
     -v "${ROOT_DIR}:${ci_dir}" \
