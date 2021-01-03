@@ -134,7 +134,7 @@ config-user-blocklist_111:
     parse:
       regex:
         - key: output
-          regex: '^.*you are current unauthorized to use this runner'
+          regex: 'you are currently unauthorized to use this runner'
           action: store_true
     evaluate:
       result: 'output'
@@ -149,7 +149,7 @@ config-group-blocklist_112:
     parse:
       regex:
         - key: output
-          regex: '^.*you are current unauthorized to use this runner'
+          regex: 'you are currently unauthorized to use this runner'
           action: store_true
     evaluate:
       result: 'output'
@@ -175,7 +175,7 @@ config-user-root_113:
     parse:
       regex:
         - key: output
-          regex: '^.*you are current unauthorized to use this runner'
+          regex: 'you are currently unauthorized to use this runner'
           action: store_true
     evaluate:
       result: 'output'
@@ -274,7 +274,7 @@ config-miss-downscope_117:
     parse:
       regex:
         - key: output
-          regex: '^.*error encountered while attempting to initialize runner mechanism'
+          regex: 'unable to initialize runner mechanism'
           action: store_true
     evaluate:
       result: 'output'
@@ -355,11 +355,9 @@ run-background-script_301:
 ###############################################################################
 
 cleanup-blocklist-user_400:
-  inherits_from: _user-authorized-setuid
+  inherits_from: _cfg-env
   summary: CI user blocklisted by configuration, cleanup_exec detailed warning. Expect expanded error message.
   run:
-    env:
-      JACAMAR_CI_CONFIG_STR:
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_blocklisted.toml'
   results:
@@ -372,11 +370,9 @@ cleanup-blocklist-user_400:
       result: 'output'
 
 cleanup-blocklist-group_401:
-  inherits_from: _user-authorized-setuid
+  inherits_from: _cfg-env
   summary: CI user blocklisted by configuration, cleanup_exec detailed warning. Expect expanded error message.
   run:
-    env:
-      JACAMAR_CI_CONFIG_STR:
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_group_blocklisted.toml'
   results:
@@ -435,7 +431,7 @@ cleanup-always-exit0_404:
   summary: Cleanup should only fail if the cleanup itself fails.
   run:
     cmds:
-      - 'jacamar-auth cleanup'
+      - 'jacamar-auth cleanup --configuration not_found.toml'
   results:
       evaluate:
         result: 'return_value == 0'

@@ -37,6 +37,10 @@ func Start(c arguments.ConcreteArgs) {
 	done := make(chan struct{})
 	defer close(done)
 
+	if c.Cleanup != nil {
+		sysExit = func() { os.Exit(0) }
+	}
+
 	ae := establishAbstract(c, msg, done)
 
 	if c.Config != nil {

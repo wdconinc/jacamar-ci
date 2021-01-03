@@ -217,7 +217,7 @@ cleanup-invalid-cfg-encoding_401:
   summary: Incorrectly encoded configuration string provided.
   run:
     cmds:
-      - 'jacamar cleanup'
+      - 'jacamar cleanup --configuration not_found.toml'
   results:
     parse:
       regex:
@@ -234,7 +234,7 @@ cleanup-missing-directories_402:
     env:
       JACAMAR_CI_BUILDS_DIR: /dir/not/found
     cmds:
-      - 'jacamar cleanup'
+      - 'jacamar cleanup --configuration {{configs}}/general/dir_authorized_setuid.toml'
   results:
     parse:
       regex:
@@ -247,16 +247,18 @@ cleanup-missing-directories_402:
 cleanup-verify-script_403:
   inherits_from: _job-home-save
   summary: Check job cleanup and log retention.
+  variables:
+    script_dir: /home/user/.jacamar-ci/scripts/token123/0/slug/test/123
   run:
     env:
       CUSTOM_ENV_COPY_SCHEDULER_LOGS: /home/user/logs
     cmds:
-      - mkdir -p ${JACAMAR_CI_BASE_DIR} ${JACAMAR_CI_SCRIPT_DIR} ${JACAMAR_CI_CACHE_DIR} ${JACAMAR_CI_BUILDS_DIR}
-      - chmod -R 700 ${JACAMAR_CI_BASE_DIR}
-      - touch ${JACAMAR_CI_SCRIPT_DIR}/{output,error}
-      - 'jacamar cleanup'
-      - echo "logs moved $(ls -l ${CUSTOM_ENV_COPY_SCHEDULER_LOGS}/456 | grep -v ^l | wc -l)"
-      - echo "logs retained $(ls -l ${JACAMAR_CI_SCRIPT_DIR} | grep -v ^l | wc -l)"
+      - 'mkdir -p ${JACAMAR_CI_BASE_DIR} ${JACAMAR_CI_SCRIPT_DIR} ${JACAMAR_CI_CACHE_DIR} ${JACAMAR_CI_BUILDS_DIR}'
+      - 'chmod -R 700 ${JACAMAR_CI_BASE_DIR}'
+      - 'touch ${JACAMAR_CI_SCRIPT_DIR}/{output,error}'
+      - 'jacamar cleanup --configuration {{configs}}/general/job_home_save.toml'
+      - 'echo "logs moved $(ls -l ${CUSTOM_ENV_COPY_SCHEDULER_LOGS}/456 | grep -v ^l | wc -l)"'
+      - 'echo "logs retained $(ls -l ${JACAMAR_CI_SCRIPT_DIR} | grep -v ^l | wc -l)"'
   results:
     parse:
       regex:

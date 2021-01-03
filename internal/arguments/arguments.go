@@ -19,7 +19,7 @@ type RunCmd struct {
 
 // CleanupCmd defines the arguments for the cleanup_exec stage.
 type CleanupCmd struct {
-	Configuration string `arg:"" help:"Target configuration for the runner, expected full path to TOML compliant file."`
+	Configuration string `arg:"required" help:"Target configuration for the runner, expected full path to TOML compliant file."`
 }
 
 // TranslateCmd defines arguments for the utils package support for TOML translation.
