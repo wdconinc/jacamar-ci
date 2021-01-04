@@ -15,4 +15,3 @@ gotest:
   <<: *test-stage
   script:
     - make test
-    - go tool cover -func=cover.out
