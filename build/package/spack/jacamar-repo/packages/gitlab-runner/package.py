@@ -16,6 +16,7 @@ class GitlabRunner(MakefilePackage):
     maintainers = ['paulbry']
     executables = ['gitlab-runner']
 
+    version('13.7.0', sha256='543d7849d887fcfdabb22ef768e720d34d558fbc0c73860849ceb042b3927b50')
     version('13.6.0', sha256='ae40744bb94f59ef91ec81ca79d79cd126daab865f8a342d1116075f263d7f29')
 
     depends_on('go@1.15:', type=('build'))
@@ -29,7 +30,7 @@ class GitlabRunner(MakefilePackage):
     
     variant('federation', default=False, description='Support for the ECP Federated runner registration process.')
     patch('federation_b4abe98c0.patch', when='+federation',
-          sha256='4505545e9281d10cc9dadf9e7e0a3ce60064a10be73e9715dad43a0165914bff')
+          sha256='9681aac2680f37ae30977359c7a74805b476dfa2430799f6f23f9fbbdb0a5a5e')
 
     @classmethod
     def determine_spec_details(cls, prefix, exes_in_prefix):
