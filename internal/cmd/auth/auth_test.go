@@ -10,6 +10,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
@@ -34,10 +35,9 @@ var (
 )
 
 func init() {
-	// overrise intialized exit behaviors
+	// override initialized exit behaviors
 	sysExit = func() {}
 	buildExit = func() {}
-	cleanupExit = func() {}
 
 	workingCfgEnv = map[string]string{
 		"TRUSTED_CI_CONCURRENT_PROJECT_ID":     "1",
@@ -59,14 +59,6 @@ func Test_establishAbstract(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_logging.NewMockMessenger(ctrl)
-	m.EXPECT().Stderr(
-		gomock.Any(),
-		"unable to identify job context, please verify configuration/deployment",
-	)
-	m.EXPECT().Stderr(
-		gomock.Any(),
-		"you are current unauthorized to use this runner",
-	)
 
 	tests := map[string]authTests{
 		"config_exec - failed to establish job context": {
@@ -76,6 +68,9 @@ func Test_establishAbstract(t *testing.T) {
 				},
 			},
 			msg: m,
+			assertError: func(t *testing.T, err error) {
+				assert.True(t, errorhandling.IsObfuscatedErr(err), "expect obfuscated error type")
+			},
 		},
 		"config_exec - failed to authorize user": {
 			c: arguments.ConcreteArgs{
@@ -85,6 +80,9 @@ func Test_establishAbstract(t *testing.T) {
 			},
 			msg:       m,
 			targetEnv: workingCfgEnv,
+			assertError: func(t *testing.T, err error) {
+				assert.True(t, errorhandling.IsObfuscatedErr(err), "expect obfuscated error type")
+			},
 		},
 	}
 
@@ -93,10 +91,13 @@ func Test_establishAbstract(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			got := establishAbstract(tt.c, tt.msg, done)
+			got, err := establishAbstract(tt.c, tt.msg, done)
 
 			if tt.assertAbstract != nil {
 				tt.assertAbstract(t, got)
+			}
+			if tt.assertError != nil {
+				tt.assertError(t, err)
 			}
 		})
 	}
@@ -221,6 +222,51 @@ func Test_runMechanism(t *testing.T) {
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
+		})
+	}
+}
+
+func Test_jacamarCmd(t *testing.T) {
+	tests := []struct {
+		name  string
+		auth  configure.Auth
+		stage string
+		want  string
+	}{
+		{
+			name: "source script defined in configuration, prepare stage",
+			auth: configure.Auth{
+				SourceScript: "/ci/profile",
+			},
+			stage: "prepare",
+			want:  "source /ci/profile && exec jacamar prepare",
+		}, {
+			name: "jacamar path defined, cleanup stage",
+			auth: configure.Auth{
+				JacamarPath: "/bin",
+			},
+			stage: "cleanup",
+			want:  "exec /bin/jacamar cleanup",
+		}, {
+			name:  "no configuration, run stage",
+			auth:  configure.Auth{},
+			stage: "run script sub-stage",
+			want:  "exec jacamar run script sub-stage",
+		}, {
+			name: "source script and path defined, config stage",
+			auth: configure.Auth{
+				SourceScript: "/ci/profile",
+				JacamarPath:  "/bin/jacamar",
+			},
+			stage: "config",
+			want:  "source /ci/profile && exec /bin/jacamar config",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := jacamarCmd(tt.auth, tt.stage)
+
+			assert.Equal(t, tt.want, got)
 		})
 	}
 }

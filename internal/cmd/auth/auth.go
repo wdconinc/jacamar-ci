@@ -3,9 +3,11 @@
 package auth
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
@@ -13,7 +15,9 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
@@ -22,7 +26,7 @@ import (
 
 var (
 	// Function to facilitate associated process exit.
-	sysExit, buildExit, cleanupExit func()
+	sysExit, buildExit func()
 	// System logger interface for use anywhere in Auth package.
 	sLog logging.Logger
 )
@@ -36,7 +40,13 @@ func Start(c arguments.ConcreteArgs) {
 	done := make(chan struct{})
 	defer close(done)
 
-	ae := establishAbstract(c, msg, done)
+	ae, err := establishAbstract(c, msg, done)
+	if err != nil {
+		// All errors encountered here will be considered system errors, even if they are
+		// caused by a user influenced setting.
+		errorhandling.MessageExit(c, err, msg, sysExit)
+		return
+	}
 
 	switch {
 	case c.Config != nil:
@@ -61,40 +71,33 @@ func establishAbstract(
 	c arguments.ConcreteArgs,
 	msg logging.Messenger,
 	done chan struct{},
-) (ae *executors.AbstractExecutor) {
-	var err error
-
+) (ae *executors.AbstractExecutor, err error) {
 	ae, sLog, err = preparations.JobContext(c, sysExit)
 	if err != nil {
-		jobCtxError(c, msg, err)
-		return
+		return nil, errorhandling.NewJobCtxError(err)
 	}
 
 	ae.Msg = msg
 
 	err = preparations.NewAuthorizedUser(ae, sLog, true)
 	if err != nil {
-		authError(c, ae.Msg, err)
-		return
+		return nil, errorhandling.NewAuthError(err)
 	}
 
 	if ae.Cfg.Auth().Broker.URL != "" {
 		err = brokerService(ae, c, sLog)
 		if err != nil {
-			brokerError(c, ae.Msg, err)
-			return
+			return nil, errorhandling.NewBrokerError(err)
 		}
 	}
 
 	run, err := newRunner(ae, done)
 	if err != nil {
-		sLog.Warning(fmt.Sprintf("Error encountered generating runner: %s", err.Error()))
-		runMechError(c, ae.Msg, err)
-		return
+		return nil, errorhandling.NewRunMechanismError(err)
 	}
 	ae.Runner = run
 
-	return ae
+	return ae, nil
 }
 
 // brokerService updates an AbstractExecutor to establish and potentially override context relating
@@ -220,12 +223,35 @@ func cleanupExec(ae *executors.AbstractExecutor) {
 	}
 }
 
+// jacamarCmd builds a valid stdin to invoke Jacamar via a defined run mechanism.
+func jacamarCmd(auth configure.Auth, stage string) string {
+	var b bytes.Buffer
+
+	if auth.SourceScript != "" {
+		b.WriteString(fmt.Sprintf("source %s && ", filepath.Clean(
+			strings.TrimSpace(auth.SourceScript))))
+	}
+	b.WriteString("exec ")
+
+	if auth.JacamarPath != "" {
+		b.WriteString(filepath.Clean(strings.TrimSpace(auth.JacamarPath)))
+		if !strings.HasSuffix(b.String(), "jacamar") {
+			if !strings.HasSuffix(auth.JacamarPath, "/") {
+				b.WriteString("/")
+			}
+			b.WriteString("jacamar")
+		}
+	} else {
+		b.WriteString("jacamar")
+	}
+
+	b.WriteString(" " + stage)
+	return b.String()
+}
+
 func init() {
 	// Initialize exit status in order to facilitate potential failures at any stage.
 	sys, build := envparser.ExitCodes()
 	sysExit = func() { os.Exit(sys) }
 	buildExit = func() { os.Exit(build) }
-
-	// Never fail Cleanup_Exec (at the  moment)
-	cleanupExit = func() { os.Exit(0) }
 }
