@@ -34,15 +34,14 @@ type Authorized interface {
 
 // UserContext contains validated user details for the current CI job.
 type UserContext struct {
-	username    string // Local target username.
-	homeDir     string // Local job user's home directory.
-	uid         string // Local user identifier.
-	gid         string // Local group identifier.
-	sharedGroup string // Shared group between requesting and validated user.
-	baseDir     string // Base directory for CI job and command interactions.
-	buildsDir   string // Working directory where the job will be created.
-	cacheDir    string // Directory where local cache will be stored.
-	scriptDir   string // Location for script generation and command execution.
+	username  string // Local target username.
+	homeDir   string // Local job user's home directory.
+	uid       string // Local user identifier.
+	gid       string // Local group identifier.
+	baseDir   string // Base directory for CI job and command interactions.
+	buildsDir string // Working directory where the job will be created.
+	cacheDir  string // Directory where local cache will be stored.
+	scriptDir string // Location for script generation and command execution.
 }
 
 type validators struct {

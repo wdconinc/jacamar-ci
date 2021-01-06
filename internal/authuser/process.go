@@ -71,15 +71,14 @@ func processFromState(s envparser.StatefulEnv, sLog logging.Logger) (UserContext
 	sLog.Debug("User context " + s.Username + " processed from job state")
 
 	return UserContext{
-		homeDir:     usr.HomeDir,
-		uid:         usr.Uid,
-		gid:         usr.Gid,
-		username:    s.Username,
-		sharedGroup: s.SharedGroup,
-		baseDir:     s.BaseDir,
-		buildsDir:   s.BuildsDir,
-		cacheDir:    s.CacheDir,
-		scriptDir:   s.ScriptDir,
+		homeDir:   usr.HomeDir,
+		uid:       usr.Uid,
+		gid:       usr.Gid,
+		username:  s.Username,
+		baseDir:   s.BaseDir,
+		buildsDir: s.BuildsDir,
+		cacheDir:  s.CacheDir,
+		scriptDir: s.ScriptDir,
 	}, nil
 }
 
@@ -136,7 +135,6 @@ func (u *UserContext) processRunAs(
 	}
 
 	u.username = override.Username
-	u.sharedGroup = override.SharedGroup
 
 	return nil
 }

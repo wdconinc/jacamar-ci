@@ -1,7 +1,7 @@
 #!/bin/bash
 
 token=${FEDERATED_AUTH_TOKEN}
-user="$1"
+user=${FEDERATED_USERNAME}
 
 if [ "$user" == "fedUser" ] ; then
 	if [ "$token" == "abc123" ] ; then

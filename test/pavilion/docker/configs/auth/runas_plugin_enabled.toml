@@ -1,0 +1,12 @@
+[general]
+executor = "shell"
+data_dir = "/var/tmp"
+custom_build_dir = true
+
+[auth]
+downscope = "setuid"
+jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/docker/scripts"
+
+[auth.runas]
+validation_plugin = "/builds/ecp-ci/jacamar-ci/test/pavilion/shared/plugins/auth/runas.so"
+user_variable = "RUNAS_TARGET"
