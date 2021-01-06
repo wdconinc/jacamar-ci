@@ -34,6 +34,16 @@ test() {
   slurm_image="registry.gitlab.com/ecp-ci/jacamar-ci/slurm-tester:latest"
   docker pull ${slurm_image}
 
+  build_image="registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:latest"
+  docker pull ${build_image}
+
+  echo "Building Jacamar Binaries..."
+  docker run \
+    -v "${ROOT_DIR}:${ci_dir}" \
+    -w ${ci_dir} \
+    -t ${build_image} \
+    bash -c "make build"
+
   echo "Testing Jacamar + Slurm Executor..."
   docker run \
     -h ernie \
