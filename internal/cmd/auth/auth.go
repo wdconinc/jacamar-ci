@@ -40,6 +40,12 @@ func Start(c arguments.ConcreteArgs) {
 	done := make(chan struct{})
 	defer close(done)
 
+	if c.Cleanup != nil {
+		// Only fail cleanup during explicit cleanup errors, not
+		// due to a repeat of an error from config.
+		sysExit = func() { os.Exit(0) }
+	}
+
 	ae, err := establishAbstract(c, msg, done)
 	if err != nil {
 		// All errors encountered here will be considered system errors, even if they are
@@ -56,7 +62,7 @@ func Start(c arguments.ConcreteArgs) {
 	case c.Run != nil:
 		runExec(ae, c, sLog)
 	case c.Cleanup != nil:
-		cleanupExec(ae)
+		cleanupExec(ae, c)
 	default:
 		preparations.StdError(
 			c,
@@ -210,10 +216,10 @@ func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, sLog logg
 	}
 }
 
-func cleanupExec(ae *executors.AbstractExecutor) {
+func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	ae.Runner.CommandDir(ae.Auth.HomeDir()) // Avoid potential issues with missing data_dir.
 
-	stdin := jacamarCmd(ae.Cfg.Auth(), "cleanup")
+	stdin := jacamarCmd(ae.Cfg.Auth(), "cleanup") + " --configuration " + c.Cleanup.Configuration
 	if err := ae.Runner.PipeOutput(stdin); err != nil {
 		sLog.Debug(
 			fmt.Sprintf("Error encountered executing cleanup_exec: %s", err.Error()),

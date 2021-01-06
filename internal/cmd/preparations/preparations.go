@@ -69,7 +69,7 @@ func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
 	_, found := os.LookupEnv(configure.EnvVariable)
 	if c.Config != nil {
 		return configure.NewConfig(c.Config.Configuration)
-	} else if !found && c.Cleanup != nil && c.Cleanup.Configuration != "" {
+	} else if !found && c.Cleanup != nil {
 		return configure.NewConfig(c.Cleanup.Configuration)
 	}
 	return configure.NewConfig(configure.EnvVariable)
@@ -87,9 +87,10 @@ func newExecutorEnv(stateful bool) (env envparser.ExecutorEnv, err error) {
 
 // stateReq determines based upon stage if job (stateful) variables should be relied upon.
 func stateReq(c arguments.ConcreteArgs) bool {
+	_, found := os.LookupEnv("JACAMAR_CI_BASE_DIR")
 	if c.Config != nil {
 		return false
-	} else if c.Cleanup != nil && c.Cleanup.Configuration != "" {
+	} else if c.Cleanup != nil && !found {
 		return false
 	}
 	return true
