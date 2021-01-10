@@ -44,7 +44,7 @@ func Start(c arguments.ConcreteArgs) {
 	ae := establishAbstract(c, msg, done)
 
 	if c.Config != nil {
-		preparations.ConfigExec(ae, c, nil, sysExit)
+		preparations.ConfigExec(ae, c, sysExit)
 		return
 	}
 
@@ -71,7 +71,7 @@ func establishAbstract(
 	msg logging.Messenger,
 	done chan struct{},
 ) (ae *executors.AbstractExecutor) {
-	ae, sLog, err := preparations.JobContext(c, sysExit)
+	ae, err := preparations.JobContext(c, sysExit)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
 		return nil
@@ -79,7 +79,7 @@ func establishAbstract(
 
 	ae.Msg = msg
 
-	err = preparations.NewAuthorizedUser(ae, sLog, false)
+	err = preparations.NewAuthorizedUser(ae, false)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
 		return nil

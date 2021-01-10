@@ -35,16 +35,16 @@ func (m *MockRunAsValidator) EXPECT() *MockRunAsValidatorMockRecorder {
 }
 
 // Execute mocks base method
-func (m *MockRunAsValidator) Execute(jwtClaims gitlabjwt.Claims, curUsername string) (jacamarplugins.RunAsOverride, error) {
+func (m *MockRunAsValidator) Execute(pay gitlabjwt.Claims, username string) (jacamarplugins.RunAsOverride, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Execute", jwtClaims, curUsername)
+	ret := m.ctrl.Call(m, "Execute", pay, username)
 	ret0, _ := ret[0].(jacamarplugins.RunAsOverride)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Execute indicates an expected call of Execute
-func (mr *MockRunAsValidatorMockRecorder) Execute(jwtClaims, curUsername interface{}) *gomock.Call {
+func (mr *MockRunAsValidatorMockRecorder) Execute(pay, username interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Execute", reflect.TypeOf((*MockRunAsValidator)(nil).Execute), jwtClaims, curUsername)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Execute", reflect.TypeOf((*MockRunAsValidator)(nil).Execute), pay, username)
 }

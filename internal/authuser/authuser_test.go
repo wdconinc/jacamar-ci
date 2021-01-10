@@ -1,16 +1,17 @@
 package authuser
 
 import (
+	"bytes"
 	"os/user"
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
@@ -69,19 +70,6 @@ func buildMissDirCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	return m
 }
 
-// buildMockLoggerAny returns a mock Logger that accepts any input
-// any number of time. Use this for mocking system level logging
-// for the time being, we do not have a finalized implementation of
-// that logger and some of the wording is subject to change.
-func buildMockLoggerAny(ctrl *gomock.Controller) *mock_logging.MockLogger {
-	slog := mock_logging.NewMockLogger(ctrl)
-	slog.EXPECT().Debug(gomock.Any()).AnyTimes()
-	slog.EXPECT().Error(gomock.Any()).AnyTimes()
-	slog.EXPECT().Warning(gomock.Any()).AnyTimes()
-	slog.EXPECT().Info(gomock.Any()).AnyTimes()
-	return slog
-}
-
 func Test_Authorized_Interface(t *testing.T) {
 	u := UserContext{
 		username:  "username",
@@ -124,7 +112,10 @@ func Test_CurrentUser(t *testing.T) {
 func TestNewAuthorizedUser(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
-	slog := buildMockLoggerAny(ctrl)
+
+	var b bytes.Buffer
+	logrus.SetOutput(&b)
+	sysLog := logrus.NewEntry(logrus.New())
 
 	tests := map[string]processTests{
 		"invalid user provided to process from state": {
@@ -172,7 +163,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, err := NewAuthorizedUser(tt.cfg, tt.env, slog, tt.authFlow)
+			got, err := NewAuthorizedUser(tt.cfg, tt.env, sysLog, tt.authFlow)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

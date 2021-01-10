@@ -1,6 +1,7 @@
 package authuser
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os/user"
@@ -8,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-plugins"
 
@@ -171,7 +173,10 @@ func Test_processFlow(t *testing.T) {
 func Test_processFromState(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
-	slog := buildMockLoggerAny(ctrl)
+
+	var b bytes.Buffer
+	logrus.SetOutput(&b)
+	sysLog := logrus.NewEntry(logrus.New())
 
 	usr, err := user.Current()
 	assert.NoError(t, err, "unable to prepare for test, user.Current()")
@@ -220,7 +225,7 @@ func Test_processFromState(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := processFromState(tt.args.state, slog)
+			got, err := processFromState(tt.args.state, sysLog)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("ProcessFromState() error = %v, wantErr %v", err, tt.wantErr)
 				return
