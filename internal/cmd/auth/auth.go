@@ -27,8 +27,6 @@ import (
 var (
 	// Function to facilitate associated process exit.
 	sysExit, buildExit func()
-	// System logger interface for use anywhere in Auth package.
-	sLog logging.Logger
 )
 
 // Start initializes the jacamar-auth application process, requires valid command arguments and
@@ -56,11 +54,11 @@ func Start(c arguments.ConcreteArgs) {
 
 	switch {
 	case c.Config != nil:
-		preparations.ConfigExec(ae, c, sLog, sysExit)
+		preparations.ConfigExec(ae, c, sysExit)
 	case c.Prepare != nil:
 		prepareExec(ae)
 	case c.Run != nil:
-		runExec(ae, c, sLog)
+		runExec(ae, c)
 	case c.Cleanup != nil:
 		cleanupExec(ae, c)
 	default:
@@ -78,20 +76,20 @@ func establishAbstract(
 	msg logging.Messenger,
 	done chan struct{},
 ) (ae *executors.AbstractExecutor, err error) {
-	ae, sLog, err = preparations.JobContext(c, sysExit)
+	ae, err = preparations.JobContext(c, sysExit)
 	if err != nil {
 		return nil, errorhandling.NewJobCtxError(err)
 	}
 
 	ae.Msg = msg
 
-	err = preparations.NewAuthorizedUser(ae, sLog, true)
+	err = preparations.NewAuthorizedUser(ae, true)
 	if err != nil {
 		return nil, errorhandling.NewAuthError(err)
 	}
 
 	if ae.Cfg.Auth().Broker.URL != "" {
-		err = brokerService(ae, c, sLog)
+		err = brokerService(ae, c)
 		if err != nil {
 			return nil, errorhandling.NewBrokerError(err)
 		}
@@ -108,11 +106,7 @@ func establishAbstract(
 
 // brokerService updates an AbstractExecutor to establish and potentially override context relating
 // to sensitive tokens in order to realize an optional broker service.
-func brokerService(
-	ae *executors.AbstractExecutor,
-	c arguments.ConcreteArgs,
-	sLog logging.Logger,
-) error {
+func brokerService(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) error {
 	if c.Config != nil {
 		reg := brokercomms.NewJob(
 			ae.Cfg.Auth().Broker,
@@ -121,13 +115,13 @@ func brokerService(
 		)
 
 		if err := reg.PostJob(); err != nil {
-			sLog.Error(fmt.Sprintf("Failed to establish NewJob for broker service: %v", err))
+			ae.SysLog.Error(fmt.Sprintf("Failed to establish NewJob for broker service: %v", err))
 			return err
 		}
 
 		ae.Env.RequiredEnv.JobToken = reg.JobBrokerToken()
 		ae.Env.StatefulEnv.BrokerToken = reg.JobBrokerToken()
-		sLog.Debug("Successfully registered job with broker service")
+		ae.SysLog.Debug("Successfully registered job with broker service")
 	} else {
 		ae.Env.RequiredEnv.JobToken = ae.Env.StatefulEnv.BrokerToken
 	}
@@ -176,22 +170,21 @@ func newRunner(
 func prepareExec(ae *executors.AbstractExecutor) {
 	cmd := jacamarCmd(ae.Cfg.Auth(), "prepare")
 	if err := ae.Runner.PipeOutput(cmd); err != nil {
-		sLog.Debug(
+		ae.SysLog.Debug(
 			fmt.Sprintf("Error encountered executing prepare_exec: %s", err.Error()),
 		)
-
 		sysExit()
 	}
 }
 
-func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, sLog logging.Logger) {
+func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	if err := ae.Runner.TransferScript(
 		c.Run.Script,
 		c.Run.Stage,
 		ae.Env,
 		ae.Cfg.Auth(),
 	); err != nil {
-		sLog.Warning(
+		ae.SysLog.Warning(
 			fmt.Sprintf("Failed to transfer runner job script: %s", err.Error()),
 		)
 
@@ -205,7 +198,7 @@ func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, sLog logg
 
 	cmd := jacamarCmd(ae.Cfg.Auth(), fmt.Sprintf("run env-script %s", c.Run.Stage))
 	if err := ae.Runner.PipeOutput(cmd); err != nil {
-		sLog.Debug(strings.Join([]string{
+		ae.SysLog.Debug(strings.Join([]string{
 			"Error encountered executing Jacamar command (",
 			cmd,
 			") during run_exec: ",
@@ -221,7 +214,7 @@ func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 
 	stdin := jacamarCmd(ae.Cfg.Auth(), "cleanup") + " --configuration " + c.Cleanup.Configuration
 	if err := ae.Runner.PipeOutput(stdin); err != nil {
-		sLog.Debug(
+		ae.SysLog.Debug(
 			fmt.Sprintf("Error encountered executing cleanup_exec: %s", err.Error()),
 		)
 

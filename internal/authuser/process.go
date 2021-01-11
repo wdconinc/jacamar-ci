@@ -4,10 +4,11 @@ import (
 	"fmt"
 	"os/user"
 
+	"github.com/sirupsen/logrus"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
@@ -62,13 +63,13 @@ func processFlow(
 // processFromState returns a UserContext struct by leveraging the stateful variables established
 // during the config stage and provided to subsequent stages by the custom executor. No auth data
 // is reconfirmed as part of this process.
-func processFromState(s envparser.StatefulEnv, sLog logging.Logger) (UserContext, error) {
+func processFromState(s envparser.StatefulEnv, sysLog *logrus.Entry) (UserContext, error) {
 	usr, err := user.Lookup(s.Username)
 	if err != nil {
 		return UserContext{}, err
 	}
 
-	sLog.Debug("User context " + s.Username + " processed from job state")
+	sysLog.Debug("user context " + s.Username + " processed from job state")
 
 	return UserContext{
 		homeDir:   usr.HomeDir,

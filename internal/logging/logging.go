@@ -5,6 +5,17 @@
 // a privileged user with Jacamar-Auth.
 package logging
 
+import (
+	"bytes"
+	"log/syslog"
+	"os"
+
+	"github.com/sirupsen/logrus"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+)
+
 // Using the same codes as upstream GitLab.
 const (
 	ANSIBoldRed   = "\033[31;1m" // Error
@@ -30,12 +41,46 @@ type Messenger interface {
 	Error(string, ...interface{})
 }
 
-// Logger is the interface for interacting the with the configured system logger.
-// Any message conveyed to the interface will be provided sufficient context prior
-// to logging.
-type Logger interface {
-	Debug(string)
-	Error(string)
-	Info(string)
-	Warning(string)
+// EstablishLogger uses a combination of known/trusted environmental context coupled with
+// administrator configuration to establish rules for Logrus.
+func EstablishLogger(
+	stage string,
+	cfg configure.Configurer,
+	req envparser.RequiredEnv,
+) (*logrus.Entry, error) {
+	if !cfg.Auth().Logging.Enabled {
+		var b bytes.Buffer
+		logrus.SetOutput(&b)
+		return logrus.NewEntry(logrus.New()), nil
+	}
+
+	logrus.SetLevel(logrus.DebugLevel)
+	logrus.SetFormatter(&logrus.JSONFormatter{
+		DisableTimestamp: true,
+		FieldMap: logrus.FieldMap{
+			logrus.FieldKeyFunc: "BAR",
+		},
+	})
+
+	host, err := os.Hostname()
+	if err != nil {
+		// Failure to identify hostname should not result in a job failure.
+		host = "unknown"
+	}
+
+	ll := logrus.WithFields(logrus.Fields{
+		"jobID":        req.JobID,
+		"runner-short": req.RunnerShort,
+		"jacamar-name": cfg.General().Name,
+		"ci-stage":     stage,
+		"hostname":     host,
+	})
+
+	writer, err := syslog.New(syslog.LOG_DEBUG, "jacamar-auth")
+	if err != nil {
+		return nil, err
+	}
+	logrus.SetOutput(writer)
+
+	return ll, nil
 }

@@ -1,9 +1,11 @@
 package preparations
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
@@ -26,7 +28,6 @@ type prepTests struct {
 
 	assertAbstract func(*testing.T, *executors.AbstractExecutor)
 	assertError    func(*testing.T, error)
-	assertSlog     func(*testing.T, logging.Logger)
 	assertMap      func(*testing.T, map[string]string)
 }
 
@@ -133,7 +134,7 @@ func TestJobContext(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			_, _, err := JobContext(tt.c, func() {})
+			_, err := JobContext(tt.c, func() {})
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
@@ -147,12 +148,9 @@ func TestNewAuthorizedUser(t *testing.T) {
 
 	curUser, _ := authuser.CurrentUser()
 
-	// Expected changes to AuthUser system logging.
-	sl := mock_logging.NewMockLogger(ctrl)
-	sl.EXPECT().Debug(gomock.Any()).AnyTimes()
-	sl.EXPECT().Warning(gomock.Any()).AnyTimes()
-	sl.EXPECT().Info(gomock.Any()).AnyTimes()
-	sl.EXPECT().Error(gomock.Any()).AnyTimes()
+	var b bytes.Buffer
+	logrus.SetOutput(&b)
+	sysLog := logrus.NewEntry(logrus.New())
 
 	tests := map[string]prepTests{
 		"process authorized user from available state": {
@@ -162,6 +160,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 						Username: curUser.Username,
 					},
 				},
+				SysLog: sysLog,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -178,6 +177,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 						Username: "1-invalid-user",
 					},
 				},
+				SysLog: sysLog,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
@@ -188,7 +188,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Only state is analyzed at this time, static 'false'
-			err := NewAuthorizedUser(tt.ae, sl, false)
+			err := NewAuthorizedUser(tt.ae, false)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sirupsen/logrus"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -54,6 +56,8 @@ type AbstractExecutor struct {
 	ScriptPath string
 	// Stage name during run_exec currently being executed.
 	Stage string
+	// SysLog primarily focused on enabling logging during authorization processes.
+	SysLog *logrus.Entry
 }
 
 // Prepare realizes generic aspects of the prepare_exec custom executor stage prior
