@@ -223,12 +223,6 @@ func Test_stateReq(t *testing.T) {
 			},
 			reqBool: true,
 		},
-		"cleanup_exec stage, no configuration": {
-			c: arguments.ConcreteArgs{
-				Cleanup: &arguments.CleanupCmd{},
-			},
-			reqBool: true,
-		},
 		"cleanup_exec stage, configuration defined": {
 			c: arguments.ConcreteArgs{
 				Cleanup: &arguments.CleanupCmd{
