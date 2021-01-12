@@ -4,12 +4,13 @@
     - .centos7-go
     - .merge-only
   dependencies: []
-  timeout: 6m
+  timeout: 10m
   artifacts:
     paths:
-      - rpms/
-    expire_in: 1 hrs
-
+      - rpmbuild/SPECS
+      - rpmbuild/RPMS
+      - rpmbuild/SRPMS
+    expire_in: 2 hrs
 
 rpm-jacamar-x86_64:
   <<: *pkg-stage
@@ -19,4 +20,4 @@ rpm-jacamar-x86_64:
 rpm-runner-x86_64:
   <<: *pkg-stage
   script:
-    - bash ./test/scripts/package/runner-rpm.bash ci
+    - make runner-rpm-ci

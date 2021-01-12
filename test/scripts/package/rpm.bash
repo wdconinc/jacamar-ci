@@ -8,40 +8,65 @@ set -o xtrace
 [ -z "$CI_PROJECT_DIR" ] && export CI_PROJECT_DIR=$(pwd)
 
 lint() {
-    rpmlint ${CI_PROJECT_DIR}/build/package/rpm/jacamar-ci.spec
+  rpmlint ${CI_PROJECT_DIR}/build/package/rpm/jacamar-ci.spec
 }
 
 build() {
-    rm -rf ${HOME}/rpmbuild
-    rpmdev-setuptree
+  # rpmdev-setuptree
+  mkdir -p ${CI_PROJECT_DIR}/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
 
-    cp \
-        ${CI_PROJECT_DIR}/build/package/rpm/jacamar-ci.spec \
-        ${HOME}/rpmbuild/SPECS/jacamar-ci.spec
+  tmpdir=$(dirname $(mktemp -u))
 
-    tar \
-        --transform="s,jacamar-ci/,jacamar-ci-v${VERSION}/," \
-        -C "${CI_PROJECT_DIR}/.." \
-        -czf \
-        ${HOME}/rpmbuild/SOURCES/jacamar-ci-v${VERSION}.tar.gz \
-        jacamar-ci
+  tar \
+    --transform="s,jacamar-ci/,jacamar-ci-v${VERSION}/," \
+    -C "${CI_PROJECT_DIR}/.." \
+    -czf \
+    ${tmpdir}/jacamar-ci-v${VERSION}.tar.gz \
+    jacamar-ci
 
-    pushd ${HOME}/rpmbuild
-        rpmbuild -ba SPECS/jacamar-ci.spec \
-            --define "_version ${VERSION}"
-    popd
+  mv \
+    ${tmpdir}/jacamar-ci-v${VERSION}.tar.gz \
+    ${CI_PROJECT_DIR}/rpmbuild/SOURCES/jacamar-ci-v${VERSION}.tar.gz
+
+  cp \
+    ${CI_PROJECT_DIR}/build/package/rpm/jacamar-ci.spec \
+    ${CI_PROJECT_DIR}/rpmbuild/SPECS/jacamar-ci.spec
+
+  pushd ${CI_PROJECT_DIR}/rpmbuild
+    rpmbuild -ba SPECS/jacamar-ci.spec \
+      --define "_topdir `pwd`" \
+      --define "_version ${VERSION}"
+  popd
 }
 
-move() {
-    rm -rf ${CI_PROJECT_DIR}/rpms
-    mkdir -p ${CI_PROJECT_DIR}/rpms
+release() {
+  mkdir -p ${CI_PROJECT_DIR}/rpms
 
-    mv \
-        ${HOME}/rpmbuild/{RPMS/$(uname -m),SRPMS}/* \
-        ${CI_PROJECT_DIR}/rpms
+  cp \
+      ${CI_PROJECT_DIR}/rpmbuild/{RPMS/$(uname -m),SRPMS}/* \
+      ${CI_PROJECT_DIR}/rpms
+
+  GOARCH=$(go env GOARCH)
+
+  tar \
+    -cJf \
+    jacamar-ci-v${VERSION}-${GOARCH}.tar.xz \
+    rpms/
+
+  sha256sum jacamar-ci-v${VERSION}-${GOARCH}.tar.xz
 }
 
-[ "${1}" == "ci" ] && lint
-
-build
-move
+case "${1}" in
+  ci)
+    lint
+    build
+    ;;
+  release)
+    build
+    release
+    ;;
+  *)
+    echo "Invalid argument: ${0} (ci|release)"
+    exit 1
+    ;;
+esac
