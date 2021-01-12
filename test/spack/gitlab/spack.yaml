@@ -24,21 +24,37 @@ spack:
       externals:
       - spec: go@1.15.6
         prefix: /usr/local/go
+      buildable: true
+      version: []
+      target: []
+      providers: {}
+      compiler: []
     git:
       externals:
       - spec: git@2.20.1~tcltk
         prefix: /usr
+      buildable: true
+      version: []
+      target: []
+      providers: {}
+      compiler: []
     tar:
       externals:
       - spec: tar@1.30
         prefix: /
+      buildable: true
+      version: []
+      target: []
+      providers: {}
+      compiler: []
     all:
       target: [x86_64]
       compiler: [gcc@8.3.0]
       buildable: true
-###############################################################################
+      version: []
+      providers: {}
   repos:
   - /builds/ecp-ci/jacamar-ci/build/package/spack/jacamar-repo
 ###############################################################################
-  specs: []
+  specs: [jacamar-ci ^gitlab-runner+federation+jacamar]
 ###############################################################################

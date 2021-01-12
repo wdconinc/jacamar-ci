@@ -30,6 +30,10 @@ gotest:
     when: on_failure
   before_script:
     - apk add --no-cache bash make git
+  # Tests not required in all cases and can be skipped.
+  # Manually enforced on appropriate MRs to avoid spending
+  # additional CI minutes.
+  allow_failure: true
 
 pavilion-tests:
   <<: *pavilion-tests
