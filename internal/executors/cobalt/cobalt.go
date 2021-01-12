@@ -56,6 +56,10 @@ func (e *executor) runCobalt() error {
 			"error while attempting to submit job to Cobalt: %w", err,
 		)
 	}
+
+	// Wait for configured NFS timeout window.
+	defer e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
+
 	if err := e.monitorJob(); err != nil {
 		return fmt.Errorf(
 			"error while attempting to monitor job (%s): %w", e.jobID, err,
@@ -126,9 +130,6 @@ func (e *executor) monitorJob() error {
 			break
 		}
 	}
-
-	// Wait for configured NFS timeout window.
-	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
 
 	close(jobDone)
 	wg.Wait()
