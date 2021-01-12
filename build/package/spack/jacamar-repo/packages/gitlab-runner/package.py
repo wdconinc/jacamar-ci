@@ -57,3 +57,9 @@ class GitlabRunner(MakefilePackage):
         mkdirp(prefix.bin)
         cp = which("cp")
         cp('-f', 'out/binaries/gitlab-runner', prefix.bin)
+
+    def test(self):
+        """ Perform smoke test on the installation."""
+        self.run_test('gitlab-runner', ['--version'], [], status=0,
+                      installed=True, purpose="test installation of GitLab-Runner",
+                      skip_missing=False, work_dir='.')

@@ -26,3 +26,9 @@ class GoGox(Package):
         go = which('go')
         mkdir(prefix.bin)
         go('build', '-o', '{0}/gox'.format(prefix.bin))
+
+    def test(self):
+        """ Perform smoke test on the installation."""
+        self.run_test('gox', ['--help'], [], status=0,
+                      installed=True, purpose="test installation of Gox",
+                      skip_missing=False, work_dir='.')
