@@ -1,7 +1,7 @@
 package authuser
 
 import (
-	"bytes"
+	"io/ioutil"
 	"os/user"
 	"testing"
 
@@ -113,9 +113,9 @@ func TestNewAuthorizedUser(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	var b bytes.Buffer
-	logrus.SetOutput(&b)
-	sysLog := logrus.NewEntry(logrus.New())
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
 
 	tests := map[string]processTests{
 		"invalid user provided to process from state": {

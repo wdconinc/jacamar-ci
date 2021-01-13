@@ -1,9 +1,9 @@
 package authuser
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
+	"io/ioutil"
 	"os/user"
 	"reflect"
 	"testing"
@@ -174,9 +174,9 @@ func Test_processFromState(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	var b bytes.Buffer
-	logrus.SetOutput(&b)
-	sysLog := logrus.NewEntry(logrus.New())
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
 
 	usr, err := user.Current()
 	assert.NoError(t, err, "unable to prepare for test, user.Current()")

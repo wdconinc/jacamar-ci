@@ -1,7 +1,7 @@
 package preparations
 
 import (
-	"bytes"
+	"io/ioutil"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -148,9 +148,9 @@ func TestNewAuthorizedUser(t *testing.T) {
 
 	curUser, _ := authuser.CurrentUser()
 
-	var b bytes.Buffer
-	logrus.SetOutput(&b)
-	sysLog := logrus.NewEntry(logrus.New())
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
 
 	tests := map[string]prepTests{
 		"process authorized user from available state": {

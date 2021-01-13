@@ -1,7 +1,7 @@
 package preparations
 
 import (
-	"bytes"
+	"io/ioutil"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -31,9 +31,9 @@ func TestConfigExec(t *testing.T) {
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).Times(2)
 	msg.EXPECT().Stderr(gomock.Any(), gomock.Any()).Times(1)
 
-	var b bytes.Buffer
-	logrus.SetOutput(&b)
-	sysLog := logrus.NewEntry(logrus.New())
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
 
 	auth := mock_authuser.NewMockAuthorized(ctrl)
 	auth.EXPECT().BuildState().Return(envparser.StatefulEnv{

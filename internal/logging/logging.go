@@ -6,7 +6,7 @@
 package logging
 
 import (
-	"bytes"
+	"io/ioutil"
 	"log/syslog"
 	"os"
 
@@ -49,18 +49,10 @@ func EstablishLogger(
 	req envparser.RequiredEnv,
 ) (*logrus.Entry, error) {
 	if !cfg.Auth().Logging.Enabled {
-		var b bytes.Buffer
-		logrus.SetOutput(&b)
-		return logrus.NewEntry(logrus.New()), nil
+		ll := logrus.New()
+		ll.Out = ioutil.Discard
+		return logrus.NewEntry(ll), nil
 	}
-
-	logrus.SetLevel(logrus.DebugLevel)
-	logrus.SetFormatter(&logrus.JSONFormatter{
-		DisableTimestamp: true,
-		FieldMap: logrus.FieldMap{
-			logrus.FieldKeyFunc: "BAR",
-		},
-	})
 
 	host, err := os.Hostname()
 	if err != nil {
@@ -74,6 +66,11 @@ func EstablishLogger(
 		"jacamar-name": cfg.General().Name,
 		"ci-stage":     stage,
 		"hostname":     host,
+	})
+
+	logrus.SetLevel(logrus.DebugLevel)
+	logrus.SetFormatter(&logrus.JSONFormatter{
+		DisableTimestamp: true,
 	})
 
 	writer, err := syslog.New(syslog.LOG_DEBUG, "jacamar-auth")
