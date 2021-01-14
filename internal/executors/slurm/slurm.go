@@ -60,6 +60,10 @@ func (e *executor) runSlurm() error {
 	if err := e.submitJob(); err != nil {
 		return fmt.Errorf("error while attempting to submit job to Slurm: %w", err)
 	}
+
+	// Wait for configured NFS timeout window.
+	defer e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
+
 	if err := e.monitorJob(); err != nil {
 		return fmt.Errorf("error while attempting to monitor job (%s): %w", e.id, err)
 	}
@@ -119,9 +123,6 @@ func (e *executor) monitorJob() error {
 	}()
 
 	err := <-jobErr
-
-	// Wait for configured NFS timeout window.
-	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
 
 	close(jobDone)
 	wg.Wait()
