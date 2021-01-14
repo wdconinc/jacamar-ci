@@ -43,9 +43,9 @@ make build VERSION=%{version}
 
 %install
 
-make install PREFIX=%{buildroot}/usr
+make install PREFIX=%{buildroot}%{_prefix}
 
 %files
 
-/usr/bin/jacamar
-/usr/bin/jacamar-auth
+%{_bindir}/jacamar
+%{_bindir}/jacamar-auth
