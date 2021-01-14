@@ -9,10 +9,11 @@ import (
 )
 
 type args struct {
-	Config  *arguments.ConfigCmd  `arg:"subcommand:config" help:"Execute configuration stage (config_exec)"`
-	Prepare *arguments.PrepareCmd `arg:"subcommand:prepare" help:"Execute preparation stage (prepare_exec)"`
-	Run     *arguments.RunCmd     `arg:"subcommand:run" help:"Execute run stage (run_exec)"`
-	Cleanup *arguments.CleanupCmd `arg:"subcommand:cleanup" help:"Execute the cleanup stage (cleanup_exec)"`
+	Config            *arguments.ConfigCmd  `arg:"subcommand:config" help:"Execute configuration stage (config_exec)"`
+	Prepare           *arguments.PrepareCmd `arg:"subcommand:prepare" help:"Execute preparation stage (prepare_exec)"`
+	Run               *arguments.RunCmd     `arg:"subcommand:run" help:"Execute run stage (run_exec)"`
+	Cleanup           *arguments.CleanupCmd `arg:"subcommand:cleanup" help:"Execute the cleanup stage (cleanup_exec)"`
+	UnobfuscatedError bool                  `arg:"-u, --unobfuscated" help:"By default all authorization level error message are obfuscated form the user, this is not required for standard deployments. This flag will remove this default behavior."`
 }
 
 func (args) Version() string {
@@ -24,9 +25,10 @@ func main() {
 	arg.MustParse(&op)
 
 	auth.Start(arguments.ConcreteArgs{
-		Config:  op.Config,
-		Prepare: op.Prepare,
-		Run:     op.Run,
-		Cleanup: op.Cleanup,
+		Config:            op.Config,
+		Prepare:           op.Prepare,
+		Run:               op.Run,
+		Cleanup:           op.Cleanup,
+		UnobfuscatedError: op.UnobfuscatedError,
 	})
 }

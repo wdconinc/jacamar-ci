@@ -48,7 +48,8 @@ func Start(c arguments.ConcreteArgs) {
 	if err != nil {
 		// All errors encountered here will be considered system errors, even if they are
 		// caused by a user influenced setting.
-		errorhandling.MessageExit(c, err, msg, sysExit)
+		errorhandling.MessageError(c, msg, err)
+		sysExit()
 		return
 	}
 

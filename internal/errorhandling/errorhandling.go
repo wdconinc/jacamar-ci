@@ -87,25 +87,27 @@ func NewBrokerError(e error) ObfuscatedErr {
 	}
 }
 
-// MessageExit produces a valid message formatted based upon the
-// current stage prior to conveying a failure back to the runner. Upon
-// completion the exit function is invoked.
-func MessageExit(c arguments.ConcreteArgs, e error, msg logging.Messenger, exit func()) {
+// MessageError produces a valid message formatted based upon the current stage and any
+// command line arguments, prior to conveying a failure back to the runner.
+func MessageError(
+	c arguments.ConcreteArgs,
+	msg logging.Messenger,
+	e error,
+) {
 	if requireObfuscation(c) {
-		if IsObfuscatedErr(e) {
+		if !c.UnobfuscatedError && IsObfuscatedErr(e) {
 			e.(ObfuscatedErr).obfuscate()
 		}
 	}
-	stdErr(c, e.Error(), msg, exit)
+	stdErr(c, e.Error(), msg)
 }
 
-func stdErr(c arguments.ConcreteArgs, s string, msg logging.Messenger, exit func()) {
+func stdErr(c arguments.ConcreteArgs, s string, msg logging.Messenger) {
 	if c.Run != nil || c.Prepare != nil {
 		msg.Warn(stderrPrefix, s)
 	} else {
 		msg.Stderr(stderrPrefix, s)
 	}
-	exit()
 }
 
 func IsObfuscatedErr(e error) bool {

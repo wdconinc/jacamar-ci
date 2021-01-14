@@ -299,6 +299,21 @@ config-valid-plugin_118:
     evaluate:
       result: 'username'
 
+config-blocklist-unobfuscated_119:
+  inherits_from: _cfg-env
+  summary: CI user blocklisted by configuration, config_exec detailed warning. Expect expanded error message.
+  run:
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/user_group_blocklisted.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'user, is not on the user allowlist and is in the group blocklist'
+          action: store_true
+    evaluate:
+      result: 'output'
+
 ###############################################################################
 # prepare_exec tests (200-299)
 ###############################################################################

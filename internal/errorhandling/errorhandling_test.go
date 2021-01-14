@@ -7,12 +7,11 @@ import (
 	"github.com/golang/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
 )
 
-func TestMessageExit(t *testing.T) {
-	noExit := func() {}
-
+func TestMessageErr(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -22,10 +21,12 @@ func TestMessageExit(t *testing.T) {
 	m.EXPECT().Stderr(gomock.Eq(stderrPrefix), gomock.Eq(usrAuthorization+usrPostfix)).Times(1)
 	m.EXPECT().Warn(gomock.Eq(stderrPrefix), gomock.Eq(usrRunMechanism+usrPostfix)).Times(1)
 	m.EXPECT().Stderr(gomock.Eq(stderrPrefix), gomock.Eq("job context error")).Times(1)
+	m.EXPECT().Stderr(gomock.Eq(stderrPrefix), gomock.Eq("auth error II")).Times(1)
 
 	tests := map[string]struct {
-		c arguments.ConcreteArgs
-		e error
+		c    arguments.ConcreteArgs
+		auth configure.Auth
+		e    error
 	}{
 		"base error during prepare stage": {
 			c: arguments.ConcreteArgs{
@@ -57,10 +58,17 @@ func TestMessageExit(t *testing.T) {
 			},
 			e: NewJobCtxError(errors.New("job context error")),
 		},
+		"UnobfuscatedError enabled": {
+			c: arguments.ConcreteArgs{
+				Config:            &arguments.ConfigCmd{},
+				UnobfuscatedError: true,
+			},
+			e: NewAuthError(errors.New("auth error II")),
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			MessageExit(tt.c, tt.e, m, noExit)
+			MessageError(tt.c, m, tt.e)
 		})
 	}
 }

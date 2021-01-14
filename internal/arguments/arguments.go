@@ -39,4 +39,6 @@ type ConcreteArgs struct {
 	Cleanup   *CleanupCmd
 	Translate *TranslateCmd
 	Register  *RegisterCmd
+	// UnobfuscatedError removes the default obfuscation from all authorization level errors.
+	UnobfuscatedError bool
 }
