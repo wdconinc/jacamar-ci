@@ -61,18 +61,23 @@ install:
 # Packaging #
 #############
 
-.PHONY: package-ci
-package-ci:
-	VERSION=${VERSION} bash ./test/scripts/package/tar.bash
-
 .PHONY: rpm-ci
 rpm-ci:
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash ci
 
 .PHONY: release
 release:
+	$(MAKE) clean
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash release
-	$(MAKE) package
+
+.PHONY: runner-rpm-ci
+runner-rpm-ci:
+	bash ./test/scripts/package/runner-rpm.bash ci
+
+.PHONY: runner-release
+runner-release:
+	$(MAKE) clean
+	bash ./test/scripts/package/runner-rpm.bash release
 
 ###########
 # Testing #
@@ -156,8 +161,8 @@ pav-olcf-clean:
 .PHONY: clean
 clean:
 	${GOCMD} clean
-	rm -rf $(BUILDDIR)
-	rm ${COVER_REPORT}
+	rm -rf $(BUILDDIR) rpmbuild/ rpms/
+	rm -f ${COVER_REPORT}
 
 .PHONY: version
 version:
