@@ -3,6 +3,15 @@
 token=${FEDERATED_AUTH_TOKEN}
 user=${FEDERATED_USERNAME}
 
+if [ "${1}" == "passtest" ] ; then
+  if [ "${RUNAS_CURRENT_USER}" == "passtest" ] ; then
+    exit 0
+  else
+    echo "Invalid RUNAS_CURRENT_USER"
+    exit 1
+  fi
+fi
+
 if [ "$user" == "fedUser" ] ; then
 	if [ "$token" == "abc123" ] ; then
 		echo '{"username": "user"}'

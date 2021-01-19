@@ -45,6 +45,33 @@ func Test_runasEnv(t *testing.T) {
 			"JWT_USER_LOGIN=user",
 		}, got)
 	})
+
+	t.Run("federation enabled, should override current username", func(t *testing.T) {
+		fedJWT := testJWT
+		fedJWT.FedUserName = "federatedUser"
+		fedJWT.AuthToken = "T0k3n"
+
+		i := runAsCfg{
+			targetUser: "targetUser",
+			federated:  true,
+		}.create(fedJWT, "currentUser")
+
+		got := runasEnv(i)
+		assert.Equal(t, []string{
+			"RUNAS_TARGET_USER=targetUser",
+			"RUNAS_CURRENT_USER=federatedUser",
+			"FEDERATED_AUTH_TOKEN=T0k3n",
+			"FEDERATED_USERNAME=federatedUser",
+			"JWT_JOB_ID=jobID",
+			"JWT_NAMESPACE_ID=namespaceID",
+			"JWT_PIPELINE_ID=pipelineID",
+			"JWT_PROJECT_ID=projectID",
+			"JWT_PROJECT_PATH=project/path",
+			"JWT_USER_EMAIL=user@example.com",
+			"JWT_USER_ID=userID",
+			"JWT_USER_LOGIN=user",
+		}, got)
+	})
 }
 
 func Test_runasPlugin_Execute(t *testing.T) {
@@ -226,7 +253,6 @@ func Test_finalizeOverride(t *testing.T) {
 	type args struct {
 		initializer jp.RunAsInit
 		over        jp.RunAsOverride
-		curUsername string
 	}
 	tests := map[string]struct {
 		args    args
@@ -253,7 +279,9 @@ func Test_finalizeOverride(t *testing.T) {
 		},
 		"no override, use current user": {
 			args: args{
-				curUsername: "current",
+				initializer: jp.RunAsInit{
+					CurrentUser: "current",
+				},
 			},
 			want: jp.RunAsOverride{
 				Username: "current",
@@ -262,7 +290,7 @@ func Test_finalizeOverride(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, err := finalizeOverride(tt.args.initializer, tt.args.over, tt.args.curUsername)
+			got, err := finalizeOverride(tt.args.initializer, tt.args.over)
 
 			if (err != nil) != tt.wantErr {
 				t.Errorf("finalizeOverride() error = %v, wantErr %v", err, tt.wantErr)
