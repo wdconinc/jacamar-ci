@@ -7,31 +7,31 @@ set -o xtrace
 
 # Internal Packages
 mockgen -source=internal/runmechanisms/runmechanisms.go \
-    -destination=internal/mocks/mock_runmechanisms/mock_run.go \
+    -destination=test/mocks/mock_runmechanisms/mock_run.go \
     -package=mock_runmechanisms
 mockgen -source=internal/authuser/authuser.go \
-    -destination=internal/mocks/mock_authuser/mock_authuser.go \
+    -destination=test/mocks/mock_authuser/mock_authuser.go \
     -package=mock_authuser
 mockgen -source=internal/executors/executors.go \
-    -destination=internal/mocks/mock_executors/mock_executors.go \
+    -destination=test/mocks/mock_executors/mock_executors.go \
     -package=mock_executors
 mockgen -source=internal/configure/configure.go \
-    -destination=internal/mocks/mock_configure/mock_configure.go \
+    -destination=test/mocks/mock_configure/mock_configure.go \
     -package=mock_configure
 mockgen -source=internal/batch/batch.go \
-    -destination=internal/mocks/mock_batch/mock_batch.go \
+    -destination=test/mocks/mock_batch/mock_batch.go \
     -package=mock_batch
 mockgen -source=internal/logging/logging.go \
-    -destination=internal/mocks/mock_logging/mock_logging.go \
+    -destination=test/mocks/mock_logging/mock_logging.go \
     -package=mock_logging
 mockgen -source=internal/command/command.go \
-    -destination=internal/mocks/mock_command/mock_command.go \
+    -destination=test/mocks/mock_command/mock_command.go \
     -package=mock_command
 mockgen -source=internal/brokercomms/broker.go \
-    -destination=internal/mocks/mock_brokercomms/mock_boker.go \
+    -destination=test/mocks/mock_brokercomms/mock_boker.go \
     -package=mock_brokercomms
 mockgen -source=internal/authuser/validation/validation.go \
-    -destination=internal/mocks/mock_validation/mock_validation.go \
+    -destination=test/mocks/mock_validation/mock_validation.go \
     -package=mock_validation
 
 # Public Packages

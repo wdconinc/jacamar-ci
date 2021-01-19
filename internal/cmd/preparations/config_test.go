@@ -11,9 +11,9 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
 func TestConfigExec(t *testing.T) {

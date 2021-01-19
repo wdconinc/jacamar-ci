@@ -6,7 +6,7 @@ import (
 	"github.com/golang/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
 type utilsTests struct {
