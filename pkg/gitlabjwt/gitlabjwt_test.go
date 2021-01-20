@@ -12,7 +12,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_httpclient"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_httpclient"
 )
 
 type jwtTest struct {

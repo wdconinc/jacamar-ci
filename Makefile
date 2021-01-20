@@ -85,8 +85,8 @@ runner-release:
 
 .PHONY: test 
 test:
-	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -timeout 2m -v ./...
-	${GOCMD} tool cover -func=${COVER_REPORT}
+	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -timeout 2m -v ./... \
+		&& ${GOCMD} tool cover -func=${COVER_REPORT}
 
 .PHONY: test-dind
 test-dind:
