@@ -24,8 +24,9 @@ const (
 )
 
 type runAsCfg struct {
-	file       string
-	sha256     string
+	file   string
+	sha256 string
+	// targetUser is a user proposed login (e.g. service account)
 	targetUser string
 	federated  bool
 }
@@ -60,7 +61,12 @@ func (rp runAsPlugin) Execute(
 		return over, errors.New("plugin has no 'func(jacamarplugins.RunAsInit)' function")
 	}
 
-	return validateFunc(initializer)
+	over, err = validateFunc(initializer)
+	if err != nil {
+		return
+	}
+
+	return finalizeOverride(initializer, over)
 }
 
 type runAsScript struct {
@@ -86,19 +92,15 @@ func (rs runAsScript) Execute(
 		return over, err
 	}
 
-	return finalizeOverride(initializer, over, username)
+	return finalizeOverride(initializer, over)
 }
 
-func finalizeOverride(
-	initializer jp.RunAsInit,
-	over jp.RunAsOverride,
-	username string,
-) (jp.RunAsOverride, error) {
+func finalizeOverride(initializer jp.RunAsInit, over jp.RunAsOverride) (jp.RunAsOverride, error) {
 	if over.Username == "" {
 		if initializer.TargetUser != "" {
 			over.Username = initializer.TargetUser
 		} else {
-			over.Username = username
+			over.Username = initializer.CurrentUser
 		}
 	}
 
@@ -139,6 +141,11 @@ func (rc runAsCfg) create(pay gitlabjwt.Claims, username string) jp.RunAsInit {
 		// Only need to provide if federation is enabled/expected.
 		ra.AuthToken = pay.AuthToken
 		ra.FedUsername = pay.FedUserName
+		if ra.FedUsername != "" {
+			// If a federated username is provided it should be assumed
+			// this is the current username (e.g. overwrite user login).
+			ra.CurrentUser = ra.FedUsername
+		}
 	}
 
 	return ra
