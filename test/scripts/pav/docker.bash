@@ -11,24 +11,21 @@ export PAV_CONFIG_DIR="${ROOT_DIR}/test/pavilion/docker"
 ci_dir="/builds/ecp-ci/jacamar-ci"
 
 test() {
-  # Ensure downscope user has access to view/create test directories.
   chmod -R 755 "${ROOT_DIR}/test/scripts"
   chmod 777 "${ROOT_DIR}/test/pavilion/docker/working_dir"
 
   pav_image="registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:latest"
   docker pull ${pav_image}
 
-  echo "Testing Jacamar-Auth..."
+  build_image="registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:latest"
+  docker pull ${build_image}
+
+  echo "Building Jacamar Binaries..."
   docker run \
     -v "${ROOT_DIR}:${ci_dir}" \
-    -v "${ROOT_DIR}/binaries:/usr/local/sbin" \
-    -e "CI_PROJECT_DIR=${ci_dir}" \
-    -t  ${pav_image} \
-    bash -c "nohup python -u ${ci_dir}/tools/mock-gl-api/gl-api.py \
-              > ${ci_dir}/test/pavilion/docker/working_dir/mock_api & \
-            python ${ci_dir}/test/pavilion/shared/sequence.py \
-              ${ci_dir}/test/pavilion/docker/tests/auth.yaml \
-              ${ci_dir}/test/pavilion/docker"
+    -w ${ci_dir} \
+    -t ${build_image} \
+    bash -c "make build"
 
   echo "Testing Jacamar + Shell Executor..."
   docker run \
@@ -41,6 +38,18 @@ test() {
               > ${ci_dir}/test/pavilion/docker/working_dir/mock_api & \
             python ${ci_dir}/test/pavilion/shared/sequence.py \
               ${ci_dir}/test/pavilion/docker/tests/jacamar.yaml \
+              ${ci_dir}/test/pavilion/docker"
+
+  echo "Testing Jacamar-Auth..."
+  docker run \
+    -v "${ROOT_DIR}:${ci_dir}" \
+    -v "${ROOT_DIR}/binaries:/usr/local/sbin" \
+    -e "CI_PROJECT_DIR=${ci_dir}" \
+    -t  ${pav_image} \
+    bash -c "nohup python -u ${ci_dir}/tools/mock-gl-api/gl-api.py \
+              > ${ci_dir}/test/pavilion/docker/working_dir/mock_api & \
+            python ${ci_dir}/test/pavilion/shared/sequence.py \
+              ${ci_dir}/test/pavilion/docker/tests/auth.yaml \
               ${ci_dir}/test/pavilion/docker"
 
   echo "Review Results..."

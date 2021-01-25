@@ -40,7 +40,7 @@ func TestNewRunAs(t *testing.T) {
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
-					"invalid user provided account (defined by BAD_RUNAS_USER variable): invalid username detected",
+					"invalid user provided account (defined by BAD_RUNAS_USER variable): Key: '' Error:Field validation for '' failed on the 'username' tag",
 				)
 			},
 			assertRunAs: func(t *testing.T, r RunAsValidator) {
@@ -71,6 +71,18 @@ func TestNewRunAs(t *testing.T) {
 			assertError: tst.AssertNoError,
 			assertRunAs: func(t *testing.T, r RunAsValidator) {
 				assert.Equal(t, reflect.TypeOf(runAsScript{}), reflect.TypeOf(r))
+			},
+		},
+		"plugin runas, no target user defined": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					ValidationPlugin: "/example/script/file",
+					RunAsVariable:    "",
+				},
+			},
+			assertError: tst.AssertNoError,
+			assertRunAs: func(t *testing.T, r RunAsValidator) {
+				assert.Equal(t, reflect.TypeOf(runAsPlugin{}), reflect.TypeOf(r))
 			},
 		},
 	}

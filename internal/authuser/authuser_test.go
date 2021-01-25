@@ -1,17 +1,18 @@
 package authuser
 
 import (
+	"io/ioutil"
 	"os/user"
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 )
 
 var testRedEnv envparser.RequiredEnv
@@ -25,6 +26,22 @@ func buildMockFullCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 		UserBlocklist:  []string{"u3", "u4", "u8"},
 		GroupAllowlist: []string{"g2", "g5", "g8"},
 		GroupBlocklist: []string{"g7", "g8"},
+	}).AnyTimes()
+	m.EXPECT().General().Return(configure.General{
+		DataDir: "/ci",
+	}).AnyTimes()
+
+	return m
+}
+
+func buildMockPreListsCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
+	m := mock_configure.NewMockConfigurer(ctrl)
+	m.EXPECT().Auth().Return(configure.Auth{
+		ListsPreValidation: true,
+		UserAllowlist:      []string{"u1", "u4", "u8"},
+		UserBlocklist:      []string{"u3", "u4", "u8"},
+		GroupAllowlist:     []string{"g2", "g5", "g8"},
+		GroupBlocklist:     []string{"g7", "g8"},
 	}).AnyTimes()
 	m.EXPECT().General().Return(configure.General{
 		DataDir: "/ci",
@@ -53,19 +70,6 @@ func buildMissDirCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	return m
 }
 
-// buildMockLoggerAny returns a mock Logger that accepts any input
-// any number of time. Use this for mocking system level logging
-// for the time being, we do not have a finalized implementation of
-// that logger and some of the wording is subject to change.
-func buildMockLoggerAny(ctrl *gomock.Controller) *mock_logging.MockLogger {
-	slog := mock_logging.NewMockLogger(ctrl)
-	slog.EXPECT().Debug(gomock.Any()).AnyTimes()
-	slog.EXPECT().Error(gomock.Any()).AnyTimes()
-	slog.EXPECT().Warning(gomock.Any()).AnyTimes()
-	slog.EXPECT().Info(gomock.Any()).AnyTimes()
-	return slog
-}
-
 func Test_Authorized_Interface(t *testing.T) {
 	u := UserContext{
 		username:  "username",
@@ -85,12 +89,11 @@ func Test_Authorized_Interface(t *testing.T) {
 	assert.Equal(t, "cacheDir", u.CacheDir(), "CacheDir()")
 	assert.Equal(t, "scriptDir", u.ScriptDir(), "ScriptDir()")
 	assert.Equal(t, envparser.StatefulEnv{
-		BaseDir:     "baseDir",
-		BuildsDir:   "buildsDir",
-		CacheDir:    "cacheDir",
-		ScriptDir:   "scriptDir",
-		SharedGroup: "",
-		Username:    "username",
+		BaseDir:   "baseDir",
+		BuildsDir: "buildsDir",
+		CacheDir:  "cacheDir",
+		ScriptDir: "scriptDir",
+		Username:  "username",
 	}, u.BuildState(), "BuildState()")
 	assert.Equal(t, "Running as username UID: 1000 GID: 1000\n", u.PrepareNotification(), "PrepareNotification()")
 	assert.False(t, u.SharedBuildsDir(), "shared builds directory should always remain false")
@@ -109,7 +112,10 @@ func Test_CurrentUser(t *testing.T) {
 func TestNewAuthorizedUser(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
-	slog := buildMockLoggerAny(ctrl)
+
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
 
 	tests := map[string]processTests{
 		"invalid user provided to process from state": {
@@ -157,7 +163,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, err := NewAuthorizedUser(tt.cfg, tt.env, slog, tt.authFlow)
+			got, err := NewAuthorizedUser(tt.cfg, tt.env, sysLog, tt.authFlow)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

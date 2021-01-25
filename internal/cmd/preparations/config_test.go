@@ -1,17 +1,19 @@
 package preparations
 
 import (
+	"io/ioutil"
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_logging"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
 func TestConfigExec(t *testing.T) {
@@ -29,8 +31,9 @@ func TestConfigExec(t *testing.T) {
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).Times(2)
 	msg.EXPECT().Stderr(gomock.Any(), gomock.Any()).Times(1)
 
-	sLog := mock_logging.NewMockLogger(ctrl)
-	sLog.EXPECT().Debug(gomock.Any()).AnyTimes()
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
 
 	auth := mock_authuser.NewMockAuthorized(ctrl)
 	auth.EXPECT().BuildState().Return(envparser.StatefulEnv{
@@ -54,6 +57,7 @@ func TestConfigExec(t *testing.T) {
 				Auth:   auth,
 				Msg:    msg,
 				Runner: runner,
+				SysLog: sysLog,
 			},
 		},
 		"missing stateful variables during build": {
@@ -61,15 +65,16 @@ func TestConfigExec(t *testing.T) {
 				Config: &arguments.ConfigCmd{},
 			},
 			ae: &executors.AbstractExecutor{
-				Auth: failAuth,
-				Msg:  msg,
+				Auth:   failAuth,
+				Msg:    msg,
+				SysLog: sysLog,
 			},
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			ConfigExec(tt.ae, tt.c, sLog, func() {})
+			ConfigExec(tt.ae, tt.c, func() {})
 		})
 	}
 }

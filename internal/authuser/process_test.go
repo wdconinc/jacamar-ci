@@ -3,20 +3,22 @@ package authuser
 import (
 	"errors"
 	"fmt"
+	"io/ioutil"
 	"os/user"
 	"reflect"
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-plugins"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/federation"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/support"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/mocks/mock_validation"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_validation"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -49,8 +51,8 @@ func buildMockValidCurrentCfg(ctrl *gomock.Controller) *mock_configure.MockConfi
 	return m
 }
 
-func buildMockClaimsCurrent(ctrl *gomock.Controller) *gitlabjwt.MockValidator {
-	m := gitlabjwt.NewMockValidator(ctrl)
+func buildMockClaimsCurrent(ctrl *gomock.Controller) *mock_gitlabjwt.MockValidator {
+	m := mock_gitlabjwt.NewMockValidator(ctrl)
 	m.EXPECT().Parse().Return(gitlabjwt.Claims{
 		UserLogin:   currentUsr.Username,
 		ProjectPath: "group/project",
@@ -58,16 +60,16 @@ func buildMockClaimsCurrent(ctrl *gomock.Controller) *gitlabjwt.MockValidator {
 	return m
 }
 
-func buildMockClaimsRoot(ctrl *gomock.Controller) *gitlabjwt.MockValidator {
-	m := gitlabjwt.NewMockValidator(ctrl)
+func buildMockClaimsRoot(ctrl *gomock.Controller) *mock_gitlabjwt.MockValidator {
+	m := mock_gitlabjwt.NewMockValidator(ctrl)
 	m.EXPECT().Parse().Return(gitlabjwt.Claims{
 		UserLogin: "root",
 	}, nil).AnyTimes()
 	return m
 }
 
-func buildMockClaimsError(ctrl *gomock.Controller) *gitlabjwt.MockValidator {
-	m := gitlabjwt.NewMockValidator(ctrl)
+func buildMockClaimsError(ctrl *gomock.Controller) *mock_gitlabjwt.MockValidator {
+	m := mock_gitlabjwt.NewMockValidator(ctrl)
 	m.EXPECT().Parse().Return(gitlabjwt.Claims{}, errors.New("error message")).AnyTimes()
 	return m
 }
@@ -141,6 +143,16 @@ func Test_processFlow(t *testing.T) {
 				assert.Equal(t, fmt.Sprintf("/ci/%s", u.username), u.baseDir, "target basedir")
 			},
 		},
+		"invalid authorization target, failed validateUser lists (ListsPreValidation)": {
+			cfg: buildMockPreListsCfg(ctrl),
+			valid: validators{
+				jobJWT: buildMockClaimsRoot(ctrl),
+			},
+			authFlow: true,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "invalid authorization target user: a group allowlist exists, but root is not a member of any defined group")
+			},
+		},
 	}
 
 	for name, tt := range tests {
@@ -161,7 +173,10 @@ func Test_processFlow(t *testing.T) {
 func Test_processFromState(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
-	slog := buildMockLoggerAny(ctrl)
+
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
 
 	usr, err := user.Current()
 	assert.NoError(t, err, "unable to prepare for test, user.Current()")
@@ -197,21 +212,20 @@ func Test_processFromState(t *testing.T) {
 				state: workingState,
 			},
 			want: UserContext{
-				homeDir:     usr.HomeDir,
-				uid:         usr.Uid,
-				gid:         usr.Gid,
-				username:    workingState.Username,
-				sharedGroup: "",
-				baseDir:     workingState.BaseDir,
-				buildsDir:   workingState.BuildsDir,
-				cacheDir:    workingState.CacheDir,
+				homeDir:   usr.HomeDir,
+				uid:       usr.Uid,
+				gid:       usr.Gid,
+				username:  workingState.Username,
+				baseDir:   workingState.BaseDir,
+				buildsDir: workingState.BuildsDir,
+				cacheDir:  workingState.CacheDir,
 			},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := processFromState(tt.args.state, slog)
+			got, err := processFromState(tt.args.state, sysLog)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("ProcessFromState() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -297,24 +311,22 @@ func TestUserContext_validateUser(t *testing.T) {
 
 	mockFailRA := mock_validation.NewMockRunAsValidator(ctrl)
 	mockFailRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
-		support.RunAsOverride{},
+		jacamarplugins.RunAsOverride{},
 		errors.New("runas failed"),
 	).Times(1)
 
 	mockSuccessRA := mock_validation.NewMockRunAsValidator(ctrl)
 	mockSuccessRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
-		support.RunAsOverride{
-			Username:    currentUsr.Username,
-			SharedGroup: currentUsr.Username,
+		jacamarplugins.RunAsOverride{
+			Username: currentUsr.Username,
 		},
 		nil,
-	).Times(2)
+	).Times(1)
 
 	mockBadRA := mock_validation.NewMockRunAsValidator(ctrl)
 	mockBadRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
-		support.RunAsOverride{
-			Username:    "nonExistentUser",
-			SharedGroup: "nonExistentGroup",
+		jacamarplugins.RunAsOverride{
+			Username: "nonExistentUser",
 		},
 		nil,
 	).Times(1)
@@ -375,27 +387,6 @@ func TestUserContext_validateUser(t *testing.T) {
 					err,
 					"unable to identify (user.Lookup) on nonExistentUser, please verify their existence on the system",
 				)
-			},
-		},
-		"federation and run as pass, current username in payload": {
-			auth: configure.Auth{
-				Federation: configure.Federation{
-					ValidationScript: "script",
-				},
-			},
-			claims: gitlabjwt.Claims{
-				UserLogin: currentUsr.Username,
-			},
-			valid: validators{
-				federation: func(script, authToken, fedUsername string) (federation.Payload, error) {
-					return federation.Payload{
-						Username: currentUsr.Username,
-					}, nil
-				},
-				runAs: mockSuccessRA,
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
 			},
 		},
 	}

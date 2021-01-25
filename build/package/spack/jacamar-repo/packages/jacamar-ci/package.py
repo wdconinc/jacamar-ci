@@ -12,14 +12,14 @@ class JacamarCi(MakefilePackage):
     """HPC focused CI/CD driver for the GitLab custom executor."""
 
     homepage = "https://gitlab.com/ecp-ci/jacamar-ci"
-    url      = "https://gitlab.com/ecp-ci/jacamar-ci/-/archive/v0.1.0/jacamar-ci-v0.1.0.tar.gz"
+    url      = "https://gitlab.com/ecp-ci/jacamar-ci/-/archive/v0.3.2/jacamar-ci-v0.3.2.tar.gz"
     git      = "https://gitlab.com/ecp-ci/jacamar-ci.git"
 
     maintainers = ['paulbry']
     executables = ['jacamar', 'jacamar-auth']
 
     version('develop', branch='develop')
-    version('0.3.0', sha256='ce4e619eb88d99bcc795e782a3ad584e2b6038100e3d30be5e12f62bead56a2e')
+    version('0.3.2', sha256='882585b3a8a43d2dcc02e39e1e389a64c4857496250a4c5e66800dbbae85684e')
 
     depends_on('go@1.15:', type=('build'))
     depends_on('gitlab-runner+jacamar', type=('run'))
@@ -52,3 +52,13 @@ class JacamarCi(MakefilePackage):
     
     def install(self, spec, prefix):
         make('install', 'PREFIX={0}'.format(prefix))
+
+    def _test_target(self, target_exe):
+        reason = "test installation of {0}".format(target_exe)
+        self.run_test(target_exe, ['--version'], [], status=0,
+                      installed=True, purpose=reason, skip_missing=False, work_dir='.')
+
+    def test(self):
+        """ Perform smoke test on the installation."""
+        self._test_target('jacamar-auth')
+        self._test_target('jacamar')

@@ -1,4 +1,4 @@
-%{!?_version: %define _version 13.6.0 }
+%{!?_version: %define _version 13.7.0 }
 
 Name:           gitlab-runner-ecp
 Version:        %{_version}
@@ -34,7 +34,6 @@ Provides:       gitlab-ci-multi-runner = %{version}-1
 Provides:       gitlab-runner = %{version}-1
 
 %global glib %{_libdir}/gitlab-runner
-%global gbin /usr/bin
 %global getc /etc/gitlab-runner
 
 %description
@@ -60,16 +59,16 @@ make runner-bin-host VERSION=%{version}.ecp
 
 mkdir -p %{buildroot}%{getc}
 mkdir -p %{buildroot}%{glib}
-mkdir -p %{buildroot}%{gbin}
+mkdir -p %{buildroot}%{_bindir}
 
 install -m 755 out/binaries/gitlab-runner %{buildroot}%{glib}/gitlab-runner
 
-ln -sf %{glib}/gitlab-runner %{buildroot}%{gbin}/gitlab-ci-multi-runner
-ln -sf %{glib}/gitlab-runner %{buildroot}%{gbin}/gitlab-runner
+ln -sf %{glib}/gitlab-runner %{buildroot}%{_bindir}/gitlab-ci-multi-runner
+ln -sf %{glib}/gitlab-runner %{buildroot}%{_bindir}/gitlab-runner
 
 %files
 
 %attr(0700, root, root) %{getc}
 %attr(0755, root, root) %{glib}
-%{gbin}/gitlab-runner
-%{gbin}/gitlab-ci-multi-runner
+%{_bindir}/gitlab-runner
+%{_bindir}/gitlab-ci-multi-runner

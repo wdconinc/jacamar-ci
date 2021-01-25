@@ -10,7 +10,7 @@ index e596d5c35..9f4826b5d 100644
  	"strings"
  
  	"github.com/imdario/mergo"
-@@ -250,14 +251,20 @@ func (s *RegisterCommand) askRunner() {
+@@ -250,14 +251,18 @@ func (s *RegisterCommand) askRunner() {
  
  	s.RunUntagged = s.TagList == ""
  
@@ -33,12 +33,10 @@ index e596d5c35..9f4826b5d 100644
 +		Active:               !s.Paused,
 +		FederatedRunner:      s.Federated,
 +		AuthenticationSource: s.AuthSource,
-+		MinimumIAL:           s.MinIAL,
-+		MinimumAAL:           s.MinAAL,
  	}
  
  	result := s.network.RegisterRunner(s.RunnerCredentials, parameters)
-@@ -269,6 +276,29 @@ func (s *RegisterCommand) askRunner() {
+@@ -269,6 +276,17 @@ func (s *RegisterCommand) askRunner() {
  	s.registered = true
  }
  
@@ -50,18 +48,6 @@ index e596d5c35..9f4826b5d 100644
 +		if s.AuthSource == "" {
 +			logrus.Panicln("Failed to provide an authentication source.")
 +		}
-+		minIAL, err := strconv.Atoi(s.ask("minimum-ial", "Enter the minimum accepted IAL (0-3), 0 to ignore:", false))
-+		if err == nil && !(minIAL < 0) && !(minIAL > 3) {
-+			s.MinIAL = minIAL
-+		} else {
-+			logrus.Panicln("Failed to set the minimum IAL. Please specify a valid integer between (0-3)")
-+		}
-+		minAAL, err := strconv.Atoi(s.ask("minimum-aal", "Enter the minimum accepted AAL (0-3), 0 to ignore:", false))
-+		if err == nil && !(minAAL < 0) && !(minAAL > 3) {
-+			s.MinAAL = minAAL
-+		} else {
-+			logrus.Panicln("Failed to set the minimum AAL. Please specify a valid integer between (0-3)")
-+		}
 +	}
 +}
 +
@@ -72,14 +58,12 @@ diff --git a/common/config.go b/common/config.go
 index 56f250d68..712f5bab6 100644
 --- a/common/config.go
 +++ b/common/config.go
-@@ -384,6 +384,10 @@ type RunnerConfig struct {
+@@ -384,6 +384,8 @@ type RunnerConfig struct {
  	Limit              int    `toml:"limit,omitzero" json:"limit" long:"limit" env:"RUNNER_LIMIT" description:"Maximum number of builds processed by this runner"`
  	OutputLimit        int    `toml:"output_limit,omitzero" long:"output-limit" env:"RUNNER_OUTPUT_LIMIT" description:"Maximum build trace size in kilobytes"`
  	RequestConcurrency int    `toml:"request_concurrency,omitzero" long:"request-concurrency" env:"RUNNER_REQUEST_CONCURRENCY" description:"Maximum concurrency for job requests"`
 +	Federated          bool   `toml:"federated,omitempty" json:"federated" short:"federated" long:"federated-runner" env:"FEDERATED_RUNNER" description:"Is this a federated runner"`
 +	AuthSource         string `toml:"auth_source,omitempty" json:"auth_source" short:"auth-source" long:"authentication-source" env:"AUTH_SOURCE" description:"Authentication provider to be used by federated runner"`
-+	MinIAL             int    `toml:"minimum_ial,omitzero" json:"min_ial" short:"min-ial" long:"minimum-ial" env:"MIN_IAL" description:"Minimum IAL level to accept"`
-+	MinAAL             int    `toml:"minimum_aal,omitzero" json:"min_aal" short:"min-aal" long:"minimum-aal" env:"MIN_AAL" description:"Minimum AAL level to accept"`
  
  	RunnerCredentials
  	RunnerSettings
@@ -87,7 +71,7 @@ diff --git a/common/network.go b/common/network.go
 index 574212a0c..ab17e6d1f 100644
 --- a/common/network.go
 +++ b/common/network.go
-@@ -71,13 +71,17 @@ type FeaturesInfo struct {
+@@ -71,13 +71,15 @@ type FeaturesInfo struct {
  }
  
  type RegisterRunnerParameters struct {
@@ -107,7 +91,5 @@ index 574212a0c..ab17e6d1f 100644
 +	Active               bool   `json:"active"`
 +	FederatedRunner      bool   `json:"federated"`
 +	AuthenticationSource string `json:"auth_source"`
-+	MinimumIAL           int    `json:"min_ial"`
-+	MinimumAAL           int    `json:"min_aal"`
  }
  

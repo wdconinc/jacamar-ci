@@ -10,7 +10,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/version"
 )
 
@@ -27,12 +26,7 @@ type proj struct {
 // ConfigExec realizes the config_exec custom executor stage. It will run without leveraging
 // any authorized user, instead valid JSON payload is created for the upstream runner to ingest.
 // No local system changes should made as part of this stage.
-func ConfigExec(
-	ae *executors.AbstractExecutor,
-	c arguments.ConcreteArgs,
-	sLog logging.Logger,
-	exit func(),
-) {
+func ConfigExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit func()) {
 	js, err := configJSON(ae)
 	if err != nil {
 		StdError(
@@ -44,11 +38,7 @@ func ConfigExec(
 	}
 
 	ae.Msg.Stdout(js) // Print configuration.
-
-	if sLog != nil {
-		// Shared with unprivileged Jacamar process, logging my be impossible.
-		sLog.Debug("Configuration payload established")
-	}
+	ae.SysLog.Debug("Configuration payload established.")
 }
 
 // configJson encodes the included proj struct as json and returns it as a string for stdout.

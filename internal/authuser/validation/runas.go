@@ -5,18 +5,68 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"plugin"
 	"reflect"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/support"
+	"github.com/go-playground/validator/v10"
+	jp "gitlab.com/ecp-ci/jacamar-plugins"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
+)
+
+const (
+	// pluginSymName is the expected symbol name (pkg plugin)
+	pluginSymName = "Validate"
 )
 
 type runAsCfg struct {
-	file       string
-	sha256     string
+	file   string
+	sha256 string
+	// targetUser is a user proposed login (e.g. service account)
 	targetUser string
+	federated  bool
+}
+
+type runAsPlugin struct {
+	runAsCfg
+}
+
+func (rp runAsPlugin) Execute(
+	pay gitlabjwt.Claims,
+	username string,
+) (over jp.RunAsOverride, err error) {
+	initializer, err := rp.runAsCfg.runAsPrep(pay, username)
+	if err != nil {
+		return
+	}
+
+	// we've verified file existence + checksum during preparations
+	plugins, _ := filepath.Glob(rp.file)
+	p, err := plugin.Open(plugins[0])
+	if err != nil {
+		return
+	}
+
+	symbol, err := p.Lookup(pluginSymName)
+	if err != nil {
+		return
+	}
+
+	validateFunc, ok := symbol.(func(jp.RunAsInit) (jp.RunAsOverride, error))
+	if !ok {
+		return over, errors.New("plugin has no 'func(jacamarplugins.RunAsInit)' function")
+	}
+
+	over, err = validateFunc(initializer)
+	if err != nil {
+		return
+	}
+
+	return finalizeOverride(initializer, over)
 }
 
 type runAsScript struct {
@@ -24,10 +74,10 @@ type runAsScript struct {
 }
 
 func (rs runAsScript) Execute(
-	jwtClaims gitlabjwt.Claims,
-	curUsername string,
-) (over support.RunAsOverride, err error) {
-	initializer, err := rs.runAsCfg.runAsPrep(jwtClaims, curUsername)
+	pay gitlabjwt.Claims,
+	username string,
+) (over jp.RunAsOverride, err error) {
+	initializer, err := rs.runAsCfg.runAsPrep(pay, username)
 	if err != nil {
 		return over, err
 	}
@@ -42,61 +92,63 @@ func (rs runAsScript) Execute(
 		return over, err
 	}
 
-	return finalizeOverride(initializer, over, curUsername)
+	return finalizeOverride(initializer, over)
 }
 
-func finalizeOverride(
-	initializer support.RunAsInit,
-	over support.RunAsOverride,
-	curUsername string,
-) (support.RunAsOverride, error) {
+func finalizeOverride(initializer jp.RunAsInit, over jp.RunAsOverride) (jp.RunAsOverride, error) {
 	if over.Username == "" {
 		if initializer.TargetUser != "" {
 			over.Username = initializer.TargetUser
 		} else {
-			over.Username = curUsername
+			over.Username = initializer.CurrentUser
 		}
 	}
 
-	err := over.Validator()
-	if err != nil {
-		err = fmt.Errorf("error in override: %w", err)
+	if err := over.Validator(); err != nil {
+		return jp.RunAsOverride{}, err
 	}
 
-	return over, err
+	return over, nil
 }
 
-func (rc runAsCfg) runAsPrep(
-	jwtClaims gitlabjwt.Claims,
-	curUsername string,
-) (support.RunAsInit, error) {
-	if curUsername == "" {
-		return support.RunAsInit{},
+func (rc runAsCfg) runAsPrep(pay gitlabjwt.Claims, username string) (jp.RunAsInit, error) {
+	if username == "" {
+		return jp.RunAsInit{},
 			errors.New("unexpected system error encountered, no current user can be identified")
 	}
 
 	err := fileStatus(rc.file, rc.sha256)
-	return rc.create(jwtClaims, curUsername), err
+	return rc.create(pay, username), err
 }
 
-func (rc runAsCfg) create(
-	jwtClaims gitlabjwt.Claims,
-	curUsername string,
-) support.RunAsInit {
-	return support.RunAsInit{
+func (rc runAsCfg) create(pay gitlabjwt.Claims, username string) jp.RunAsInit {
+	ra := jp.RunAsInit{
 		TargetUser:  rc.targetUser,
-		CurrentUser: curUsername,
-		JobJWT: support.JobJWT{
-			JobID:       jwtClaims.JobID,
-			NamespaceID: jwtClaims.NamespaceID,
-			PipelineID:  jwtClaims.PipelineID,
-			ProjectID:   jwtClaims.ProjectID,
-			ProjectPath: jwtClaims.ProjectPath,
-			UserEmail:   jwtClaims.UserEmail,
-			UserID:      jwtClaims.UserID,
-			UserLogin:   jwtClaims.UserLogin,
+		CurrentUser: username,
+		JobJWT: jp.JobJWT{
+			JobID:       pay.JobID,
+			NamespaceID: pay.NamespaceID,
+			PipelineID:  pay.PipelineID,
+			ProjectID:   pay.ProjectID,
+			ProjectPath: pay.ProjectPath,
+			UserEmail:   pay.UserEmail,
+			UserID:      pay.UserID,
+			UserLogin:   pay.UserLogin,
 		},
 	}
+
+	if rc.federated {
+		// Only need to provide if federation is enabled/expected.
+		ra.AuthToken = pay.AuthToken
+		ra.FedUsername = pay.FedUserName
+		if ra.FedUsername != "" {
+			// If a federated username is provided it should be assumed
+			// this is the current username (e.g. overwrite user login).
+			ra.CurrentUser = ra.FedUsername
+		}
+	}
+
+	return ra
 }
 
 // getRunAsUser attempts to find a user provided name in the custom executor
@@ -105,16 +157,16 @@ func getRunAsUser(key string) (username string, err error) {
 	if key != "" {
 		username = strings.TrimSpace(os.Getenv(key))
 	}
-	err = support.CheckUsername(username)
-	if err != nil {
-		return "", err
-	}
+
+	v := validator.New()
+	_ = v.RegisterValidation("username", rules.CheckUsername)
+	err = v.Var(username, "username")
 
 	return
 }
 
 // runasEnv builds environment to be append to the command for RunAs.
-func runasEnv(initializer support.RunAsInit) []string {
+func runasEnv(initializer jp.RunAsInit) []string {
 	return cmdEnv(
 		reflect.TypeOf(initializer),
 		reflect.ValueOf(&initializer).Elem(),
@@ -126,7 +178,7 @@ func runasEnv(initializer support.RunAsInit) []string {
 // and  false (!=0) along with any stdout.
 func invokeRunAsScript(
 	script string,
-	initializer support.RunAsInit,
+	initializer jp.RunAsInit,
 ) (bool, []byte) {
 	var cmd *exec.Cmd
 	if initializer.TargetUser != "" {

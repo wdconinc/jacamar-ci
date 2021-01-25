@@ -2,14 +2,15 @@ package validation
 
 import (
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	jp "gitlab.com/ecp-ci/jacamar-plugins"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/support"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -21,7 +22,7 @@ type runasTests struct {
 	curUsername string
 
 	assertError         func(*testing.T, error)
-	assertRunAsOverride func(*testing.T, support.RunAsOverride)
+	assertRunAsOverride func(*testing.T, jp.RunAsOverride)
 }
 
 func Test_runasEnv(t *testing.T) {
@@ -44,6 +45,63 @@ func Test_runasEnv(t *testing.T) {
 			"JWT_USER_LOGIN=user",
 		}, got)
 	})
+
+	t.Run("federation enabled, should override current username", func(t *testing.T) {
+		fedJWT := testJWT
+		fedJWT.FedUserName = "federatedUser"
+		fedJWT.AuthToken = "T0k3n"
+
+		i := runAsCfg{
+			targetUser: "targetUser",
+			federated:  true,
+		}.create(fedJWT, "currentUser")
+
+		got := runasEnv(i)
+		assert.Equal(t, []string{
+			"RUNAS_TARGET_USER=targetUser",
+			"RUNAS_CURRENT_USER=federatedUser",
+			"FEDERATED_AUTH_TOKEN=T0k3n",
+			"FEDERATED_USERNAME=federatedUser",
+			"JWT_JOB_ID=jobID",
+			"JWT_NAMESPACE_ID=namespaceID",
+			"JWT_PIPELINE_ID=pipelineID",
+			"JWT_PROJECT_ID=projectID",
+			"JWT_PROJECT_PATH=project/path",
+			"JWT_USER_EMAIL=user@example.com",
+			"JWT_USER_ID=userID",
+			"JWT_USER_LOGIN=user",
+		}, got)
+	})
+}
+
+func Test_runasPlugin_Execute(t *testing.T) {
+	tests := map[string]runasTests{
+		"incorrect sha256 encountered for file": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					ValidationPlugin: "../../../test/scripts/unit/runas.bash",
+					SHA256:           "123456",
+				},
+			},
+			curUsername: "user",
+			assertError: tst.AssertError,
+		},
+		// Other aspects of this addition are currently tested via Pavilion.
+		// We can investigate further testing/mocking if required in the future?
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			rs, err := NewRunAs(tt.auth)
+			assert.NoError(t, err)
+
+			_, err = rs.Execute(tt.jwtClaims, tt.curUsername)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
 }
 
 func Test_runasScript_Execute(t *testing.T) {
@@ -67,9 +125,8 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "user",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over support.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
 				assert.Equal(t, "pass", over.Username)
-				assert.Equal(t, "", over.SharedGroup)
 			},
 		},
 		"no current user specified": {
@@ -95,9 +152,8 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "gitlab",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over support.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
 				assert.Equal(t, "new", over.Username)
-				assert.Equal(t, "", over.SharedGroup)
 			},
 		},
 		"failing, invalid user + target": {
@@ -121,7 +177,7 @@ func Test_runasScript_Execute(t *testing.T) {
 				assert.EqualError(
 					t,
 					err,
-					"invalid JSON returned by validate auth script, please contact your administrator",
+					"invalid character ':' after top-level value",
 				)
 			},
 		},
@@ -133,21 +189,20 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "shared",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over support.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
 				assert.Equal(t, "new", over.Username)
-				assert.Equal(t, "test", over.SharedGroup)
 			},
 		},
 		"correct sha256, no payload or target username provided": {
 			auth: configure.Auth{
 				RunAs: configure.RunAs{
 					ValidationScript: testScript,
-					SHA256:           "286c8d231255e78db17438cfb32f4c08e9f7a63a5edd5d5b27d7a6e8754e4e25",
+					SHA256:           "88293f1cc0017dba4b9e516301de078160cd5e2ceccc73ae6e7c83515a0e2392",
 				},
 			},
 			curUsername: "none",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over support.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
 				assert.Equal(t, "none", over.Username)
 			},
 		},
@@ -160,6 +215,20 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "user",
 			assertError: tst.AssertError,
+		},
+		"federation enabled and username declared in auth": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					ValidationScript: testScript,
+					Federated:        true,
+				},
+			},
+			curUsername: "not_a_user",
+			jwtClaims: gitlabjwt.Claims{
+				FedUserName: "gitlab",
+				AuthToken:   "t0k3n",
+			},
+			assertError: tst.AssertNoError,
 		},
 	}
 
@@ -175,6 +244,60 @@ func Test_runasScript_Execute(t *testing.T) {
 			}
 			if tt.assertRunAsOverride != nil {
 				tt.assertRunAsOverride(t, got)
+			}
+		})
+	}
+}
+
+func Test_finalizeOverride(t *testing.T) {
+	type args struct {
+		initializer jp.RunAsInit
+		over        jp.RunAsOverride
+	}
+	tests := map[string]struct {
+		args    args
+		want    jp.RunAsOverride
+		wantErr bool
+	}{
+		"override username present": {
+			args: args{
+				over: jp.RunAsOverride{
+					Username: "good_user",
+				},
+			},
+			want: jp.RunAsOverride{
+				Username: "good_user",
+			},
+		},
+		"invalid username provided in override": {
+			args: args{
+				over: jp.RunAsOverride{
+					Username: "$(user)",
+				},
+			},
+			wantErr: true,
+		},
+		"no override, use current user": {
+			args: args{
+				initializer: jp.RunAsInit{
+					CurrentUser: "current",
+				},
+			},
+			want: jp.RunAsOverride{
+				Username: "current",
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			got, err := finalizeOverride(tt.args.initializer, tt.args.over)
+
+			if (err != nil) != tt.wantErr {
+				t.Errorf("finalizeOverride() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("finalizeOverride() got = %v, want %v", got, tt.want)
 			}
 		})
 	}

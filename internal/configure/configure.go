@@ -5,7 +5,10 @@ package configure
 
 const (
 	// EnvVariable is expected in the job's environment for the stateful configuration.
-	EnvVariable = "JACAMAR_CI_CONFIG_STR"
+	EnvVariable    = "JACAMAR_CI_CONFIG_STR"
+	defMaxEnvChars = 10000
+	defNFSTimeout  = "30s"
+	defKillTimeout = "30s"
 )
 
 // Configurer implements an interface for loading and interacting with the the executor's
@@ -21,21 +24,20 @@ type Configurer interface {
 // RunAs represents configuration of the RunAs (e.g. service user) to affect
 // or validate the user context in the auth flow.
 type RunAs struct {
-	// ValidationScript the path to a script where the RunAs user will be tested against
-	// pre-existing user groups.
+	// ValidationScript the path to a script where the RunAs user will be checked
+	// against known job context.
 	ValidationScript string `toml:"validation_script"`
+	// ValidationPlugin the path to a Go plugin where the RunAs user will be checked
+	// against known job context.
+	ValidationPlugin string `toml:"validation_plugin"`
 	// SHA256 sum of plugin/script, if provided will be checked.
 	SHA256 string `toml:"sha256"`
 	// RunAsVariable defines the name of the variable the RunAs user will be passed in as
 	// from the .gitlab-ci.yml file.
 	RunAsVariable string `toml:"user_variable"`
-}
-
-// Federation represents configuration of the Federation auth flow.
-type Federation struct {
-	// ValidationScript the path to a script where the Federation user and auth token
-	// will be validated against.
-	ValidationScript string `toml:"validation_script"`
+	// Federated enables the any validation script/plugin to be provided additional
+	// federated context.
+	Federated bool
 }
 
 // Logging represents configuration of how the jacamar-auth application
@@ -54,8 +56,7 @@ type Broker struct {
 // Auth represents authorization process configuration for establishing a local
 // target account that is associated with the GitLab user who trigger the job.
 type Auth struct {
-	RunAs      RunAs      `toml:"runas"`
-	Federation Federation `toml:"federation"`
+	RunAs RunAs `toml:"runas"`
 
 	// UserAllowlist is an authoritative list of users who can execute CI jobs.
 	UserAllowlist []string `toml:"user_allowlist"`
@@ -81,6 +82,9 @@ type Auth struct {
 	// MaxEnvChars is the maximum number of characters one can have in the environment
 	// (default: 10000)
 	MaxEnvChars int `toml:"max_env_chars"`
+	// ListsPreValidation indicates if the allow/block list rules should be observed
+	// prior to the execution of the RunAS validate script.
+	ListsPreValidation bool `toml:"lists_pre_validation"`
 
 	Logging Logging `toml:"logging"`
 	Broker  Broker  `toml:"broker"`
@@ -94,7 +98,7 @@ type Batch struct {
 	// CommandDelay is the sleep time for all command line interactions with the underlying
 	// scheduler, this is a duration string (default: 30s).
 	CommandDelay string `toml:"command_delay"`
-	// NFSTimeout si the largest possible delay expected from NFS for files, this is a
+	// NFSTimeout is the largest possible delay expected from NFS for files, this is a
 	// duration string (e.g. 1m).
 	NFSTimeout string `toml:"nfs_timeout"`
 	// SchedulerBin a directory path used as prefix for all jop submission commands
@@ -119,6 +123,9 @@ type General struct {
 	// CustomBuildDir allow users to specify their CI_BUILDS_DIR for CI jobs, the runner will
 	// ensure unique paths and fail jobs if permissions are invalid.
 	CustomBuildDir bool `toml:"custom_build_dir"`
+	// KillTimeout represents the maximum timeout the Jacamar-Auth application will wait
+	// before sending a SIGKILL to the underlying Jacamar process.
+	KillTimeout string `toml:"kill_timeout"`
 }
 
 // Options represent all defined aspects of a potential job that are

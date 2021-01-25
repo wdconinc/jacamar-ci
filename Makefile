@@ -35,7 +35,6 @@ LDFLAGS = -X ${INTERNAL_PKG}/version.version=${VERSION} \
 		  -X ${INTERNAL_PKG}/version.buildDate=${BUILDDATE} \
 		  -s \
 		  -w
-export CGO_ENABLED := 1
 
 .PHONY: all
 all:
@@ -49,8 +48,8 @@ all:
 .PHONY: build
 build:
 	mkdir -p ${BUILDDIR}
-	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
-	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
+	CGO_ENABLED=1 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
+	CGO_ENABLED=1 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
 
 .PHONY: install
 install:
@@ -62,31 +61,36 @@ install:
 # Packaging #
 #############
 
-.PHONY: package-ci
-package-ci:
-	VERSION=${VERSION} bash ./test/scripts/package/tar.bash
-
 .PHONY: rpm-ci
 rpm-ci:
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash ci
 
 .PHONY: release
 release:
+	$(MAKE) clean
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash release
-	$(MAKE) package
+
+.PHONY: runner-rpm-ci
+runner-rpm-ci:
+	bash ./test/scripts/package/runner-rpm.bash ci
+
+.PHONY: runner-release
+runner-release:
+	$(MAKE) clean
+	bash ./test/scripts/package/runner-rpm.bash release
 
 ###########
 # Testing #
 ###########
 
-.PHONY: test-all
-test-all:
-	$(MAKE) test
-	$(MAKE) test-quality
-
 .PHONY: test 
 test:
-	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -timeout 2m -v ./...
+	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -timeout 2m -v ./... \
+		&& ${GOCMD} tool cover -func=${COVER_REPORT}
+
+.PHONY: test-dind
+test-dind:
+	@bash ./test/scripts/test_dind.bash test
 
 .PHONY: test-quality
 test-quality: 
@@ -119,15 +123,6 @@ coverage:
 ####################
 # Pavilion Testing #
 ####################
-
-# Install Pavilion for local testing requirements.
-.PHONY: prep-pavilion
-prep-pavilion:
-	@rm -rf pavilion2
-	@git clone https://github.com/hpc/pavilion2.git
-	@cd pavilion2 \
-		&& git checkout -fq dde1d79072ef8580ec571af4eadb6e6e8009be36 \
-		&& git submodule update --init --recursive
 
 .PHONY: pav-docker
 pav-docker:
@@ -166,8 +161,8 @@ pav-olcf-clean:
 .PHONY: clean
 clean:
 	${GOCMD} clean
-	rm -rf $(BUILDDIR)
-	rm ${COVER_REPORT}
+	rm -rf $(BUILDDIR) rpmbuild/ rpms/
+	rm -f ${COVER_REPORT}
 
 .PHONY: version
 version:

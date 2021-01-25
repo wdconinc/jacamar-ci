@@ -1,13 +1,11 @@
-// Package validation maintains Jacamar's interactions with admin defined
-// validation scripts. These scripts can be used not sure to convey
-// pass/fail status but also directly influence ongoing user context
-// in the authorization flow.
+// Package validation maintains Jacamar's interactions with an admin defined validation
+// script/plugin. These tools can be used not sure to convey pass/fail status but also
+// directly influence ongoing user context leveraged in the remainder of the authorization flow.
 package validation
 
 import (
 	"crypto/sha256"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -15,27 +13,25 @@ import (
 	"reflect"
 	"syscall"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/support"
+	jp "gitlab.com/ecp-ci/jacamar-plugins"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
-// RunAsValidator implements an interface for interacting with admin defined
-// validation scripts/plugins.
+// RunAsValidator implements an interface for interacting with validation scripts/plugins.
 type RunAsValidator interface {
-	// Execute leverages an admin defined script/plugin in conjunctions with the
-	// currently identified job context in order to provide a complete set of
-	// verified override values. All override values returned must be observed,
-	// barring any error encountered.
-	Execute(jwtClaims gitlabjwt.Claims, curUsername string) (support.RunAsOverride, error)
+	// Execute leverages an admin defined script/plugin in conjunction with the currently
+	// identified job context to provide a complete set of verified override values. All
+	// override values returned must be observed, barring any error encountered.
+	Execute(pay gitlabjwt.Claims, username string) (jp.RunAsOverride, error)
 }
 
-// NewRunAs establishing a RunAs Validator based upon established job context and
-// admin configuration. If no RunAs is established by the configuration a nil
-// Validator will be returned.
+// NewRunAs establishing a RunAs Validator based upon job context and admin configuration.
+// If no RunAs is established by the configuration a nil Validator will be returned.
 func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
-	if auth.RunAs.ValidationScript == "" {
+	if auth.RunAs.ValidationScript == "" && auth.RunAs.ValidationPlugin == "" {
 		return nil, nil
 	}
 
@@ -53,6 +49,14 @@ func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
 	rc := runAsCfg{
 		sha256:     auth.RunAs.SHA256,
 		targetUser: target,
+		federated:  auth.RunAs.Federated,
+	}
+
+	if auth.RunAs.ValidationPlugin != "" {
+		rc.file = auth.RunAs.ValidationPlugin
+		return runAsPlugin{
+			runAsCfg: rc,
+		}, nil
 	}
 
 	rc.file = auth.RunAs.ValidationScript
@@ -67,12 +71,14 @@ func fileStatus(file, sha string) (err error) {
 	if err != nil {
 		return fmt.Errorf("unable to open file: %w", err)
 	}
+
+	// no write to file, ignore potential error
 	defer f.Close()
 
 	if sha != "" {
 		err = checksum(f, sha)
 	}
-	return err
+	return
 }
 
 // checksum compares the sha256 of the provided file against a target.
@@ -93,10 +99,6 @@ func checksum(f *os.File, sha string) error {
 // runCommand runs the supplied command, captures the output returning and a boolean,
 // false if exit status != 0 in addition to any output ([]byte).
 func runCommand(cmd *exec.Cmd) (bool, []byte) {
-	if cmd == nil {
-		return false, []byte{}
-	}
-
 	ret, err := cmd.Output()
 	if err != nil {
 		if exit, ok := err.(*exec.ExitError); ok {
@@ -109,9 +111,9 @@ func runCommand(cmd *exec.Cmd) (bool, []byte) {
 	return true, ret
 }
 
-// cmdEnv constructs an environment for GoLang's command based upon a valid
-// structure with 'env' tags. Since we tightly control the structures acceptable
-// in this package we can be insured of conformance to the rules.
+// cmdEnv constructs an environment for a command based upon a valid structure with 'env' tags.
+// Since we tightly control the structures acceptable in this package we can be insured of
+// conformance to the rules.
 func cmdEnv(t reflect.Type, v reflect.Value) (env []string) {
 	for i := 0; i < t.NumField(); i++ {
 		vf := v.Field(i)
@@ -122,7 +124,9 @@ func cmdEnv(t reflect.Type, v reflect.Value) (env []string) {
 
 		switch vf.Kind() {
 		case reflect.String:
-			env = append(env, fmt.Sprintf("%s=%s", key, value))
+			if value != "" {
+				env = append(env, fmt.Sprintf("%s=%s", key, value))
+			}
 		case reflect.Struct:
 			// Iterate over the struct fields
 			e := cmdEnv(tf.Type, reflect.ValueOf(value))
@@ -133,17 +137,13 @@ func cmdEnv(t reflect.Type, v reflect.Value) (env []string) {
 	return
 }
 
-func parseScriptStdout(output []byte, over interface{}) error {
+func parseScriptStdout(output []byte, over interface{}) (err error) {
 	if len(output) == 0 { // No stdout, skip parsing
-		return nil
+		return
 	}
 
-	// No JSON found in stdout, assume error
-	if err := json.Unmarshal(output, over); err != nil {
-		return errors.New(
-			"invalid JSON returned by validate auth script, please contact your administrator",
-		)
-	}
+	// No JSON found in stdout, assume error.
+	err = json.Unmarshal(output, over)
 
-	return nil
+	return
 }

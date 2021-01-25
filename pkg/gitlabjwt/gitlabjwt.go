@@ -1,0 +1,196 @@
+// Package gitlabjwt maintains a supported workflow for validating both the signature and
+// other important claims found in the CI_JOB_JWT. This JWT is validated against your
+// GitLab instances JWKS endpoint (e.g., https://gitlab.com/-/jwks) and the package
+// will only function with JWTs whose subject is the specific CI job.
+//
+// Example code:
+//
+//      func VerifyJWT(encoded, jobID string) (gitlabjwt.Claims, error) {
+//          gj := gitlabjwt.Factory(
+//  			encoded,
+//	    		jobID,
+//		    	"https://gitlab.com",
+//		    )
+//			return gj.Parse()
+//      }
+//
+package gitlabjwt
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/dgrijalva/jwt-go"
+	"github.com/go-playground/validator/v10"
+	"github.com/square/go-jose"
+
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
+)
+
+// Validator implements support for parsing and interacting with a GitLab supplied JWT.
+type Validator interface {
+	// Parse verifies the signature of a CI job JWT as well as the validity of all claims
+	// in the payload by ensuring their expected structure.
+	Parse() (Claims, error)
+}
+
+// Claims details CI job level information established based upon a verified CI_JOB_JWT.
+type Claims struct {
+	// AuthToken is an optional token established during federation by the auth source.
+	AuthToken string `json:"auth_token" validate:"authToken"`
+	// FedUserName is an optional username established during federation by the auth source.
+	FedUserName string `json:"federated_username" validate:"username"`
+	// JobID is the CI job ID provided by the associated GitLab server.
+	// Compared against `ci_job_id` in the broker jwt.
+	JobID string `json:"job_id" validate:"required,numeric"`
+	// NamespaceID is the GitLab numerical CI namespace (e.g. group/sub-group) ID.
+	NamespaceID string `json:"namespace_id" validate:"required,numeric"`
+	// PipelineID is the GitLab numerical CI pipeline ID.
+	PipelineID string `json:"pipeline_id" validate:"required,numeric"`
+	// ProjectID is the GitLab numerical project ID.
+	ProjectID string `json:"project_id" validate:"required,numeric"`
+	// ProjectPath is the GitLab project path (e.g. group/project)
+	ProjectPath string `json:"project_path" validate:"projectPath"`
+	// Subject (sub) identifies the primary purpose of the jwt.
+	Subject string `json:"sub" validate:"sub"`
+	// UserEmail is the primary email account for the user who triggered the job.
+	UserEmail string `json:"user_email" validate:"email"`
+	// UserLogin is the GitLab username of the user who triggered the job.
+	UserLogin string `json:"user_login" validate:"required,username"`
+	// UserID is the GitLab numerical user ID.
+	UserID string `json:"user_id" validate:"required,numeric"`
+
+	// StandardClaims - https://tools.ietf.org/html/rfc7519#section-4.1
+	jwt.StandardClaims
+}
+
+// Header represents key aspects of a JWT's header segment used during validation.
+type Header struct {
+	Alg string `json:"alg" validate:"startswith=RS,len=5,alphanum"`
+	Kid string `json:"kid" validate:"kid"`
+	Typ string `json:"typ" validate:"eq=JWT"`
+}
+
+type job struct {
+	encoded string
+	jobID   string
+	jwksURL string
+}
+
+type httpClient interface {
+	Get(url string) (*http.Response, error)
+}
+
+var (
+	client httpClient
+	v      *validator.Validate
+)
+
+// Factory generates a Validator for the environmentally supplied encoded JWT.
+// A trusted Job ID as well base server URL (https://gitlab.example.gov)\
+// must be supplied as it won't be verified. The jobID is used to ensure the
+// provided JWT aligns with a second source.
+func Factory(encoded, jobID, serverURL string) Validator {
+	u, _ := url.Parse(serverURL)
+	u.Path = "/-/jwks"
+
+	return job{
+		encoded: encoded,
+		jobID:   jobID,
+		jwksURL: u.String(),
+	}
+}
+
+func (j job) Parse() (Claims, error) {
+	header, err := checkHeader(j.encoded)
+	if err != nil {
+		return Claims{}, fmt.Errorf("unable to validate JWT header: %w", err)
+	}
+
+	key, err := j.fetchKey(header.Kid, header.Alg)
+	if err != nil {
+		return Claims{}, fmt.Errorf("unable to retrieve key from JWKS endpoint: %w", err)
+	}
+
+	return j.parseClaims(key)
+}
+
+func (j job) fetchKey(kid, alg string) (interface{}, error) {
+	resp, err := client.Get(j.jwksURL)
+	if err != nil {
+		return nil, fmt.Errorf("unable to retrieve response from %s: %w", j.jwksURL, err)
+	}
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("request for JWKS failed with status %d", resp.StatusCode)
+	}
+
+	defer resp.Body.Close()
+	jwks := new(jose.JSONWebKeySet)
+	if err = json.NewDecoder(resp.Body).Decode(jwks); err != nil {
+		return nil, fmt.Errorf("failed decode, %w", err)
+	}
+	keys := jwks.Key(kid)
+
+	if len(keys) != 1 {
+		return nil, fmt.Errorf("no matching entry for kid %s found", kid)
+	}
+	if (keys[0]).Algorithm != alg {
+		return nil, fmt.Errorf(
+			"algorithm expected by JWKS (%s) does not match JWT (%s)",
+			(keys[0]).Algorithm, alg,
+		)
+	}
+
+	return (keys[0]).Key, nil
+}
+
+func (j job) parseClaims(key interface{}) (jc Claims, err error) {
+	_, err = jwt.ParseWithClaims(j.encoded, &jc, func(token *jwt.Token) (interface{}, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodRSA); !ok {
+			// We should already catch this case when fetching the keys from JWKS.
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		return key, nil
+	})
+	if err != nil {
+		return Claims{}, err
+	} else if jc == (Claims{}) {
+		return Claims{}, errors.New("failed to establish GitLabClaims from JWT")
+	} else if jc.JobID != j.jobID {
+		return Claims{}, errors.New("stolen JWT detected")
+	}
+	err = v.Struct(jc)
+
+	return
+}
+
+func checkHeader(encoded string) (Header, error) {
+	h := Header{}
+	seg, err := jwt.DecodeSegment(strings.Split(encoded, ".")[0])
+	if err != nil {
+		return h, err
+	}
+
+	if err = json.Unmarshal(seg, &h); err != nil {
+		return h, err
+	}
+	err = v.Struct(h)
+
+	return h, err
+}
+
+func init() {
+	client = &http.Client{Timeout: time.Second * 10}
+
+	v = validator.New()
+	_ = v.RegisterValidation("kid", rules.CheckKID)
+	_ = v.RegisterValidation("username", rules.CheckUsername)
+	_ = v.RegisterValidation("projectPath", rules.CheckProjectPath)
+	_ = v.RegisterValidation("sub", rules.CheckSubject)
+	_ = v.RegisterValidation("authToken", rules.CheckAuthToken)
+}

@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
@@ -20,6 +19,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/utils"
 )
 
 var (
@@ -30,15 +30,21 @@ var (
 // Start initializes the jacamar-ci application process, requires valid command arguments and
 // custom executor provided environmental variables to be present.
 func Start(c arguments.ConcreteArgs) {
+	utilsSupport(c)
+
 	msg := logging.NewMessenger()
 
 	done := make(chan struct{})
 	defer close(done)
 
+	if c.Cleanup != nil {
+		sysExit = func() { os.Exit(0) }
+	}
+
 	ae := establishAbstract(c, msg, done)
 
 	if c.Config != nil {
-		preparations.ConfigExec(ae, c, nil, sysExit)
+		preparations.ConfigExec(ae, c, sysExit)
 		return
 	}
 
@@ -65,7 +71,7 @@ func establishAbstract(
 	msg logging.Messenger,
 	done chan struct{},
 ) (ae *executors.AbstractExecutor) {
-	ae, sLog, err := preparations.JobContext(c, sysExit)
+	ae, err := preparations.JobContext(c, sysExit)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
 		return nil
@@ -73,13 +79,13 @@ func establishAbstract(
 
 	ae.Msg = msg
 
-	err = preparations.NewAuthorizedUser(ae, sLog, false)
+	err = preparations.NewAuthorizedUser(ae, false)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
 		return nil
 	}
 
-	run, err := newRunner(ae.Auth, done)
+	run, err := newRunner(ae, done)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
 		return nil
@@ -128,13 +134,13 @@ func cleanupExec(
 }
 
 // newRunner generates and returns a valid interface for job level CI execution.
-func newRunner(auth authuser.Authorized, done chan struct{}) (runmechanisms.Runner, error) {
-	absCmdr := command.NewAbsCmdr(done)
-	cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateBaseShell(auth)
+func newRunner(ae *executors.AbstractExecutor, done chan struct{}) (runmechanisms.Runner, error) {
+	absCmdr := command.NewAbsCmdr(ae.Cfg.General(), ae.Msg, done)
+	cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateBaseShell(ae.Auth)
 	if err != nil {
 		return nil, err
 	}
-	return basic.NewMechanism(cmdr, auth), nil
+	return basic.NewMechanism(cmdr, ae.Auth), nil
 }
 
 // NewExecutor generates and returns a valid interface for job level CI execution.
@@ -151,6 +157,13 @@ func NewExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
 		return slurm.NewExecutor(ae), nil
 	default:
 		return nil, errors.New("unrecognized executor type defined in configuration")
+	}
+}
+
+// utilsSupport hand off command process if utils focused subcommand invoked.
+func utilsSupport(c arguments.ConcreteArgs) {
+	if c.Translate != nil || c.Register != nil {
+		utils.Run(c)
 	}
 }
 

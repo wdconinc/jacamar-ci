@@ -1,15 +1,16 @@
+################################
+# GitLab CI for ALCF resources #
+################################
+
 stages:
   - prepare
   - build
   - test
-  - report
   - cleanup
 
 include:
-  - local: '/build/ci/alcf/base.gitlab-ci.yml'
   - local: '/build/ci/shared/prepare.gitlab-ci.yml'
   - local: '/build/ci/shared/build.gitlab-ci.yml'
-  - local: '/build/ci/alcf/test.gitlab-ci.yml'
   - local: '/build/ci/shared/report.gitlab-ci.yml'
   - local: '/build/ci/shared/cleanup.gitlab-ci.yml'
 
@@ -17,11 +18,71 @@ variables:
   ANL_THETA_PROJECT_SERVICE_USER: cschisd
   CI_FACILITY: alcf
   GOPATH: /home/cschisd/go
-  GOVERSION: 1.15.1
-  SPACK_COMMIT: 1501de59ed74802f48e32b0657fc6c95997b264a
+  GOVERSION: 1.15.6
+  SPACK_COMMIT: 59628cd9e85f9ddffa8c2f93bd1b48eb8b782e73
   SPACK_ROOT: /home/cschisd/spack-deploy
 
+##############################
+# Rules / Workflows / Anchors #
+##############################
+
+# Limit CI during workflow development.
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule"'
       when: always
+
+.shell-runner:
+  tags: [ecp-theta, shell]
+  interruptible: true
+
+.report-status:
+  variables:
+    BUILDSTATUS_PROJECT: 13829536
+    BUILDSTATUS_JOB: ALCF
+    BUILDSTATUS_APIURL: "https://gitlab.com/api/v4"
+  before_script:
+    - module load miniconda-3
+  script:
+    - python ${CI_PROJECT_DIR}/test/scripts/build_status.py
+  dependencies: []
+
+.spacktivate:
+  before_script:
+    - source ${SPACK_ROOT}/spack/share/spack/setup-env.sh
+    - spack env activate -d ${CI_PROJECT_DIR}/test/spack/${CI_FACILITY}
+    - spack load go@${GOVERSION}
+    - go version
+
+.spack-prep:
+  before_script:
+    - source test/scripts/deploy_spack.bash
+    - spack env activate -d ${CI_PROJECT_DIR}/test/spack/${CI_FACILITY}
+
+.prep-pav:
+  before_script:
+    - module load cray-python/3.6.5.3
+    - make prep-pavilion
+    - export PATH=$PATH:${CI_PROJECT_DIR}/pavilion2/bin:${CI_PROJECT_DIR}/binaries
+
+#############################
+# Test Stage (ALCF Specific) #
+#############################
+
+theta-cobalt:
+  extends:
+    - .shell-runner
+    - .prep-pav
+  stage: test
+  script:
+    # Avoid permissions related failures.
+    - chmod -R 700 configs ../shared/scripts
+    - make pav-theta
+  after_script:
+    - rm -rf /home/cschisd/.jacamar-ci
+  artifacts:
+    name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
+    paths:
+      - test/pavilion/${CI_FACILITY}/working_dir
+    expire_in: 3 days
+    when: always

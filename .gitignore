@@ -6,10 +6,13 @@ cover.out
 
 bin/
 binaries/
+rpms/
+rpmbuild/
 cmd/jacamar/jacamar
 cmd/jacamar-auth/jacamar-auth
 jacamar-ci-v*.tar.xz
-rpms/
+jacamar-config-*.toml
+*.so
 
 env/
 pavilion2/

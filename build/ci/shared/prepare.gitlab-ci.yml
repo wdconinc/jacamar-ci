@@ -1,28 +1,8 @@
-.prepare-stage:
-  stage: prepare
-
-pending:
-  extends:
-    - .shell-runner
-    - .prepare-stage
-    - .report-status
-  cache:
-    key: python-requests
-    paths:
-      - env/
-    policy: pull-push
-
 spack-go:
   extends:
     - .shell-runner
-    - .prepare-stage
     - .spack-prep
+  stage: prepare
   script:
     - cd $CI_PROJECT_DIR/test/spack/${CI_FACILITY}
     - spack install -j 2 go@${GOVERSION}
-    - spack load go@${GOVERSION}
-    - mkdir -p $HOME/go
-  artifacts:
-    paths:
-      - test/spack/${CI_FACILITY}/spack.lock
-    expire_in: 5 days

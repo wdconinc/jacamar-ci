@@ -29,20 +29,17 @@ func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, e
 }
 
 // JobContext generates AbstractExecutor struct with available context provided by the custom
-// executor providing an established Configurer, ExecutorEnv, and stage specific values. Along
-// with a Logger generated based upon the identified context.
-func JobContext(
-	c arguments.ConcreteArgs,
-	exit func(),
-) (*executors.AbstractExecutor, logging.Logger, error) {
+// executor providing an established Configurer, ExecutorEnv, and stage specific values. All rules
+// relating to logging (via Logrus) are also established.
+func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecutor, error) {
 	cfg, err := newConfigurer(c)
 	if err != nil {
-		return nil, nil, fmt.Errorf("unable to establish Configurer: %w", err)
+		return nil, fmt.Errorf("unable to establish Configurer: %w", err)
 	}
 
 	env, err := newExecutorEnv(stateReq(c))
 	if err != nil {
-		return nil, nil, fmt.Errorf("unable to identify ExecutorEnv: %w", err)
+		return nil, fmt.Errorf("unable to identify ExecutorEnv: %w", err)
 	}
 
 	ae := &executors.AbstractExecutor{
@@ -53,14 +50,16 @@ func JobContext(
 	stageConfig(ae, c)
 	execOptions(ae, c, exit)
 
-	sLog, err := logging.NewLogger(ae.Stage, ae.Cfg, ae.Env.RequiredEnv)
-	return ae, sLog, err
+	sysLog, err := logging.EstablishLogger(ae.Stage, ae.Cfg, ae.Env.RequiredEnv)
+	ae.SysLog = sysLog
+
+	return ae, err
 }
 
 // NewAuthorizedUser identifies required user context and updates the passed
 // AbstractExecutor. It is expected that the JobContext has been identified prior.
-func NewAuthorizedUser(ae *executors.AbstractExecutor, sLog logging.Logger, authFlow bool) error {
-	auth, err := authuser.NewAuthorizedUser(ae.Cfg, ae.Env, sLog, authFlow)
+func NewAuthorizedUser(ae *executors.AbstractExecutor, authFlow bool) error {
+	auth, err := authuser.NewAuthorizedUser(ae.Cfg, ae.Env, ae.SysLog, authFlow)
 	ae.Auth = auth
 	return err
 }
@@ -69,7 +68,7 @@ func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
 	_, found := os.LookupEnv(configure.EnvVariable)
 	if c.Config != nil {
 		return configure.NewConfig(c.Config.Configuration)
-	} else if !found && c.Cleanup != nil && c.Cleanup.Configuration != "" {
+	} else if !found && c.Cleanup != nil {
 		return configure.NewConfig(c.Cleanup.Configuration)
 	}
 	return configure.NewConfig(configure.EnvVariable)
@@ -87,9 +86,10 @@ func newExecutorEnv(stateful bool) (env envparser.ExecutorEnv, err error) {
 
 // stateReq determines based upon stage if job (stateful) variables should be relied upon.
 func stateReq(c arguments.ConcreteArgs) bool {
+	_, found := os.LookupEnv("JACAMAR_CI_BASE_DIR")
 	if c.Config != nil {
 		return false
-	} else if c.Cleanup != nil && c.Cleanup.Configuration != "" {
+	} else if c.Cleanup != nil && !found {
 		return false
 	}
 	return true

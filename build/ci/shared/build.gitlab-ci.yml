@@ -1,17 +1,11 @@
-.build-stage:
-  stage: build
-
-.binary-artifacts:
-  artifacts:
-    paths:
-      - binaries
-    expire_in: 5 days
-
 build-jacamar:
   extends:
     - .shell-runner
-    - .build-stage
-    - .binary-artifacts
     - .spacktivate
+  stage: build
   script:
     - make build
+  artifacts:
+    paths:
+      - binaries
+    expire_in: 1 days

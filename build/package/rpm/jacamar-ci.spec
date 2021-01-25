@@ -1,4 +1,4 @@
-%{!?_version: %define _version 0.3.0 }
+%{!?_version: %define _version 0.3.2 }
 
 Name:           jacamar-ci
 Version:        %{_version}
@@ -43,9 +43,9 @@ make build VERSION=%{version}
 
 %install
 
-make install PREFIX=%{buildroot}/usr
+make install PREFIX=%{buildroot}%{_prefix}
 
 %files
 
-/usr/bin/jacamar
-/usr/bin/jacamar-auth
+%{_bindir}/jacamar
+%{_bindir}/jacamar-auth

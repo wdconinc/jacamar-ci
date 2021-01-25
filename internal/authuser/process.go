@@ -4,11 +4,12 @@ import (
 	"fmt"
 	"os/user"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/gitlabjwt"
+	"github.com/sirupsen/logrus"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
 // processFlow manages all aspects of the user authorization flow, leveraging the supplied
@@ -62,24 +63,23 @@ func processFlow(
 // processFromState returns a UserContext struct by leveraging the stateful variables established
 // during the config stage and provided to subsequent stages by the custom executor. No auth data
 // is reconfirmed as part of this process.
-func processFromState(s envparser.StatefulEnv, sLog logging.Logger) (UserContext, error) {
+func processFromState(s envparser.StatefulEnv, sysLog *logrus.Entry) (UserContext, error) {
 	usr, err := user.Lookup(s.Username)
 	if err != nil {
 		return UserContext{}, err
 	}
 
-	sLog.Debug("User context " + s.Username + " processed from job state")
+	sysLog.Debug("user context " + s.Username + " processed from job state")
 
 	return UserContext{
-		homeDir:     usr.HomeDir,
-		uid:         usr.Uid,
-		gid:         usr.Gid,
-		username:    s.Username,
-		sharedGroup: s.SharedGroup,
-		baseDir:     s.BaseDir,
-		buildsDir:   s.BuildsDir,
-		cacheDir:    s.CacheDir,
-		scriptDir:   s.ScriptDir,
+		homeDir:   usr.HomeDir,
+		uid:       usr.Uid,
+		gid:       usr.Gid,
+		username:  s.Username,
+		baseDir:   s.BaseDir,
+		buildsDir: s.BuildsDir,
+		cacheDir:  s.CacheDir,
+		scriptDir: s.ScriptDir,
 	}, nil
 }
 
@@ -105,12 +105,9 @@ func (u *UserContext) validateUser(
 	jwtClaims gitlabjwt.Claims,
 ) error {
 	u.username = jwtClaims.UserLogin
-	if err := u.checkLists(auth); err != nil {
-		return err
-	}
 
-	if auth.Federation.ValidationScript != "" {
-		if err := u.processFederation(auth, valid, jwtClaims); err != nil {
+	if auth.ListsPreValidation {
+		if err := u.checkLists(auth); err != nil {
 			return err
 		}
 	}
@@ -139,26 +136,6 @@ func (u *UserContext) processRunAs(
 	}
 
 	u.username = override.Username
-	u.sharedGroup = override.SharedGroup
-
-	return nil
-}
-
-func (u *UserContext) processFederation(
-	auth configure.Auth,
-	valid validators,
-	jwtClaims gitlabjwt.Claims,
-) error {
-	pay, err := valid.federation(
-		auth.Federation.ValidationScript,
-		jwtClaims.AuthToken,
-		jwtClaims.FedUserName,
-	)
-	if err != nil {
-		return err
-	}
-
-	u.username = pay.Username
 
 	return nil
 }

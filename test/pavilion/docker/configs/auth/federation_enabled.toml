@@ -7,5 +7,7 @@ custom_build_dir = true
 downscope = "setuid"
 jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/docker/scripts"
 
-[auth.federation]
+[auth.runas]
 validation_script = "/builds/ecp-ci/jacamar-ci/test/pavilion/shared/scripts/auth/fed-valid.bash"
+user_variable = "CUSTOM_ENV_RUNAS_TARGET"
+federated = true
