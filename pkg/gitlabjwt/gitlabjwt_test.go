@@ -70,6 +70,37 @@ func TestFactory(t *testing.T) {
 	}
 }
 
+func TestTrustedFactory(t *testing.T) {
+	tests := map[string]jwtTest{
+		"properly formatted CI_JOB_JWT": {
+			serverURL: "https://gitlab.example.gov/",
+			encoded:   "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
+			assertValidator: func(t *testing.T, v Validator) {
+				assert.NotNil(t, v)
+				assert.Equal(t, "https://gitlab.example.gov/-/jwks", v.(job).jwksURL)
+			},
+		},
+		"server URL does not have backslash suffix": {
+			serverURL: "https://gitlab.example.gov",
+			encoded:   "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
+			assertValidator: func(t *testing.T, v Validator) {
+				assert.NotNil(t, v)
+				assert.Equal(t, "https://gitlab.example.gov/-/jwks", v.(job).jwksURL)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			got := TrustedFactory(tt.encoded, tt.serverURL)
+
+			if tt.assertValidator != nil {
+				tt.assertValidator(t, got)
+			}
+		})
+	}
+}
+
 // https://groups.google.com/g/golang-nuts/c/J-Y4LtdGNSw?pli=1
 type ClosingBuffer struct {
 	*bytes.Buffer
@@ -261,6 +292,7 @@ func Test_job_Parse(t *testing.T) {
 				encoded: tt.encoded,
 				jobID:   tt.jobID,
 				jwksURL: tt.serverURL,
+				checkID: true,
 			}
 			if tt.client != nil {
 				client = tt.client
@@ -367,6 +399,7 @@ func Test_job_parseClaims(t *testing.T) {
 			j := job{
 				encoded: tt.encoded,
 				jobID:   tt.jobID,
+				checkID: true,
 			}
 
 			got, err := j.parseClaims(tt.key)
