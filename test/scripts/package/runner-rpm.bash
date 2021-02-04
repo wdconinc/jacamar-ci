@@ -7,8 +7,8 @@ set -o xtrace
 
 [ -z "$CI_PROJECT_DIR" ] && export CI_PROJECT_DIR=$(pwd)
 
-RUNNER_VERSION=13.7.0
-RUNNER_SHA=543d7849d887fcfdabb22ef768e720d34d558fbc0c73860849ceb042b3927b50
+RUNNER_VERSION=13.8.0
+RUNNER_SHA=0b573176b26a025a6ac0bbb91cbeb77ce544597b76a5ee53cadae717b66100c9
 
 lint() {
   rpmlint ${CI_PROJECT_DIR}/build/package/rpm/gitlab-runner-ecp.spec
