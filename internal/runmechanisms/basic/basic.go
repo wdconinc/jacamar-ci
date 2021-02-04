@@ -77,12 +77,6 @@ func (m *mechanism) TransferScript(
 	rules := augmenter.Rules{
 		UnrestrictedCmdline:  false,
 		AllowUserCredentials: false,
-		RedactedEnvVars: []string{
-			"GITLAB_AUTH_TOKEN",
-			// The CI_JOB_JWT is not used at this time so we are going
-			// to simply redact it for the time being.
-			"CI_JOB_JWT",
-		},
 	}
 
 	if cfg.Broker.URL != "" {
@@ -90,6 +84,10 @@ func (m *mechanism) TransferScript(
 		rules.TargetJobToken = env.StatefulEnv.BrokerToken
 		rules.TrustedURL = urlScheme(env.RequiredEnv.ServerURL)
 		rules.TargetURL = urlScheme(cfg.Broker.URL)
+	}
+
+	if cfg.RunAs.Federated || cfg.Broker.URL != "" {
+		rules.RedactedEnvVars = append(rules.RedactedEnvVars, "CI_JOB_JWT")
 	}
 
 	contents, err := rules.JobScript(path, stage, env.StatefulEnv.BuildsDir)
