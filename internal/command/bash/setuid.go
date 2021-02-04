@@ -43,9 +43,8 @@ func safeEnv(au authuser.Authorized, broker bool, brokerToken string) []string {
 	var safe []string
 	for _, e := range os.Environ() {
 		if envparser.SupportedPrefix(e) {
-			// Federated server still provides an auth token via environment variables.
-			if strings.HasPrefix(e, envparser.UserEnvPrefix+"GITLAB_AUTH_TOKEN") ||
-				strings.HasPrefix(e, envparser.UserEnvPrefix+"CI_JOB_JWT") {
+			if strings.HasPrefix(e, envparser.UserEnvPrefix+"CI_JOB_JWT") {
+				// Jacamar does not required CI_JOB_JWT so remove by default,
 				continue
 			}
 
