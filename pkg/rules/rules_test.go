@@ -328,3 +328,42 @@ func TestAuthToken(t *testing.T) {
 		})
 	}
 }
+
+func TestJWT(t *testing.T) {
+	validate := validator.New()
+	_ = validate.RegisterValidation("jwt", rules.CheckJWT)
+
+	type myTest struct {
+		JWT string `validate:"jwt"`
+	}
+
+	tests := map[string]struct {
+		jwt     string
+		wantErr bool
+	}{
+		"empty": {
+			jwt:     "",
+			wantErr: true,
+		},
+		"valid random jwt": {
+			jwt:     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+			wantErr: false,
+		},
+		"missing segment": {
+			jwt:     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ",
+			wantErr: true,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			v := myTest{
+				JWT: tt.jwt,
+			}
+
+			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+				t.Errorf("CheckAuthToken() return = %v, want %v", err, tt.wantErr)
+			}
+		})
+	}
+}

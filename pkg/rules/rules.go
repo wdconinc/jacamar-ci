@@ -96,3 +96,14 @@ func CheckAuthToken(v validator.FieldLevel) bool {
 	matched, _ := regexp.MatchString(`^[a-zA-Z0-9_\-]*$`, v.Field().String())
 	return matched
 }
+
+// CheckJWT provide basic sanity check of characters found in a valid JSON Web Token,
+// implements validator.Func.
+func CheckJWT(v validator.FieldLevel) bool {
+	// Currently no known maximum size.
+	matched, _ := regexp.MatchString(
+		`^[A-Za-z0-9-_]*\.[A-Za-z0-9-_]*\.[A-Za-z0-9-_]*$`,
+		v.Field().String(),
+	)
+	return matched
+}
