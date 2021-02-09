@@ -76,7 +76,7 @@ ascent-lsf:
   script:
     - ml python/3.7.0
     - export PATH=$PATH:/gpfs/wolf/gen014/proj-shared/ecp-ci/pavilion2/bin:${CI_PROJECT_DIR}/binaries
-    - make pav-ascent
+    - make pav-olcf-ascent
   artifacts:
     name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
     paths:

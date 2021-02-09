@@ -7,7 +7,7 @@ RUN adduser -q user \
     && adduser -q newuser \
     && adduser -q sudo_user
 
-ARG PAV_SHA="dde1d79072ef8580ec571af4eadb6e6e8009be36"
+ARG PAV_SHA="60d55280bed2fb060626dea284068fca791fbed4"
 
 RUN apt-get update \
     && apt-get install -qy \
@@ -28,6 +28,7 @@ RUN apt-get update \
         && pip -q install -r requirements.txt \
         && mv bin/* /usr/local/bin/ \
         && mv lib/* /usr/local/lib/ \
+        && mv RELEASE.txt /usr/local/ \
     && cd .. \
     && rm -rf pavilion2 \
     && bash -c pav --help

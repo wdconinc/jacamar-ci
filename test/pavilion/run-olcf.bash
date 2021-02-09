@@ -16,7 +16,7 @@ clean() {
   popd
 }
 
-test() {
+ascent() {
   chmod -R 700 "${PAV_CONFIG_DIR}/../shared/scripts"
 
   python test/pavilion/shared/sequence.py \
@@ -31,8 +31,8 @@ case "${1}" in
   clean)
     clean
     ;;
-  test)
-    test
+  ascent)
+    ascent
     ;;
   *)
     echo "Invalid argument: ${0} (clean|test)"
