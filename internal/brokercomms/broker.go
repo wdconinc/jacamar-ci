@@ -6,42 +6,45 @@ package brokercomms
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
-// Registerer interface supports the identification and POST request
-// associated with a created/signed Jacamar JWT. This is only meant
-// to target the broker service at which Jacamar has been previously
-// registered outside of the job flow.
+const (
+	brokerRef = "/-/broker/job"
+)
+
+// Registerer interface supports registration and identification of broker service interactions.
 type Registerer interface {
-	// JobBrokerToken returns the unique and hashed job identifier that can be
-	// provided the CI user.
+	// JobBrokerToken returns the unique job identifier that can be provided the CI user and used
+	// freely with the broker service instead of a traditional job token.
 	JobBrokerToken() string
 	// PostJob will register the unique job identifier to the configured broker
-	// service via a POST request.
+	// service via a POST request. Must be manually invoked separate from interface creation.
 	PostJob() error
 }
 
 // JobData represent the body of a /-/broker/job POST request.
 type JobData struct {
-	// BrokerToken is a required unique value that is used by Jacamar to identify a job and
-	// signify desire to leverage the Token/JWT. Is is expected to be a SHA-256 hash of
-	// the CI_JOB_JWT and will be verified by the broker.
-	BrokerToken string `json:"broker_token"`
-	// JobToken is the GitLab issued ci job token.
-	JobToken string `json:"ci_job_token"`
+	// JobJWT is the GitLab issued CI_JOB_JWT.
+	JWT string `json:"ci_job_jwt" validate:"jwt"`
+	// Token is the GitLab issued CI_JOB_TOKEN.
+	Token string `json:"ci_job_token" validate:"gitlabToken"`
 	// ServiceUser is the GitLab username who has been identified by the runner as
 	// the target local service (RunAs) user. This account's access credentials
 	// are used to validate incoming requests.
-	ServiceUser string `json:"service_user"`
+	ServiceUser string `json:"service_user" validate:"username"`
+}
+
+type jobResponse struct {
+	BrokerToken string `json:"broker_token"`
 }
 
 // HTTPClient implements a client to post a HTTP api endpoint.
@@ -53,69 +56,86 @@ var (
 	client HTTPClient
 )
 
-// NewJob based upon the Jacamar configuration will create a proper identifier and
-// establish a functional Registerer interface by which interactions with the broker
-// can be established. Note, you must invoke the functions through the interface to
-// in order to ensure that the desired job is registered with the service.
+// NewJob based upon the Jacamar configuration will establish a functional Registerer interface
+// by which interactions with the broker can be subsequently established.
 func NewJob(cfg configure.Broker, req envparser.RequiredEnv, username string) Registerer {
-	b := sha256.Sum256([]byte(req.CIJobJWT))
-
 	return &ciJobJWT{
-		encoded: req.CIJobJWT,
-		url:     cfg.URL,
-		j: JobData{
-			BrokerToken: hex.EncodeToString(b[:]),
-			JobToken:    req.JobToken,
+		rawURL: cfg.URL,
+		cur: JobData{
+			JWT:         req.CIJobJWT,
+			Token:       req.JobToken,
 			ServiceUser: username,
 		},
 	}
 }
 
-func (j JobData) postJob(url, token string) error {
+func (j JobData) postJob(rawURL string) (string, error) {
 	reqBody, err := json.Marshal(&j)
 	if err != nil {
-		return err
+		return "", err
+	}
+
+	registerURL, err := registrationURL(rawURL)
+	if err != nil {
+		return "", fmt.Errorf("failed to parse registration URL: %w", err)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	req, err := http.NewRequestWithContext(
-		ctx, "POST",
-		url+"-/broker/job", bytes.NewBuffer(reqBody),
+		ctx,
+		"POST",
+		registerURL.String(),
+		bytes.NewBuffer(reqBody),
 	)
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer req.Body.Close()
 
 	req.Header.Set("Content-Type", "application/json")
-	req.SetBasicAuth(token, "")
-
 	resp, err := client.Do(req)
 	if err != nil {
-		return err
+		return "", err
+	}
+
+	jobResp := jobResponse{}
+	if resp.StatusCode == http.StatusCreated {
+		if err := json.NewDecoder(resp.Body).Decode(&jobResp); err != nil {
+			return "", fmt.Errorf("failed to decode response: %w", err)
+		}
+	} else {
+		return "", fmt.Errorf("failed to post job data to broker, %s", resp.Status)
 	}
 	_ = resp.Body.Close()
 
-	if resp.StatusCode != http.StatusCreated {
-		return fmt.Errorf("failed to post job data to broker, %s", resp.Status)
+	return jobResp.BrokerToken, nil
+}
+
+func registrationURL(rawURL string) (*url.URL, error) {
+	u, err := url.Parse(rawURL)
+	if err != nil || u.Host == "" || u.Scheme == "" {
+		// Undefined host/scheme will lead to issues later, catch now.
+		return nil, errors.New("invalid Broker URL configured")
 	}
-	return nil
+	return u.Parse(brokerRef)
 }
 
 type ciJobJWT struct {
-	encoded string
-	url     string
-	j       JobData
+	brokerToken string
+	rawURL      string
+	cur         JobData
 }
 
-func (c ciJobJWT) JobBrokerToken() string {
-	return c.j.BrokerToken
+func (c *ciJobJWT) JobBrokerToken() string {
+	return c.brokerToken
 }
 
-func (c ciJobJWT) PostJob() error {
-	return c.j.postJob(c.url, c.encoded)
+func (c *ciJobJWT) PostJob() error {
+	token, err := c.cur.postJob(c.rawURL)
+	c.brokerToken = token
+	return err
 }
 
 func init() {
