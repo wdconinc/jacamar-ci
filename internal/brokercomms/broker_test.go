@@ -1,6 +1,7 @@
 package brokercomms
 
 import (
+	"bytes"
 	"errors"
 	"net/http"
 	"testing"
@@ -37,8 +38,7 @@ func TestNewJob(t *testing.T) {
 				CIJobJWT: "place.holder.jwt",
 			},
 			assertRegisterer: func(t *testing.T, r Registerer) {
-				i := r.JobBrokerToken()
-				assert.Equal(t, "a425583f30245a5f3dddf7863051dcc125bc286873ca71859ae4f7c0f92631b9", i)
+				assert.IsType(t, &ciJobJWT{}, r)
 			},
 		},
 	}
@@ -72,42 +72,63 @@ func Test_ciJobJWT_postJob(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_brokercomms.NewMockHTTPClient(ctrl)
-	m.EXPECT().Do(jacamartst.NewURL("bad-request.localhost/-/broker/job")).
+	m.EXPECT().Do(jacamartst.NewURL("https://bad-request.localhost/-/broker/job")).
 		Return(&http.Response{
 			Status:     "400 Bad Request",
 			StatusCode: http.StatusBadRequest,
 			Body:       &jacamartst.ClosingBuffer{},
 		}, nil).Times(1)
-	m.EXPECT().Do(jacamartst.NewURL("error.localhost/-/broker/job")).
+	m.EXPECT().Do(jacamartst.NewURL("https://error.localhost/-/broker/job")).
 		Return(nil, errors.New("error message")).Times(1)
-	m.EXPECT().Do(jacamartst.NewURL("created.localhost/-/broker/job")).
+	m.EXPECT().Do(jacamartst.NewURL("https://json-error.localhost/-/broker/job")).Return(&http.Response{
+		Status:     "201 Created",
+		StatusCode: http.StatusCreated,
+		Body:       &jacamartst.ClosingBuffer{bytes.NewBufferString(`{"broker":`)},
+	}, nil).Times(1)
+	m.EXPECT().Do(jacamartst.NewURL("https://created.localhost/-/broker/job")).
 		Return(&http.Response{
 			Status:     "201 Created",
 			StatusCode: http.StatusCreated,
-			Body:       &jacamartst.ClosingBuffer{},
+			Body:       &jacamartst.ClosingBuffer{bytes.NewBufferString(`{"broker_token":"test.broker.token"}`)},
 		}, nil).Times(1)
 	client = m
 
 	tests := map[string]brokerTests{
 		"bad http request (400) encountered": {
-			reg: mockJWT("bad-request.localhost/"),
+			reg: mockJWT("https://bad-request.localhost/"),
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
-					t, err,
+					t,
+					err,
 					"failed to post job data to broker, 400 Bad Request",
 				)
 			},
 		},
 		"go error encountered during http request": {
-			reg: mockJWT("error.localhost/"),
+			reg: mockJWT("https://error.localhost/"),
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "error message")
 			},
 		},
 		"job successfully registered with broker service": {
-			reg: mockJWT("created.localhost/"),
+			reg: mockJWT("https://created.localhost/"),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
+			},
+			assertRegisterer: func(t *testing.T, reg Registerer) {
+				assert.Equal(t, "test.broker.token", reg.JobBrokerToken())
+			},
+		},
+		"invalid URL configuration detected": {
+			reg: mockJWT("something/url"),
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "failed to parse registration URL: invalid Broker URL configured")
+			},
+		},
+		"malformed json returned": {
+			reg: mockJWT("https://json-error.localhost"),
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "failed to decode response: unexpected EOF")
 			},
 		},
 	}
@@ -118,6 +139,9 @@ func Test_ciJobJWT_postJob(t *testing.T) {
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
+			}
+			if tt.assertRegisterer != nil {
+				tt.assertRegisterer(t, tt.reg)
 			}
 		})
 	}
