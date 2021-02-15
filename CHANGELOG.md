@@ -1,3 +1,24 @@
+## v0.4.1 (February 16, 2020)
+
+### General Changes
+
+* Added `CheckJWT` to the `rules` package
+  ([!91](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/91)).
+
+### Admin Changes
+
+* Support new enhanced broker registration requirements
+  ([!93](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/93)).
+* Update GitLab-Runner to version `13.8.0`, with minimized
+  patching requirements for testing purposes
+  ([!90](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/90)).
+
+### Bug & Development Fixes
+
+* Correctly remove `CI_JOB_JWT` from user environment only when federation or
+  broker service is enabled
+  ([!89](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/89)).
+
 ## v0.4.0 (January 25, 2020)
 
 ### General Changes
