@@ -1,4 +1,4 @@
-%{!?_version: %define _version 13.7.0 }
+%{!?_version: %define _version 13.8.0 }
 
 Name:           gitlab-runner-ecp
 Version:        %{_version}

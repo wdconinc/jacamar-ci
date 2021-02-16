@@ -80,6 +80,7 @@ type job struct {
 	encoded string
 	jobID   string
 	jwksURL string
+	checkID bool
 }
 
 type httpClient interface {
@@ -96,6 +97,19 @@ var (
 // must be supplied as it won't be verified. The jobID is used to ensure the
 // provided JWT aligns with a second source.
 func Factory(encoded, jobID, serverURL string) Validator {
+	j := factory(encoded, jobID, serverURL)
+	j.checkID = true
+	return j
+}
+
+// Factory generates a Validator for the environmentally supplied encoded JWT.
+// No secondary validation (e.g., Job ID) is required since this JWT is either
+// trusted or supplied without any additional references.
+func TrustedFactory(encoded, serverURL string) Validator {
+	return factory(encoded, "", serverURL)
+}
+
+func factory(encoded, jobID, serverURL string) job {
 	u, _ := url.Parse(serverURL)
 	u.Path = "/-/jwks"
 
@@ -161,7 +175,8 @@ func (j job) parseClaims(key interface{}) (jc Claims, err error) {
 		return Claims{}, err
 	} else if jc == (Claims{}) {
 		return Claims{}, errors.New("failed to establish GitLabClaims from JWT")
-	} else if jc.JobID != j.jobID {
+	}
+	if j.checkID && jc.JobID != j.jobID {
 		return Claims{}, errors.New("stolen JWT detected")
 	}
 	err = v.Struct(jc)
