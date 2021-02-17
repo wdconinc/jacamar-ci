@@ -192,7 +192,7 @@ func RetrieveScriptEnv() (string, error) {
 }
 
 // SupportedPrefix ensures that the environment variable key provided has a supported prefix.
-// This should be used to avoid sharing or closely analysing environment variables not associated
+// This should be used to avoid sharing or closely analyzing environment variables not associated
 // with the custom executor model. IMPORTANT: this does not guarantee security.
 func SupportedPrefix(s string) bool {
 	if strings.HasPrefix(s, UserEnvPrefix) ||

@@ -6,6 +6,7 @@ package validation
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -72,6 +73,7 @@ func fileStatus(file, sha string) (err error) {
 		return fmt.Errorf("unable to open file: %w", err)
 	}
 
+	/* #nosec */
 	// no write to file, ignore potential error
 	defer f.Close()
 
@@ -101,7 +103,8 @@ func checksum(f *os.File, sha string) error {
 func runCommand(cmd *exec.Cmd) (bool, []byte) {
 	ret, err := cmd.Output()
 	if err != nil {
-		if exit, ok := err.(*exec.ExitError); ok {
+		var exit *exec.ExitError
+		if ok := errors.As(err, &exit); ok {
 			if _, ok := exit.Sys().(syscall.WaitStatus); ok {
 				return false, ret
 			}

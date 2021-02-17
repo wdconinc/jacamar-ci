@@ -54,7 +54,7 @@ func processFlow(
 	}
 
 	if err := u.identifyDirectories(cfg.General(), env.RequiredEnv, jwtClaims); err != nil {
-		return UserContext{}, fmt.Errorf("unable to identify target directories: %v", err)
+		return UserContext{}, fmt.Errorf("unable to identify target directories: %w", err)
 	}
 
 	return *u, nil
