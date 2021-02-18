@@ -96,25 +96,13 @@ test-dind:
 test-quality: 
 	# https://github.com/golangci/golangci-lint
 	golangci-lint --version
-	golangci-lint run \
-		-E bodyclose \
-		-E dogsled \
-		-E dupl \
-		-E errcheck \
-		-E funlen \
-		-E gocognit \
-		-E goconst \
-		-E godot \
-		-E godox \
-		-E gofmt \
-		-E gosec \
-		-E lll \
-		-E maligned \
-		-E misspell \
-		-E nakedret \
-		-E scopelint \
-		-E unparam \
-		-E whitespace
+	golangci-lint run
+
+.PHONY: test-security
+test-security:
+	# https://github.com/securego/gosec
+	gosec --version
+	gosec -exclude-dir=tools -exclude-dir=test  -exclude-dir=build ./...
 
 .PHONY: coverage
 coverage:

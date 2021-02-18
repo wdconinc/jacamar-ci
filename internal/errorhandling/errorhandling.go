@@ -11,6 +11,8 @@
 package errorhandling
 
 import (
+	"errors"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
@@ -95,8 +97,9 @@ func MessageError(
 	e error,
 ) {
 	if requireObfuscation(c) {
-		if !c.UnobfuscatedError && IsObfuscatedErr(e) {
-			e.(ObfuscatedErr).obfuscate()
+		var tmpErr ObfuscatedErr
+		if !c.UnobfuscatedError && IsObfuscatedErr(e, &tmpErr) {
+			tmpErr.obfuscate()
 		}
 	}
 	stdErr(c, e.Error(), msg)
@@ -110,7 +113,7 @@ func stdErr(c arguments.ConcreteArgs, s string, msg logging.Messenger) {
 	}
 }
 
-func IsObfuscatedErr(e error) bool {
-	_, ok := e.(ObfuscatedErr)
+func IsObfuscatedErr(err error, tarErr *ObfuscatedErr) bool {
+	ok := errors.As(err, tarErr)
 	return ok
 }

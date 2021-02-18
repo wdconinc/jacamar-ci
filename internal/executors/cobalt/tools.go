@@ -42,7 +42,7 @@ func qsubJobID(out string) (string, error) {
 func exitStatus(log string) (es string, err error) {
 	f, err := os.Open(filepath.Clean(log))
 	if err != nil {
-		return "", fmt.Errorf("unable to open CobaltLog: %v", err)
+		return "", fmt.Errorf("unable to open CobaltLog: %w", err)
 	}
 	defer f.Close()
 
@@ -54,7 +54,7 @@ func exitStatus(log string) (es string, err error) {
 		}
 	}
 	if err := sc.Err(); err != nil {
-		return "", fmt.Errorf("scanner error: %v", err)
+		return "", fmt.Errorf("scanner error: %w", err)
 	}
 
 	return "1", errors.New("unable to find successful exit code in CobaltLog")

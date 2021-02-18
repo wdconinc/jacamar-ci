@@ -52,6 +52,8 @@ func init() {
 }
 
 func Test_establishAbstract(t *testing.T) {
+	var tarErr errorhandling.ObfuscatedErr
+
 	done := make(chan struct{})
 	defer close(done)
 
@@ -69,7 +71,7 @@ func Test_establishAbstract(t *testing.T) {
 			},
 			msg: m,
 			assertError: func(t *testing.T, err error) {
-				assert.True(t, errorhandling.IsObfuscatedErr(err), "expect obfuscated error type")
+				assert.True(t, errorhandling.IsObfuscatedErr(err, &tarErr), "expect obfuscated error type")
 			},
 		},
 		"config_exec - failed to authorize user": {
@@ -81,7 +83,7 @@ func Test_establishAbstract(t *testing.T) {
 			msg:       m,
 			targetEnv: workingCfgEnv,
 			assertError: func(t *testing.T, err error) {
-				assert.True(t, errorhandling.IsObfuscatedErr(err), "expect obfuscated error type")
+				assert.True(t, errorhandling.IsObfuscatedErr(err, &tarErr), "expect obfuscated error type")
 			},
 		},
 	}
