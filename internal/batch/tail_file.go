@@ -84,6 +84,9 @@ func watch(filename string, done chan struct{}, msg logging.Messenger) {
 		msg.Warn(err.Error())
 		return
 	}
+
+	/* #nosec */
+	// file is not written too
 	defer file.Close()
 
 	go func() {

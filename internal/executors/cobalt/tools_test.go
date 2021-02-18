@@ -28,7 +28,7 @@ func Test_createFiles(t *testing.T) {
 				for _, f := range s {
 					info, err := os.Stat(f)
 					assert.NoError(t, err, "unable to state file")
-					assert.Equal(t, "-rwx------", info.Mode().String())
+					assert.Equal(t, "-rw-------", info.Mode().String())
 				}
 			},
 		},

@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"reflect"
 	"syscall"
 
@@ -68,6 +69,9 @@ func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
 
 // fileStatus verifies the presence of the file, permissions, and it's checksum in advance.
 func fileStatus(file, sha string) (err error) {
+	file, _ = filepath.Abs(file)
+	/* #nosec */
+	// variable file path required
 	f, err := os.Open(file)
 	if err != nil {
 		return fmt.Errorf("unable to open file: %w", err)
