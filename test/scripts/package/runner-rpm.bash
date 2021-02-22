@@ -23,10 +23,6 @@ build() {
     ${CI_PROJECT_DIR}/rpmbuild/SPECS/gitlab-runner-ecp.spec
 
   cp \
-    ${CI_PROJECT_DIR}/build/package/rpm/patches/runner_federation.patch \
-    ${CI_PROJECT_DIR}/rpmbuild/SOURCES/runner_federation.patch
-
-  cp \
     ${CI_PROJECT_DIR}/build/package/rpm/patches/runner_trusted.patch \
     ${CI_PROJECT_DIR}/rpmbuild/SOURCES/runner_trusted.patch
 

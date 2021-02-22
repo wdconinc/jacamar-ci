@@ -1,17 +1,19 @@
 diff -uNr gitlab-runner/executors/custom/custom.go gitlab-runner-t/executors/custom/custom.go
---- gitlab-runner/executors/custom/custom.go	2020-09-18 05:13:48.000000000 -0600
-+++ gitlab-runner-t/executors/custom/custom.go	2020-10-08 08:03:25.000000000 -0600
-@@ -206,6 +206,14 @@
+--- gitlab-runner/executors/custom/custom.go	2021-02-22 14:31:22.000000000 -0700
++++ gitlab-runner-t/executors/custom/custom.go	2021-02-22 11:47:08.000000000 -0700
+@@ -225,6 +225,16 @@
  		cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("CUSTOM_ENV_%s=%s", variable.Key, variable.Value))
  	}
  
-+	cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("TRUSTED_CI_JOB_ID=%d", e.Build.ID))
-+	cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("TRUSTED_CI_JOB_TOKEN=%s", e.Build.Token))
-+	cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("TRUSTED_CI_SERVER_URL=%s", e.Build.Runner.URL))
-+	cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("TRUSTED_CI_CONCURRENT_PROJECT_ID=%d", e.Build.ProjectRunnerID))
-+	cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("TRUSTED_CI_RUNNER_SHORT_TOKEN=%s", e.Build.Runner.ShortDescription()))
-+	cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("TRUSTED_CI_BUILDS_DIR=%s", e.Build.BuildDir))
-+	cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("TRUSTED_CI_CACHE_DIR=%s", e.Build.CacheDir))
++	cmdOpts.Env = append(cmdOpts.Env, []string{
++		fmt.Sprintf("TRUSTED_CI_JOB_ID=%d", e.Build.ID),
++		fmt.Sprintf("TRUSTED_CI_JOB_TOKEN=%s", e.Build.Token),
++		fmt.Sprintf("TRUSTED_CI_SERVER_URL=%s", e.Build.Runner.URL),
++		fmt.Sprintf("TRUSTED_CI_CONCURRENT_PROJECT_ID=%d", e.Build.ProjectRunnerID),
++		fmt.Sprintf("TRUSTED_CI_RUNNER_SHORT_TOKEN=%s", e.Build.Runner.ShortDescription()),
++		fmt.Sprintf("TRUSTED_CI_BUILDS_DIR=%s", e.Build.BuildDir),
++		fmt.Sprintf("TRUSTED_CI_CACHE_DIR=%s", e.Build.CacheDir),
++	}...)
 +
  	return commandFactory(ctx, opts.executable, opts.args, cmdOpts)
  }

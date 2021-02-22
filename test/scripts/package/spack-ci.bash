@@ -16,7 +16,7 @@ source spack/share/spack/setup-env.sh
 pushd ${CI_PROJECT_DIR}/test/spack/gitlab
     spack env activate .
     spack external find git go tar
-    spack install jacamar-ci ^gitlab-runner+jacamar+federation
+    spack install jacamar-ci ^gitlab-runner+jacamar
     spack test run
     spack test results -l
 popd
