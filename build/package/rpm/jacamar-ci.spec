@@ -22,6 +22,8 @@ BuildRequires:  make
 Requires:       bash
 Requires:       gitlab-runner-ecp
 
+%global jac /opt/jacamar
+
 %description
 Jacamar CI is an open source project designed to provide a bridge
 between traditional GitLab CI pipelines and HPC resources. All this
@@ -43,9 +45,14 @@ make build VERSION=%{version}
 
 %install
 
-make install PREFIX=%{buildroot}%{_prefix}
+mkdir -p %{buildroot}%{jac}/bin
+mkdir -p %{buildroot}%{_bindir}
+
+install -m 700 binaries/jacamar-auth %{buildroot}%{jac}/bin
+install -m 755 binaries/jacamar %{buildroot}%{_bindir}
 
 %files
 
+%attr(0700, root, root) %{jac}
 %{_bindir}/jacamar
-%{_bindir}/jacamar-auth
+
