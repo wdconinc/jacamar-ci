@@ -1,0 +1,21 @@
+diff --git a/executors/custom/custom.go b/executors/custom/custom.go
+index b28b9ee27..cb6f4632b 100644
+--- a/executors/custom/custom.go
++++ b/executors/custom/custom.go
+@@ -225,6 +225,16 @@ func (e *executor) prepareCommand(ctx context.Context, opts prepareCommandOpts)
+ 		cmdOpts.Env = append(cmdOpts.Env, fmt.Sprintf("CUSTOM_ENV_%s=%s", variable.Key, variable.Value))
+ 	}
+ 
++	cmdOpts.Env = append(cmdOpts.Env, []string{
++		fmt.Sprintf("TRUSTED_CI_JOB_ID=%d", e.Build.ID),
++		fmt.Sprintf("TRUSTED_CI_JOB_TOKEN=%s", e.Build.Token),
++		fmt.Sprintf("TRUSTED_CI_SERVER_URL=%s", e.Build.Runner.URL),
++		fmt.Sprintf("TRUSTED_CI_CONCURRENT_PROJECT_ID=%d", e.Build.ProjectRunnerID),
++		fmt.Sprintf("TRUSTED_CI_RUNNER_SHORT_TOKEN=%s", e.Build.Runner.ShortDescription()),
++		fmt.Sprintf("TRUSTED_CI_BUILDS_DIR=%s", e.Build.BuildDir),
++		fmt.Sprintf("TRUSTED_CI_CACHE_DIR=%s", e.Build.CacheDir),
++	}...)
++
+ 	return commandFactory(ctx, opts.executable, opts.args, cmdOpts)
+ }
+ 

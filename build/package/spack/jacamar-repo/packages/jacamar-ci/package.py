@@ -19,6 +19,7 @@ class JacamarCi(MakefilePackage):
     executables = ['jacamar', 'jacamar-auth']
 
     version('develop', branch='develop')
+    version('0.4.1', sha256='f2f6a34ce49d141bb6a7855d5e5ba7886f7e4bff393a17204c1479b650d6fa31')
     version('0.4.0', sha256='df73480db56c99e0ca998dda91d8513289a3daef561fb9c64f270cac667b3023')
     version('0.3.2', sha256='882585b3a8a43d2dcc02e39e1e389a64c4857496250a4c5e66800dbbae85684e')
 

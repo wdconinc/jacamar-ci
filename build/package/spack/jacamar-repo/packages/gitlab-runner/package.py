@@ -26,12 +26,8 @@ class GitlabRunner(MakefilePackage):
     depends_on('tar', type=('run'))
     
     variant('jacamar', default=False, description='Support for Jacamar custom executor driver.')
-    patch('jacamar_b4cde22ee.patch', when='+jacamar',
-          sha256='395c4a2f157f6a791bce44110fb80aae12b343da088f46664eaffee0a70f8d6d')
-    
-    variant('federation', default=False, description='Support for the ECP Federated runner registration process.')
-    patch('federation_b4abe98c0.patch', when='+federation',
-          sha256='9681aac2680f37ae30977359c7a74805b476dfa2430799f6f23f9fbbdb0a5a5e')
+    patch('jacamar_b28b9ee27.patch', when='+jacamar',
+          sha256='238e97dd4cbca9d3ea36c2b590450e5d2491786164f41c923ee9bb7e8618dbc6')
 
     @classmethod
     def determine_spec_details(cls, prefix, exes_in_prefix):
