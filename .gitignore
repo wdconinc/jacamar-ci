@@ -11,6 +11,7 @@ rpmbuild/
 cmd/jacamar/jacamar
 cmd/jacamar-auth/jacamar-auth
 jacamar-ci-v*.tar.xz
+gitlab-runner-ecp-v*.tar.xz
 jacamar-config-*.toml
 *.so
 
