@@ -137,8 +137,8 @@ exit 0
 			filepath: "../../test/testdata/job-scripts/ci/broker_rules",
 			stage:    "after_script",
 			r: Rules{
-				TrustedURL:      "https://gitlab.example.gov",
-				TargetURL:       "https://broker.example.gov",
+				TrustedHost:     "gitlab.example.gov",
+				TargetHost:      "broker.example.gov",
 				TrustedJobToken: "ciJobToken",
 				TargetJobToken:  "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
 			},

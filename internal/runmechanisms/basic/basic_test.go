@@ -7,6 +7,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
@@ -29,6 +30,7 @@ type basicTests struct {
 	msg     logging.Messenger
 
 	assertError  func(*testing.T, error)
+	assertRules  func(*testing.T, *augmenter.Rules)
 	assertString func(*testing.T, string)
 }
 
@@ -128,7 +130,7 @@ func Test_mechanism_TransferScript(t *testing.T) {
 			cfgAuth: configure.Auth{
 				MaxEnvChars: 1000,
 				Broker: configure.Broker{
-					URL: "gitlab.example.gov",
+					URL: "https://gitlab.example.gov",
 				},
 			},
 			cmdr: m,
@@ -147,6 +149,95 @@ func Test_mechanism_TransferScript(t *testing.T) {
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
+			}
+		})
+	}
+}
+
+func Test_brokerRules(t *testing.T) {
+	tests := map[string]basicTests{
+		"invalid trusted URL identified": {
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					ServerURL: "://example.com",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unable to parse trusted server URL: parse \"://example.com\": missing protocol scheme")
+			},
+		},
+		"invalid target URL identified": {
+			cfgAuth: configure.Auth{
+				Broker: configure.Broker{
+					URL: "://example.com",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unable to parse configured target URL: parse \"://example.com\": missing protocol scheme")
+			},
+		},
+		"URL schemes do not match": {
+			cfgAuth: configure.Auth{
+				Broker: configure.Broker{
+					URL: "http://broker.example.com",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					ServerURL: "https://gitlab.example.com",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "URL schemes for configured target (http://broker.example.com) does not match trusted (https://gitlab.example.com)")
+			},
+		},
+		"correctly configured broker rules": {
+			cfgAuth: configure.Auth{
+				Broker: configure.Broker{
+					URL: "https://broker.example.com",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					ServerURL: "https://gitlab.example.com",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BrokerToken: "BrokerToken",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertRules: func(t *testing.T, rules *augmenter.Rules) {
+				if rules == nil {
+					assert.NotNil(t, rules)
+					return
+				}
+				assert.Equal(t,
+					augmenter.Rules{
+						TrustedHost:     "gitlab.example.com",
+						TargetHost:      "broker.example.com",
+						TrustedJobToken: "TestToken",
+						TargetJobToken:  "BrokerToken",
+					},
+					*rules,
+				)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			os.Setenv("TRUSTED_CI_JOB_TOKEN", "TestToken")
+			rules := &augmenter.Rules{}
+
+			err := brokerRules(rules, tt.env, tt.cfgAuth)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+			if tt.assertRules != nil {
+				tt.assertRules(t, rules)
 			}
 		})
 	}
