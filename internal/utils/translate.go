@@ -94,7 +94,9 @@ func translateConfiguration(arg arguments.TranslateCmd) error {
 
 func loadGitLabCfg(file string) (cfg gitlabCfg, err error) {
 	var r []byte
-	file, _ = filepath.Abs(filepath.Clean(file))
+	file, _ = filepath.Abs(file)
+	/* #nosec */
+	// variable file path required
 	r, err = ioutil.ReadFile(file)
 	if err != nil {
 		return

@@ -17,8 +17,6 @@ security:
   script:
     - curl -sfL https://raw.githubusercontent.com/securego/gosec/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v${GOSEC_VERSION}
     - make test-security
-  # Allow failures until all warning messages can be addresses in subsequent MRs.
-  allow_failure: true
 
 gotest:
   <<: *test-base

@@ -208,6 +208,8 @@ func gitRemoveToken(s string) string {
 }
 
 func openScript(filepath string) (s []string, err error) {
+	/* #nosec */
+	// variable file path required
 	b, err := ioutil.ReadFile(filepath)
 	if err != nil {
 		return
@@ -265,14 +267,20 @@ func CreateGitAskpass(dir, token string) error {
 	}
 
 	dir += "/pass"
+	/* #nosec */
+	// creating script, 700 permissions required
 	file, err := os.OpenFile(dir, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0700)
 	if err != nil {
 		return err
 	}
-	defer file.Close()
 
 	_, err = file.WriteString(fmt.Sprintf("#!/usr/bin/env bash\n\nbuiltin echo %s", token))
 	if err != nil {
+		_ = file.Close()
+		return err
+	}
+
+	if err := file.Close(); err != nil {
 		return err
 	}
 
