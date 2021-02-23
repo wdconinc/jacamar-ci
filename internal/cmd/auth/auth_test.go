@@ -2,6 +2,8 @@ package auth
 
 import (
 	"errors"
+	"os"
+	"os/user"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -24,10 +26,12 @@ type authTests struct {
 	opt       configure.Auth
 	targetEnv map[string]string
 
-	msg *mock_logging.MockMessenger
+	auth *mock_authuser.MockAuthorized
+	msg  *mock_logging.MockMessenger
 
 	assertError    func(*testing.T, error)
 	assertAbstract func(*testing.T, *executors.AbstractExecutor)
+	assertDir      func(*testing.T, string)
 }
 
 var (
@@ -269,6 +273,67 @@ func Test_jacamarCmd(t *testing.T) {
 			got := jacamarCmd(tt.auth, tt.stage)
 
 			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func Test_rootDirManagement(t *testing.T) {
+	cur, _ := user.Current()
+	if cur.Uid != "0" {
+		t.Skip("rootDirManagement tests must be run as root")
+	}
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	// create new directory
+	newDir := t.TempDir()
+	create := mock_authuser.NewMockAuthorized(ctrl)
+	create.EXPECT().BaseDir().Return(newDir).AnyTimes()
+	create.EXPECT().IntegerID().Return(0, 0, nil)
+
+	// chmod on existing directory
+	chmodDir := t.TempDir()
+	_ = os.Chmod(chmodDir, 0770)
+	existing := mock_authuser.NewMockAuthorized(ctrl)
+	existing.EXPECT().BaseDir().Return(chmodDir).AnyTimes()
+	existing.EXPECT().IntegerID().Return(0, 0, nil)
+
+	tests := map[string]authTests{
+		"create new directory": {
+			auth: create,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertDir: func(t *testing.T, dir string) {
+				info, err := os.Stat(dir)
+				assert.NoError(t, err, "unable to stat directory")
+				assert.Equal(t, "drwx------", info.Mode().String())
+			},
+		},
+		"chmod on existing directory": {
+			auth: existing,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertDir: func(t *testing.T, dir string) {
+				info, err := os.Stat(dir)
+				assert.NoError(t, err, "unable to stat directory")
+				assert.Equal(t, "drwx------", info.Mode().String())
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			err := rootDirManagement(tt.auth)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+			if tt.assertDir != nil {
+				tt.assertDir(t, tt.auth.BaseDir())
+			}
 		})
 	}
 }
