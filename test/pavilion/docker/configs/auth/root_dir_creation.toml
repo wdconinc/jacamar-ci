@@ -1,0 +1,8 @@
+[general]
+executor = "shell"
+data_dir = "/dir/test"
+kill_timeout = "10s"
+
+[auth]
+downscope = "setuid"
+root_dir_creation = true

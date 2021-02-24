@@ -29,11 +29,12 @@ type Rules struct {
 	// and as such may not be present. On shared/static resources enabling this may
 	// break concurrently running job.
 	AllowUserCredentials bool
-	// TrustedURL is the trusted upstream URL used in find-and-replace functionality.
-	TrustedURL string
-	// TargetURL replaces all instances of TrustedURL. You must provide both Trusted
+	// TrustedHost is the trusted upstream hostname (e.g., gitlab.example.com )used in
+	// find-and-replace functionality.
+	TrustedHost string
+	// TargetHost replaces all instances of TrustedURL. You must provide both Trusted
 	// and Target values.
-	TargetURL string
+	TargetHost string
 	// TrustedJobToken will act as a trust worthy source for the existing CI_JOB_TOKEN to
 	// assist in replacing all instance without the need to rely on a static list of
 	// variables. At this time it is required to supply a value if you are going to
@@ -102,8 +103,8 @@ func (r Rules) realize(stage, dir string, eval []string) []string {
 	case len(r.redactedPrefixes) != 0:
 		eval = r.redactVars(eval)
 		fallthrough
-	case r.TrustedURL != "" && r.TargetURL != "":
-		eval = replaceSlice(eval, urlHost(r.TrustedURL), urlHost(r.TargetURL))
+	case r.TrustedHost != "" && r.TargetHost != "":
+		eval = replaceSlice(eval, urlHost(r.TrustedHost), urlHost(r.TargetHost))
 		fallthrough
 	case r.TrustedJobToken != "" && r.TargetJobToken != "":
 		eval = replaceSlice(eval, r.TrustedJobToken, r.TargetJobToken)
@@ -207,6 +208,8 @@ func gitRemoveToken(s string) string {
 }
 
 func openScript(filepath string) (s []string, err error) {
+	/* #nosec */
+	// variable file path required
 	b, err := ioutil.ReadFile(filepath)
 	if err != nil {
 		return
@@ -264,14 +267,20 @@ func CreateGitAskpass(dir, token string) error {
 	}
 
 	dir += "/pass"
+	/* #nosec */
+	// creating script, 700 permissions required
 	file, err := os.OpenFile(dir, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0700)
 	if err != nil {
 		return err
 	}
-	defer file.Close()
 
 	_, err = file.WriteString(fmt.Sprintf("#!/usr/bin/env bash\n\nbuiltin echo %s", token))
 	if err != nil {
+		_ = file.Close()
+		return err
+	}
+
+	if err := file.Close(); err != nil {
 		return err
 	}
 

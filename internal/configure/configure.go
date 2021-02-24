@@ -85,6 +85,9 @@ type Auth struct {
 	// ListsPreValidation indicates if the allow/block list rules should be observed
 	// prior to the execution of the RunAS validate script.
 	ListsPreValidation bool `toml:"lists_pre_validation"`
+	// RootDirCreation indicates if the trusted root level directory (e.g. 0700 permissions)
+	// will be created and chown called.
+	RootDirCreation bool `toml:"root_dir_creation"`
 
 	Logging Logging `toml:"logging"`
 	Broker  Broker  `toml:"broker"`

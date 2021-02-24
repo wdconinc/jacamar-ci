@@ -11,6 +11,8 @@ user_blocklist = ["g1", "g2"]
 groups_allowlist = ["u2"]
 groups_blocklist = ["g3"]
 shell_allowlist = ["/bin/bash"]
+lists_pre_validation = true
+root_dir_creation = true
 
     [auth.runas]
     validation_script = "valid.bash"

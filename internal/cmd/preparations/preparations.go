@@ -128,6 +128,6 @@ func execOptions(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit 
 			exit,
 		)
 	}
-	os.Setenv(configure.EnvVariable, ec)
+	_ = os.Setenv(configure.EnvVariable, ec)
 	ae.ExecOptions = ec
 }

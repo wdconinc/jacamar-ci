@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/brokercomms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
@@ -169,6 +170,17 @@ func newRunner(
 }
 
 func prepareExec(ae *executors.AbstractExecutor) {
+	if (ae.Cfg.Auth()).RootDirCreation {
+		if err := rootDirManagement(ae.Auth); err != nil {
+			errorhandling.MessageError(
+				arguments.ConcreteArgs{Prepare: &arguments.PrepareCmd{}},
+				ae.Msg,
+				errorhandling.NewAuthError(fmt.Errorf("error managaing base directory: %w", err)),
+			)
+			sysExit()
+		}
+	}
+
 	cmd := jacamarCmd(ae.Cfg.Auth(), "prepare")
 	if err := ae.Runner.PipeOutput(cmd); err != nil {
 		ae.SysLog.Debug(
@@ -247,6 +259,38 @@ func jacamarCmd(auth configure.Auth, stage string) string {
 
 	b.WriteString(" " + stage)
 	return b.String()
+}
+
+// rootDirManagement creates/manages the root directory for an authorization user during
+// the privileged authorization process.
+func rootDirManagement(auth authuser.Authorized) error {
+	dir := auth.BaseDir()
+	info, err := os.Stat(dir)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+
+	if os.IsNotExist(err) {
+		/* #nosec */
+		// directory 700 permissions required
+		if err = os.Mkdir(dir, 0700); err != nil {
+			return err
+		}
+	} else if info.Mode().String() != "drwx------" {
+		/* #nosec */
+		// directory 700 permissions required
+		if err = os.Chmod(dir, 0700); err != nil {
+			return err
+		}
+	}
+
+	// enforce permissions
+	uid, gid, err := auth.IntegerID()
+	if err != nil {
+		return err
+	}
+
+	return os.Chown(dir, uid, gid)
 }
 
 func init() {

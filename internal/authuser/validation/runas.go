@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	// pluginSymName is the expected symbol name (pkg plugin)
+	// pluginSymName is the expected symbol name (pkg plugin).
 	pluginSymName = "Validate"
 )
 
@@ -181,6 +181,8 @@ func invokeRunAsScript(
 	initializer jp.RunAsInit,
 ) (bool, []byte) {
 	var cmd *exec.Cmd
+	/* #nosec */
+	// launching subprocess with variables required
 	if initializer.TargetUser != "" {
 		cmd = exec.Command(script, initializer.TargetUser, initializer.CurrentUser)
 	} else {

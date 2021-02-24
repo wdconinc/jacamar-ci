@@ -11,8 +11,7 @@ Packager:       ECP CI Infrastructure <ecp-ci-infrastructure@elist.ornl.gov>
 License:        MIT
 URL:            https://gitlab.com/gitlab-org/gitlab-runner
 Source0:        https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v%{version}/gitlab-runner-v%{version}.tar.gz
-Patch0:         runner_federation.patch
-Patch1:         runner_trusted.patch
+Patch0:         runner_trusted.patch
 
 # Go is required for build but a newer version (see go.mod)
 # than is available on most distributions.
@@ -40,7 +39,7 @@ Provides:       gitlab-runner = %{version}-1
 The GitLab Runner is used in conjunctions with a GitLab server to
 execute CI/CD jobs and convey ongoing results back. This release
 contains ECP focused patches that enable support for the custom
-executor driver Jacamar CI and the verification of federated jobs.
+executor driver Jacamar CI.
 
 %prep
 %if %{defined _sha256sum}
@@ -49,7 +48,6 @@ echo "%{_sha256sum}  %SOURCE0" | sha256sum -c -
 %setup -q -n gitlab-runner-v%{version}
 
 %patch0 -p1
-%patch1 -p1
 
 %build
 

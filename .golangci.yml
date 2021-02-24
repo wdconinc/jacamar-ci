@@ -3,8 +3,8 @@ run:
   issues-exit-code: 1
   tests: false
   skip-dirs:
-    - test/
     - build/
+    - test/
     - tools/
   skip-dirs-use-default: true
   skip-files:
@@ -39,6 +39,8 @@ linters-settings:
     tab-width: 1
   maligned:
     suggest-new: true
+  misspell:
+    locale: US
   nakedret:
     max-func-lines: 30
   unparam:
@@ -48,13 +50,25 @@ linters-settings:
 
 
 linters:
+  disable-all: true
   enable:
-    - megacheck
-    - govet
-    - prealloc
+    - bodyclose
+    - dogsled
+    - dupl
+    - errcheck
+    - funlen
+    - gocognit
+    - goconst
+    - godot
+    - godox
+    - gofmt
+    - lll
     - maligned
-  disable: []
-  disable-all: false
+    - misspell
+    - nakedret
+    - scopelint
+    - unparam
+    - whitespace
   presets:
     - bugs
     - unused

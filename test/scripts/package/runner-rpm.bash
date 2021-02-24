@@ -16,21 +16,17 @@ lint() {
 
 build() {
   # rpmdev-setuptree
-  mkdir -p ${CI_PROJECT_DIR}/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+  mkdir -p ${HOME}/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
 
   cp \
     ${CI_PROJECT_DIR}/build/package/rpm/gitlab-runner-ecp.spec \
-    ${CI_PROJECT_DIR}/rpmbuild/SPECS/gitlab-runner-ecp.spec
-
-  cp \
-    ${CI_PROJECT_DIR}/build/package/rpm/patches/runner_federation.patch \
-    ${CI_PROJECT_DIR}/rpmbuild/SOURCES/runner_federation.patch
+    ${HOME}/rpmbuild/SPECS/gitlab-runner-ecp.spec
 
   cp \
     ${CI_PROJECT_DIR}/build/package/rpm/patches/runner_trusted.patch \
-    ${CI_PROJECT_DIR}/rpmbuild/SOURCES/runner_trusted.patch
+    ${HOME}/rpmbuild/SOURCES/runner_trusted.patch
 
-  pushd ${CI_PROJECT_DIR}/rpmbuild
+  pushd ${HOME}/rpmbuild
     rpmbuild -ba SPECS/gitlab-runner-ecp.spec \
       --define "_topdir `pwd`" \
       --define "_version ${RUNNER_VERSION}" \
@@ -43,7 +39,7 @@ release() {
   mkdir -p ${CI_PROJECT_DIR}/rpms
 
   cp \
-    ${CI_PROJECT_DIR}/rpmbuild/{RPMS/$(uname -m),SRPMS}/* \
+    ${HOME}/rpmbuild/{RPMS/$(uname -m),SRPMS}/* \
     ${CI_PROJECT_DIR}/rpms
 
   GOARCH=$(go env GOARCH)

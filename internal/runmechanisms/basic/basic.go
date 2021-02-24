@@ -80,10 +80,9 @@ func (m *mechanism) TransferScript(
 	}
 
 	if cfg.Broker.URL != "" {
-		rules.TrustedJobToken = os.Getenv("TRUSTED_CI_JOB_TOKEN")
-		rules.TargetJobToken = env.StatefulEnv.BrokerToken
-		rules.TrustedURL = urlScheme(env.RequiredEnv.ServerURL)
-		rules.TargetURL = urlScheme(cfg.Broker.URL)
+		if err := brokerRules(&rules, env, cfg); err != nil {
+			return err
+		}
 	}
 
 	if cfg.RunAs.Federated || cfg.Broker.URL != "" {
@@ -100,9 +99,36 @@ func (m *mechanism) TransferScript(
 	return nil
 }
 
-func urlScheme(s string) string {
-	u, _ := url.Parse(s)
-	return u.Host
+func brokerRules(
+	rules *augmenter.Rules,
+	env envparser.ExecutorEnv,
+	cfg configure.Auth,
+) error {
+	trustURL, err := url.Parse(env.RequiredEnv.ServerURL)
+	if err != nil {
+		return fmt.Errorf("unable to parse trusted server URL: %w", err)
+	}
+
+	tarURL, err := url.Parse(cfg.Broker.URL)
+	if err != nil {
+		return fmt.Errorf("unable to parse configured target URL: %w", err)
+	}
+
+	if tarURL.Scheme != trustURL.Scheme {
+		// We cannot safely support different schemes even for testing.
+		return fmt.Errorf(
+			"URL schemes for configured target (%s) does not match trusted (%s)",
+			cfg.Broker.URL,
+			env.RequiredEnv.ServerURL,
+		)
+	}
+
+	rules.TrustedJobToken = os.Getenv("TRUSTED_CI_JOB_TOKEN")
+	rules.TargetJobToken = env.StatefulEnv.BrokerToken
+	rules.TrustedHost = trustURL.Host
+	rules.TargetHost = tarURL.Host
+
+	return nil
 }
 
 // NewMechanism generates a basic Runner interface that will insert

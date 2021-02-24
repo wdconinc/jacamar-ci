@@ -74,6 +74,8 @@ func TestMessageErr(t *testing.T) {
 }
 
 func TestIsObfuscatedErr(t *testing.T) {
+	var tmpErr ObfuscatedErr
+
 	tests := map[string]struct {
 		e    error
 		want bool
@@ -89,7 +91,7 @@ func TestIsObfuscatedErr(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			if got := IsObfuscatedErr(tt.e); got != tt.want {
+			if got := IsObfuscatedErr(tt.e, &tmpErr); got != tt.want {
 				t.Errorf("IsObfuscatedErr() = %v, want %v", got, tt.want)
 			}
 		})

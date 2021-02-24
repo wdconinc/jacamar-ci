@@ -1,8 +1,30 @@
+## v0.4.2 (February 24, 2020)
+
+### Admin Changes
+
+* When using the supported RPM, `jacamar-auth` application is now deployed
+  to `/opt/jacamar/bin` to best support `CAP_SETUID`/`CAP_SETGID`
+  workflows
+  ([!97](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/97))
+* Configurable `root_dir_creation = true` in Jacamar-Auth supports
+  creation of top level user owned directory by a privileged user
+  ([!99](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/99)).
+* Support for Runner versions 13.8 and removal of federation patch
+  ([!96](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/96)).
+
+### Bug & Development Fixes
+
+* Target server host for script augmentation of target URLs
+  ([!98](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/98)).
+* Improved static analysis and linting during CI process
+  ([!95](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/95),
+  [!94](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/94)).
+
 ## v0.4.1 (February 16, 2020)
 
 ### General Changes
 
-* Added `CheckJWT` to the `rules` package
+* Added *CheckJWT* to the *rules* package
   ([!91](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/91)).
 
 ### Admin Changes

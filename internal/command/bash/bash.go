@@ -79,6 +79,8 @@ func (s *shell) AppendEnv(e []string) {
 }
 
 func (s *shell) build(name string, arg ...string) {
+	/* #nosec */
+	// launching subprocess with variables required
 	cmd := exec.Command(name, arg...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	s.cmd = cmd
