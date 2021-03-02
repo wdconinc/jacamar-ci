@@ -6,10 +6,6 @@
 
 <!-- Steps that can be taken to reproduce the issue. -->
 
-## Current behavior
-
-<!-- Additional details on current bug behavior. -->
-
 ## Expected behavior
 
 <!-- Description of what is expected. -->

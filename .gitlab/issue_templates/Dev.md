@@ -10,13 +10,9 @@
 
 <!-- Brief summary of issue. -->
 
-## Benefits
+## Benefits/Risks
 
-<!-- Potential benefits from proposal. -->
-
-## Risks
-
-<!-- Risks presented by proposal. -->
+<!-- Potential benefits and/or risks from proposal. -->
 
 ## Components
 
