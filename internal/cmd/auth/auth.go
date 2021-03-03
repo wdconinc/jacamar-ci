@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -28,6 +29,10 @@ import (
 var (
 	// Function to facilitate associated process exit.
 	sysExit, buildExit func()
+)
+
+const (
+	jacamarApp = "jacamar"
 )
 
 // Start initializes the jacamar-auth application process, requires valid command arguments and
@@ -181,7 +186,7 @@ func prepareExec(ae *executors.AbstractExecutor) {
 		}
 	}
 
-	cmd := jacamarCmd(ae.Cfg.Auth(), "prepare")
+	cmd := jacamarCmd(ae.Msg, ae.Cfg.Auth(), "prepare")
 	if err := ae.Runner.PipeOutput(cmd); err != nil {
 		ae.SysLog.Debug(
 			fmt.Sprintf("Error encountered executing prepare_exec: %s", err.Error()),
@@ -209,7 +214,7 @@ func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 		}, " "), ae.Msg, sysExit)
 	}
 
-	cmd := jacamarCmd(ae.Cfg.Auth(), fmt.Sprintf("run env-script %s", c.Run.Stage))
+	cmd := jacamarCmd(ae.Msg, ae.Cfg.Auth(), fmt.Sprintf("run env-script %s", c.Run.Stage))
 	if err := ae.Runner.PipeOutput(cmd); err != nil {
 		ae.SysLog.Debug(strings.Join([]string{
 			"Error encountered executing Jacamar command (",
@@ -225,7 +230,11 @@ func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	ae.Runner.CommandDir(ae.Auth.HomeDir()) // Avoid potential issues with missing data_dir.
 
-	stdin := jacamarCmd(ae.Cfg.Auth(), "cleanup") + " --configuration " + c.Cleanup.Configuration
+	stdin := jacamarCmd(
+		ae.Msg,
+		ae.Cfg.Auth(),
+		"cleanup",
+	) + " --configuration " + c.Cleanup.Configuration
 	if err := ae.Runner.PipeOutput(stdin); err != nil {
 		ae.SysLog.Debug(
 			fmt.Sprintf("Error encountered executing cleanup_exec: %s", err.Error()),
@@ -236,7 +245,7 @@ func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 }
 
 // jacamarCmd builds a valid stdin to invoke Jacamar via a defined run mechanism.
-func jacamarCmd(auth configure.Auth, stage string) string {
+func jacamarCmd(msg logging.Messenger, auth configure.Auth, stage string) string {
 	var b bytes.Buffer
 
 	if auth.SourceScript != "" {
@@ -251,10 +260,21 @@ func jacamarCmd(auth configure.Auth, stage string) string {
 			if !strings.HasSuffix(auth.JacamarPath, "/") {
 				b.WriteString("/")
 			}
-			b.WriteString("jacamar")
+			b.WriteString(jacamarApp)
 		}
 	} else {
-		b.WriteString("jacamar")
+		path, err := exec.LookPath(jacamarApp)
+		if err != nil {
+			msg.Warn(fmt.Sprintf(
+				"unable to identify %s on path during authorization, reverting to default",
+				jacamarApp,
+			))
+
+			// When nothing is found default to /usr/bin as JacamarPath
+			b.WriteString("/usr/bin/")
+			b.WriteString(jacamarApp)
+		}
+		b.WriteString(path)
 	}
 
 	b.WriteString(" " + stage)
