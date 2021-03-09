@@ -4,7 +4,8 @@ RUN adduser -q user \
     && adduser -q teser \
     && adduser -q passtest \
     && adduser -q overuser \
-    && adduser -q newuser
+    && adduser -q newuser \
+    && adduser -q sudo_user
 
 ARG PAV_SHA="dde1d79072ef8580ec571af4eadb6e6e8009be36"
 
@@ -14,8 +15,10 @@ RUN apt-get update \
         git \
         make \
         procps \
+        sudo \
         rsyslog \
         wget \
+    && echo "sudo_user ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
     && touch /var/log/syslog \
     && git clone -q https://github.com/hpc/pavilion2.git \
     && cd pavilion2 \

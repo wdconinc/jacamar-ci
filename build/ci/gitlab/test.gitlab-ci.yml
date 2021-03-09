@@ -52,3 +52,8 @@ slurm-tests:
   <<: *pavilion-tests
   script:
     - make pav-docker-slurm
+
+sudo-tests:
+  <<: *pavilion-tests
+  script:
+    - make pav-docker-sudo

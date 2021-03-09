@@ -1,0 +1,151 @@
+_cfg-env:
+  variables:
+    configs: $CI_PROJECT_DIR/test/pavilion/docker/configs
+    scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
+    plugins: $CI_PROJECT_DIR/test/pavilion/shared/plugins
+  run:
+    env:
+      TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
+      TRUSTED_CI_JOB_ID: 123
+      TRUSTED_CI_JOB_TOKEN: T0k3n4Job
+      # "job_id": "123"
+      # "namespace_id": "1001",
+      # "pipeline_id": "456",
+      # "project_id": "2002",
+      # "project_path": "slug/test"
+      # "user_email": "user@example.com",
+      # "user_id": "789",
+      # "user_login": "user"
+      # "sub": "job_123"
+      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImV4cCI6MzI0OTE4MjAxNjB9.Jpmsk3TTZL6eeqM4pvBKW4ZFse39hmqjr5kFmepEzqo0kFse8b52ub-9R8OYkmOZSGO_IComJ1N0yPvEmQE1P00Ab7S2wLBuBuOaeCzxxd6z2Ns2dcCN1B572SRyJlyYSPP2L9hXF-C0RAHCYfd6TOWphagTC_O2YmszPjYwYIVmiLZfd8e2L0cPEniMy2GhL5t3yRQztaLdHaiF_D3d8PszwZqfo4wRdPF64WKL1CJtF7klFWHFLl1fVCQGD95rus4jJIjg03sr2Z2hADSAwm_vN69R30kFsJT1bRzuJEG_LvDPQiGBFwPVZsOVFiIRvJ0QkB8LxwSttenCLP0mYA
+      TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
+      TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
+
+_user-home-dir:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /home/user/.jacamar-ci
+      JACAMAR_CI_BUILDS_DIR: /home/user/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: user
+
+_user-authorized-sudo:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      # test/pavilion/docker/configs/sudo/user_authorized_sudo.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKCltiYXRjaF0KICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic3VkbyIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL2RvY2tlci9zY3JpcHRzIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgbGlzdHNfcHJlX3ZhbGlkYXRpb24gPSBmYWxzZQogIHJvb3RfZGlyX2NyZWF0aW9uID0gZmFsc2UKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCg==
+
+###############################################################################
+#  misc/basic tests (1-19)
+###############################################################################
+
+basic_1:
+  summary: Verify Jacamar-Auth binary and version.
+  run:
+    cmds:
+      - jacamar-auth --help
+      - jacamar-auth --version
+  results:
+      evaluate:
+        result: 'return_value == 0'
+
+###############################################################################
+# config_exec tests (100-199)
+###############################################################################
+
+config-setuid-valid_100:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/sudo/user_authorized_sudo.toml'
+  results:
+    parse:
+      regex:
+        - key: username
+          regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+          action: store_true
+        - key: builds_dir
+          regex: '"JACAMAR_CI_BASE_DIR":"/home/user/.jacamar-ci"'
+          action: store_true
+    evaluate:
+      result: 'builds_dir and username'
+
+###############################################################################
+# prepare_exec tests (200-299)
+###############################################################################
+
+prepare-setuid-valid_200:
+  inherits_from: _user-authorized-sudo
+  summary: User's job environment prepared successfully.
+  run:
+    cmds:
+      - jacamar-auth prepare
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'uid=\\d*\\(user\\)'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+###############################################################################
+# run_exec tests (300-399)
+###############################################################################
+
+run-setuid-valid_300:
+  inherits_from: _user-authorized-sudo
+  summary: User's job environment run successfully.
+  run:
+    cmds:
+      - 'mkdir -p $JACAMAR_CI_SCRIPT_DIR && chown -R user:user /home/user'
+      - 'touch /tmp/test.bash && echo date >> /tmp/test.bash'
+      - 'jacamar-auth run /tmp/test.bash prepare_script'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'uid=\\d*\\(user\\)'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+run-background-script_301:
+  inherits_from: _user-authorized-sudo
+  summary: Run passing job that background sleep process.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-background.bash /tmp/job-301.bash'
+      - 'jacamar-auth run /tmp/job-301.bash step_script'
+      - 'pgrep sleep -u user || echo "SUCCESS-301"'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'SUCCESS-301'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+###############################################################################
+# cleanup_exec tests (400-499)
+###############################################################################
+
+cleanup-setuid-valid_400:
+  inherits_from: _user-authorized-sudo
+  summary: User's job environment cleanup successfully.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'uid=\\d*\\(user\\)'
+          action: store_true
+    evaluate:
+      result: 'output'

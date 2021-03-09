@@ -120,6 +120,10 @@ pav-docker:
 pav-docker-slurm:
 	@bash ./test/scripts/pav/slurm.bash test
 
+.PHONY: pav-docker-sudo
+pav-docker-sudo:
+	@bash ./test/scripts/pav/sudo.bash test
+
 .PHONY: pav-docker-clean
 pav-docker-clean:
 	@bash ./test/scripts/pav/docker.bash clean

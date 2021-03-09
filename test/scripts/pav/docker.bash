@@ -14,7 +14,7 @@ test() {
   chmod -R 755 "${ROOT_DIR}/test/scripts"
   chmod 777 "${ROOT_DIR}/test/pavilion/docker/working_dir"
 
-  pav_image="registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:latest"
+  pav_image="registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:dde1d79-13.9"
   docker pull ${pav_image}
 
   build_image="registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:latest"
