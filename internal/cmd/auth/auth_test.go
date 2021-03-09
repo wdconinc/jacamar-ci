@@ -2,6 +2,7 @@ package auth
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/user"
 	"testing"
@@ -233,11 +234,21 @@ func Test_runMechanism(t *testing.T) {
 }
 
 func Test_jacamarCmd(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Warn("unable to identify jacamar on path during authorization, reverting to default").Times(2)
+
+	tmpPath := t.TempDir()
+
 	tests := []struct {
-		name  string
-		auth  configure.Auth
-		stage string
-		want  string
+		name     string
+		mockPath func()
+		mockApp  string
+		auth     configure.Auth
+		stage    string
+		want     string
 	}{
 		{
 			name: "source script defined in configuration, prepare stage",
@@ -245,7 +256,7 @@ func Test_jacamarCmd(t *testing.T) {
 				SourceScript: "/ci/profile",
 			},
 			stage: "prepare",
-			want:  "source /ci/profile && exec jacamar prepare",
+			want:  "source /ci/profile && exec /usr/bin/jacamar prepare",
 		}, {
 			name: "jacamar path defined, cleanup stage",
 			auth: configure.Auth{
@@ -257,7 +268,7 @@ func Test_jacamarCmd(t *testing.T) {
 			name:  "no configuration, run stage",
 			auth:  configure.Auth{},
 			stage: "run script sub-stage",
-			want:  "exec jacamar run script sub-stage",
+			want:  "exec /usr/bin/jacamar run script sub-stage",
 		}, {
 			name: "source script and path defined, config stage",
 			auth: configure.Auth{
@@ -266,11 +277,26 @@ func Test_jacamarCmd(t *testing.T) {
 			},
 			stage: "config",
 			want:  "source /ci/profile && exec /bin/jacamar config",
+		}, {
+			name: "jacamar found on path",
+			mockPath: func() {
+				_ = os.Mkdir(tmpPath+"/bin", 0700)
+				file, _ := os.Create(tmpPath + "/bin/jacamar")
+				_ = os.Chmod(file.Name(), 0700)
+				ogPath := os.Getenv("PATH")
+				_ = os.Setenv("PATH", ogPath+":"+tmpPath+"/bin")
+			},
+			stage: "cleanup",
+			want:  fmt.Sprintf("exec %s/bin/jacamar cleanup", tmpPath),
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := jacamarCmd(tt.auth, tt.stage)
+			if tt.mockPath != nil {
+				tt.mockPath()
+			}
+
+			got := jacamarCmd(msg, tt.auth, tt.stage)
 
 			assert.Equal(t, tt.want, got)
 		})
