@@ -14,13 +14,8 @@ export PAV_CONFIG_DIR="${ROOT_DIR}/test/pavilion/docker"
 ci_dir="/builds/ecp-ci/jacamar-ci"
 
 sacctmgr_update() {
-  sleep 10 # wait for database startup
-
-  sacctmgr -i create cluster linux
-  # ignore error adding user
-  sacctmgr -i create user user name=user cluster=linux || echo "Added user"
-
-  slurmctld restart
+  sacctmgr -i create user user name=user || echo "Added user"
+  supervisorctl restart slurmctld > /dev/null
 }
 
 test() {
@@ -31,7 +26,7 @@ test() {
   pav_image="registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:latest"
   docker pull ${pav_image}
 
-  slurm_image="registry.gitlab.com/ecp-ci/jacamar-ci/slurm-tester:latest"
+  slurm_image="registry.gitlab.com/ecp-ci/jacamar-ci/slurm-tester:20.11.3"
   docker pull ${slurm_image}
 
   build_image="registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:latest"
@@ -44,7 +39,7 @@ test() {
     -t ${build_image} \
     bash -c "make build"
 
-  echo "Testing Jacamar + Slurm Executor..."
+  echo "Testing Jacamar + Slurm (CLI) Executor..."
   docker run \
     -h ernie \
     -v "${ROOT_DIR}:${ci_dir}" \
