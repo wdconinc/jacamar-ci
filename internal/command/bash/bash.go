@@ -47,14 +47,16 @@ func (s *shell) ReturnOutput(stdin string) (string, error) {
 	cmd := &exec.Cmd{}
 	s.abs.CloneCmd(s.cmd, cmd)
 
-	b := bytes.Buffer{}
+	var b bytes.Buffer
 	cmd.Stdout = &b
 	cmd.Stderr = &b
 	cmd.Stdin = bytes.NewBufferString(s.prepStdin(stdin))
-
 	err := s.abs.RunCmd(cmd)
 
-	return b.String(), err
+	var sb strings.Builder
+	sb.Write(b.Bytes())
+
+	return sb.String(), err
 }
 
 func (s *shell) prepStdin(stdin string) string {
