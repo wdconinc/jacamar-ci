@@ -41,7 +41,7 @@ func mockAuthWorkingID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().Username().Return("user").AnyTimes()
 	m.EXPECT().HomeDir().Return("/home/user").AnyTimes()
-	m.EXPECT().IntegerID().Return(1001, 2002, nil).Times(1)
+	m.EXPECT().IntegerID().Return(1001, 2002, nil).AnyTimes()
 	return m
 }
 
@@ -386,6 +386,60 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			f := Factory{tt.absCmdr}
 			s, err := f.CreateSetuidShell(tt.auth, tt.broker, tt.state)
+
+			if tt.assertShell != nil {
+				tt.assertShell(t, s)
+			}
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
+}
+
+func TestFactory_CreateSudoShell(t *testing.T) {
+	done := make(chan struct{})
+	defer close(done)
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+
+	cfg := mock_configure.NewMockConfigurer(ctrl)
+	cfg.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	tests := map[string]bashTests{
+		"avoid panic by catching improper factory": {
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(
+					t, err,
+					"AbstractCommander structure is nil, verify factory for CreateSudoShell",
+				)
+			},
+		},
+		"sudo su shell created": {
+			auth:    mockAuthWorkingID(ctrl),
+			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertShell: func(t *testing.T, s *shell) {
+				assert.NotNil(t, s.cmd)
+				assert.Equal(t, s.cmd.Args, []string{
+					"sudo", "-E", "su", "user",
+					"-m", "-s", "/bin/bash", "--pty", "-c",
+				})
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			f := Factory{tt.absCmdr}
+			s, err := f.CreateSudoShell(tt.auth, tt.broker, tt.state)
 
 			if tt.assertShell != nil {
 				tt.assertShell(t, s)

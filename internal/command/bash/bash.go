@@ -21,6 +21,7 @@ type shell struct {
 	cmd            *exec.Cmd
 	etcProfileOnly bool
 	noBashProfile  bool
+	pty            bool
 }
 
 func (s *shell) PipeOutput(stdin string) error {
@@ -34,7 +35,7 @@ func (s *shell) PipeOutput(stdin string) error {
 	var stdoutBuf, stderrBuf bytes.Buffer
 	cmd.Stdout = io.MultiWriter(os.Stdout, &stdoutBuf)
 	cmd.Stderr = io.MultiWriter(os.Stderr, &stderrBuf)
-	cmd.Stdin = bytes.NewBufferString(s.prepStdin(stdin))
+	s.prepStdin(stdin, cmd)
 
 	return s.abs.RunCmd(cmd)
 }
@@ -50,7 +51,8 @@ func (s *shell) ReturnOutput(stdin string) (string, error) {
 	var b bytes.Buffer
 	cmd.Stdout = &b
 	cmd.Stderr = &b
-	cmd.Stdin = bytes.NewBufferString(s.prepStdin(stdin))
+	s.prepStdin(stdin, cmd)
+
 	err := s.abs.RunCmd(cmd)
 
 	var sb strings.Builder
@@ -59,13 +61,18 @@ func (s *shell) ReturnOutput(stdin string) (string, error) {
 	return sb.String(), err
 }
 
-func (s *shell) prepStdin(stdin string) string {
+func (s *shell) prepStdin(stdin string, cmd *exec.Cmd) {
 	var sb strings.Builder
 	if s.etcProfileOnly {
 		sb.WriteString("source /etc/profile\n")
 	}
 	sb.WriteString(stdin)
-	return sb.String()
+
+	if s.pty {
+		cmd.Args = append(cmd.Args, sb.String())
+	} else {
+		cmd.Stdin = bytes.NewBufferString(sb.String())
+	}
 }
 
 func (s *shell) CommandDir(dir string) {
@@ -175,6 +182,34 @@ func (f Factory) CreateSetuidShell(
 	if err := s.targetValidUser(au, broker, state); err != nil {
 		return nil, fmt.Errorf("unable to generate setuid command: %w", err)
 	}
+	s.CommandDir(au.HomeDir())
+
+	return s, nil
+}
+
+// CreateSudoShell  generates a shell targeting the authorized user with downscoping via
+// sudo su.  All future commands will be executed within the users pseudo-terminal and the
+// environment for them is dictated by Jacamar's. It is expected that this is used only
+// as part of a Jacamar-Auth application when downscoping is specified.
+func (f Factory) CreateSudoShell(
+	au authuser.Authorized,
+	broker bool,
+	state envparser.StatefulEnv,
+) (*shell, error) {
+	if f.AbsCmdr == nil {
+		return nil, errors.New(
+			"AbstractCommander structure is nil, verify factory for CreateSudoShell",
+		)
+	}
+
+	s := &shell{
+		abs: f.AbsCmdr,
+		cmd: nil,
+		pty: true,
+	}
+
+	s.build("sudo", "-E", "su", au.Username(), "-m", "-s", "/bin/bash", "--pty", "-c")
+	s.cmd.Env = safeEnv(au, broker, state.BrokerToken)
 	s.CommandDir(au.HomeDir())
 
 	return s, nil

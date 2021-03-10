@@ -150,28 +150,30 @@ func newRunner(
 		)
 	}
 
+	var cmdr command.Commander
 	switch opt.Downscope {
 	case "setuid":
-		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateSetuidShell(
+		cmdr, err = (bash.Factory{AbsCmdr: absCmdr}).CreateSetuidShell(
 			ae.Auth,
 			opt.Broker.URL != "",
 			ae.Env.StatefulEnv,
 		)
-		if err != nil {
-			return nil, err
-		}
-		return basic.NewMechanism(cmdr, ae.Auth), nil
-	case "none":
-		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateStdShell()
-		if err != nil {
-			return nil, err
-		}
-		return basic.NewMechanism(cmdr, ae.Auth), nil
-	default:
-		return nil, errors.New(
-			"invalid runner configuration, ensure supported downscope is defined",
+	case "sudo":
+		cmdr, err = (bash.Factory{AbsCmdr: absCmdr}).CreateSudoShell(
+			ae.Auth,
+			opt.Broker.URL != "",
+			ae.Env.StatefulEnv,
 		)
+	case "none":
+		cmdr, err = (bash.Factory{AbsCmdr: absCmdr}).CreateStdShell()
+	default:
+		err = errors.New("invalid runner configuration, ensure supported downscope is defined")
 	}
+
+	if err != nil {
+		return nil, err
+	}
+	return basic.NewMechanism(cmdr, ae.Auth), nil
 }
 
 func prepareExec(ae *executors.AbstractExecutor) {
