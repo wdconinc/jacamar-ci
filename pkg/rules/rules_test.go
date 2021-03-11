@@ -29,6 +29,10 @@ func TestCheckUserName(t *testing.T) {
 			username: "abcdefghijklmnopqrstuvwxyz7890123",
 			wantErr:  true,
 		},
+		"hyphen in middle": {
+			username: "user-name01",
+			wantErr:  false,
+		},
 		"alphanumeric": {
 			username: "user123",
 			wantErr:  false,

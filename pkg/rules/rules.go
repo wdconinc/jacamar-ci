@@ -33,7 +33,7 @@ import (
 // CheckUsername examines the provided username for validity based upon adduser(8).
 // A username is treated as optional. Implements validator.Func.
 func CheckUsername(v validator.FieldLevel) bool {
-	matched, _ := regexp.MatchString(`^([a-zA-Z0-9_]{0,31})$`, v.Field().String())
+	matched, _ := regexp.MatchString(`^([a-zA-Z0-9_-]{0,31})$`, v.Field().String())
 	return matched
 }
 
