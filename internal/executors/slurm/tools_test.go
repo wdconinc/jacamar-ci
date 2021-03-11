@@ -18,11 +18,11 @@ func Test_sacctState(t *testing.T) {
 			name: "Multi-line sacct return",
 			out: `TIMEOUT
 CANCELLED`,
-			want: "TIMEOUT",
+			want: "timeout",
 		}, {
 			name: "Single-line sacct return",
 			out:  "COMPLETED",
-			want: "COMPLETED",
+			want: "completed",
 		}, {
 			name: "Empty sacct return",
 			out:  "",
@@ -84,6 +84,12 @@ func Test_Mock_Sacct(t *testing.T) {
 			timeout: 0 * time.Second,
 			run:     m,
 			wantErr: true,
+		},
+		"sacct returns additional characters": {
+			stdin:   "sacct 110",
+			timeout: 0 * time.Second,
+			run:     m,
+			wantErr: false,
 		},
 	}
 

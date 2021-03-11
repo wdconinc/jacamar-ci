@@ -87,6 +87,8 @@ func buildMockSlurm(ctrl *gomock.Controller) *mock_runmechanisms.MockRunner {
 	// sacct commands
 	m.EXPECT().ReturnOutput(gomock.Eq("sacct 100")).
 		Return("COMPLETED", nil)
+	m.EXPECT().ReturnOutput(gomock.Eq("sacct 110")).
+		Return("(B COMPLETED\n", nil)
 	m.EXPECT().ReturnOutput(gomock.Eq("sacct 200")).
 		Return("CANCELLED", nil)
 	pending := m.EXPECT().ReturnOutput(gomock.Eq("sacct 300")).

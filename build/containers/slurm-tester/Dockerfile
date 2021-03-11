@@ -1,4 +1,7 @@
-FROM giovtorres/docker-centos7-slurm:19.05.4
+# Self-manage fork for Slurm Docker Container on CentOS7
+# Origional: https://github.com/giovtorres/docker-centos7-slurm
+# Fork: https://github.com/paulbry/docker-centos7-slurm
+FROM registry.gitlab.com/ecp-ci/jacamar-ci/docker-centos7-slurm:20.11.3
 
 RUN useradd -ms /bin/bash user \
     && echo "user ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
