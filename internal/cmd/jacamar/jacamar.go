@@ -136,7 +136,7 @@ func cleanupExec(
 // newRunner generates and returns a valid interface for job level CI execution.
 func newRunner(ae *executors.AbstractExecutor, done chan struct{}) (runmechanisms.Runner, error) {
 	absCmdr := command.NewAbsCmdr(ae.Cfg.General(), ae.Msg, done)
-	cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateBaseShell(ae.Auth)
+	cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateBaseShell(ae.Auth, ae.Cfg)
 	if err != nil {
 		return nil, err
 	}
