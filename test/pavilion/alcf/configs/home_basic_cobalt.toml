@@ -1,8 +1,0 @@
-[general]
-executor = "cobalt"
-data_dir = "$HOME"
-retain_logs = true
-
-[batch]
-arguments_variable = "TEST_COBALT_PARAMS"
-nfs_timeout = "60s"
