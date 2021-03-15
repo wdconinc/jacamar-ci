@@ -284,7 +284,7 @@ func TestCreateGitAskpass(t *testing.T) {
 
 			if tt.assertString != nil {
 				// Overload in this case to support file verification.
-				tt.assertString(t, tt.dir+CredentialsLoc)
+				tt.assertString(t, tt.dir+credentialsLoc)
 			}
 		})
 	}

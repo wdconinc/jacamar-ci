@@ -270,3 +270,23 @@ cleanup-verify-script_403:
           action: store_true
     evaluate:
       result: 'logs and retain'
+
+cleanup-credentials-removed_404:
+  inherits_from: _job-home-save
+  summary: Verify Git credentials removed during clenaup.
+  run:
+    env:
+      JACAMAR_CI_BUILDS_DIR: /home/user/.cleanup/builds/test-404
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_BUILDS_DIR}/.git/credentials'
+      - 'touch ${JACAMAR_CI_SCRIPT_DIR}/.git/credentials/pass'
+      - 'jacamar cleanup --configuration {{configs}}/general/job_home_save.toml'
+      - 'echo "credentials removed $(ls -l ${JACAMAR_CI_BUILDS_DIR}/git/credentials | grep -v ^l | wc -l)"'
+  results:
+    parse:
+      regex:
+        - key: creds
+          regex: 'credentials removed\\s*0'
+          action: store_true
+    evaluate:
+      result: 'creds'

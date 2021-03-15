@@ -11,9 +11,9 @@ import (
 	"strings"
 )
 
-// CredentialsLoc is the file location (relative to the CI_PROJECT_DIR) where
+// credentialsLoc is the file location (relative to the CI_PROJECT_DIR) where
 // credentials are stored for use with GIT_ASKPASS.
-const CredentialsLoc = "/.git/credentials/pass"
+const credentialsLoc = "/.git/credentials/pass"
 
 // Rules defines strict regulations for any actions that will be directed towards a
 // provided script. No values are required and default actions are defined in all cases.
@@ -127,7 +127,7 @@ func (r Rules) restrictCmdLine(stage, dir string, eval []string) []string {
 	if potentialGitStage(stage) {
 		eval = append(eval, "")
 		copy(eval[2:], eval[1:])
-		eval[1] = `export GIT_ASKPASS=$\'` + dir + CredentialsLoc + `\'`
+		eval[1] = `export GIT_ASKPASS=$\'` + dir + credentialsLoc + `\'`
 	}
 
 	if stage == "get_sources" {
