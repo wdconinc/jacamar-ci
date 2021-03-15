@@ -1,6 +1,6 @@
 module gitlab.com/ecp-ci/jacamar-ci
 
-go 1.15
+go 1.16
 
 require (
 	github.com/BurntSushi/toml v0.3.1

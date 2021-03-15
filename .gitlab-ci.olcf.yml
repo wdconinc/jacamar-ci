@@ -17,8 +17,8 @@ include:
 variables:
   CI_FACILITY: olcf
   GOPATH: /gpfs/wolf/gen014/proj-shared/ecp-ci/go
-  GOVERSION: 1.15.6
-  SPACK_COMMIT: 59628cd9e85f9ddffa8c2f93bd1b48eb8b782e73
+  GOVERSION: 1.16
+  SPACK_COMMIT: 6ff717f39583a56be427bb04bf53bf304d74c534
   SPACK_ROOT: /gpfs/wolf/gen014/proj-shared/ecp-ci/spack-deploy
 
 ##############################

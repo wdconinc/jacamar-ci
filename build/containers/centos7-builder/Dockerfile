@@ -14,9 +14,9 @@ RUN yum update -y \
     && yum clean all
 
 # https://golang.org/dl/
-ARG GO_VERSION="1.15.6"
+ARG GO_VERSION="1.16"
 ARG GO_ARCH="amd64"
-ARG GO_SHA="3918e6cc85e7eaaa6f859f1bdbaac772e7a825b0eb423c63d3ae68b21f84b844"
+ARG GO_SHA="013a489ebb3e24ef3d915abe5b94c3286c070dfe0818d5bca8108f1d6e8440d2"
 ARG GO_URL="https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz"
 
 ENV GOPATH /go
