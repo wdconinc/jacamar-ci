@@ -128,15 +128,6 @@ pav-docker-sudo:
 pav-docker-clean:
 	@bash ./test/scripts/pav/docker.bash clean
 
-# ALCF Testing
-.PHONY: pav-theta
-pav-theta:
-	@bash ./test/scripts/pav/theta.bash test
-
-.PHONY: pav-theta-clean
-pav-alcf-clean:
-	@bash ./test/scripts/pav/theta.bash clean
-
 # OLCF Testing
 .PHONY: pav-ascent
 pav-ascent:
