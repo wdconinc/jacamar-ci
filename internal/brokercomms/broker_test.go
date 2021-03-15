@@ -89,8 +89,13 @@ func Test_ciJobJWT_postJob(t *testing.T) {
 		Return(&http.Response{
 			Status:     "201 Created",
 			StatusCode: http.StatusCreated,
-			Body:       &jacamartst.ClosingBuffer{bytes.NewBufferString(`{"broker_token":"test.broker.token"}`)},
+			Body:       &jacamartst.ClosingBuffer{bytes.NewBufferString(`{"broker_token":"e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317"}`)},
 		}, nil).Times(1)
+	m.EXPECT().Do(jacamartst.NewURL("https://invalid-sha.localhost/-/broker/job")).Return(&http.Response{
+		Status:     "201 Created",
+		StatusCode: http.StatusCreated,
+		Body:       &jacamartst.ClosingBuffer{bytes.NewBufferString(`{"broker_token":"test.broker.token"}`)},
+	}, nil).Times(1)
 	client = m
 
 	tests := map[string]brokerTests{
@@ -116,7 +121,7 @@ func Test_ciJobJWT_postJob(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRegisterer: func(t *testing.T, reg Registerer) {
-				assert.Equal(t, "test.broker.token", reg.JobBrokerToken())
+				assert.Equal(t, "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317", reg.JobBrokerToken())
 			},
 		},
 		"invalid URL configuration detected": {
@@ -129,6 +134,12 @@ func Test_ciJobJWT_postJob(t *testing.T) {
 			reg: mockJWT("https://json-error.localhost"),
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "failed to decode response: unexpected EOF")
+			},
+		},
+		"unexpected return in server response": {
+			reg: mockJWT("https://invalid-sha.localhost/"),
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
 			},
 		},
 	}
