@@ -23,13 +23,13 @@ test() {
   chmod -R 755 "${ROOT_DIR}/test/scripts"
   chmod 777 "${ROOT_DIR}/test/pavilion/docker/working_dir"
 
-  pav_image="registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:latest"
+  pav_image="registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:dde1d79-1.16"
   docker pull ${pav_image}
 
   slurm_image="registry.gitlab.com/ecp-ci/jacamar-ci/slurm-tester:20.11.3"
   docker pull ${slurm_image}
 
-  build_image="registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:latest"
+  build_image="registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16"
   docker pull ${build_image}
 
   echo "Building Jacamar Binaries..."

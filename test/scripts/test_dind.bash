@@ -8,7 +8,7 @@ set +o noclobber
 
 ci_dir="/builds/ecp-ci/jacamar-ci"
 
-image="golang:1.15.6"
+image="golang:1.16"
 docker pull ${image}
 
 echo "Running Jacamar unit tests..."
