@@ -122,7 +122,7 @@ func Test_runMechanism(t *testing.T) {
 	).Times(1)
 	none.EXPECT().General().Return(configure.General{
 		KillTimeout: "5s",
-	}).Times(1)
+	}).Times(2)
 
 	missing := mock_configure.NewMockConfigurer(ctrl)
 	missing.EXPECT().Auth().Return(

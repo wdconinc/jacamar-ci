@@ -129,6 +129,9 @@ type General struct {
 	// KillTimeout represents the maximum timeout the Jacamar-Auth application will wait
 	// before sending a SIGKILL to the underlying Jacamar process.
 	KillTimeout string `toml:"kill_timeout"`
+	// Shell path/application to be used for all command execution by Jacamar and Jacamar-Auth
+	// only. Please note that only Bash is supported at this time.
+	Shell string `toml:"shell_path"`
 }
 
 // Options represent all defined aspects of a potential job that are

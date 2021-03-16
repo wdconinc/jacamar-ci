@@ -143,29 +143,29 @@ func newRunner(
 	absCmdr := command.NewAbsCmdr(ae.Cfg.General(), ae.Msg, done)
 	absCmdr.EnableNotifyTerm()
 
-	opt := ae.Cfg.Auth()
-	if opt.Downscope == "" {
+	downscope := ae.Cfg.Auth().Downscope
+	if downscope == "" {
 		return nil, fmt.Errorf(
 			"invalid runner configuration, downscope must be defined",
 		)
 	}
 
 	var cmdr command.Commander
-	switch opt.Downscope {
+	switch downscope {
 	case "setuid":
 		cmdr, err = (bash.Factory{AbsCmdr: absCmdr}).CreateSetuidShell(
 			ae.Auth,
-			opt.Broker.URL != "",
+			ae.Cfg,
 			ae.Env.StatefulEnv,
 		)
 	case "sudo":
 		cmdr, err = (bash.Factory{AbsCmdr: absCmdr}).CreateSudoShell(
 			ae.Auth,
-			opt.Broker.URL != "",
+			ae.Cfg,
 			ae.Env.StatefulEnv,
 		)
 	case "none":
-		cmdr, err = (bash.Factory{AbsCmdr: absCmdr}).CreateStdShell()
+		cmdr, err = (bash.Factory{AbsCmdr: absCmdr}).CreateStdShell(ae.Cfg)
 	default:
 		err = errors.New("invalid runner configuration, ensure supported downscope is defined")
 	}
