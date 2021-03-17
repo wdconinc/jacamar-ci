@@ -1,8 +1,11 @@
 package authuser
 
 import (
+	"bytes"
 	"fmt"
+	"os/exec"
 	"os/user"
+	"strings"
 
 	"github.com/sirupsen/logrus"
 
@@ -143,7 +146,7 @@ func (u *UserContext) processRunAs(
 // checkLists verifies all allowlist/blocklist logic is observed. It in turn ensures
 // aspects that the UserContext has been updated (username, uid, gid, and homedir only).
 func (u *UserContext) checkLists(auth configure.Auth) error {
-	target, groups, err := lookupUser(u.username)
+	target, groups, err := lookupUser(u.username, auth)
 	if err != nil {
 		return err
 	}
@@ -165,7 +168,7 @@ func (u *UserContext) checkLists(auth configure.Auth) error {
 }
 
 // lookupUser checks the local system for the declared user and group memberships.
-func lookupUser(username string) (usr *user.User, groups []string, err error) {
+func lookupUser(username string, auth configure.Auth) (usr *user.User, groups []string, err error) {
 	usr, err = user.Lookup(username)
 	if err != nil {
 		return nil, nil, fmt.Errorf(
@@ -174,23 +177,31 @@ func lookupUser(username string) (usr *user.User, groups []string, err error) {
 		)
 	}
 
-	groupids, err := usr.GroupIds()
-	if err != nil {
-		return nil, nil, fmt.Errorf(
-			"unable to identify groups (usr.GroupIds) that user %s is a member of",
-			username,
-		)
-	}
-	for _, gid := range groupids {
-		groupptr, err := user.LookupGroupId(gid)
+	if len(auth.GroupAllowlist) > 0 || len(auth.GroupBlocklist) > 0 {
+		// Since GroupIds requires CGO and is not supported via osusergo.
+		/* #nosec */
+		// Required, using Go identified username for lookup.
+		cmd := exec.Command("id", "-G", usr.Username)
+		out, err := cmd.CombinedOutput()
 		if err != nil {
-			return nil, []string{}, fmt.Errorf("unable to lookup group id %s: %w", gid, err)
+			return usr, groups, fmt.Errorf(
+				"unable to identify groups (usr.GroupIds) that user %s is a member of",
+				usr.Username,
+			)
 		}
-		group := *groupptr
-		groups = append(groups, group.Name)
+
+		groupids := strings.Fields(string(bytes.TrimSpace(out)))
+		for _, gid := range groupids {
+			groupptr, err := user.LookupGroupId(gid)
+			if err != nil {
+				return usr, groups, fmt.Errorf("unable to lookup group id %s: %w", gid, err)
+			}
+			group := *groupptr
+			groups = append(groups, group.Name)
+		}
 	}
 
-	return
+	return usr, groups, nil
 }
 
 func (u *UserContext) checkUserContext(auth configure.Auth) error {

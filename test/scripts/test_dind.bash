@@ -15,7 +15,7 @@ echo "Running Jacamar unit tests..."
 docker run \
   -v "${ROOT_DIR}:${ci_dir}" \
   -e "CI_PROJECT_DIR=${ci_dir}" \
-  -e "CGO_ENABLED=1" \
+  -e "CGO_ENABLED=0" \
   -w "${ci_dir}" \
   -t  "${image}" \
   bash -c " apt-get update \

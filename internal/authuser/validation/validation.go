@@ -1,5 +1,5 @@
 // Package validation maintains Jacamar's interactions with an admin defined validation
-// script/plugin. These tools can be used not sure to convey pass/fail status but also
+// script. These tools can be used not sure to convey pass/fail status but also
 // directly influence ongoing user context leveraged in the remainder of the authorization flow.
 package validation
 
@@ -22,9 +22,9 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
-// RunAsValidator implements an interface for interacting with validation scripts/plugins.
+// RunAsValidator implements an interface for interacting with validation scripts.
 type RunAsValidator interface {
-	// Execute leverages an admin defined script/plugin in conjunction with the currently
+	// Execute leverages an admin defined script in conjunction with the currently
 	// identified job context to provide a complete set of verified override values. All
 	// override values returned must be observed, barring any error encountered.
 	Execute(pay gitlabjwt.Claims, username string) (jp.RunAsOverride, error)
@@ -33,7 +33,13 @@ type RunAsValidator interface {
 // NewRunAs establishing a RunAs Validator based upon job context and admin configuration.
 // If no RunAs is established by the configuration a nil Validator will be returned.
 func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
-	if auth.RunAs.ValidationScript == "" && auth.RunAs.ValidationPlugin == "" {
+	if auth.RunAs.ValidationPlugin != "" {
+		return nil, errors.New(
+			"plugin support has been removed from Jacamar, please migrate to validation_script",
+		)
+	}
+
+	if auth.RunAs.ValidationScript == "" {
 		return nil, nil
 	}
 
@@ -52,13 +58,6 @@ func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
 		sha256:     auth.RunAs.SHA256,
 		targetUser: target,
 		federated:  auth.RunAs.Federated,
-	}
-
-	if auth.RunAs.ValidationPlugin != "" {
-		rc.file = auth.RunAs.ValidationPlugin
-		return runAsPlugin{
-			runAsCfg: rc,
-		}, nil
 	}
 
 	rc.file = auth.RunAs.ValidationScript
