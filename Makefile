@@ -35,6 +35,7 @@ LDFLAGS = -X ${INTERNAL_PKG}/version.version=${VERSION} \
 		  -X ${INTERNAL_PKG}/version.buildDate=${BUILDDATE} \
 		  -s \
 		  -w
+BUILDTAGS = osusergo
 
 .PHONY: all
 all:
@@ -48,8 +49,8 @@ all:
 .PHONY: build
 build:
 	mkdir -p ${BUILDDIR}
-	CGO_ENABLED=1 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
-	CGO_ENABLED=1 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
+	CGO_ENABLED=0 ${GOCMD} build -tags "${BUILDTAGS}" -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
+	CGO_ENABLED=0 ${GOCMD} build -tags "${BUILDTAGS}" -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
 
 .PHONY: install
 install:

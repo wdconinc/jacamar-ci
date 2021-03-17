@@ -1,10 +1,13 @@
 package authuser
 
 import (
+	"errors"
 	"fmt"
+	"os/exec"
 	"os/user"
+	"strconv"
+	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/pwshell"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
@@ -12,7 +15,7 @@ import (
 // found in the admin defined allowlist. If the list is empty no error is returned.
 func validateShell(shells []string, uid, username string) error {
 	if len(shells) != 0 {
-		userShell, err := pwshell.FetchShell(uid)
+		userShell, err := fetchShell(uid)
 		if err != nil {
 			return fmt.Errorf("unable to obtain user defined shell: %w", err)
 		}
@@ -98,4 +101,23 @@ func contains(list []string, item string) bool {
 		}
 	}
 	return false
+}
+
+// fetchShell for Linux without CGO will leverage the getent(1)
+// command to obtain a user's defined shell.
+func fetchShell(uid string) (string, error) {
+	i, err := strconv.Atoi(uid)
+	if err != nil && i < 0 {
+		return "", errors.New("invalid uid specified when fetching user's shell")
+	}
+
+	/* #nosec */
+	// Required for lookup, validated prior to use.
+	cmd := exec.Command("getent", "passwd", uid)
+	out, err := cmd.Output()
+	if err != nil {
+		return "", err
+	}
+	s := strings.Split(strings.TrimSuffix(string(out), "\n"), ":")
+	return s[6], nil
 }

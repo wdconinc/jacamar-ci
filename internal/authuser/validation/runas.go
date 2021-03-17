@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
-	"plugin"
 	"reflect"
 	"strings"
 
@@ -18,55 +16,12 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
 )
 
-const (
-	// pluginSymName is the expected symbol name (pkg plugin).
-	pluginSymName = "Validate"
-)
-
 type runAsCfg struct {
 	file   string
 	sha256 string
 	// targetUser is a user proposed login (e.g. service account)
 	targetUser string
 	federated  bool
-}
-
-type runAsPlugin struct {
-	runAsCfg
-}
-
-func (rp runAsPlugin) Execute(
-	pay gitlabjwt.Claims,
-	username string,
-) (over jp.RunAsOverride, err error) {
-	initializer, err := rp.runAsCfg.runAsPrep(pay, username)
-	if err != nil {
-		return
-	}
-
-	// we've verified file existence + checksum during preparations
-	plugins, _ := filepath.Glob(rp.file)
-	p, err := plugin.Open(plugins[0])
-	if err != nil {
-		return
-	}
-
-	symbol, err := p.Lookup(pluginSymName)
-	if err != nil {
-		return
-	}
-
-	validateFunc, ok := symbol.(func(jp.RunAsInit) (jp.RunAsOverride, error))
-	if !ok {
-		return over, errors.New("plugin has no 'func(jacamarplugins.RunAsInit)' function")
-	}
-
-	over, err = validateFunc(initializer)
-	if err != nil {
-		return
-	}
-
-	return finalizeOverride(initializer, over)
 }
 
 type runAsScript struct {

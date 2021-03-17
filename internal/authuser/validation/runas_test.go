@@ -74,36 +74,6 @@ func Test_runasEnv(t *testing.T) {
 	})
 }
 
-func Test_runasPlugin_Execute(t *testing.T) {
-	tests := map[string]runasTests{
-		"incorrect sha256 encountered for file": {
-			auth: configure.Auth{
-				RunAs: configure.RunAs{
-					ValidationPlugin: "../../../test/scripts/unit/runas.bash",
-					SHA256:           "123456",
-				},
-			},
-			curUsername: "user",
-			assertError: tst.AssertError,
-		},
-		// Other aspects of this addition are currently tested via Pavilion.
-		// We can investigate further testing/mocking if required in the future?
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			rs, err := NewRunAs(tt.auth)
-			assert.NoError(t, err)
-
-			_, err = rs.Execute(tt.jwtClaims, tt.curUsername)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
-}
-
 func Test_runasScript_Execute(t *testing.T) {
 	testScript, _ := filepath.Abs("../../../test/scripts/unit/runas.bash")
 

@@ -73,18 +73,6 @@ func TestNewRunAs(t *testing.T) {
 				assert.Equal(t, reflect.TypeOf(runAsScript{}), reflect.TypeOf(r))
 			},
 		},
-		"plugin runas, no target user defined": {
-			auth: configure.Auth{
-				RunAs: configure.RunAs{
-					ValidationPlugin: "/example/script/file",
-					RunAsVariable:    "",
-				},
-			},
-			assertError: tst.AssertNoError,
-			assertRunAs: func(t *testing.T, r RunAsValidator) {
-				assert.Equal(t, reflect.TypeOf(runAsPlugin{}), reflect.TypeOf(r))
-			},
-		},
 	}
 
 	for name, tt := range tests {

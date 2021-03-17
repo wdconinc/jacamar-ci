@@ -280,25 +280,6 @@ config-miss-downscope_117:
     evaluate:
       result: 'output'
 
-config-valid-plugin_118:
-  inherits_from: _cfg-env
-  summary: Validate runas user against plugin, using user defined target.
-  build:
-    cmds:
-      # we need to build the plugin for this and future tests
-      - 'go build -trimpath -buildmode=plugin -o {{plugins}}/auth/runas.so {{plugins}}/auth/runas.go '
-  run:
-    cmds:
-      - 'jacamar-auth config --configuration {{configs}}/auth/runas_plugin_enabled.toml'
-  results:
-    parse:
-      regex:
-        - key: username
-          regex: '"JACAMAR_CI_AUTH_USERNAME":"passtest"'
-          action: store_true
-    evaluate:
-      result: 'username'
-
 config-blocklist-unobfuscated_119:
   inherits_from: _cfg-env
   summary: CI user blocklisted by configuration, config_exec detailed warning. Expect expanded error message.
@@ -663,35 +644,3 @@ cleanup-valid-federation_410:
       CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJhdXRoX3Rva2VuIjoib3ZlcnJpZGUiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRVc2VyIiwiam9iX2lkIjoiMTIzIiwibmFtZXNwYWNlX2lkIjoiMTAwMSIsInBpcGVsaW5lX2lkIjoiNDU2IiwicHJvamVjdF9pZCI6IjIwMDIiLCJwcm9qZWN0X3BhdGgiOiJncm91cC9wcm9qZWN0IiwidXNlcl9lbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VyX2xvZ2luIjoidXNlciIsInVzZXJfaWQiOiI3ODkiLCJzdWIiOiJqb2JfMTIzIiwiZXhwIjozMjQ5MTgyMDE2MH0.FOfVc9rEOE0Meh8FM6kOwd2JMtPVcSXdKSY1bl10CMOBf1QQgUoAFy0oe3bkJuyhW_UpdhhYvhn4r8DqoffCVorl9di5ZXgxku9LoF2T_YcqKevmIM-a0JE5dxiYW7KBaQ4OWBQ8dESDm0Vxp7tzmahNX7btbPTjqD75T8OCi-6mFQIKzBQ7Smyl3AOHNrupALwXkck1eYCHJCsvolQ1JcuTcEtgtl4wbwEl-3OdWNnNt9Jt26QuL_O8__o2_YVpf4XLgrUgMnX_4aCJkCasjSeRnGl_cpzc8H4QxzohGenwmp92sax8xnE9lNYUk-lUwO-J86jMm2lJGaYLwJb1gQ
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
-
-cleanup-valid-plugin_411:
-  inherits_from: _cfg-env
-  summary: Validate runas user against plugin, using user defined target.
-  run:
-    cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/runas_plugin_enabled.toml'
-  results:
-    parse:
-      regex:
-        - key: username
-          regex: 'uid=1002'
-          action: store_true
-    evaluate:
-      result: 'username'
-
-cleanup-invalid-plugin_412:
-  inherits_from: _cfg-env
-  summary: Validate runas user against plugin, using user invalid target.
-  run:
-    env:
-      CUSTOM_ENV_CI_JOB_JWT:  eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJqb2JfaWQiOiIxMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X3BhdGgiOiJzbHVnL3Rlc3QiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwidXNlcl9sb2dpbiI6InJvb3QiLCJ1c2VyX2lkIjoiNzg5Iiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.TRZ10R4P-6VQDfedWVcdglHPC4598aabSHQP5TbSMR9cectt0OXJP46cdMKQYPshMY14Fkr_fG17rtrqmKUGRycTlthBF9H6WwsznHbqiQAZQmaUGrexLpHpi58BUeptOgX2oFXUL8DVgYrLJ6Bu7m7yzc7lolY7-13jUwjVgnpnXJtpsyCN2igWJU7TVT26GgwAQkJ2X8AxOnH6HBGeMdrE3EIFP7JhCzg0M2Qf6HetBQll4tIwYyVGwggj-tcEdzf6ICfZEwCXkIKul2qWPm2J81W4V7kGuJUm4d8Xq2n6bnzE2MOHaGuYn4u60IP3NC1Qu0ilQcFmv0zeyJNb3w
-    cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/runas_plugin_enabled.toml'
-  results:
-    parse:
-      regex:
-        - key: err
-          regex: 'invalid authorization target user: test error'
-          action: store_true
-    evaluate:
-      result: 'err'
