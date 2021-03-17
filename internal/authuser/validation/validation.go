@@ -15,19 +15,25 @@ import (
 	"reflect"
 	"syscall"
 
-	jp "gitlab.com/ecp-ci/jacamar-plugins"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
+
+// RunAsOverride represents potential values that can be returned to Jacamar to override or
+// influence authorization flow behaviors beyond a simple pass/fail result.
+type RunAsOverride struct {
+	// Username is the valid local account that will be the target henceforth
+	// for the authorization process.
+	Username string `json:"username" validate:"username"`
+}
 
 // RunAsValidator implements an interface for interacting with validation scripts.
 type RunAsValidator interface {
 	// Execute leverages an admin defined script in conjunction with the currently
 	// identified job context to provide a complete set of verified override values. All
 	// override values returned must be observed, barring any error encountered.
-	Execute(pay gitlabjwt.Claims, username string) (jp.RunAsOverride, error)
+	Execute(pay gitlabjwt.Claims, username string) (RunAsOverride, error)
 }
 
 // NewRunAs establishing a RunAs Validator based upon job context and admin configuration.
@@ -130,7 +136,7 @@ func cmdEnv(t reflect.Type, v reflect.Value) (env []string) {
 
 		switch vf.Kind() {
 		case reflect.String:
-			if value != "" {
+			if value != "" && key != "" {
 				env = append(env, fmt.Sprintf("%s=%s", key, value))
 			}
 		case reflect.Struct:
