@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	jp "gitlab.com/ecp-ci/jacamar-plugins"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -22,7 +21,7 @@ type runasTests struct {
 	curUsername string
 
 	assertError         func(*testing.T, error)
-	assertRunAsOverride func(*testing.T, jp.RunAsOverride)
+	assertRunAsOverride func(*testing.T, RunAsOverride)
 }
 
 func Test_runasEnv(t *testing.T) {
@@ -41,8 +40,8 @@ func Test_runasEnv(t *testing.T) {
 			"JWT_PROJECT_ID=projectID",
 			"JWT_PROJECT_PATH=project/path",
 			"JWT_USER_EMAIL=user@example.com",
-			"JWT_USER_ID=userID",
 			"JWT_USER_LOGIN=user",
+			"JWT_USER_ID=userID",
 		}, got)
 	})
 
@@ -68,8 +67,8 @@ func Test_runasEnv(t *testing.T) {
 			"JWT_PROJECT_ID=projectID",
 			"JWT_PROJECT_PATH=project/path",
 			"JWT_USER_EMAIL=user@example.com",
-			"JWT_USER_ID=userID",
 			"JWT_USER_LOGIN=user",
+			"JWT_USER_ID=userID",
 		}, got)
 	})
 }
@@ -95,7 +94,7 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "user",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "pass", over.Username)
 			},
 		},
@@ -122,7 +121,7 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "gitlab",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "new", over.Username)
 			},
 		},
@@ -159,7 +158,7 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "shared",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "new", over.Username)
 			},
 		},
@@ -172,7 +171,7 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "none",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "none", over.Username)
 			},
 		},
@@ -221,27 +220,27 @@ func Test_runasScript_Execute(t *testing.T) {
 
 func Test_finalizeOverride(t *testing.T) {
 	type args struct {
-		initializer jp.RunAsInit
-		over        jp.RunAsOverride
+		initializer RunAsInit
+		over        RunAsOverride
 	}
 	tests := map[string]struct {
 		args    args
-		want    jp.RunAsOverride
+		want    RunAsOverride
 		wantErr bool
 	}{
 		"override username present": {
 			args: args{
-				over: jp.RunAsOverride{
+				over: RunAsOverride{
 					Username: "good_user",
 				},
 			},
-			want: jp.RunAsOverride{
+			want: RunAsOverride{
 				Username: "good_user",
 			},
 		},
 		"invalid username provided in override": {
 			args: args{
-				over: jp.RunAsOverride{
+				over: RunAsOverride{
 					Username: "$(user)",
 				},
 			},
@@ -249,11 +248,11 @@ func Test_finalizeOverride(t *testing.T) {
 		},
 		"no override, use current user": {
 			args: args{
-				initializer: jp.RunAsInit{
+				initializer: RunAsInit{
 					CurrentUser: "current",
 				},
 			},
-			want: jp.RunAsOverride{
+			want: RunAsOverride{
 				Username: "current",
 			},
 		},

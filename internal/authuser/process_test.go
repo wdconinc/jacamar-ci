@@ -11,8 +11,8 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-plugins"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
@@ -311,13 +311,13 @@ func TestUserContext_validateUser(t *testing.T) {
 
 	mockFailRA := mock_validation.NewMockRunAsValidator(ctrl)
 	mockFailRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
-		jacamarplugins.RunAsOverride{},
+		validation.RunAsOverride{},
 		errors.New("runas failed"),
 	).Times(1)
 
 	mockSuccessRA := mock_validation.NewMockRunAsValidator(ctrl)
 	mockSuccessRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
-		jacamarplugins.RunAsOverride{
+		validation.RunAsOverride{
 			Username: currentUsr.Username,
 		},
 		nil,
@@ -325,7 +325,7 @@ func TestUserContext_validateUser(t *testing.T) {
 
 	mockBadRA := mock_validation.NewMockRunAsValidator(ctrl)
 	mockBadRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
-		jacamarplugins.RunAsOverride{
+		validation.RunAsOverride{
 			Username: "nonExistentUser",
 		},
 		nil,
