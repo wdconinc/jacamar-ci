@@ -36,6 +36,9 @@ variables:
   variables:
     GOLANGCI_VERSION: "1.37.0"
     GOSEC_VERSION: "2.6.1"
+  before_script:
+      - apt-get update
+      - apt-get install -y glibc-source
 
 .centos7-go:
   image: registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16

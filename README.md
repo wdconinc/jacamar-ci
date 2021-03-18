@@ -29,6 +29,7 @@ on installing the release RPM. However, to build from source you will require:
 * Bash
 * Git
 * Go versions 1.16+ (see [official instructions](https://golang.org/doc/install))
+* libc
 * Make
 
 ```Console

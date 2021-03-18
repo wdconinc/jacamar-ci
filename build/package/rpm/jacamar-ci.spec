@@ -16,6 +16,7 @@ Source0:        https://gitlab.com/ecp-ci/%{name}/-/archive/v%{version}/%{name}-
 # than is available on most distributions.
 BuildRequires:  bash
 BuildRequires:  git
+BuildRequires:  glibc
 BuildRequires:  make
 
 Requires:       bash

@@ -17,4 +17,6 @@ docker run \
   -e "CI_PROJECT_DIR=${ci_dir}" \
   -w "${ci_dir}" \
   -t  "${image}" \
-  make test
+  bash -c " apt-get update \
+          && apt-get install -y glibc-source \
+          && make test"

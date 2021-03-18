@@ -1,11 +1,8 @@
 package authuser
 
 import (
-	"bytes"
 	"fmt"
-	"os/exec"
 	"os/user"
-	"strings"
 
 	"github.com/sirupsen/logrus"
 
@@ -178,23 +175,17 @@ func lookupUser(username string, auth configure.Auth) (usr *user.User, groups []
 	}
 
 	if len(auth.GroupAllowlist) > 0 || len(auth.GroupBlocklist) > 0 {
-		// Since GroupIds requires CGO and is not supported via osusergo.
-		/* #nosec */
-		// Required, using Go identified username for lookup.
-		cmd := exec.Command("id", "-G", usr.Username)
-		out, err := cmd.CombinedOutput()
+		groupids, err := usr.GroupIds()
 		if err != nil {
-			return usr, groups, fmt.Errorf(
+			return nil, nil, fmt.Errorf(
 				"unable to identify groups (usr.GroupIds) that user %s is a member of",
-				usr.Username,
+				username,
 			)
 		}
-
-		groupids := strings.Fields(string(bytes.TrimSpace(out)))
 		for _, gid := range groupids {
 			groupptr, err := user.LookupGroupId(gid)
 			if err != nil {
-				return usr, groups, fmt.Errorf("unable to lookup group id %s: %w", gid, err)
+				return nil, []string{}, fmt.Errorf("unable to lookup group id %s: %w", gid, err)
 			}
 			group := *groupptr
 			groups = append(groups, group.Name)
