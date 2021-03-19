@@ -24,6 +24,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/seccomp"
 )
 
 var (
@@ -57,6 +58,11 @@ func Start(c arguments.ConcreteArgs) {
 		errorhandling.MessageError(c, msg, err)
 		sysExit()
 		return
+	}
+
+	rules := seccomp.Establish(ae.Cfg.Auth())
+	if err = rules.Enable(); err != nil {
+		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
 	}
 
 	switch {

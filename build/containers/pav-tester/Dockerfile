@@ -13,6 +13,7 @@ RUN apt-get update \
     && apt-get install -qy \
         gcc \
         git \
+        libseccomp-dev \
         make \
         procps \
         sudo \

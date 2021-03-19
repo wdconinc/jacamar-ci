@@ -38,7 +38,7 @@ variables:
     GOSEC_VERSION: "2.6.1"
   before_script:
       - apt-get update
-      - apt-get install -y glibc-source
+      - apt-get install -y glibc-source libseccomp-dev
 
 .centos7-go:
   image: registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16

@@ -18,5 +18,5 @@ docker run \
   -w "${ci_dir}" \
   -t  "${image}" \
   bash -c " apt-get update \
-          && apt-get install -y glibc-source \
+          && apt-get install -y glibc-source libseccomp-dev \
           && make test"
