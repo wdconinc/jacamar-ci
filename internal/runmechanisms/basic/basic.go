@@ -104,7 +104,7 @@ func (m *mechanism) TransferScript(
 		rules.RedactedEnvVars = append(rules.RedactedEnvVars, "CI_JOB_JWT")
 	}
 
-	contents, err := rules.JobScript(path, stage, env.StatefulEnv.BuildsDir)
+	contents, err := rules.JobScript(path, stage, env)
 	if err != nil {
 		return err
 	}
