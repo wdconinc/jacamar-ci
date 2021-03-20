@@ -1,13 +1,16 @@
 package batch
 
 import (
+	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"strings"
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
@@ -25,6 +28,7 @@ type Manager interface {
 	UserArgs() string
 	NFSTimeout(string, logging.Messenger)
 	TailFiles([]string, chan struct{}, time.Duration, logging.Messenger) error
+	MonitorTermination(absExec *executors.AbstractExecutor, jobsDone chan struct{}, jobID string)
 }
 
 // Settings represents generic details that can apply to all job's that are planned
@@ -98,6 +102,24 @@ func PrefixSchedulerPath(app, path string) string {
 	return app
 }
 
+func (j Job) MonitorTermination(
+	absExec *executors.AbstractExecutor,
+	jobsDone chan struct{},
+	jobID string,
+) {
+	ctx := absExec.Runner.RequestContext()
+
+	select {
+	case <-jobsDone:
+		return
+	case <-ctx.Done():
+		if err := j.cancelJob(jobID); err != nil {
+			absExec.Msg.Warn("Failed to cancel job (%s): %s", jobID, err.Error())
+		}
+		return
+	}
+}
+
 // checkIllegalArgs compares the provided list of arguments against the scheduler  system defined
 // list of illegal arguments. A warning message is returned.
 func (j Job) checkIllegalArgs(msg logging.Messenger) {
@@ -133,6 +155,17 @@ func identifyUserArgs(keys []string, msg logging.Messenger) []string {
 		keys[0],
 	)
 	return []string{}
+}
+
+func (j Job) cancelJob(jobID string) error {
+	/* #nosec */
+	// Arguments identified and ran as same user.
+	cmd := exec.Command(j.stopCmd, jobID)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return errors.New(string(out))
+	}
+	return nil
 }
 
 // NewBatchJob uses the configuration and baseline Settings to establish an interface for

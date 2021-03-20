@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -59,8 +60,9 @@ func init() {
 func Test_establishAbstract(t *testing.T) {
 	var tarErr errorhandling.ObfuscatedErr
 
-	done := make(chan struct{})
-	defer close(done)
+	ctx := context.Background()
+	cancelCtx, cancelFun := context.WithCancel(ctx)
+	defer cancelFun()
 
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -98,7 +100,7 @@ func Test_establishAbstract(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			got, err := establishAbstract(tt.c, tt.msg, done)
+			got, err := establishAbstract(cancelCtx, tt.c, tt.msg)
 
 			if tt.assertAbstract != nil {
 				tt.assertAbstract(t, got)
@@ -111,6 +113,10 @@ func Test_establishAbstract(t *testing.T) {
 }
 
 func Test_runMechanism(t *testing.T) {
+	ctx := context.Background()
+	cancelCtx, cancelFun := context.WithCancel(ctx)
+	defer cancelFun()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -221,10 +227,8 @@ func Test_runMechanism(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			done := make(chan struct{})
-			defer close(done)
 
-			_, err := newRunner(tt.ae, done)
+			_, err := newRunner(cancelCtx, tt.ae)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

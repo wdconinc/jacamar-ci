@@ -1,7 +1,7 @@
 package command
 
 import (
-	"log"
+	"context"
 	"os"
 	"os/exec"
 	"testing"
@@ -14,54 +14,32 @@ type signalTests struct {
 	a   *AbstractCommander
 	cmd *exec.Cmd
 
-	mockInteraction func(*exec.Cmd, chan struct{}, *AbstractCommander)
+	mockInteraction func(*exec.Cmd, chan error, *AbstractCommander)
 
-	assertAbsMech func(*testing.T, *AbstractCommander)
 	assertCommand func(*testing.T, *exec.Cmd)
 	assertError   func(*testing.T, error)
 }
 
 func TestAbstractCommander_MonitorSignal(t *testing.T) {
-	tests := map[string]signalTests{
-		"completed (done) without signal received": {
-			a: &AbstractCommander{},
-			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
-				time.Sleep(3 * time.Second)
-				close(done)
-			},
-			assertAbsMech: func(t *testing.T, a *AbstractCommander) {
-				assert.False(t, a.TermCaptured)
-			},
-		},
-		"signal identified, TermCaptured (use notifyProcess)": {
-			a: &AbstractCommander{},
-			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
-				time.Sleep(3 * time.Second)
-				proc := &os.Process{
-					Pid: os.Getpid(),
-				}
-				notifyProcess(proc)
-			},
-			assertAbsMech: func(t *testing.T, a *AbstractCommander) {
-				assert.True(t, a.TermCaptured)
-			},
-		},
-	}
+	t.Run("signal identified, TermCaptured (use notifyProcess)", func(t *testing.T) {
+		ctx := context.Background()
+		sigCtx, cancelCtx := context.WithCancel(ctx)
 
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			done := make(chan struct{})
-			if tt.mockInteraction != nil {
-				go tt.mockInteraction(tt.cmd, done, tt.a)
+		a := &AbstractCommander{
+			sigCtx:    sigCtx,
+			cancelCtx: cancelCtx,
+		}
+		go func() {
+			time.Sleep(3 * time.Second)
+			proc := &os.Process{
+				Pid: os.Getpid(),
 			}
+			notifyProcess(proc)
+		}()
 
-			tt.a.MonitorSignal(done)
-
-			if tt.assertAbsMech != nil {
-				tt.assertAbsMech(t, tt.a)
-			}
-		})
-	}
+		a.MonitorSignal()
+		assert.True(t, a.TermCaptured)
+	})
 }
 
 func TestAbstractCommander_MonitorTermination(t *testing.T) {
@@ -75,17 +53,19 @@ func TestAbstractCommander_MonitorTermination(t *testing.T) {
 			cmd: &exec.Cmd{
 				Process: nil,
 			},
-			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
+			mockInteraction: func(cmd *exec.Cmd, cmdErr chan error, a *AbstractCommander) {
 				// need to close to stop monitoring
-				a.TermCaptured = true
+				a.cancelCtx()
 			},
 		},
 		"completed (done) without signal received": {
 			a:   &AbstractCommander{},
-			cmd: &exec.Cmd{},
-			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
-				time.Sleep(3 * time.Second)
-				close(done)
+			cmd: exec.Command("date"),
+			mockInteraction: func(cmd *exec.Cmd, cmdErr chan error, a *AbstractCommander) {
+				err := cmd.Run()
+				assert.NoError(t, err, "error running test command")
+				err = cmd.Wait()
+				cmdErr <- err
 			},
 		},
 		"terminate command, short notification window": {
@@ -94,28 +74,42 @@ func TestAbstractCommander_MonitorTermination(t *testing.T) {
 				KillTimeout: 1 * time.Second,
 			},
 			cmd: exec.Command("sleep", "30"),
-			mockInteraction: func(cmd *exec.Cmd, done chan struct{}, a *AbstractCommander) {
+			mockInteraction: func(cmd *exec.Cmd, cmdErr chan error, a *AbstractCommander) {
 				err := cmd.Run()
-				if err != nil {
-					log.Fatal(err)
-				}
-				a.TermCaptured = true
+				assert.NoError(t, err, "error running test command")
+				a.cancelCtx()
 				_ = cmd.Wait()
 			},
 			assertCommand: func(t *testing.T, cmd *exec.Cmd) {
 				assert.True(t, cmd.ProcessState.Exited())
 			},
 		},
+		"SIGTERM captures, avoid running command": {
+			a: &AbstractCommander{
+				TermCaptured: true,
+			},
+			cmd: nil,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			done := make(chan struct{})
+			cmdErr := make(chan error)
+			defer close(cmdErr)
+
+			ctx := context.Background()
+			sigCtx, cancelCtx := context.WithCancel(ctx)
+			tt.a.sigCtx = sigCtx
+			tt.a.cancelCtx = cancelCtx
+
 			if tt.mockInteraction != nil {
-				go tt.mockInteraction(tt.cmd, done, tt.a)
+				go tt.mockInteraction(tt.cmd, cmdErr, tt.a)
 			}
 
-			tt.a.MonitorTermination(tt.cmd, done)
+			tt.a.MonitorTermination(tt.cmd, cmdErr)
 
 			if tt.assertCommand != nil {
 				tt.assertCommand(t, tt.cmd)

@@ -9,7 +9,6 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
 type executor struct {
@@ -45,14 +44,6 @@ func (e *executor) Run() error {
 
 func (e *executor) Cleanup() error {
 	// No slurm specific cleanup required.
-	return nil
-}
-
-func cancelJob(cmd, jobID string, run runmechanisms.Runner) error {
-	out, err := run.ReturnOutput(cmd + " " + jobID)
-	if err != nil {
-		return errors.New(out)
-	}
 	return nil
 }
 
@@ -110,7 +101,7 @@ func (e *executor) monitorJob() error {
 
 	go func() {
 		defer wg.Done()
-		e.monitorTermination(jobDone)
+		e.mng.MonitorTermination(e.absExec, jobDone, e.id)
 	}()
 
 	jobErr := make(chan error, 1)

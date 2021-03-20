@@ -2,6 +2,7 @@ package bash
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -84,8 +85,12 @@ func (s *shell) CommandDir(dir string) {
 	s.cmd.Dir = dir
 }
 
+func (s *shell) RequestContext() context.Context {
+	return s.abs.SignalContext()
+}
+
 func (s *shell) SigtermReceived() bool {
-	return s.abs.TermCaptured
+	return s.abs.SigtermReceived()
 }
 
 func (s *shell) AppendEnv(e []string) {

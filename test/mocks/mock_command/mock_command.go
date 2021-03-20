@@ -5,6 +5,7 @@
 package mock_command
 
 import (
+	context "context"
 	gomock "github.com/golang/mock/gomock"
 	reflect "reflect"
 )
@@ -85,6 +86,20 @@ func (m *MockCommander) SigtermReceived() bool {
 func (mr *MockCommanderMockRecorder) SigtermReceived() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigtermReceived", reflect.TypeOf((*MockCommander)(nil).SigtermReceived))
+}
+
+// RequestContext mocks base method
+func (m *MockCommander) RequestContext() context.Context {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RequestContext")
+	ret0, _ := ret[0].(context.Context)
+	return ret0
+}
+
+// RequestContext indicates an expected call of RequestContext
+func (mr *MockCommanderMockRecorder) RequestContext() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RequestContext", reflect.TypeOf((*MockCommander)(nil).RequestContext))
 }
 
 // AppendEnv mocks base method

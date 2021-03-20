@@ -5,6 +5,7 @@
 package mock_runmechanisms
 
 import (
+	context "context"
 	gomock "github.com/golang/mock/gomock"
 	configure "gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	envparser "gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -126,6 +127,20 @@ func (m *MockRunner) SigtermReceived() bool {
 func (mr *MockRunnerMockRecorder) SigtermReceived() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigtermReceived", reflect.TypeOf((*MockRunner)(nil).SigtermReceived))
+}
+
+// RequestContext mocks base method
+func (m *MockRunner) RequestContext() context.Context {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RequestContext")
+	ret0, _ := ret[0].(context.Context)
+	return ret0
+}
+
+// RequestContext indicates an expected call of RequestContext
+func (mr *MockRunnerMockRecorder) RequestContext() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RequestContext", reflect.TypeOf((*MockRunner)(nil).RequestContext))
 }
 
 // TransferScript mocks base method

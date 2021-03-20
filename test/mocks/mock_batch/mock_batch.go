@@ -6,6 +6,7 @@ package mock_batch
 
 import (
 	gomock "github.com/golang/mock/gomock"
+	executors "gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	logging "gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	reflect "reflect"
 	time "time"
@@ -114,4 +115,16 @@ func (m *MockManager) TailFiles(arg0 []string, arg1 chan struct{}, arg2 time.Dur
 func (mr *MockManagerMockRecorder) TailFiles(arg0, arg1, arg2, arg3 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TailFiles", reflect.TypeOf((*MockManager)(nil).TailFiles), arg0, arg1, arg2, arg3)
+}
+
+// MonitorTermination mocks base method
+func (m *MockManager) MonitorTermination(absExec *executors.AbstractExecutor, jobsDone chan struct{}, jobID string) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "MonitorTermination", absExec, jobsDone, jobID)
+}
+
+// MonitorTermination indicates an expected call of MonitorTermination
+func (mr *MockManagerMockRecorder) MonitorTermination(absExec, jobsDone, jobID interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MonitorTermination", reflect.TypeOf((*MockManager)(nil).MonitorTermination), absExec, jobsDone, jobID)
 }

@@ -10,7 +10,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
 const (
@@ -92,14 +91,6 @@ func (e *executor) submitJob() error {
 	return nil
 }
 
-func cancelJob(cmd, jobID string, run runmechanisms.Runner) error {
-	out, err := run.ReturnOutput(cmd + " " + jobID)
-	if err != nil {
-		return errors.New(out)
-	}
-	return nil
-}
-
 // monitorJob examines the job's output logs and status throughout duration.
 func (e *executor) monitorJob() error {
 	var wg sync.WaitGroup
@@ -120,7 +111,7 @@ func (e *executor) monitorJob() error {
 
 	go func() {
 		defer wg.Done()
-		e.monitorTermination(jobDone)
+		e.mng.MonitorTermination(e.absExec, jobDone, e.jobID)
 	}()
 
 	qstatCmd := fmt.Sprintf("%s %s", e.mng.StateCmd(), e.jobID)
@@ -163,20 +154,4 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 	}
 
 	return
-}
-
-func (e *executor) monitorTermination(jobDone chan struct{}) {
-	for {
-		select {
-		case <-jobDone:
-			return
-		default:
-			if e.absExec.Runner.SigtermReceived() {
-				if err := cancelJob(e.mng.StopCmd(), e.jobID, e.absExec.Runner); err != nil {
-					e.absExec.Msg.Warn("Failed to cancel job (%s): %s", e.jobID, err.Error())
-				}
-				return
-			}
-		}
-	}
 }

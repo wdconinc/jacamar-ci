@@ -4,6 +4,7 @@ package auth
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -38,11 +39,8 @@ const (
 // Start initializes the jacamar-auth application process, requires valid command arguments and
 // custom executor provided environmental variables.
 func Start(c arguments.ConcreteArgs) {
+	ctx := context.Background()
 	msg := logging.NewMessenger()
-
-	// Close any Commander related GoRoutines.
-	done := make(chan struct{})
-	defer close(done)
 
 	if c.Cleanup != nil {
 		// Only fail cleanup during explicit cleanup errors, not
@@ -50,7 +48,7 @@ func Start(c arguments.ConcreteArgs) {
 		sysExit = func() { os.Exit(0) }
 	}
 
-	ae, err := establishAbstract(c, msg, done)
+	ae, err := establishAbstract(ctx, c, msg)
 	if err != nil {
 		// All errors encountered here will be considered system errors, even if they are
 		// caused by a user influenced setting.
@@ -79,9 +77,9 @@ func Start(c arguments.ConcreteArgs) {
 }
 
 func establishAbstract(
+	ctx context.Context,
 	c arguments.ConcreteArgs,
 	msg logging.Messenger,
-	done chan struct{},
 ) (ae *executors.AbstractExecutor, err error) {
 	ae, err = preparations.JobContext(c, sysExit)
 	if err != nil {
@@ -102,7 +100,7 @@ func establishAbstract(
 		}
 	}
 
-	run, err := newRunner(ae, done)
+	run, err := newRunner(ctx, ae)
 	if err != nil {
 		return nil, errorhandling.NewRunMechanismError(err)
 	}
@@ -137,10 +135,10 @@ func brokerService(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) err
 }
 
 func newRunner(
+	ctx context.Context,
 	ae *executors.AbstractExecutor,
-	done chan struct{},
 ) (run runmechanisms.Runner, err error) {
-	absCmdr := command.NewAbsCmdr(ae.Cfg.General(), ae.Msg, done)
+	absCmdr := command.NewAbsCmdr(ctx, ae.Cfg.General(), ae.Msg)
 	absCmdr.EnableNotifyTerm()
 
 	downscope := ae.Cfg.Auth().Downscope
