@@ -146,7 +146,8 @@ func establishValidators(
 // NewAuthorizedUser processes and identifies a local user for the GitLab CI job. The
 // current environment and configuration are used to dictate how the user authorization process
 // will be handled. A boolean must be provided in order to convey if the authorization flow
-// is executed (job state cannot be established). Once the process is completed the user context is
+// is executed (job state cannot be established). Ensure the authflow boolean matches if
+// jacamar-auth is being used or not. Once the process is completed the user context is
 // immutable and should only be accessed through th0e provided interface.
 func NewAuthorizedUser(
 	cfg configure.Configurer,
@@ -155,7 +156,7 @@ func NewAuthorizedUser(
 	authFlow bool,
 ) (Authorized, error) {
 	if env.StatefulEnv.Username != "" {
-		return processFromState(env.StatefulEnv, sysLog)
+		return processFromState(env.StatefulEnv, sysLog, authFlow)
 	}
 
 	vs, err := establishValidators(cfg, env)

@@ -2,7 +2,9 @@ package authuser
 
 import (
 	"fmt"
+	"os"
 	"os/user"
+	"path/filepath"
 
 	"github.com/sirupsen/logrus"
 
@@ -63,7 +65,11 @@ func processFlow(
 // processFromState returns a UserContext struct by leveraging the stateful variables established
 // during the config stage and provided to subsequent stages by the custom executor. No auth data
 // is reconfirmed as part of this process.
-func processFromState(s envparser.StatefulEnv, sysLog *logrus.Entry) (UserContext, error) {
+func processFromState(
+	s envparser.StatefulEnv,
+	sysLog *logrus.Entry,
+	authFlow bool,
+) (UserContext, error) {
 	usr, err := user.Lookup(s.Username)
 	if err != nil {
 		return UserContext{}, err
@@ -72,15 +78,24 @@ func processFromState(s envparser.StatefulEnv, sysLog *logrus.Entry) (UserContex
 	sysLog.Debug("user context " + s.Username + " processed from job state")
 
 	return UserContext{
-		homeDir:   usr.HomeDir,
-		uid:       usr.Uid,
-		gid:       usr.Gid,
-		username:  s.Username,
-		baseDir:   s.BaseDir,
-		buildsDir: s.BuildsDir,
-		cacheDir:  s.CacheDir,
-		scriptDir: s.ScriptDir,
+		homeDir:  usr.HomeDir,
+		uid:      usr.Uid,
+		gid:      usr.Gid,
+		username: s.Username,
+		// Resolve any variables that remain in the file paths, only in userspace.
+		baseDir:   resolveDir(s.BaseDir, authFlow),
+		buildsDir: resolveDir(s.BuildsDir, authFlow),
+		cacheDir:  resolveDir(s.CacheDir, authFlow),
+		scriptDir: resolveDir(s.ScriptDir, authFlow),
 	}, nil
+}
+
+func resolveDir(dir string, authFlow bool) string {
+	if authFlow {
+		return dir
+	}
+
+	return filepath.Clean(os.ExpandEnv(dir))
 }
 
 // validateCurrentUser updates required UserContext accordingly. This it to
