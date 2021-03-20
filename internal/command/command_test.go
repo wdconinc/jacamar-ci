@@ -25,7 +25,9 @@ func TestNewAbsCmdr(t *testing.T) {
 	))
 
 	cfg := mock_configure.NewMockConfigurer(ctrl)
-	cfg.EXPECT().General().Return(configure.General{})
+	cfg.EXPECT().General().Return(configure.General{
+		KillTimeout: "bad-time",
+	})
 
 	t.Run("enforce new abstract commander default behavior", func(t *testing.T) {
 		done := make(chan struct{})

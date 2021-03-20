@@ -112,7 +112,10 @@ func NewAbsCmdr(
 	if err != nil {
 		// backup if invalid time duration provided
 		t = killDuration * time.Second
-		msg.Warn("Invalid time duration in configuration (KillTimeout), defaults to 30s.")
+		if gen.KillTimeout != "" {
+			// we don't need to warn if choose to not set a time
+			msg.Warn("Invalid time duration in configuration (KillTimeout), defaults to 30s.")
+		}
 	}
 	a := &AbstractCommander{
 		NotifyTerm:   false,

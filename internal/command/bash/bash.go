@@ -123,6 +123,7 @@ func (f Factory) CreateStdShell(cfg configure.Configurer) (*shell, error) {
 	}
 
 	s.build(identifyShell(cfg.General()))
+	s.cmd.Env = os.Environ()
 
 	return s, nil
 }
