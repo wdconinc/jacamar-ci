@@ -118,7 +118,7 @@ func brokerService(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) err
 		reg := brokercomms.NewJob(
 			ae.Cfg.Auth().Broker,
 			ae.Env.RequiredEnv,
-			ae.Auth.Username(),
+			ae.Auth,
 		)
 
 		if err := reg.PostJob(); err != nil {

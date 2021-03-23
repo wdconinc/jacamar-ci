@@ -26,6 +26,9 @@ type RunAsOverride struct {
 	// Username is the valid local account that will be the target henceforth
 	// for the authorization process.
 	Username string `json:"username" validate:"username"`
+	// GitLabAccount target server account login for usage with service user in conjunction
+	// with the broker service.
+	GitLabAccount string `json:"gitlab_account" validate:"username"`
 }
 
 // RunAsValidator implements an interface for interacting with validation scripts.

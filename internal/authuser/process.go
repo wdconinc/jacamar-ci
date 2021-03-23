@@ -105,6 +105,7 @@ func (u *UserContext) validateUser(
 	jwtClaims gitlabjwt.Claims,
 ) error {
 	u.username = jwtClaims.UserLogin
+	u.gitlabAccount = jwtClaims.UserLogin
 
 	if auth.ListsPreValidation {
 		if err := u.checkLists(auth); err != nil {
@@ -136,6 +137,7 @@ func (u *UserContext) processRunAs(
 	}
 
 	u.username = override.Username
+	u.gitlabAccount = override.GitLabAccount
 
 	return nil
 }

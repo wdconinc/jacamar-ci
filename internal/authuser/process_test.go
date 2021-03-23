@@ -343,6 +343,7 @@ func TestUserContext_validateUser(t *testing.T) {
 				assert.Equal(t, currentUsr.Username, u.username, "target username")
 				assert.Equal(t, currentUsr.Uid, u.uid, "target UID")
 				assert.Equal(t, "", u.baseDir, "no basedir should be defined at this point")
+				assert.Equal(t, currentUsr.Username, u.gitlabAccount, "target username")
 			},
 		},
 		"first checklist fails": {

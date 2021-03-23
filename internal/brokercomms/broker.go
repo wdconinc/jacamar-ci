@@ -15,6 +15,7 @@ import (
 
 	"github.com/go-playground/validator/v10"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
@@ -61,13 +62,13 @@ var (
 
 // NewJob based upon the Jacamar configuration will establish a functional Registerer interface
 // by which interactions with the broker can be subsequently established.
-func NewJob(cfg configure.Broker, req envparser.RequiredEnv, username string) Registerer {
+func NewJob(cfg configure.Broker, req envparser.RequiredEnv, auth authuser.Authorized) Registerer {
 	return &ciJobJWT{
 		rawURL: cfg.URL,
 		cur: JobData{
 			JWT:         req.CIJobJWT,
 			Token:       req.JobToken,
-			ServiceUser: username,
+			ServiceUser: auth.GitLabAccount(),
 		},
 	}
 }
