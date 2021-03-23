@@ -57,6 +57,13 @@ _job-dir-env:
       # test/pavilion/docker/configs/auth/dir_authorized_setuid.toml
       JACAMAR_CI_CONFIG_STR:  W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL2RvY2tlci9zY3JpcHRzIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5icm9rZXJdCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHVybCA9ICIiCiAgICBhbGcgPSAiIgogICAgcGVtX2ZpbGUgPSAiIgogICAga2lkID0gIiIK
 
+_jacamar-source-setuid:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      # test/pavilion/docker/configs/auth/source_script_test.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKCltiYXRjaF0KICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vc2hhcmVkL3NjcmlwdHMvYmluLWVudiIKICBzb3VyY2Vfc2NyaXB0ID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9zaGFyZWQvc2NyaXB0cy9iaW4tZW52L3NvdXJjZSIKICBtYXhfZW52X2NoYXJzID0gMAogIGxpc3RzX3ByZV92YWxpZGF0aW9uID0gZmFsc2UKICByb290X2Rpcl9jcmVhdGlvbiA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB2YWxpZGF0aW9uX3BsdWdpbiA9ICIiCiAgICBzaGEyNTYgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgICBGZWRlcmF0ZWQgPSBmYWxzZQogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5icm9rZXJdCiAgICB1cmwgPSAiIgo=
+
 ###############################################################################
 #  misc/basic tests (1-19)
 ###############################################################################
@@ -377,6 +384,21 @@ prepare-root-creation_202:
       regex:
         - key: output
           regex: 'drwx------.*user.*user.*builds'
+          action: store_true
+    evaluate:
+      result: 'output'
+
+prepare-source-script_203:
+  inherits_from: _jacamar-source-setuid
+  summary: Verify Jacamar source_script properly observed.
+  run:
+    cmds:
+      - jacamar-auth prepare
+  results:
+    parse:
+      regex:
+        - key: output
+          regex: 'SOURCE_FILE_TEST=Hello\sWorld!'
           action: store_true
     evaluate:
       result: 'output'
