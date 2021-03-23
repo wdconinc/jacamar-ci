@@ -6,20 +6,18 @@ stages:
   - prepare
   - build
   - test
-  - cleanup
 
 include:
   - local: '/build/ci/shared/prepare.gitlab-ci.yml'
   - local: '/build/ci/shared/build.gitlab-ci.yml'
   - local: '/build/ci/shared/report.gitlab-ci.yml'
-  - local: '/build/ci/shared/cleanup.gitlab-ci.yml'
 
 variables:
-  CI_FACILITY: olcf
-  GOPATH: /gpfs/wolf/gen014/proj-shared/ecp-ci/go
-  GOVERSION: 1.16
-  SPACK_COMMIT: 6ff717f39583a56be427bb04bf53bf304d74c534
-  SPACK_ROOT: /gpfs/wolf/gen014/proj-shared/ecp-ci/spack-deploy
+  CI_FACILITY: "olcf"
+  GOPATH: "/gpfs/wolf/gen014/proj-shared/ecp-ci/go"
+  GOVERSION: "1.16"
+  SPACK_COMMIT: "6ff717f39583a56be427bb04bf53bf304d74c534"
+  SPACK_ROOT: "/gpfs/wolf/gen014/proj-shared/ecp-ci/spack-deploy"
 
 ##############################
 # Rules / Workflows / Anchors #
@@ -36,8 +34,8 @@ workflow:
 
 .report-status:
   variables:
-    BUILDSTATUS_PROJECT: 13829536
-    BUILDSTATUS_JOB: OLCF
+    BUILDSTATUS_PROJECT: "13829536"
+    BUILDSTATUS_JOB: "OLCF"
     BUILDSTATUS_APIURL: "https://gitlab.com/api/v4"
   before_script:
     - ml py-virtualenv python/3.7.0

@@ -1,4 +1,4 @@
-spack-go:
+install-resources:
   extends:
     - .shell-runner
     - .spack-prep
@@ -6,3 +6,17 @@ spack-go:
   script:
     - cd $CI_PROJECT_DIR/test/spack/${CI_FACILITY}
     - spack install -j 2 go@${GOVERSION}
+
+remove-resources:
+  extends:
+    - .shell-runner
+  stage: prepare
+  script:
+    - ls -la ${SPACK_ROOT}
+    - sleep 120
+    - rm -rf ${SPACK_ROOT}
+  when: manual
+  dependencies: []
+  # Cleanup should not affect pipeline results.
+  allow_failure: true
+
