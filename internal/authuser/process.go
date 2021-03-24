@@ -202,7 +202,10 @@ func (u *UserContext) checkUserContext(auth configure.Auth) error {
 			return fmt.Errorf("unable to identify service user: %w", err)
 		}
 
-		if u.username == "root" || u.uid == "0" || u.username == usr.Username {
+		// We only need to enforce limitations on the user when a supported
+		// downscoping mechanism is configured.
+		if (u.username == "root" || u.uid == "0") ||
+			(u.username == usr.Username && auth.Downscope != "none") {
 			return fmt.Errorf("cannot execute as %s while authorization is enforced", u.username)
 		}
 	}

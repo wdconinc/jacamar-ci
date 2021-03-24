@@ -62,6 +62,18 @@ func buildMockMinCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	return m
 }
 
+func buildMockMinCfgNone(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
+	m := mock_configure.NewMockConfigurer(ctrl)
+	m.EXPECT().Auth().Return(configure.Auth{
+		Downscope: "none",
+	}).AnyTimes()
+	m.EXPECT().General().Return(configure.General{
+		DataDir: "/ci",
+	}).AnyTimes()
+
+	return m
+}
+
 func buildMissDirCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	m := mock_configure.NewMockConfigurer(ctrl)
 	m.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()

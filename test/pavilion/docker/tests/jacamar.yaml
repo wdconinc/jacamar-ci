@@ -55,6 +55,23 @@ _job-home-save:
       # test/pavilion/docker/configs/auth/job_home_save.toml
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gIiIKICBqYWNhbWFyX3BhdGggPSAiIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmZlZGVyYXRpb25dCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgICB1cmwgPSAiIgogICAgYWxnID0gIiIKICAgIHBlbV9maWxlID0gIiIKICAgIGtpZCA9ICIiCg==
 
+_job_tmp_none:
+  inherits_from: _cfg-env
+  variables:
+    root_script: /var/tmp/user/scripts/slug/test/444
+  run:
+    env:
+      TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
+      TRUSTED_CI_JOB_ID: 444
+      TRUSTED_CI_JOB_TOKEN: T0k3n4Job
+      JACAMAR_CI_BASE_DIR: /var/tmp/user
+      JACAMAR_CI_BUILDS_DIR: /var/tmp/user/builds
+      JACAMAR_CI_CACHE_DIR: /var/tmp/user/cache
+      JACAMAR_CI_SCRIPT_DIR: /var/tmp/user/scripts/slug/test/444
+      JACAMAR_CI_AUTH_USERNAME: user
+      # test/pavilion/docker/configs/auth/auth_none_downscope.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSBmYWxzZQogIGtpbGxfdGltZW91dCA9ICIiCiAgc2hlbGxfcGF0aCA9ICIiCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gIm5vbmUiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gMTAwMDAKICBsaXN0c19wcmVfdmFsaWRhdGlvbiA9IGZhbHNlCiAgcm9vdF9kaXJfY3JlYXRpb24gPSBmYWxzZQogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdmFsaWRhdGlvbl9wbHVnaW4gPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogICAgRmVkZXJhdGVkID0gZmFsc2UKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgdXJsID0gIiIK
+
 _invalid_cfg_str:
   inherits_from: _job-home-env
   run:
@@ -113,6 +130,21 @@ config-custom-dir_102:
     evaluate:
       result: 'builds_dir'
 
+config-none-downscope_103:
+  inherits_from: _cfg-env
+  summary: Allow optional use of jacamar-auth while downscope is none.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/auth_none_downscope.toml'
+  results:
+    parse:
+      regex:
+        - key: username
+          regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+          action: store_true
+    evaluate:
+      result: 'username'
+
 ###############################################################################
 # prepare_exec tests (200-299)
 ###############################################################################
@@ -151,6 +183,14 @@ prepare-data-dir_201:
           action: store_true
     evaluate:
       result: base_dir
+
+prepare-none-downscope_202:
+  inherits_from: _job_tmp_none
+  summary: Allow optional use of jacamar-auth while downscope is none.
+  run:
+    cmds:
+      - 'jacamar-auth prepare'
+      - 'namei -l $JACAMAR_CI_BASE_DIR'
 
 ###############################################################################
 # run_exec tests (300-399)
@@ -207,6 +247,14 @@ run-background-script_303:
           action: store_true
     evaluate:
       result: 'output'
+
+run-none-downscope_304:
+  inherits_from: _job_tmp_none
+  summary: None downscope type succesfully runs job.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash {{root_script}}'
+      - 'jacamar-auth run {{root_script}}/job-pass.bash step_script'
 
 ###############################################################################
 # cleanup_exec tests (400-499)
