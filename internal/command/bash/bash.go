@@ -185,6 +185,8 @@ func (f Factory) CreateSetuidShell(
 
 	// This lookup is occurring as privileged user (root) in their environment.
 	s.build(identifyShell(cfg.General()))
+
+	// Calling targetValidUser will ensure the safeEnv is established for command.
 	if err := s.targetValidUser(au, cfg.Auth().Broker.URL != "", state); err != nil {
 		return nil, fmt.Errorf("unable to generate setuid command: %w", err)
 	}

@@ -342,6 +342,9 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
+	_ = os.Setenv("CREATESETUIDSHELL", "TEST")
+	defer os.Unsetenv("CREATESETUIDSHELL")
+
 	m := mock_logging.NewMockMessenger(ctrl)
 
 	cfg := mock_configure.NewMockConfigurer(ctrl)
@@ -403,6 +406,17 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 				assert.NotNil(t, s)
 				s.AppendEnv([]string{"FOO=BAR"})
 				assert.Contains(t, s.cmd.Env, "FOO=BAR")
+			},
+		},
+		"setuid shell create with safe environment": {
+			auth:    mockAuthWorkingID(ctrl),
+			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertShell: func(t *testing.T, s *shell) {
+				assert.NotNil(t, s.cmd)
+				assert.NotContains(t, s.cmd.Env, "CREATESETUIDSHELL=TEST")
 			},
 		},
 	}
