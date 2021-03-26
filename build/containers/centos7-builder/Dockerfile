@@ -5,6 +5,7 @@ RUN yum update -y \
     && yum install -y \
         gcc \
         gcc-c++ \
+        libseccomp-devel \
         make \
         wget \
         git \

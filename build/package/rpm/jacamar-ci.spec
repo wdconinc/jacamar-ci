@@ -17,6 +17,7 @@ Source0:        https://gitlab.com/ecp-ci/%{name}/-/archive/v%{version}/%{name}-
 BuildRequires:  bash
 BuildRequires:  git
 BuildRequires:  glibc
+BuildRequires:  libseccomp
 BuildRequires:  make
 
 Requires:       bash

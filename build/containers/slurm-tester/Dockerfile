@@ -10,6 +10,7 @@ RUN yum -y -q install https://packages.endpoint.com/rhel/7/os/x86_64/endpoint-re
     && yum update -y -q \
     && yum install -y -q \
         git \
+        libseccomp-devel \
         rsyslog \
     && yum clean all \
     && touch /var/log/syslog \

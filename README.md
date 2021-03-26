@@ -27,9 +27,10 @@ See our [documentation](https://ecp-ci.gitlab.io/docs/admin/jacamar/deployment.h
 on installing the release RPM. However, to build from source you will require:
 
 * Bash
-* Git
+* Git versions 2.9+
 * Go versions 1.16+ (see [official instructions](https://golang.org/doc/install))
 * libc
+* [libseccomp](https://github.com/seccomp/libseccomp)
 * Make
 
 ```Console

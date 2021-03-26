@@ -24,6 +24,7 @@ const (
 	usrAuthorization = "you are currently unauthorized to use this runner"
 	usrRunMechanism  = "unable to initialize runner mechanism, verify configuration/permissions"
 	usrBroker        = "failed to establish support for the broker service"
+	usrSeccomp       = "unexpected error establishing seccomp filters"
 )
 
 // ObfuscatedErr implements an error interface for messages that may
@@ -86,6 +87,13 @@ func NewBrokerError(e error) ObfuscatedErr {
 	return &auth{
 		s:      e.Error(),
 		hidden: usrBroker + usrPostfix,
+	}
+}
+
+func NewSeccompError(e error) ObfuscatedErr {
+	return &auth{
+		s:      e.Error(),
+		hidden: usrSeccomp + usrPostfix,
 	}
 }
 
