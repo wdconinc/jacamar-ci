@@ -167,7 +167,7 @@ prepare-data-dir:
         regex: 'drwx------ user user user'
         action: store_true
   result_evaluate:
-    result: 'base_dir'
+    result: 'base_dir and return_value == 0'
 
 prepare-none-downscope:
   inherits_from: _job_tmp_none
@@ -188,6 +188,13 @@ prepare-var-dir:
       - 'export JACAMAR_CI_BASE_DIR="\$GPFS_DIR/.ci/user"'
       - 'jacamar prepare'
       - 'namei -l ${GPFS_DIR}/.ci/user'
+  result_parse:
+    regex:
+      base_dir:
+        regex: 'drwx------ user user user'
+        action: store_true
+  result_evaluate:
+    result: 'base_dir and return_value == 0'
 
 ###############################################################################
 # run_exec tests

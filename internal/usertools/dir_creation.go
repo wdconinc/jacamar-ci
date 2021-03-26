@@ -46,7 +46,7 @@ func verifyBasePermissions(dir string) error {
 
 	info, err := os.Stat(dir)
 	if err != nil && !os.IsNotExist(err) {
-		return err
+		return fmt.Errorf("failed to identify target directory creation status: %w", err)
 	} else if os.IsNotExist(err) {
 		return nil
 	}
