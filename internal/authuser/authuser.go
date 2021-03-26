@@ -31,18 +31,20 @@ type Authorized interface {
 	SharedBuildsDir() bool
 	BuildState() envparser.StatefulEnv
 	PrepareNotification() string
+	GitLabAccount() string
 }
 
 // UserContext contains validated user details for the current CI job.
 type UserContext struct {
-	username  string // Local target username.
-	homeDir   string // Local job user's home directory.
-	uid       string // Local user identifier.
-	gid       string // Local group identifier.
-	baseDir   string // Base directory for CI job and command interactions.
-	buildsDir string // Working directory where the job will be created.
-	cacheDir  string // Directory where local cache will be stored.
-	scriptDir string // Location for script generation and command execution.
+	username      string // Local target username.
+	homeDir       string // Local job user's home directory.
+	uid           string // Local user identifier.
+	gid           string // Local group identifier.
+	baseDir       string // Base directory for CI job and command interactions.
+	buildsDir     string // Working directory where the job will be created.
+	cacheDir      string // Directory where local cache will be stored.
+	scriptDir     string // Location for script generation and command execution.
+	gitlabAccount string // Target GitLab account for usage with service user + broker
 }
 
 type validators struct {
@@ -117,6 +119,13 @@ func (u UserContext) BuildState() envparser.StatefulEnv {
 // used in the prepare message.
 func (u UserContext) PrepareNotification() string {
 	return fmt.Sprintf("Running as %s UID: %s GID: %s\n", u.username, u.uid, u.gid)
+}
+
+// GitLabAccount returns the user's target GitLab account for usage during the
+// config_exec stage only! This account name may be a service account based
+// upon any override provided through the RunAs functionality.
+func (u UserContext) GitLabAccount() string {
+	return u.gitlabAccount
 }
 
 // CurrentUser returns the current user.

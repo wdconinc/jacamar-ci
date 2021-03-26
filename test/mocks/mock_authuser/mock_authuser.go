@@ -174,3 +174,17 @@ func (mr *MockAuthorizedMockRecorder) PrepareNotification() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrepareNotification", reflect.TypeOf((*MockAuthorized)(nil).PrepareNotification))
 }
+
+// GitLabAccount mocks base method
+func (m *MockAuthorized) GitLabAccount() string {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GitLabAccount")
+	ret0, _ := ret[0].(string)
+	return ret0
+}
+
+// GitLabAccount indicates an expected call of GitLabAccount
+func (mr *MockAuthorizedMockRecorder) GitLabAccount() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GitLabAccount", reflect.TypeOf((*MockAuthorized)(nil).GitLabAccount))
+}

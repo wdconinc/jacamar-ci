@@ -250,10 +250,31 @@ func Test_finalizeOverride(t *testing.T) {
 			args: args{
 				initializer: RunAsInit{
 					CurrentUser: "current",
+					JobJWT: gitlabjwt.Claims{
+						UserLogin: "login",
+					},
 				},
 			},
 			want: RunAsOverride{
-				Username: "current",
+				Username:      "current",
+				GitLabAccount: "login",
+			},
+		},
+		"gitlab_account override provided": {
+			args: args{
+				initializer: RunAsInit{
+					CurrentUser: "current",
+					JobJWT: gitlabjwt.Claims{
+						UserLogin: "login",
+					},
+				},
+				over: RunAsOverride{
+					GitLabAccount: "over",
+				},
+			},
+			want: RunAsOverride{
+				Username:      "current",
+				GitLabAccount: "over",
 			},
 		},
 	}
