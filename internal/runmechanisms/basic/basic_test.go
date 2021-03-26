@@ -1,6 +1,7 @@
 package basic
 
 import (
+	"context"
 	"os"
 	"testing"
 
@@ -47,12 +48,12 @@ func TestNewMechanism(t *testing.T) {
 	mCmdr.EXPECT().ReturnOutput(stdin+" "+script).Return("out", nil).Times(1)
 	mCmdr.EXPECT().ReturnOutput(stdin).Return("out", nil).Times(1)
 	mCmdr.EXPECT().CommandDir(stdin).Times(1)
-	mCmdr.EXPECT().SigtermReceived().Return(true).Times(1)
+	mCmdr.EXPECT().SigtermReceived().Return(false).AnyTimes()
 	mCmdr.EXPECT().PipeOutput(script).Return(nil).Times(1)
 
 	mAuth := mock_authuser.NewMockAuthorized(ctrl)
-	mAuth.EXPECT().BuildsDir().Return("/builds/dir").Times(1)
-	mAuth.EXPECT().CacheDir().Return("/cache/dir").Times(1)
+	mAuth.EXPECT().BuildsDir().Return("/builds/dir").Times(2)
+	mAuth.EXPECT().CacheDir().Return("/cache/dir").Times(2)
 
 	t.Run("verify no alterations made by basic implementation of runner interface", func(t *testing.T) {
 		r := NewMechanism(mCmdr, mAuth)
@@ -68,6 +69,25 @@ func TestNewMechanism(t *testing.T) {
 		r.SigtermReceived()
 		assert.Equal(t, "/builds/dir", r.BuildsDir())
 		assert.Equal(t, "/cache/dir", r.CacheDir())
+	})
+
+	ctx := context.Background()
+
+	sigCmd := mock_command.NewMockCommander(ctrl)
+	sigCmd.EXPECT().SigtermReceived().Return(true).Times(2)
+	sigCmd.EXPECT().RequestContext().Return(ctx)
+
+	t.Run("verify SIGTERM prevents future job scripts", func(t *testing.T) {
+		r := NewMechanism(sigCmd, mAuth)
+
+		err := r.JobScriptOutput(script, stdin)
+		assert.NoError(t, err)
+
+		_, err = r.JobScriptReturn(script, stdin)
+		assert.NoError(t, err)
+
+		got := r.RequestContext()
+		assert.Equal(t, ctx, got)
 	})
 }
 

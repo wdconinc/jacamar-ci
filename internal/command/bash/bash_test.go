@@ -1,6 +1,7 @@
 package bash
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -54,9 +55,7 @@ func mockAuthErrorID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 }
 
 func Test_shell_PipeOutput(t *testing.T) {
-	done := make(chan struct{})
-	defer close(done)
-
+	ctx := context.TODO() // Not utilized in tests.
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -68,11 +67,11 @@ func Test_shell_PipeOutput(t *testing.T) {
 	}).AnyTimes()
 
 	bash, _ := (Factory{
-		command.NewAbsCmdr(cfg.General(), m, done),
+		command.NewAbsCmdr(ctx, cfg.General(), m),
 	}).CreateStdShell(cfg)
 
 	pty, _ := (Factory{
-		command.NewAbsCmdr(cfg.General(), m, done),
+		command.NewAbsCmdr(ctx, cfg.General(), m),
 	}).CreateStdShell(cfg)
 	pty.cmd.Args = append(pty.cmd.Args, "-c")
 	pty.pty = true
@@ -127,9 +126,7 @@ func Test_shell_PipeOutput(t *testing.T) {
 }
 
 func Test_shell_ReturnOutput(t *testing.T) {
-	done := make(chan struct{})
-	defer close(done)
-
+	ctx := context.TODO() // Not utilized in tests.
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -141,7 +138,7 @@ func Test_shell_ReturnOutput(t *testing.T) {
 	}).AnyTimes()
 
 	bash, _ := (Factory{
-		command.NewAbsCmdr(cfg.General(), m, done),
+		command.NewAbsCmdr(ctx, cfg.General(), m),
 	}).CreateStdShell(cfg)
 
 	tests := map[string]bashTests{
@@ -188,9 +185,7 @@ func Test_shell_ReturnOutput(t *testing.T) {
 }
 
 func TestFactory_CreateStdShell(t *testing.T) {
-	done := make(chan struct{})
-	defer close(done)
-
+	ctx := context.TODO() // Not utilized in tests.
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -213,7 +208,7 @@ func TestFactory_CreateStdShell(t *testing.T) {
 			},
 		},
 		"valid standard bash command generated": {
-			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -241,9 +236,7 @@ func TestFactory_CreateStdShell(t *testing.T) {
 }
 
 func TestFactory_CreateBaseShell(t *testing.T) {
-	done := make(chan struct{})
-	defer close(done)
-
+	ctx := context.TODO() // Not utilized in tests.
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -271,7 +264,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 		},
 		"valid base bash command generated": {
 			auth:    auth,
-			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -286,7 +279,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 				envparser.UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE": "true",
 			},
 			auth:    auth,
-			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -303,7 +296,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 				envparser.UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY": "true",
 			},
 			auth:    auth,
-			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -336,9 +329,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 }
 
 func TestFactory_CreateSetuidShell(t *testing.T) {
-	done := make(chan struct{})
-	defer close(done)
-
+	ctx := context.TODO() // Not utilized in tests.
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -366,7 +357,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		},
 		"error attempting to validate target use context": {
 			auth:    mockAuthErrorID(ctrl),
-			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
@@ -376,7 +367,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		},
 		"valid setuid bash command generated": {
 			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -388,7 +379,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		},
 		"SigtermReceived functions correctly against defaults": {
 			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -398,7 +389,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		},
 		"underlying command AppendEnv properly function": {
 			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -408,9 +399,19 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 				assert.Contains(t, s.cmd.Env, "FOO=BAR")
 			},
 		},
+		"RequestContext returns context pointer": {
+			auth:    mockAuthWorkingID(ctrl),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertShell: func(t *testing.T, s *shell) {
+				assert.NotNil(t, s.RequestContext())
+			},
+		},
 		"setuid shell create with safe environment": {
 			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -437,9 +438,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 }
 
 func TestFactory_CreateSudoShell(t *testing.T) {
-	done := make(chan struct{})
-	defer close(done)
-
+	ctx := context.TODO() // Not utilized in tests.
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -463,7 +462,7 @@ func TestFactory_CreateSudoShell(t *testing.T) {
 		},
 		"sudo su shell created": {
 			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(cfg.General(), m, done),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},

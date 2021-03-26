@@ -1,6 +1,7 @@
 package jacamar
 
 import (
+	"context"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -49,8 +50,9 @@ func init() {
 }
 
 func Test_establishAbstract(t *testing.T) {
-	done := make(chan struct{})
-	defer close(done)
+	ctx := context.Background()
+	cancelCtx, cancelFun := context.WithCancel(ctx)
+	defer cancelFun()
 
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -83,7 +85,7 @@ func Test_establishAbstract(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			got := establishAbstract(tt.c, tt.msg, done)
+			got := establishAbstract(cancelCtx, tt.c, tt.msg)
 
 			if tt.assertAbstract != nil {
 				tt.assertAbstract(t, got)

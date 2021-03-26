@@ -96,19 +96,3 @@ Loop:
 
 	return nil
 }
-
-func (e *executor) monitorTermination(done chan struct{}) {
-	for {
-		select {
-		case <-done:
-			return
-		default:
-			if e.absExec.Runner.SigtermReceived() {
-				if err := cancelJob(e.mng.StopCmd(), e.id, e.absExec.Runner); err != nil {
-					e.absExec.Msg.Warn("Failed to cancel job (%s) %s", e.id, err.Error())
-				}
-				return
-			}
-		}
-	}
-}

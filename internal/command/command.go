@@ -1,6 +1,7 @@
 package command
 
 import (
+	"context"
 	"os/exec"
 	"reflect"
 	"sync"
@@ -30,6 +31,9 @@ type Commander interface {
 	CommandDir(dir string)
 	// SigtermReceived returns a boolean based upon if a SIGTERM has been captured.
 	SigtermReceived() bool
+	// RequestContext returns the commander context, used to identify if a SIGTERM has been captured
+	// and Jacamar must being a graceful of shutdown process.
+	RequestContext() context.Context
 	// AppendEnv appends the provided slice to the command's environment.
 	AppendEnv([]string)
 }
@@ -41,7 +45,21 @@ type AbstractCommander struct {
 	Mutex        sync.Mutex
 	KillTimeout  time.Duration
 	NotifyTerm   bool // Send SIGTERM to sub-processes
-	TermCaptured bool
+	TermCaptured bool // Identify is SIGTERM has been capture and shutdown in process
+
+	sigCtx    context.Context
+	cancelCtx context.CancelFunc
+}
+
+func (a *AbstractCommander) SigtermReceived() bool {
+	a.Mutex.Lock()
+	defer a.Mutex.Unlock()
+
+	return a.TermCaptured
+}
+
+func (a *AbstractCommander) SignalContext() context.Context {
+	return a.sigCtx
 }
 
 // EnableNotifyTerm safely enables the use of SIGKILL.
@@ -75,28 +93,20 @@ func (a *AbstractCommander) CloneCmd(src, dest *exec.Cmd) {
 // RunCmd runs the provided exec.Cmd and integrates monitoring for SIGTERM into waiting for
 // any spawned processes to complete.
 func (a *AbstractCommander) RunCmd(cmd *exec.Cmd) (err error) {
-	stopMonitor := make(chan struct{})
 	cmdErr := make(chan error)
-	defer close(stopMonitor)
 	defer close(cmdErr)
-
-	go a.MonitorTermination(cmd, stopMonitor)
 
 	err = cmd.Start()
 	if err != nil {
 		return err
 	}
 
+	go a.MonitorTermination(cmd, cmdErr)
 	go func() {
 		err = cmd.Wait()
 		cmdErr <- err
 	}()
-
-	select {
-	case <-stopMonitor:
-		// If required the process will be terminated by MonitorTermination function.
-	case err = <-cmdErr:
-	}
+	err = <-cmdErr
 
 	return
 }
@@ -104,9 +114,9 @@ func (a *AbstractCommander) RunCmd(cmd *exec.Cmd) (err error) {
 // NewAbsCmdr generate a valid AbstractCommander structure with application defaults
 // establish signal (SIGTERM) monitoring.
 func NewAbsCmdr(
+	ctx context.Context,
 	gen configure.General,
 	msg logging.Messenger,
-	done chan struct{},
 ) *AbstractCommander {
 	t, err := time.ParseDuration(gen.KillTimeout)
 	if err != nil {
@@ -117,13 +127,17 @@ func NewAbsCmdr(
 			msg.Warn("Invalid time duration in configuration (KillTimeout), defaults to 30s.")
 		}
 	}
+
+	sigCtx, cancelCtx := context.WithCancel(ctx)
+
 	a := &AbstractCommander{
-		NotifyTerm:   false,
-		KillTimeout:  t,
-		TermCaptured: false,
+		NotifyTerm:  false,
+		KillTimeout: t,
+		sigCtx:      sigCtx,
+		cancelCtx:   cancelCtx,
 	}
 
-	go a.MonitorSignal(done)
+	go a.MonitorSignal()
 
 	return a
 }

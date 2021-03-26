@@ -1,6 +1,7 @@
 package jacamar
 
 import (
+	"context"
 	"errors"
 	"os"
 	"strings"
@@ -32,16 +33,14 @@ var (
 func Start(c arguments.ConcreteArgs) {
 	utilsSupport(c)
 
+	ctx := context.Background()
 	msg := logging.NewMessenger()
-
-	done := make(chan struct{})
-	defer close(done)
 
 	if c.Cleanup != nil {
 		sysExit = func() { os.Exit(0) }
 	}
 
-	ae := establishAbstract(c, msg, done)
+	ae := establishAbstract(ctx, c, msg)
 
 	if c.Config != nil {
 		preparations.ConfigExec(ae, c, sysExit)
@@ -67,9 +66,9 @@ func Start(c arguments.ConcreteArgs) {
 }
 
 func establishAbstract(
+	ctx context.Context,
 	c arguments.ConcreteArgs,
 	msg logging.Messenger,
-	done chan struct{},
 ) (ae *executors.AbstractExecutor) {
 	ae, err := preparations.JobContext(c, sysExit)
 	if err != nil {
@@ -85,7 +84,7 @@ func establishAbstract(
 		return nil
 	}
 
-	run, err := newRunner(ae, done)
+	run, err := newRunner(ctx, ae)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
 		return nil
@@ -134,8 +133,8 @@ func cleanupExec(
 }
 
 // newRunner generates and returns a valid interface for job level CI execution.
-func newRunner(ae *executors.AbstractExecutor, done chan struct{}) (runmechanisms.Runner, error) {
-	absCmdr := command.NewAbsCmdr(ae.Cfg.General(), ae.Msg, done)
+func newRunner(ctx context.Context, ae *executors.AbstractExecutor) (runmechanisms.Runner, error) {
+	absCmdr := command.NewAbsCmdr(ctx, ae.Cfg.General(), ae.Msg)
 	cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateBaseShell(ae.Auth, ae.Cfg)
 	if err != nil {
 		return nil, err
