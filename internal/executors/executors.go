@@ -73,7 +73,7 @@ func (a *AbstractExecutor) Prepare(e Executor) error {
 // provided Executor.
 func (a *AbstractExecutor) Run(e Executor) error {
 	tar := fmt.Sprintf("%s/%s.bash", a.Auth.ScriptDir(), a.Stage)
-	err := relocateJobScript(a.ScriptPath, tar, a.Stage, a.Env.StatefulEnv.BuildsDir)
+	err := relocateJobScript(a.ScriptPath, tar, a.Stage, a.Env)
 	if err != nil {
 		return fmt.Errorf("unable to relocateJobScript (%s): %w", a.ScriptPath, err)
 	}
@@ -86,7 +86,7 @@ func (a *AbstractExecutor) Run(e Executor) error {
 		// We use our own more detailed message, thus can ignore the GitLab generated one.
 		fmt.Println(a.printPrepareMessage())
 	} else if a.Stage == "get_sources" {
-		err = augmenter.CreateGitAskpass(a.Env.StatefulEnv.BuildsDir, a.Env.RequiredEnv.JobToken)
+		err = augmenter.CreateGitAskpass(a.Env)
 		if err != nil {
 			return fmt.Errorf("unable to CreateGitAskpass: %w", err)
 		}
@@ -100,12 +100,12 @@ func (a *AbstractExecutor) Run(e Executor) error {
 func (a *AbstractExecutor) Cleanup(e Executor) error {
 	defer a.cleanupScriptDir()
 
-	// Remove GitAskPass directory if it had been created.
+	// Remove GitAskPass file if it had been created.
 	if a.Env.StatefulEnv.BuildsDir != "" {
-		if _, err := os.Stat(a.Env.StatefulEnv.BuildsDir); err == nil {
-			err := os.RemoveAll(augmenter.GitAskpassDir(a.Env.StatefulEnv.BuildsDir))
-			if err != nil {
-				a.Msg.Warn("Failed to clean up GIT_ASKPASS directory: ", err.Error())
+		file := augmenter.GitAskpassFile(a.Env)
+		if _, err := os.Stat(file); err == nil {
+			if err = os.Remove(file); err != nil {
+				a.Msg.Warn("Failed to clean up GIT_ASKPASS file: ", err.Error())
 			}
 		}
 	}
@@ -156,7 +156,7 @@ func (a *AbstractExecutor) cleanupScriptDir() {
 // relocateJobScript ensures the proper relocations of a job script from the source path
 // provided via command line arguments to the target. The current run_exec stage along with
 // the established builds_dir must be provided.
-func relocateJobScript(srcPath, tarPath, stage, buildsDir string) (err error) {
+func relocateJobScript(srcPath, tarPath, stage string, env envparser.ExecutorEnv) (err error) {
 	var contents string
 
 	if srcPath == "env-script" {
@@ -166,7 +166,11 @@ func relocateJobScript(srcPath, tarPath, stage, buildsDir string) (err error) {
 		}
 	} else {
 		rules := augmenter.Rules{} // Default rules only
-		contents, err = rules.JobScript(srcPath, stage, buildsDir)
+		contents, err = rules.JobScript(
+			srcPath,
+			stage,
+			env,
+		)
 		if err != nil {
 			return fmt.Errorf("unable to augment CI JobScript: %w", err)
 		}
