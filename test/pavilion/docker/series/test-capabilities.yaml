@@ -1,0 +1,39 @@
+series:
+  capabilities-basic-tests:
+    tests:
+      - capabilities.verify-getcap
+      - capabilities.check-data-dir
+
+  capabilities-config-exec:
+    depends_on: ['capabilities-basic-tests']
+    depends_pass: False
+    tests:
+      - capabilities.config-setuid-home
+      - capabilities.config-setuid-dir
+
+  capabilities-prepare-exec:
+    depends_on: ['capabilities-config-exec']
+    depends_pass: False
+    tests:
+      - capabilities.prepare-home-valid
+      - capabilities.prepare-dir-valid
+      - capabilities.prepare-check-id
+
+  capabilities-run-exec:
+    depends_on: ['capabilities-prepare-exec']
+    depends_pass: False
+    tests:
+      - capabilities.run-home-valid
+      - capabilities.run-dir-valid
+      - capabilities.run-home-capsh
+
+  capabilities-cleanup-exec:
+    depends_on: ['capabilities-run-exec']
+    depends_pass: False
+    tests:
+      - capabilities.cleanup-blocklist-user
+
+ordered: True
+simultaneous: 2
+restart: False
+

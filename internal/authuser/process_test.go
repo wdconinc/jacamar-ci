@@ -182,6 +182,9 @@ func Test_processFromState(t *testing.T) {
 	usr, err := user.Current()
 	assert.NoError(t, err, "unable to prepare for test, user.Current()")
 
+	groups, err := groupIDs(usr)
+	assert.NoError(t, err, "unable to identify current user's groups")
+
 	workingState := envparser.StatefulEnv{
 		Username:  usr.Username,
 		BaseDir:   "/ecp",
@@ -230,6 +233,7 @@ func Test_processFromState(t *testing.T) {
 				homeDir:   usr.HomeDir,
 				uid:       usr.Uid,
 				gid:       usr.Gid,
+				groups:    groups,
 				username:  workingState.Username,
 				baseDir:   workingState.BaseDir,
 				buildsDir: workingState.BuildsDir,
@@ -245,6 +249,7 @@ func Test_processFromState(t *testing.T) {
 				homeDir:   usr.HomeDir,
 				uid:       usr.Uid,
 				gid:       usr.Gid,
+				groups:    groups,
 				username:  workingState.Username,
 				baseDir:   "/ecp-var/.ci",
 				buildsDir: "/ecp-var/.ci/builds",
@@ -451,4 +456,36 @@ func TestUserContext_validateCurrentUser(t *testing.T) {
 		assert.Equal(t, usr.Gid, u.gid, "excepted GID")
 		assert.Equal(t, usr.Uid, u.uid, "excepted UID")
 	})
+}
+
+func Test_groupIDs(t *testing.T) {
+	badUser := &user.User{}
+	usr, _ := user.Current()
+
+	tests := map[string]struct {
+		usr         *user.User
+		assertError func(*testing.T, error)
+	}{
+		"invalid user provided": {
+			usr: badUser,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, `user: list groups for : invalid gid ""`)
+			},
+		},
+		"current user (correct)": {
+			usr: usr,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, err := groupIDs(tt.usr)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
 }

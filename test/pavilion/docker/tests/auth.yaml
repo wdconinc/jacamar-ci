@@ -416,7 +416,7 @@ run-root-creation:
       - 'jacamar-auth run /tmp/root-pass.bash after_script'
 
 ###############################################################################
-# cleanup_exec tests (400-499)
+# cleanup_exec tests
 ###############################################################################
 
 cleanup-blocklist-user:

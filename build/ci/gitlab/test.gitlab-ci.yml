@@ -64,3 +64,8 @@ sudo-tests:
   <<: *pavilion-tests
   script:
     - make pav-docker-sudo
+
+capabilities-test:
+  <<: *pavilion-tests
+  script:
+    - make pav-docker-capabilities
