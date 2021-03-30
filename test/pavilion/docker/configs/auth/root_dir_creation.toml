@@ -6,3 +6,4 @@ kill_timeout = "10s"
 [auth]
 downscope = "setuid"
 root_dir_creation = true
+max_env_chars  = 5000

@@ -46,6 +46,20 @@ _jacamar-source-sudo:
       # test/pavilion/docker/configs/sudo/source_script_test.toml
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKCltiYXRjaF0KICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic3VkbyIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL3NoYXJlZC9zY3JpcHRzL2Jpbi1lbnYiCiAgc291cmNlX3NjcmlwdCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vc2hhcmVkL3NjcmlwdHMvYmluLWVudi9zb3VyY2UiCiAgbWF4X2Vudl9jaGFycyA9IDAKICBsaXN0c19wcmVfdmFsaWRhdGlvbiA9IGZhbHNlCiAgcm9vdF9kaXJfY3JlYXRpb24gPSBmYWxzZQogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdmFsaWRhdGlvbl9wbHVnaW4gPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogICAgRmVkZXJhdGVkID0gZmFsc2UKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgdXJsID0gIiIK
 
+_root-dir-creation:
+  inherits_from: _cfg-env
+  variables:
+    root_script: /dir/test/user/scripts/slug/test/123
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /dir/test/user
+      JACAMAR_CI_BUILDS_DIR: /dir/test/user/builds
+      JACAMAR_CI_CACHE_DIR: /dir/test/user/cache
+      JACAMAR_CI_SCRIPT_DIR: /dir/test/user/scripts/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      # test/pavilion/docker/configs/sudo/pre_dir_creation.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2Rpci90ZXN0IgogIHJldGFpbl9sb2dzID0gZmFsc2UKICBjdXN0b21fYnVpbGRfZGlyID0gZmFsc2UKICBraWxsX3RpbWVvdXQgPSAiMTBzIgogIHNoZWxsX3BhdGggPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzdWRvIgogIGphY2FtYXJfcGF0aCA9ICIiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgbWF4X2Vudl9jaGFycyA9IDUwMDAKICBsaXN0c19wcmVfdmFsaWRhdGlvbiA9IGZhbHNlCiAgcm9vdF9kaXJfY3JlYXRpb24gPSB0cnVlCiAgW2F1dGgucnVuYXNdCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB2YWxpZGF0aW9uX3BsdWdpbiA9ICIiCiAgICBzaGEyNTYgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgICBGZWRlcmF0ZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLnNlY2NvbXBdCiAgICBkaXNhYmxlZCA9IGZhbHNlCg==
+
 ###############################################################################
 # config_exec tests
 ###############################################################################
@@ -95,6 +109,23 @@ prepare-source-script:
     regex:
       output:
         regex: 'SOURCE_FILE_TEST=Hello\sWorld!'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 0'
+
+prepare-root-creation:
+  inherits_from: _root-dir-creation
+  summary: Verify root directory creation permission structure.
+  run:
+    cmds:
+      - 'mkdir -p /dir/test/user && chmod -R 701 /dir'
+      - 'sudo chmod 700 /dir/test/user && sudo chown user:user /dir/test/user'
+      - 'jacamar-auth --unobfuscated prepare'
+      - 'su - user -c "ls -l /dir/test/user"'
+  result_parse:
+    regex:
+      output:
+        regex: 'drwx------.*user.*user.*builds'
         action: store_true
   result_evaluate:
     result: 'output and return_value == 0'

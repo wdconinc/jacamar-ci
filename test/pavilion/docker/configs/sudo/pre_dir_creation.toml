@@ -1,0 +1,9 @@
+[general]
+executor = "shell"
+data_dir = "/dir/test"
+kill_timeout = "10s"
+
+[auth]
+downscope = "sudo"
+root_dir_creation = true
+max_env_chars  = 5000

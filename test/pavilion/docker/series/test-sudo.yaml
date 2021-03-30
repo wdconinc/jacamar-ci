@@ -9,6 +9,7 @@ series:
     tests:
       - sudo.prepare-setuid-valid
       - sudo.prepare-source-script
+      - sudo.prepare-root-creation
 
   sudo-run-exec:
     depends_on: ['sudo-prepare-exec']

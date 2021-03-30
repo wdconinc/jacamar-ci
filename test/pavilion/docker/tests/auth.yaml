@@ -84,7 +84,7 @@ _jacamar-source-setuid:
       # test/pavilion/docker/configs/auth/source_script_test.toml
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKCltiYXRjaF0KICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vc2hhcmVkL3NjcmlwdHMvYmluLWVudiIKICBzb3VyY2Vfc2NyaXB0ID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9zaGFyZWQvc2NyaXB0cy9iaW4tZW52L3NvdXJjZSIKICBtYXhfZW52X2NoYXJzID0gMAogIGxpc3RzX3ByZV92YWxpZGF0aW9uID0gZmFsc2UKICByb290X2Rpcl9jcmVhdGlvbiA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB2YWxpZGF0aW9uX3BsdWdpbiA9ICIiCiAgICBzaGEyNTYgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgICBGZWRlcmF0ZWQgPSBmYWxzZQogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5icm9rZXJdCiAgICB1cmwgPSAiIgo=
 
-_root_dir_creation:
+_root-dir-creation:
   inherits_from: _cfg-env
   run:
     env:
@@ -94,7 +94,8 @@ _root_dir_creation:
       JACAMAR_CI_SCRIPT_DIR: /dir/test/user/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
       # test/pavilion/docker/configs/auth/root_dir_creation.toml
-      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2Rpci90ZXN0IgogIHJldGFpbl9sb2dzID0gZmFsc2UKICBjdXN0b21fYnVpbGRfZGlyID0gZmFsc2UKICBraWxsX3RpbWVvdXQgPSAiMTBzIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gMAogIGxpc3RzX3ByZV92YWxpZGF0aW9uID0gZmFsc2UKICByb290X2Rpcl9jcmVhdGlvbiA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCg==
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2Rpci90ZXN0IgogIHJldGFpbl9sb2dzID0gZmFsc2UKICBjdXN0b21fYnVpbGRfZGlyID0gZmFsc2UKICBraWxsX3RpbWVvdXQgPSAiMTBzIgogIHNoZWxsX3BhdGggPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gNTAwMAogIGxpc3RzX3ByZV92YWxpZGF0aW9uID0gZmFsc2UKICByb290X2Rpcl9jcmVhdGlvbiA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgdXJsID0gIiIKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gZmFsc2UK
+
 
 ###############################################################################
 #  misc/basic tests
@@ -338,10 +339,10 @@ prepare-setuid-valid:
         regex: 'uid=\d*\(user\)'
         action: store_true
   result_evaluate:
-    result: 'output'
+    result: 'output and return_value == 0'
 
 prepare-root-creation:
-  inherits_from: _root_dir_creation
+  inherits_from: _root-dir-creation
   summary: Verify root directory creation permission structure.
   run:
     cmds:
@@ -354,7 +355,7 @@ prepare-root-creation:
         regex: 'drwx------.*user.*user.*builds'
         action: store_true
   result_evaluate:
-    result: 'output'
+    result: 'output and return_value == 0'
 
 prepare-source-script:
   inherits_from: _jacamar-source-setuid
@@ -368,7 +369,7 @@ prepare-source-script:
         regex: 'SOURCE_FILE_TEST=Hello\sWorld!'
         action: store_true
   result_evaluate:
-    result: 'output'
+    result: 'output and return_value == 0'
 
 ###############################################################################
 # run_exec tests
@@ -406,6 +407,14 @@ run-background-script:
   result_evaluate:
     result: 'output'
 
+run-root-creation:
+  inherits_from: _root-dir-creation
+  summary: Verify root directory creation permission structure.
+  run:
+    cmds:
+      -  'cp {{scripts}}/job-pass.bash /tmp/root-pass.bash'
+      - 'jacamar-auth run /tmp/root-pass.bash after_script'
+
 ###############################################################################
 # cleanup_exec tests (400-499)
 ###############################################################################
@@ -419,7 +428,7 @@ cleanup-blocklist-user:
   result_parse:
     regex:
       error_msg:
-        regex: '^.*user, is not in the user allowlist and is in the user blocklist$'
+        regex: 'user, is not in the user allowlist and is in the user blocklist'
         action: store_true
   result_evaluate:
     result: 'error_msg'
@@ -433,7 +442,7 @@ cleanup-blocklist-group:
   result_parse:
     regex:
       error_msg:
-        regex: '^.*user, is not on the user allowlist and is in the group blocklist$'
+        regex: 'user, is not on the user allowlist and is in the group blocklist'
         action: store_true
   result_evaluate:
     result: 'error_msg'
@@ -450,7 +459,7 @@ cleanup-user-root:
   result_parse:
     regex:
       error_msg:
-        regex: '^.*cannot execute as root while authorization is enforced$'
+        regex: 'cannot execute as root while authorization is enforced'
         action: store_true
   result_evaluate:
     result: 'error_msg'
