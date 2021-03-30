@@ -20,6 +20,7 @@ series:
       - jacamar.prepare-data-dir
       - jacamar.prepare-none-downscope
       - jacamar.prepare-var-dir
+      - jacamar.prepare-setuid-invalid
 
   jacamar-run-exec:
     depends_on: ['jacamar-prepare-exec']

@@ -67,7 +67,7 @@ func Start(c arguments.ConcreteArgs) {
 	case c.Config != nil:
 		preparations.ConfigExec(ae, c, sysExit)
 	case c.Prepare != nil:
-		prepareExec(ae)
+		prepareExec(ae, c)
 	case c.Run != nil:
 		runExec(ae, c)
 	case c.Cleanup != nil:
@@ -180,7 +180,7 @@ func newRunner(
 	return basic.NewMechanism(cmdr, ae.Auth), nil
 }
 
-func prepareExec(ae *executors.AbstractExecutor) {
+func prepareExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	if (ae.Cfg.Auth()).RootDirCreation {
 		if err := rootDirManagement(ae.Auth); err != nil {
 			errorhandling.MessageError(
@@ -197,6 +197,14 @@ func prepareExec(ae *executors.AbstractExecutor) {
 		ae.SysLog.Debug(
 			fmt.Sprintf("Error encountered executing prepare_exec: %s", err.Error()),
 		)
+
+		preparations.StdError(
+			c,
+			fmt.Sprintf("Error executing Jacamar prepare command: %s", err.Error()),
+			ae.Msg,
+			buildExit,
+		)
+
 		sysExit()
 	}
 }
@@ -228,6 +236,12 @@ func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 			") during run_exec: ",
 			err.Error(),
 		}, ""))
+		preparations.StdError(
+			c,
+			fmt.Sprintf("Error executing Jacamar run command: %s", err.Error()),
+			ae.Msg,
+			buildExit,
+		)
 
 		buildExit()
 	}
@@ -244,6 +258,12 @@ func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	if err := ae.Runner.PipeOutput(stdin); err != nil {
 		ae.SysLog.Debug(
 			fmt.Sprintf("Error encountered executing cleanup_exec: %s", err.Error()),
+		)
+		preparations.StdError(
+			c,
+			fmt.Sprintf("Error executing Jacamar cleanup command: %s", err.Error()),
+			ae.Msg,
+			buildExit,
 		)
 
 		sysExit()
