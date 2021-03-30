@@ -77,6 +77,20 @@ func (mr *MockAuthorizedMockRecorder) IntegerID() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IntegerID", reflect.TypeOf((*MockAuthorized)(nil).IntegerID))
 }
 
+// Groups mocks base method
+func (m *MockAuthorized) Groups() []uint32 {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Groups")
+	ret0, _ := ret[0].([]uint32)
+	return ret0
+}
+
+// Groups indicates an expected call of Groups
+func (mr *MockAuthorizedMockRecorder) Groups() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Groups", reflect.TypeOf((*MockAuthorized)(nil).Groups))
+}
+
 // BaseDir mocks base method
 func (m *MockAuthorized) BaseDir() string {
 	m.ctrl.T.Helper()

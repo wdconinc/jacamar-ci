@@ -24,6 +24,7 @@ type Authorized interface {
 	Username() string
 	HomeDir() string
 	IntegerID() (uid int, gid int, err error)
+	Groups() []uint32
 	BaseDir() string
 	BuildsDir() string
 	CacheDir() string
@@ -36,15 +37,16 @@ type Authorized interface {
 
 // UserContext contains validated user details for the current CI job.
 type UserContext struct {
-	username      string // Local target username.
-	homeDir       string // Local job user's home directory.
-	uid           string // Local user identifier.
-	gid           string // Local group identifier.
-	baseDir       string // Base directory for CI job and command interactions.
-	buildsDir     string // Working directory where the job will be created.
-	cacheDir      string // Directory where local cache will be stored.
-	scriptDir     string // Location for script generation and command execution.
-	gitlabAccount string // Target GitLab account for usage with service user + broker
+	username      string   // Local target username.
+	homeDir       string   // Local job user's home directory.
+	groups        []uint32 // supplementary groups ids
+	uid           string   // Local user identifier.
+	gid           string   // Local group identifier.
+	baseDir       string   // Base directory for CI job and command interactions.
+	buildsDir     string   // Working directory where the job will be created.
+	cacheDir      string   // Directory where local cache will be stored.
+	scriptDir     string   // Location for script generation and command execution.
+	gitlabAccount string   // Target GitLab account for usage with service user + broker
 }
 
 type validators struct {
@@ -77,6 +79,11 @@ func (u UserContext) IntegerID() (uid int, gid int, err error) {
 		)
 	}
 	return
+}
+
+// Groups returns users group ids.
+func (u UserContext) Groups() []uint32 {
+	return u.groups
 }
 
 // BaseDir directory for CI job and command interactions.

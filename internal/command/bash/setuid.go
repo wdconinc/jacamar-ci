@@ -32,8 +32,8 @@ func (s *shell) targetValidUser(
 	s.cmd.SysProcAttr.Credential = &syscall.Credential{
 		Uid:         uint32(uid),
 		Gid:         uint32(gid),
-		Groups:      []uint32{},
-		NoSetGroups: true,
+		Groups:      au.Groups(),
+		NoSetGroups: false,
 	}
 
 	return nil

@@ -88,6 +88,7 @@ func Test_Authorized_Interface(t *testing.T) {
 		homeDir:       "homeDir",
 		uid:           "1000",
 		gid:           "1000",
+		groups:        []uint32{1001, 42},
 		baseDir:       "baseDir",
 		buildsDir:     "buildsDir",
 		cacheDir:      "cacheDir",
@@ -111,6 +112,7 @@ func Test_Authorized_Interface(t *testing.T) {
 	assert.Equal(t, "Running as username UID: 1000 GID: 1000\n", u.PrepareNotification(), "PrepareNotification()")
 	assert.False(t, u.SharedBuildsDir(), "shared builds directory should always remain false")
 	assert.Equal(t, "gitlab_account", u.GitLabAccount(), "GitLabAccount()")
+	assert.Equal(t, []uint32{1001, 42}, u.Groups(), "Groups()")
 }
 
 func Test_CurrentUser(t *testing.T) {

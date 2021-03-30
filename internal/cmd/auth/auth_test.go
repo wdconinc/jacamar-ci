@@ -164,6 +164,7 @@ func Test_runMechanism(t *testing.T) {
 	pass.EXPECT().BuildsDir().Return("/home/user/builds").Times(2)
 	pass.EXPECT().CacheDir().Return("/home/user/cache").Times(2)
 	pass.EXPECT().IntegerID().Return(1000, 1000, nil).Times(1)
+	pass.EXPECT().Groups().Return([]uint32{1000}).Times(1)
 
 	fail := mock_authuser.NewMockAuthorized(ctrl)
 	fail.EXPECT().Username().Return("user").AnyTimes()

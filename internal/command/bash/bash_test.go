@@ -45,6 +45,7 @@ func mockAuthWorkingID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m.EXPECT().Username().Return("user").AnyTimes()
 	m.EXPECT().HomeDir().Return("/home/user").AnyTimes()
 	m.EXPECT().IntegerID().Return(1001, 2002, nil).AnyTimes()
+	m.EXPECT().Groups().Return([]uint32{1001, 42}).AnyTimes()
 	return m
 }
 

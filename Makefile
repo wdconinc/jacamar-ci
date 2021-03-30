@@ -126,6 +126,10 @@ pav-docker-auth:
 pav-docker-build:
 	@bash ./test/pavilion/run-docker.bash build
 
+.PHONY: pav-docker-capabilities
+pav-docker-capabilities:
+	@bash ./test/pavilion/run-docker.bash capabilities
+
 .PHONY: pav-docker-jacamar
 pav-docker-jacamar:
 	@bash ./test/pavilion/run-docker.bash jacamar

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
+	"strconv"
 
 	"github.com/sirupsen/logrus"
 
@@ -75,6 +76,11 @@ func processFromState(
 		return UserContext{}, err
 	}
 
+	groups, err := groupIDs(usr)
+	if err != nil {
+		return UserContext{}, err
+	}
+
 	sysLog.Debug("user context " + s.Username + " processed from job state")
 
 	return UserContext{
@@ -82,12 +88,31 @@ func processFromState(
 		uid:      usr.Uid,
 		gid:      usr.Gid,
 		username: s.Username,
+		groups:   groups,
 		// Resolve any variables that remain in the file paths, only in userspace.
 		baseDir:   resolveDir(s.BaseDir, authFlow),
 		buildsDir: resolveDir(s.BuildsDir, authFlow),
 		cacheDir:  resolveDir(s.CacheDir, authFlow),
 		scriptDir: resolveDir(s.ScriptDir, authFlow),
 	}, nil
+}
+
+func groupIDs(usr *user.User) (groups []uint32, err error) {
+	groupids, err := usr.GroupIds()
+	if err != nil {
+		return
+	}
+
+	for _, sGID := range groupids {
+		var iGID int
+		iGID, err = strconv.Atoi(sGID)
+		if err != nil {
+			return
+		}
+		groups = append(groups, uint32(iGID))
+	}
+
+	return groups, err
 }
 
 func resolveDir(dir string, authFlow bool) string {
@@ -106,10 +131,16 @@ func (u *UserContext) validateCurrentUser() error {
 		return err
 	}
 
+	groups, err := groupIDs(usr)
+	if err != nil {
+		return err
+	}
+
 	u.username = usr.Username
 	u.homeDir = usr.HomeDir
 	u.uid = usr.Uid
 	u.gid = usr.Gid
+	u.groups = groups
 
 	return nil
 }
@@ -139,7 +170,7 @@ func (u *UserContext) validateUser(
 		return err
 	}
 
-	return nil
+	return u.establishGroups()
 }
 
 func (u *UserContext) processRunAs(
@@ -177,6 +208,23 @@ func (u *UserContext) checkLists(auth configure.Auth) error {
 	u.uid = target.Uid
 	u.gid = target.Gid
 	u.homeDir = target.HomeDir
+
+	return nil
+}
+
+// establishGroups within the validation works uses the authorized target user to create
+// a list of groups they belong to and update the UserContext accordingly.
+func (u *UserContext) establishGroups() error {
+	usr, err := user.Lookup(u.username)
+	if err != nil {
+		return err
+	}
+
+	groups, err := groupIDs(usr)
+	if err != nil {
+		return err
+	}
+	u.groups = groups
 
 	return nil
 }

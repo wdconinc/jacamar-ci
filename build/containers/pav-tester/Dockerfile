@@ -1,11 +1,14 @@
 FROM python:3-slim
 
 RUN adduser -q user \
-    && adduser -q teser \
+    && adduser -q tester \
     && adduser -q passtest \
     && adduser -q overuser \
     && adduser -q newuser \
-    && adduser -q sudo_user
+    && adduser -q sudo_user \
+    && adduser -q jacamar \
+    && groupadd ci \
+    && usermod -aG ci user
 
 ARG PAV_SHA="60d55280bed2fb060626dea284068fca791fbed4"
 
@@ -13,6 +16,7 @@ RUN apt-get update \
     && apt-get install -qy \
         gcc \
         git \
+        libcap2-bin \
         libseccomp-dev \
         make \
         procps \
