@@ -38,6 +38,8 @@ series:
       - auth.run-background-script
       - auth.run-root-creation
       - auth.run-check-groups
+      - auth.run-setgid-script
+      - auth.run-setgid-directory
 
   auth-cleanup-exec:
     depends_on: ['auth-run-exec']
