@@ -37,6 +37,7 @@ series:
       - auth.run-setuid-valid
       - auth.run-background-script
       - auth.run-root-creation
+      - auth.run-check-groups
 
   auth-cleanup-exec:
     depends_on: ['auth-run-exec']

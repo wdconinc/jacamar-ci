@@ -276,7 +276,7 @@ config-complete-authflow:
         regex: '"JACAMAR_CI_AUTH_USERNAME":"newuser"'
         action: store_true
   result_evaluate:
-    result: 'username'
+    result: 'username and return_value == 0'
 
 config-valid-runas:
   inherits_from: _cfg-env
@@ -292,7 +292,7 @@ config-valid-runas:
         regex: '"JACAMAR_CI_AUTH_USERNAME":"passtest"'
         action: store_true
   result_evaluate:
-    result: 'username'
+    result: 'username and return_value == 0'
 
 config-valid-federation:
   inherits_from: _cfg-env
@@ -308,7 +308,7 @@ config-valid-federation:
         regex: '"JACAMAR_CI_AUTH_USERNAME":"overuser"'
         action: store_true
   result_evaluate:
-    result: 'username'
+    result: 'username and return_value == 0'
 
 ###############################################################################
 # prepare_exec tests
@@ -325,7 +325,7 @@ prepare-no-state:
         regex: 'unable to identify job context'
         action: store_true
   result_evaluate:
-    result: 'error_msg'
+    result: 'error_msg and return_value == 2'
 
 prepare-setuid-valid:
   inherits_from: _user-authorized-setuid
@@ -414,6 +414,28 @@ run-root-creation:
     cmds:
       -  'cp {{scripts}}/job-pass.bash /tmp/root-pass.bash'
       - 'jacamar-auth run /tmp/root-pass.bash after_script'
+  result_parse:
+    regex:
+      output:
+        regex: 'Purposely Passing'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 0'
+
+run-check-groups:
+  inherits_from: _user-authorized-setuid
+  summary: User's job environment run successfully.
+  run:
+    cmds:
+      - 'cp {{scripts}}/sup-groups.bash /tmp/sup-groups.bash'
+      - 'jacamar-auth run /tmp/sup-groups.bash get_sources'
+  result_parse:
+    regex:
+      output:
+        regex: 'groups=\d*\(user\),\d*\(ci\)'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 0'
 
 ###############################################################################
 # cleanup_exec tests

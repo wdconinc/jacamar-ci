@@ -37,8 +37,6 @@ linters-settings:
   lll:
     line-length: 100
     tab-width: 1
-  maligned:
-    suggest-new: true
   misspell:
     locale: US
   nakedret:
@@ -62,11 +60,10 @@ linters:
     - godot
     - godox
     - gofmt
+    - govet
     - lll
-    - maligned
     - misspell
     - nakedret
-    - scopelint
     - unparam
     - whitespace
   presets:
