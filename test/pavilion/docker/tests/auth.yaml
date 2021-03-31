@@ -432,10 +432,57 @@ run-check-groups:
   result_parse:
     regex:
       output:
-        regex: 'groups=\d*\(user\),\d*\(ci\)'
+        regex: 'groups=\d*\(user\),\d*\(ci\)$'
         action: store_true
   result_evaluate:
     result: 'output and return_value == 0'
+
+run-setgid-script:
+  inherits_from: _root-dir-creation
+  summary: User accessible script with setgid and corresponding executable bit set.
+  variables:
+    script: /tmp/setgid-bit-pass.bash
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-cap.bash {{script}}'
+      - 'chmod g+s {{script}}'
+      - 'jacamar-auth run {{script}} prepare_script'
+  result_parse:
+    regex:
+      message:
+        regex: 'Running as user UID: \d* GID: \d*$'
+        action: store_true
+      output:
+        regex: 'groups=\d*\(user\),\d*\(ci\)$'
+        action: store_true
+  result_evaluate:
+    result: 'message and output and return_value == 0'
+
+run-setgid-directory:
+  inherits_from: _root-dir-creation
+  summary: Run script in accessible directory with setgid bit set.
+  variables:
+    gid_dir: /tmp/setgid-dir
+    gid_script: setgid-bit-pass.bash
+    script: job-execute-setgid.bash
+  run:
+    cmds:
+      - 'mkdir {{gid_dir}}'
+      - 'cp {{scripts}}/job-cap.bash {{gid_dir}}/{{gid_script}}'
+      - 'cp {{scripts}}/{{script}} /tmp/{{script}}'
+      - 'chown -R root:jacamar {{gid_dir}} && chmod -R 755 {{gid_dir}} && chmod g+s {{gid_dir}}'
+      - 'ls -la {{gid_dir}}'
+      - 'jacamar-auth run /tmp/{{script}} download_artifacts'
+  result_parse:
+    regex:
+      folder:
+        regex: 'drwxr-sr-x.*root\sjacamar.*\.$'
+        action: store_true
+      output:
+        regex: 'groups=\d*\(user\),\d*\(ci\)$'
+        action: store_true
+  result_evaluate:
+    result: 'folder and output and return_value == 0'
 
 ###############################################################################
 # cleanup_exec tests
