@@ -71,7 +71,7 @@ func (e *executor) submitJob() error {
 	qsubStdin := fmt.Sprintf("%s %s", e.mng.BatchCmd(), e.mng.UserArgs())
 	out, err := e.absExec.Runner.JobScriptReturn(e.absExec.ScriptPath, qsubStdin)
 	if err != nil {
-		return fmt.Errorf("failed to request Cobalt allocation: %s", out)
+		return fmt.Errorf("failed to request allocation (%s): %s", qsubStdin, out)
 	}
 
 	jobID, err := qsubJobID(out)
