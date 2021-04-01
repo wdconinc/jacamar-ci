@@ -310,6 +310,20 @@ config-valid-federation:
   result_evaluate:
     result: 'username and return_value == 0'
 
+config-multi-echo-runas:
+  inherits_from: _cfg-env
+  summary: Execute simple multi-line override via RunAs.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/runas_multi.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"jacamar"'
+        action: store_true
+  result_evaluate:
+    result: 'username and return_value == 0'
+
 ###############################################################################
 # prepare_exec tests
 ###############################################################################

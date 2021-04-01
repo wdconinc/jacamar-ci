@@ -73,6 +73,16 @@ func TestNewRunAs(t *testing.T) {
 				assert.Equal(t, reflect.TypeOf(runAsScript{}), reflect.TypeOf(r))
 			},
 		},
+		"plugins no longer supported": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					ValidationPlugin: "/example/plugin/file",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "plugin support has been removed from Jacamar, please migrate to validation_script")
+			},
+		},
 	}
 
 	for name, tt := range tests {
