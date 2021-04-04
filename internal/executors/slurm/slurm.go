@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 )
@@ -48,6 +49,10 @@ func (e *executor) Cleanup() error {
 }
 
 func (e *executor) runSlurm() error {
+	if err := augmenter.LoginShellScript(e.absExec.ScriptPath); err != nil {
+		return fmt.Errorf("failed to updated Slurm job script: %w", err)
+	}
+
 	if err := e.submitJob(); err != nil {
 		return fmt.Errorf("error while attempting to submit job to Slurm: %w", err)
 	}

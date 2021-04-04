@@ -18,8 +18,6 @@ _cfg-env:
 
 _job-home-env:
   inherits_from: _cfg-env
-  variables:
-    root_script: /home/user/.jacamar-ci/scripts/slug/test/123
   run:
     env:
       JACAMAR_CI_BASE_DIR: /home/user/.jacamar-ci
@@ -88,9 +86,9 @@ run-default-invalid-submission:
     env:
       CUSTOM_ENV_SCHEDULER_PARAMETERS: "--invalid -arg=foo"
     cmds:
-      - 'cp {{scripts}}/job-env.bash {{root_script}}'
-      - 'echo "echo "PASS"" >> {{root_script}}/job-env.bash'
-      - 'jacamar run {{root_script}}/job-env.bash step_script'
+      - 'cp {{scripts}}/job-env.bash /tmp/job-env.bash'
+      - 'echo "echo "PASS"" >> /tmp/job-env.bash'
+      - 'jacamar run /tmp/job-env.bash step_script'
   result_parse:
     regex:
       sbatch_option:
@@ -104,11 +102,14 @@ run-valid-short-submission:
   summary: Execute short run successful job.
   run:
     env:
+      TRUSTED_CI_JOB_ID: 456
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/456
       CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
     cmds:
-      - 'cp {{scripts}}/job-env.bash {{root_script}}/pass-env.bash'
-      - 'echo "echo "PASS"" >> {{root_script}}/pass-env.bash'
-      - 'jacamar run {{root_script}}/pass-env.bash step_script'
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-env.bash /tmp/pass-env.bash'
+      - 'echo "echo "PASS"" >> /tmp/pass-env.bash'
+      - 'jacamar run /tmp/pass-env.bash step_script'
   result_parse:
     regex:
       slurm_nodes:
@@ -122,11 +123,14 @@ run-valid-minute-submission:
   summary: Execute minute long successful job with custom env parameters.
   run:
     env:
+      TRUSTED_CI_JOB_ID: 789
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/789
       CUSTOM_ENV_SLURM_CI_PARAMETERS: "-N2"
     cmds:
-      - 'cp {{scripts}}/job-env.bash {{root_script}}/sleep-env.bash'
-      - 'echo "sleep 60" >> {{root_script}}/sleep-env.bash'
-      - 'jacamar run {{root_script}}/sleep-env.bash step_script'
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-env.bash /tmp/sleep-env.bash'
+      - 'echo "sleep 60" >> /tmp/sleep-env.bash'
+      - 'jacamar run /tmp/sleep-env.bash step_script'
   result_parse:
     regex:
       slurm_nodes:
@@ -140,10 +144,34 @@ run-failing-short-submission:
   summary: Execute minute long successful job.
   run:
     env:
+      TRUSTED_CI_JOB_ID: 1011
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1011
       CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N2"
     cmds:
-      - 'cp {{scripts}}/job-env.bash {{root_script}}/fail-env.bash'
-      - 'echo "exit 1" >> {{root_script}}/fail-env.bash'
-      - 'jacamar run {{root_script}}/fail-env.bash step_script'
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-env.bash /tmp/fail-env.bash'
+      - 'echo "exit 1" >> /tmp/fail-env.bash'
+      - 'jacamar run /tmp/fail-env.bash step_script'
   result_evaluate:
     result: 'return_value == 1'
+
+run-compute-login-env:
+  inherits_from: _job-home-env
+  summary: Verify new login environment provided for compute.
+  run:
+    env:
+      TRUSTED_CI_JOB_ID: 1213
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1213
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
+      SOME_TEST_VALUE: 42
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-env.bash /tmp/login-env.bash'
+      - 'jacamar run /tmp/login-env.bash step_script'
+  result_parse:
+    regex:
+      slurm_output:
+        regex: 'SOME_TEST_VALUE=42'
+        action: store_false
+  result_evaluate:
+    result: 'slurm_output and return_value == 0'
