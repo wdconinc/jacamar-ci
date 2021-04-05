@@ -13,20 +13,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
-// createFiles takes a list of files (prefer full path) and generates
-// and empty file. Errors are printed as warnings.
-func createFiles(files []string, msg logging.Messenger) {
-	for _, file := range files {
-		fp, _ := filepath.Abs(file)
-		/* #nosec */
-		// variable file path required
-		_, err := os.OpenFile(fp, os.O_CREATE, 0600)
-		if err != nil {
-			msg.Warn("Error while attempting to create file (%s): %s", file, err.Error())
-		}
-	}
-}
-
 // qsubJobID parses the output from a successful qsub command in order
 // to identify the jobID. Verifies jobID by confirming integer conversion.
 func qsubJobID(out string) (string, error) {
