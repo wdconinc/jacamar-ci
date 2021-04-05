@@ -10,48 +10,31 @@ import (
 
 // MonitorSignal continuously monitors for SIGTERM until either it is
 // encountered of the channel closed.
-func (a *AbstractCommander) MonitorSignal(done chan struct{}) {
+func (a *AbstractCommander) MonitorSignal() {
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM)
 
-	select {
-	case <-sig:
-		a.Mutex.Lock()
-		a.TermCaptured = true
-		a.Mutex.Unlock()
-		return
-	case <-done:
-		return
-	}
+	<-sig
+
+	a.Mutex.Lock()
+	a.TermCaptured = true
+	a.cancelCtx()
+	a.Mutex.Unlock()
 }
 
 // MonitorTermination associates a command with the process of awaiting an identified
 // termination signal. If encountered the commanded with be properly terminated.
-func (a *AbstractCommander) MonitorTermination(cmd *exec.Cmd, stopMonitor chan struct{}) {
+func (a *AbstractCommander) MonitorTermination(cmd *exec.Cmd, cmdErr chan error) {
 	if cmd == nil {
 		return
 	}
 
-	for {
-		select {
-		case <-stopMonitor:
-			// command stopped/failed so monitoring no longer required
-			return
-		default:
-			if a.TermCaptured {
-				a.Mutex.Lock()
-				a.manageTermination(cmd.Process)
-				a.Mutex.Unlock()
-				// avoid blocking for certain edge cases
-				select {
-				case stopMonitor <- struct{}{}:
-				default:
-				}
-
-				return
-			}
-			break
-		}
+	select {
+	case <-cmdErr:
+		// command stopped/failed so monitoring no longer required
+		return
+	case <-a.sigCtx.Done():
+		a.manageTermination(cmd.Process)
 	}
 }
 

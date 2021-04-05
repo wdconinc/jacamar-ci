@@ -1,11 +1,11 @@
 package command
 
 import (
+	"context"
 	"os/exec"
 	"reflect"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
@@ -25,22 +25,23 @@ func TestNewAbsCmdr(t *testing.T) {
 	))
 
 	cfg := mock_configure.NewMockConfigurer(ctrl)
-	cfg.EXPECT().General().Return(configure.General{})
+	cfg.EXPECT().General().Return(configure.General{
+		KillTimeout: "bad-time",
+	})
+
+	ctx := context.Background()
+	ctx, cancel := context.WithCancel(ctx)
 
 	t.Run("enforce new abstract commander default behavior", func(t *testing.T) {
-		done := make(chan struct{})
-		go func() {
-			// We can just close, we aren't testing this here.
-			time.Sleep(1 * time.Second)
-			close(done)
-		}()
-		a := NewAbsCmdr(cfg.General(), m, done)
+		a := NewAbsCmdr(ctx, cfg.General(), m)
 
 		assert.False(t, a.NotifyTerm, "NotifyTerm expected default is false")
 		assert.False(t, a.TermCaptured, "TermCaptured expected default is false")
 
 		a.EnableNotifyTerm()
 		assert.True(t, a.NotifyTerm, "NotifyTerm expected to be changed")
+
+		cancel()
 	})
 }
 
@@ -87,16 +88,25 @@ func TestCloneCmd(t *testing.T) {
 }
 
 func TestAbstractCommander_RunCmd(t *testing.T) {
+	ctx := context.Background()
+	ctx, cancel := context.WithCancel(ctx)
+
 	tests := map[string]signalTests{
 		"run successful command": {
-			a:   &AbstractCommander{},
+			a: &AbstractCommander{
+				sigCtx:    ctx,
+				cancelCtx: cancel,
+			},
 			cmd: exec.Command("date"),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
 		"run unsuccessful command": {
-			a:   &AbstractCommander{},
+			a: &AbstractCommander{
+				sigCtx:    ctx,
+				cancelCtx: cancel,
+			},
 			cmd: exec.Command("exit", "1"),
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
@@ -112,4 +122,6 @@ func TestAbstractCommander_RunCmd(t *testing.T) {
 			}
 		})
 	}
+
+	cancel() // cleanup
 }

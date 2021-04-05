@@ -4,9 +4,11 @@ package auth
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -23,6 +25,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/seccomp"
 )
 
 var (
@@ -30,14 +33,15 @@ var (
 	sysExit, buildExit func()
 )
 
+const (
+	jacamarApp = "jacamar"
+)
+
 // Start initializes the jacamar-auth application process, requires valid command arguments and
 // custom executor provided environmental variables.
 func Start(c arguments.ConcreteArgs) {
+	ctx := context.Background()
 	msg := logging.NewMessenger()
-
-	// Close any Commander related GoRoutines.
-	done := make(chan struct{})
-	defer close(done)
 
 	if c.Cleanup != nil {
 		// Only fail cleanup during explicit cleanup errors, not
@@ -45,7 +49,7 @@ func Start(c arguments.ConcreteArgs) {
 		sysExit = func() { os.Exit(0) }
 	}
 
-	ae, err := establishAbstract(c, msg, done)
+	ae, err := establishAbstract(ctx, c, msg)
 	if err != nil {
 		// All errors encountered here will be considered system errors, even if they are
 		// caused by a user influenced setting.
@@ -54,11 +58,16 @@ func Start(c arguments.ConcreteArgs) {
 		return
 	}
 
+	rules := seccomp.Establish(ae.Cfg.Auth())
+	if err = rules.Enable(); err != nil {
+		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
+	}
+
 	switch {
 	case c.Config != nil:
 		preparations.ConfigExec(ae, c, sysExit)
 	case c.Prepare != nil:
-		prepareExec(ae)
+		prepareExec(ae, c)
 	case c.Run != nil:
 		runExec(ae, c)
 	case c.Cleanup != nil:
@@ -74,9 +83,9 @@ func Start(c arguments.ConcreteArgs) {
 }
 
 func establishAbstract(
+	ctx context.Context,
 	c arguments.ConcreteArgs,
 	msg logging.Messenger,
-	done chan struct{},
 ) (ae *executors.AbstractExecutor, err error) {
 	ae, err = preparations.JobContext(c, sysExit)
 	if err != nil {
@@ -97,7 +106,7 @@ func establishAbstract(
 		}
 	}
 
-	run, err := newRunner(ae, done)
+	run, err := newRunner(ctx, ae)
 	if err != nil {
 		return nil, errorhandling.NewRunMechanismError(err)
 	}
@@ -113,7 +122,7 @@ func brokerService(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) err
 		reg := brokercomms.NewJob(
 			ae.Cfg.Auth().Broker,
 			ae.Env.RequiredEnv,
-			ae.Auth.Username(),
+			ae.Auth,
 		)
 
 		if err := reg.PostJob(); err != nil {
@@ -132,44 +141,46 @@ func brokerService(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) err
 }
 
 func newRunner(
+	ctx context.Context,
 	ae *executors.AbstractExecutor,
-	done chan struct{},
 ) (run runmechanisms.Runner, err error) {
-	absCmdr := command.NewAbsCmdr(ae.Cfg.General(), ae.Msg, done)
+	absCmdr := command.NewAbsCmdr(ctx, ae.Cfg.General(), ae.Msg)
 	absCmdr.EnableNotifyTerm()
 
-	opt := ae.Cfg.Auth()
-	if opt.Downscope == "" {
+	downscope := ae.Cfg.Auth().Downscope
+	if downscope == "" {
 		return nil, fmt.Errorf(
 			"invalid runner configuration, downscope must be defined",
 		)
 	}
 
-	switch opt.Downscope {
+	var cmdr command.Commander
+	switch downscope {
 	case "setuid":
-		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateSetuidShell(
+		cmdr, err = (bash.Factory{AbsCmdr: absCmdr}).CreateSetuidShell(
 			ae.Auth,
-			opt.Broker.URL != "",
+			ae.Cfg,
 			ae.Env.StatefulEnv,
 		)
-		if err != nil {
-			return nil, err
-		}
-		return basic.NewMechanism(cmdr, ae.Auth), nil
-	case "none":
-		cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateStdShell()
-		if err != nil {
-			return nil, err
-		}
-		return basic.NewMechanism(cmdr, ae.Auth), nil
-	default:
-		return nil, errors.New(
-			"invalid runner configuration, ensure supported downscope is defined",
+	case "sudo":
+		cmdr, err = (bash.Factory{AbsCmdr: absCmdr}).CreateSudoShell(
+			ae.Auth,
+			ae.Cfg,
+			ae.Env.StatefulEnv,
 		)
+	case "none":
+		cmdr, err = (bash.Factory{AbsCmdr: absCmdr}).CreateStdShell(ae.Cfg)
+	default:
+		err = errors.New("invalid runner configuration, ensure supported downscope is defined")
 	}
+
+	if err != nil {
+		return nil, err
+	}
+	return basic.NewMechanism(cmdr, ae.Auth), nil
 }
 
-func prepareExec(ae *executors.AbstractExecutor) {
+func prepareExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	if (ae.Cfg.Auth()).RootDirCreation {
 		if err := rootDirManagement(ae.Auth); err != nil {
 			errorhandling.MessageError(
@@ -181,11 +192,19 @@ func prepareExec(ae *executors.AbstractExecutor) {
 		}
 	}
 
-	cmd := jacamarCmd(ae.Cfg.Auth(), "prepare")
+	cmd := jacamarCmd(ae.Msg, ae.Cfg.Auth(), "prepare")
 	if err := ae.Runner.PipeOutput(cmd); err != nil {
 		ae.SysLog.Debug(
 			fmt.Sprintf("Error encountered executing prepare_exec: %s", err.Error()),
 		)
+
+		preparations.StdError(
+			c,
+			fmt.Sprintf("Error executing Jacamar prepare command: %s", err.Error()),
+			ae.Msg,
+			buildExit,
+		)
+
 		sysExit()
 	}
 }
@@ -209,7 +228,7 @@ func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 		}, " "), ae.Msg, sysExit)
 	}
 
-	cmd := jacamarCmd(ae.Cfg.Auth(), fmt.Sprintf("run env-script %s", c.Run.Stage))
+	cmd := jacamarCmd(ae.Msg, ae.Cfg.Auth(), fmt.Sprintf("run env-script %s", c.Run.Stage))
 	if err := ae.Runner.PipeOutput(cmd); err != nil {
 		ae.SysLog.Debug(strings.Join([]string{
 			"Error encountered executing Jacamar command (",
@@ -217,6 +236,12 @@ func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 			") during run_exec: ",
 			err.Error(),
 		}, ""))
+		preparations.StdError(
+			c,
+			fmt.Sprintf("Error executing Jacamar run command: %s", err.Error()),
+			ae.Msg,
+			buildExit,
+		)
 
 		buildExit()
 	}
@@ -225,10 +250,20 @@ func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	ae.Runner.CommandDir(ae.Auth.HomeDir()) // Avoid potential issues with missing data_dir.
 
-	stdin := jacamarCmd(ae.Cfg.Auth(), "cleanup") + " --configuration " + c.Cleanup.Configuration
+	stdin := jacamarCmd(
+		ae.Msg,
+		ae.Cfg.Auth(),
+		"cleanup",
+	) + " --configuration " + c.Cleanup.Configuration
 	if err := ae.Runner.PipeOutput(stdin); err != nil {
 		ae.SysLog.Debug(
 			fmt.Sprintf("Error encountered executing cleanup_exec: %s", err.Error()),
+		)
+		preparations.StdError(
+			c,
+			fmt.Sprintf("Error executing Jacamar cleanup command: %s", err.Error()),
+			ae.Msg,
+			buildExit,
 		)
 
 		sysExit()
@@ -236,7 +271,7 @@ func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 }
 
 // jacamarCmd builds a valid stdin to invoke Jacamar via a defined run mechanism.
-func jacamarCmd(auth configure.Auth, stage string) string {
+func jacamarCmd(msg logging.Messenger, auth configure.Auth, stage string) string {
 	var b bytes.Buffer
 
 	if auth.SourceScript != "" {
@@ -251,10 +286,21 @@ func jacamarCmd(auth configure.Auth, stage string) string {
 			if !strings.HasSuffix(auth.JacamarPath, "/") {
 				b.WriteString("/")
 			}
-			b.WriteString("jacamar")
+			b.WriteString(jacamarApp)
 		}
 	} else {
-		b.WriteString("jacamar")
+		path, err := exec.LookPath(jacamarApp)
+		if err != nil {
+			msg.Warn(fmt.Sprintf(
+				"unable to identify %s on path during authorization, reverting to default",
+				jacamarApp,
+			))
+
+			// When nothing is found default to /usr/bin as JacamarPath
+			b.WriteString("/usr/bin/")
+			b.WriteString(jacamarApp)
+		}
+		b.WriteString(path)
 	}
 
 	b.WriteString(" " + stage)

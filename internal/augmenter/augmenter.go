@@ -3,17 +3,17 @@
 package augmenter
 
 import (
+	"errors"
 	"fmt"
 	"io/ioutil"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
-)
 
-// CredentialsLoc is the file location (relative to the CI_PROJECT_DIR) where
-// credentials are stored for use with GIT_ASKPASS.
-const CredentialsLoc = "/.git/credentials/pass"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+)
 
 // Rules defines strict regulations for any actions that will be directed towards a
 // provided script. No values are required and default actions are defined in all cases.
@@ -50,11 +50,11 @@ type Rules struct {
 }
 
 const (
-	git       = `$\'git\'`
-	gitFetch  = `$\'git\' "fetch" "origin"`
-	gitRemote = `$\'git\' "remote"`
-	gitCIUser = `gitlab-ci-token`
-	artifacts = `$\'gitlab-runner\' "artifacts-`
+	gitFetch   = `$\'git\' "fetch" "origin"`
+	gitRemote  = `$\'git\' "remote"`
+	gitCIUser  = `gitlab-ci-token`
+	gitHelpers = `$\'git\' "config" "--local" "credential.helper" "\"\""\n`
+	artifacts  = `$\'gitlab-runner\' "artifacts-`
 )
 
 // JobScript accepts a filepath  of a CI job script as well as the associated
@@ -63,7 +63,7 @@ const (
 // These details are used in conjunction with the constraints
 // established by the rules to ingest the script and restructure it accordingly.
 // The finalized script is returned in its completion as an un-encoded string.
-func (r Rules) JobScript(filepath, stage, projectDir string) (string, error) {
+func (r Rules) JobScript(filepath, stage string, env envparser.ExecutorEnv) (string, error) {
 	contents, err := openScript(filepath)
 	if err != nil {
 		return "", err
@@ -74,7 +74,11 @@ func (r Rules) JobScript(filepath, stage, projectDir string) (string, error) {
 		r.redactedPrefixes = r.prepRedacted()
 		for i, line := range contents {
 			if strings.HasPrefix(line, ": | eval") {
-				eval := r.realize(stage, projectDir, strings.Split(line, `\n`))
+				eval := r.realize(
+					stage,
+					env,
+					strings.Split(line, `\n`),
+				)
 				contents[i] = strings.Join(eval, `\n`)
 			}
 		}
@@ -92,10 +96,10 @@ func (r Rules) prepRedacted() (redacted []string) {
 	return redacted
 }
 
-func (r Rules) realize(stage, dir string, eval []string) []string {
+func (r Rules) realize(stage string, env envparser.ExecutorEnv, eval []string) []string {
 	switch {
 	case !r.UnrestrictedCmdline:
-		eval = r.restrictCmdLine(stage, dir, eval)
+		eval = r.restrictCmdLine(stage, env, eval)
 		fallthrough
 	case !r.AllowUserCredentials && stage == "get_sources":
 		eval = r.restrictUserCreds(eval)
@@ -123,11 +127,11 @@ func urlHost(s string) string {
 }
 
 // restrictCmdLine realizes the specific implementation of the UnrestrictedCmdline rule.
-func (r Rules) restrictCmdLine(stage, dir string, eval []string) []string {
+func (r Rules) restrictCmdLine(stage string, env envparser.ExecutorEnv, eval []string) []string {
 	if potentialGitStage(stage) {
 		eval = append(eval, "")
 		copy(eval[2:], eval[1:])
-		eval[1] = `export GIT_ASKPASS=$\'` + dir + CredentialsLoc + `\'`
+		eval[1] = `export GIT_ASKPASS=$\'` + GitAskpassFile(env) + `\'`
 	}
 
 	if stage == "get_sources" {
@@ -170,11 +174,9 @@ func replaceSlice(s []string, old, new string) []string {
 
 // restrictUserCreds realizes the specific implementation of the AllowUserCredentials rule.
 func (r Rules) restrictUserCreds(eval []string) []string {
-	index := len(git)
 	for i := range eval {
 		if strings.HasPrefix(eval[len(eval)-1-i], gitFetch) {
-			line := eval[len(eval)-1-i]
-			eval[len(eval)-1-i] = line[:index] + ` -c credential.helper= ` + line[index:]
+			eval[len(eval)-1-i] = gitHelpers + eval[len(eval)-1-i]
 		}
 	}
 	return eval
@@ -242,56 +244,69 @@ func artifactsExportToken(s string) string {
 // back to any git command so long as the GIT_ASKPASS environment variable
 // is set. Invoking this function is required to realize the AllowUserCredentials
 // rule but remain distinct to support distinct workflows that come with
-// executing CI on a behalf of a user. The expected directory should equate
-// to the CI_PROJECT_DIR and contain the .git/ folder.
-func CreateGitAskpass(dir, token string) error {
-	if strings.HasSuffix(dir, "/") {
-		dir = dir[:len(dir)-1]
-	}
+// executing CI on a behalf of a user.
+func CreateGitAskpass(env envparser.ExecutorEnv) error {
+	var sb strings.Builder
 
-	dir += "/.git"
-	if _, err := os.Stat(dir); os.IsNotExist(err) {
-		if err := os.Mkdir(dir, 0700); err != nil {
+	sb.WriteString(env.StatefulEnv.BuildsDir)
+	sb.WriteString("/.credentials")
+	if _, err := os.Stat(sb.String()); os.IsNotExist(err) {
+		// Create the missing folder.
+		if err := os.Mkdir(filepath.Clean(sb.String()), 0700); err != nil {
 			return err
 		}
 	}
 
-	dir += "/credentials"
-	if _, err := os.Stat(dir); !os.IsNotExist(err) {
-		if err := os.RemoveAll(dir); err != nil {
-			return err
-		}
-	}
-	if err := os.Mkdir(dir, 0700); err != nil {
-		return err
-	}
+	sb.WriteString("/pass-")
+	sb.WriteString(env.RequiredEnv.JobID)
 
-	dir += "/pass"
 	/* #nosec */
 	// creating script, 700 permissions required
-	file, err := os.OpenFile(dir, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0700)
+	file, err := os.OpenFile(filepath.Clean(sb.String()), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0700)
 	if err != nil {
 		return err
 	}
 
-	_, err = file.WriteString(fmt.Sprintf("#!/usr/bin/env bash\n\nbuiltin echo %s", token))
+	_, err = file.WriteString(
+		fmt.Sprintf("#!/usr/bin/env bash\n\nbuiltin echo %s", env.RequiredEnv.JobToken),
+	)
 	if err != nil {
 		_ = file.Close()
 		return err
 	}
 
-	if err := file.Close(); err != nil {
+	return file.Close()
+}
+
+// GitAskpassFile returns the fully path to any credentials script created for the job.
+func GitAskpassFile(env envparser.ExecutorEnv) string {
+	var sb strings.Builder
+
+	sb.WriteString(env.StatefulEnv.BuildsDir)
+	sb.WriteString("/.credentials/pass-")
+	sb.WriteString(env.RequiredEnv.JobID)
+
+	return filepath.Clean(sb.String())
+}
+
+// LoginShellScript updates the provided Bash script to ensure a login shell is provided.
+func LoginShellScript(file string) error {
+	content, err := openScript(file)
+	if err != nil {
 		return err
 	}
 
-	return nil
-}
-
-// GitAskpassDir returns the directory containing the script based upon
-// the supplied CI_PROJECT_DIR.
-func GitAskpassDir(dir string) string {
-	if strings.HasSuffix(dir, "/") {
-		return dir + ".git/credentials"
+	// Basic sanity check so we don't cause a panic or edit a script without a bang operator.
+	if len(content) < 1 || !strings.Contains(content[0], "bash") {
+		return errors.New("unexpect script detected, only runner generated currently supported")
 	}
-	return dir + "/.git/credentials"
+
+	content[0] = `#!/bin/bash --login`
+	output := strings.Join(content, "\n")
+
+	/* #nosec */
+	// creating script, 700 permissions required
+	err = ioutil.WriteFile(file, []byte(output), 0700)
+
+	return err
 }

@@ -1,7 +1,9 @@
 package auth
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/user"
 	"testing"
@@ -58,8 +60,9 @@ func init() {
 func Test_establishAbstract(t *testing.T) {
 	var tarErr errorhandling.ObfuscatedErr
 
-	done := make(chan struct{})
-	defer close(done)
+	ctx := context.Background()
+	cancelCtx, cancelFun := context.WithCancel(ctx)
+	defer cancelFun()
 
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -97,7 +100,7 @@ func Test_establishAbstract(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			got, err := establishAbstract(tt.c, tt.msg, done)
+			got, err := establishAbstract(cancelCtx, tt.c, tt.msg)
 
 			if tt.assertAbstract != nil {
 				tt.assertAbstract(t, got)
@@ -110,6 +113,10 @@ func Test_establishAbstract(t *testing.T) {
 }
 
 func Test_runMechanism(t *testing.T) {
+	ctx := context.Background()
+	cancelCtx, cancelFun := context.WithCancel(ctx)
+	defer cancelFun()
+
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -121,7 +128,7 @@ func Test_runMechanism(t *testing.T) {
 	).Times(1)
 	none.EXPECT().General().Return(configure.General{
 		KillTimeout: "5s",
-	}).Times(1)
+	}).Times(2)
 
 	missing := mock_configure.NewMockConfigurer(ctrl)
 	missing.EXPECT().Auth().Return(
@@ -157,6 +164,7 @@ func Test_runMechanism(t *testing.T) {
 	pass.EXPECT().BuildsDir().Return("/home/user/builds").Times(2)
 	pass.EXPECT().CacheDir().Return("/home/user/cache").Times(2)
 	pass.EXPECT().IntegerID().Return(1000, 1000, nil).Times(1)
+	pass.EXPECT().Groups().Return([]uint32{1000}).Times(1)
 
 	fail := mock_authuser.NewMockAuthorized(ctrl)
 	fail.EXPECT().Username().Return("user").AnyTimes()
@@ -220,10 +228,8 @@ func Test_runMechanism(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			done := make(chan struct{})
-			defer close(done)
 
-			_, err := newRunner(tt.ae, done)
+			_, err := newRunner(cancelCtx, tt.ae)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -233,11 +239,21 @@ func Test_runMechanism(t *testing.T) {
 }
 
 func Test_jacamarCmd(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Warn("unable to identify jacamar on path during authorization, reverting to default").Times(2)
+
+	tmpPath := t.TempDir()
+
 	tests := []struct {
-		name  string
-		auth  configure.Auth
-		stage string
-		want  string
+		name     string
+		mockPath func()
+		mockApp  string
+		auth     configure.Auth
+		stage    string
+		want     string
 	}{
 		{
 			name: "source script defined in configuration, prepare stage",
@@ -245,7 +261,7 @@ func Test_jacamarCmd(t *testing.T) {
 				SourceScript: "/ci/profile",
 			},
 			stage: "prepare",
-			want:  "source /ci/profile && exec jacamar prepare",
+			want:  "source /ci/profile && exec /usr/bin/jacamar prepare",
 		}, {
 			name: "jacamar path defined, cleanup stage",
 			auth: configure.Auth{
@@ -257,7 +273,7 @@ func Test_jacamarCmd(t *testing.T) {
 			name:  "no configuration, run stage",
 			auth:  configure.Auth{},
 			stage: "run script sub-stage",
-			want:  "exec jacamar run script sub-stage",
+			want:  "exec /usr/bin/jacamar run script sub-stage",
 		}, {
 			name: "source script and path defined, config stage",
 			auth: configure.Auth{
@@ -266,11 +282,26 @@ func Test_jacamarCmd(t *testing.T) {
 			},
 			stage: "config",
 			want:  "source /ci/profile && exec /bin/jacamar config",
+		}, {
+			name: "jacamar found on path",
+			mockPath: func() {
+				_ = os.Mkdir(tmpPath+"/bin", 0700)
+				file, _ := os.Create(tmpPath + "/bin/jacamar")
+				_ = os.Chmod(file.Name(), 0700)
+				ogPath := os.Getenv("PATH")
+				_ = os.Setenv("PATH", ogPath+":"+tmpPath+"/bin")
+			},
+			stage: "cleanup",
+			want:  fmt.Sprintf("exec %s/bin/jacamar cleanup", tmpPath),
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := jacamarCmd(tt.auth, tt.stage)
+			if tt.mockPath != nil {
+				tt.mockPath()
+			}
+
+			got := jacamarCmd(msg, tt.auth, tt.stage)
 
 			assert.Equal(t, tt.want, got)
 		})

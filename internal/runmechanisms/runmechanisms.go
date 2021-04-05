@@ -1,6 +1,8 @@
 package runmechanisms
 
 import (
+	"context"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
@@ -33,6 +35,9 @@ type Runner interface {
 	CommandDir(dir string)
 	// SigtermReceived returns a boolean based upon if a SIGTERM has been captured.
 	SigtermReceived() bool
+	// RequestContext returns the commander context, used to identify if a SIGTERM has been captured
+	// and Jacamar must being a graceful of shutdown process.
+	RequestContext() context.Context
 	// TransferScript leverages any underlying commander to provides the job scripts
 	// contents via environment variables.
 	TransferScript(path, stage string, env envparser.ExecutorEnv, cfg configure.Auth) error

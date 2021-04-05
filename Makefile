@@ -15,6 +15,11 @@ ifeq ($(PREFIX),)
 endif
 INSTALL_PREFIX := $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
 
+# Container images
+export BUILD_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16
+export PAVILION_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:60d5528
+export SLURM_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/slurm-tester:20.11.3
+
 # Version variables.
 GITCOMMIT := $(shell ./test/scripts/gitcommit.bash)
 GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null)
@@ -28,6 +33,7 @@ endif
 
 # Go variables.
 GOCMD := go
+CGO_ENABLED = 1
 LDFLAGS = -X ${INTERNAL_PKG}/version.version=${VERSION} \
 		  -X ${INTERNAL_PKG}/version.gitCommit=${GITCOMMIT} \
 		  -X ${INTERNAL_PKG}/version.gitBranch=${GITBRANCH} \
@@ -48,8 +54,8 @@ all:
 .PHONY: build
 build:
 	mkdir -p ${BUILDDIR}
-	CGO_ENABLED=1 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
-	CGO_ENABLED=1 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
+	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
+	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
 
 .PHONY: install
 install:
@@ -112,35 +118,42 @@ coverage:
 # Pavilion Testing #
 ####################
 
-.PHONY: pav-docker
-pav-docker:
-	@bash ./test/scripts/pav/docker.bash test
+.PHONY: pav-docker-auth
+pav-docker-auth:
+	@bash ./test/pavilion/run-docker.bash auth
+
+.PHONY: pav-docker-build
+pav-docker-build:
+	@bash ./test/pavilion/run-docker.bash build
+
+.PHONY: pav-docker-capabilities
+pav-docker-capabilities:
+	@bash ./test/pavilion/run-docker.bash capabilities
+
+.PHONY: pav-docker-jacamar
+pav-docker-jacamar:
+	@bash ./test/pavilion/run-docker.bash jacamar
 
 .PHONY: pav-docker-slurm
 pav-docker-slurm:
-	@bash ./test/scripts/pav/slurm.bash test
+	@bash ./test/pavilion/run-docker.bash slurm
+
+.PHONY: pav-docker-sudo
+pav-docker-sudo:
+	@bash ./test/pavilion/run-docker.bash sudo
 
 .PHONY: pav-docker-clean
 pav-docker-clean:
-	@bash ./test/scripts/pav/docker.bash clean
-
-# ALCF Testing
-.PHONY: pav-theta
-pav-theta:
-	@bash ./test/scripts/pav/theta.bash test
-
-.PHONY: pav-theta-clean
-pav-alcf-clean:
-	@bash ./test/scripts/pav/theta.bash clean
+	@bash ./test/pavilion/run-docker.bash clean
 
 # OLCF Testing
-.PHONY: pav-ascent
-pav-ascent:
-	@bash ./test/scripts/pav/ascent.bash test
+.PHONY: pav-olcf-ascent
+pav-olcf-ascent:
+	@bash ./test/pavilion/run-olcf.bash ascent
 
 .PHONY: pav-ascent-clean
 pav-olcf-clean:
-	@bash ./test/scripts/pav/ascent.bash clean
+	@bash ./test/pavilion/run-olcf.bash clean
 
 #########
 # Misc. #

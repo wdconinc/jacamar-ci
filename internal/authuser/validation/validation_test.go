@@ -73,16 +73,14 @@ func TestNewRunAs(t *testing.T) {
 				assert.Equal(t, reflect.TypeOf(runAsScript{}), reflect.TypeOf(r))
 			},
 		},
-		"plugin runas, no target user defined": {
+		"plugins no longer supported": {
 			auth: configure.Auth{
 				RunAs: configure.RunAs{
-					ValidationPlugin: "/example/script/file",
-					RunAsVariable:    "",
+					ValidationPlugin: "/example/plugin/file",
 				},
 			},
-			assertError: tst.AssertNoError,
-			assertRunAs: func(t *testing.T, r RunAsValidator) {
-				assert.Equal(t, reflect.TypeOf(runAsPlugin{}), reflect.TypeOf(r))
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "plugin support has been removed from Jacamar, please migrate to validation_script")
 			},
 		},
 	}

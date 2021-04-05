@@ -6,8 +6,8 @@ package mock_validation
 
 import (
 	gomock "github.com/golang/mock/gomock"
+	validation "gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	gitlabjwt "gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
-	jacamarplugins "gitlab.com/ecp-ci/jacamar-plugins"
 	reflect "reflect"
 )
 
@@ -35,10 +35,10 @@ func (m *MockRunAsValidator) EXPECT() *MockRunAsValidatorMockRecorder {
 }
 
 // Execute mocks base method
-func (m *MockRunAsValidator) Execute(pay gitlabjwt.Claims, username string) (jacamarplugins.RunAsOverride, error) {
+func (m *MockRunAsValidator) Execute(pay gitlabjwt.Claims, username string) (validation.RunAsOverride, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Execute", pay, username)
-	ret0, _ := ret[0].(jacamarplugins.RunAsOverride)
+	ret0, _ := ret[0].(validation.RunAsOverride)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

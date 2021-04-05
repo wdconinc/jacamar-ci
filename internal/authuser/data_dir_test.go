@@ -185,6 +185,20 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				)
 			},
 		},
+		"variable data directory found": {
+			user: testContext,
+			gen: configure.General{
+				DataDir: "$TEST/something",
+			},
+			req:    testRedEnv,
+			claims: testRedClaims,
+			assertUserContext: func(t *testing.T, u *UserContext) {
+				assert.Equal(
+					t, "$TEST/something/user", u.baseDir,
+					"UserContext - baseDir",
+				)
+			},
+		},
 	}
 
 	for name, tt := range tests {

@@ -10,14 +10,17 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 type rTests struct {
 	stage    string
 	filepath string
-	dir      string
 	token    string
-	r        Rules
+
+	env envparser.ExecutorEnv
+	r   Rules
 
 	mockSomething func(*testing.T, string)
 	assertError   func(*testing.T, error)
@@ -53,6 +56,11 @@ exit 0
 		"identify and remove target redacted environment variables only": {
 			filepath: "../../test/testdata/job-scripts/ci/redactedenvvar_test",
 			stage:    "after_script",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "101",
+				},
+			},
 			r: Rules{
 				UnrestrictedCmdline:  true,
 				AllowUserCredentials: true,
@@ -77,7 +85,14 @@ exit 0
 		"verify GIT_ASKPASS variable set for job script": {
 			filepath: "../../test/testdata/job-scripts/ci/askpass_test",
 			stage:    "build_script",
-			dir:      "/builds/0/test",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "202",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
 			r: Rules{
 				UnrestrictedCmdline:  false,
 				AllowUserCredentials: true,
@@ -92,7 +107,7 @@ exit 0
 				assert.NoError(t, err, "functional script expected")
 				assert.Equal(
 					t,
-					"/builds/0/test/.git/credentials/pass\n",
+					"/builds/0/test/.credentials/pass-202\n",
 					string(out),
 					"expected variables not removed",
 				)
@@ -101,7 +116,14 @@ exit 0
 		"modify get_sources scripts to remove token from URLs": {
 			filepath: "../../test/testdata/job-scripts/13.0.0/get_sources",
 			stage:    "get_sources",
-			dir:      "/builds/0/test",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "303",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -121,6 +143,11 @@ exit 0
 		"ensure that --token has been removed from artifact command": {
 			filepath: "../../test/testdata/job-scripts/13.0.0/get_sources",
 			stage:    "download_artifacts",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "404",
+				},
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -136,6 +163,11 @@ exit 0
 		"verify rules established for broker (replace token & url)": {
 			filepath: "../../test/testdata/job-scripts/ci/broker_rules",
 			stage:    "after_script",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "505",
+				},
+			},
 			r: Rules{
 				TrustedHost:     "gitlab.example.gov",
 				TargetHost:      "broker.example.gov",
@@ -153,7 +185,14 @@ exit 0
 		"verify GIT_ASKPASS variable set for job step_script": {
 			filepath: "../../test/testdata/job-scripts/ci/askpass_test",
 			stage:    "step_script",
-			dir:      "/builds/0/test",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "606",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
 			r: Rules{
 				UnrestrictedCmdline:  false,
 				AllowUserCredentials: true,
@@ -166,7 +205,7 @@ exit 0
 				cmd.Stdin = bytes.NewBufferString(s)
 				out, err := cmd.CombinedOutput()
 				assert.NoError(t, err, "functional script expected")
-				assert.Equal(t, "/builds/0/test/.git/credentials/pass\n", string(out))
+				assert.Equal(t, "/builds/0/test/.credentials/pass-606\n", string(out))
 			},
 		},
 	}
@@ -177,7 +216,7 @@ exit 0
 				tt.mockSomething(t, tt.filepath)
 			}
 
-			got, err := tt.r.JobScript(tt.filepath, tt.stage, tt.dir)
+			got, err := tt.r.JobScript(tt.filepath, tt.stage, tt.env)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -227,24 +266,42 @@ func Test_openScript(t *testing.T) {
 func TestCreateGitAskpass(t *testing.T) {
 	tempDir, err := ioutil.TempDir(t.TempDir(), "gitaskpass")
 	assert.NoError(t, err)
-	_ = os.Mkdir(tempDir+"/.git", 0700)
+	_ = os.Mkdir(tempDir+"/.credentials", 0700)
 
 	tests := map[string]rTests{
-		"a .git directory does not exists": {
-			dir: tempDir + "/",
+		"a .credentials directory does not exists": {
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "101",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: tempDir + "/",
+				},
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
 		"directory does not exist": {
-			dir: "/does/not/exist",
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/does/not/exist",
+				},
+			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "mkdir /does/not/exist/.git: no such file or directory")
+				assert.EqualError(t, err, "mkdir /does/not/exist/.credentials: no such file or directory")
 			},
 		},
 		"generate valid credentials script": {
-			dir:   tempDir,
-			token: "T0k3n",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID:    "202",
+					JobToken: "T0k3n",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: tempDir,
+				},
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -256,8 +313,15 @@ func TestCreateGitAskpass(t *testing.T) {
 			},
 		},
 		"overwrite an existing valid credentials script": {
-			dir:   tempDir,
-			token: "NEW_T0k3n",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID:    "303",
+					JobToken: "NEW_T0k3n",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: tempDir,
+				},
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -273,10 +337,10 @@ func TestCreateGitAskpass(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			if tt.mockSomething != nil {
-				tt.mockSomething(t, tt.dir)
+				tt.mockSomething(t, tt.env.StatefulEnv.BuildsDir)
 			}
 
-			err := CreateGitAskpass(tt.dir, tt.token)
+			err := CreateGitAskpass(tt.env)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -284,7 +348,7 @@ func TestCreateGitAskpass(t *testing.T) {
 
 			if tt.assertString != nil {
 				// Overload in this case to support file verification.
-				tt.assertString(t, tt.dir+CredentialsLoc)
+				tt.assertString(t, GitAskpassFile(tt.env))
 			}
 		})
 	}
@@ -348,13 +412,17 @@ func Test_artifactsExportToken(t *testing.T) {
 	}
 }
 
-func TestGitAskpassDir(t *testing.T) {
+func TestGitAskpassFile(t *testing.T) {
 	t.Run("ensure default credentials folder returned", func(t *testing.T) {
-		got := GitAskpassDir("/builds/dir")
-		assert.Equal(t, "/builds/dir/.git/credentials", got, "no suffix provided")
-
-		got = GitAskpassDir("/builds/dir/")
-		assert.Equal(t, "/builds/dir/.git/credentials", got, "suffix handled")
+		got := GitAskpassFile(envparser.ExecutorEnv{
+			StatefulEnv: envparser.StatefulEnv{
+				BuildsDir: "/builds/dir/",
+			},
+			RequiredEnv: envparser.RequiredEnv{
+				JobID: "101",
+			},
+		})
+		assert.Equal(t, "/builds/dir/.credentials/pass-101", got, "no suffix provided")
 	})
 }
 
@@ -394,6 +462,76 @@ func Test_urlHost(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			if got := urlHost(tt.s); got != tt.want {
 				t.Errorf("urlHost() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestLoginShellScript(t *testing.T) {
+	tests := map[string]struct {
+		file        string
+		prepFile    func(*testing.T, string) string
+		assertFile  func(*testing.T, string)
+		assertError func(*testing.T, error)
+	}{
+		"no script found": {
+			file: "/file/does/not/exist",
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
+		},
+		"empty file": {
+			prepFile: func(t *testing.T, s string) string {
+				newFile := t.TempDir() + "/job.bash"
+				err := ioutil.WriteFile(newFile, []byte(""), 0700)
+				assert.NoError(t, err, "failure preparing test script")
+				return newFile
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unexpect script detected, only runner generated currently supported")
+			},
+		},
+		"update simple example script": {
+			file: "../../test/testdata/job-scripts/ci/prepare_script",
+			prepFile: func(t *testing.T, s string) string {
+				newFile := t.TempDir() + "/job.bash"
+				cmd := exec.Command("cp", s, newFile)
+				_, err := cmd.CombinedOutput()
+				assert.NoError(t, err, "failure preparing test script")
+				return newFile
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertFile: func(t *testing.T, s string) {
+				b, err := ioutil.ReadFile(s)
+				if err != nil {
+					return
+				}
+
+				assert.Equal(t, `#!/bin/bash --login
+
+set -eo pipefail
+set +o noclobber
+: | eval $'echo "Running on $(hostname)..."\n'
+exit 0
+`, string(b))
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if tt.prepFile != nil {
+				tt.file = tt.prepFile(t, tt.file)
+			}
+
+			err := LoginShellScript(tt.file)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+			if tt.assertFile != nil {
+				tt.assertFile(t, tt.file)
 			}
 		})
 	}

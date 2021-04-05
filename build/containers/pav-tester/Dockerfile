@@ -1,21 +1,29 @@
 FROM python:3-slim
 
 RUN adduser -q user \
-    && adduser -q teser \
+    && adduser -q tester \
     && adduser -q passtest \
     && adduser -q overuser \
-    && adduser -q newuser
+    && adduser -q newuser \
+    && adduser -q sudo_user \
+    && adduser -q jacamar \
+    && groupadd ci \
+    && usermod -aG ci user
 
-ARG PAV_SHA="dde1d79072ef8580ec571af4eadb6e6e8009be36"
+ARG PAV_SHA="60d55280bed2fb060626dea284068fca791fbed4"
 
 RUN apt-get update \
     && apt-get install -qy \
         gcc \
         git \
+        libcap2-bin \
+        libseccomp-dev \
         make \
         procps \
+        sudo \
         rsyslog \
         wget \
+    && echo "sudo_user ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
     && touch /var/log/syslog \
     && git clone -q https://github.com/hpc/pavilion2.git \
     && cd pavilion2 \
@@ -24,6 +32,7 @@ RUN apt-get update \
         && pip -q install -r requirements.txt \
         && mv bin/* /usr/local/bin/ \
         && mv lib/* /usr/local/lib/ \
+        && mv RELEASE.txt /usr/local/ \
     && cd .. \
     && rm -rf pavilion2 \
     && bash -c pav --help
@@ -31,9 +40,9 @@ RUN apt-get update \
 RUN pip install pyyaml flask
 
 # https://golang.org/dl/
-ARG GO_VERSION="1.15.6"
+ARG GO_VERSION="1.16"
 ARG GO_ARCH="amd64"
-ARG GO_SHA="3918e6cc85e7eaaa6f859f1bdbaac772e7a825b0eb423c63d3ae68b21f84b844"
+ARG GO_SHA="013a489ebb3e24ef3d915abe5b94c3286c070dfe0818d5bca8108f1d6e8440d2"
 ARG GO_URL="https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz"
 
 ENV GOPATH /go

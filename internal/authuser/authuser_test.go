@@ -62,6 +62,18 @@ func buildMockMinCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	return m
 }
 
+func buildMockMinCfgNone(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
+	m := mock_configure.NewMockConfigurer(ctrl)
+	m.EXPECT().Auth().Return(configure.Auth{
+		Downscope: "none",
+	}).AnyTimes()
+	m.EXPECT().General().Return(configure.General{
+		DataDir: "/ci",
+	}).AnyTimes()
+
+	return m
+}
+
 func buildMissDirCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	m := mock_configure.NewMockConfigurer(ctrl)
 	m.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
@@ -72,14 +84,16 @@ func buildMissDirCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 
 func Test_Authorized_Interface(t *testing.T) {
 	u := UserContext{
-		username:  "username",
-		homeDir:   "homeDir",
-		uid:       "1000",
-		gid:       "1000",
-		baseDir:   "baseDir",
-		buildsDir: "buildsDir",
-		cacheDir:  "cacheDir",
-		scriptDir: "scriptDir",
+		username:      "username",
+		homeDir:       "homeDir",
+		uid:           "1000",
+		gid:           "1000",
+		groups:        []uint32{1001, 42},
+		baseDir:       "baseDir",
+		buildsDir:     "buildsDir",
+		cacheDir:      "cacheDir",
+		scriptDir:     "scriptDir",
+		gitlabAccount: "gitlab_account",
 	}
 
 	assert.Equal(t, "username", u.Username(), "Username()")
@@ -97,6 +111,8 @@ func Test_Authorized_Interface(t *testing.T) {
 	}, u.BuildState(), "BuildState()")
 	assert.Equal(t, "Running as username UID: 1000 GID: 1000\n", u.PrepareNotification(), "PrepareNotification()")
 	assert.False(t, u.SharedBuildsDir(), "shared builds directory should always remain false")
+	assert.Equal(t, "gitlab_account", u.GitLabAccount(), "GitLabAccount()")
+	assert.Equal(t, []uint32{1001, 42}, u.Groups(), "Groups()")
 }
 
 func Test_CurrentUser(t *testing.T) {

@@ -1,0 +1,4 @@
+#!/bin/bash
+# Mock for testing source_script configuration
+
+env | grep SOURCE_FILE_TEST

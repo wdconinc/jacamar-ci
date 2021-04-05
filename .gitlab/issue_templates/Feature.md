@@ -2,24 +2,16 @@
 
 <!-- Overview of the proposed features/enhancement. -->
 
-## Benefits
+## Benefits/Risks
 
-<!-- Potential benefits from proposal. -->
+<!-- Potential benefits and/or risks from proposal. -->
 
-## Risks
+## Additional Requirements
 
-<!-- Risks presented by proposal. -->
+<!-- Any additional requirements that go beyond any efforts in this project. -->
 
-## Document
-
-<!-- Any additional documentation requirements. -->
-
-## Testing
-
-<!-- Any additional testing requirements. -->
-
-## Security
-
-<!-- Any additional security review/specific requirements. -->
+* Documentation: ?
+* Additional Testing: ?
+* Security Review: ?
 
 /label ~enhancement

@@ -2,6 +2,9 @@ package utils
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -15,6 +18,9 @@ import (
 func Test_translateConfiguration(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
+
+	// Since we require testing of default behaviors, cleanup after test.
+	defer removeTestConfigs()
 
 	m := mock_logging.NewMockMessenger(ctrl)
 	m.EXPECT().Notify(gomock.Any()).AnyTimes()
@@ -153,5 +159,25 @@ func Test_translateConfiguration(t *testing.T) {
 				tt.assertResults(t, tt.c)
 			}
 		})
+	}
+}
+
+func removeTestConfigs() {
+	path, err := os.Getwd()
+	if err != nil {
+		// Since this is optional cleanup if an error is encountered just skip.
+		return
+	}
+
+	var files []string
+	err = filepath.Walk(path, func(path string, info os.FileInfo, err error) error {
+		files = append(files, path)
+		return nil
+	})
+
+	for _, file := range files {
+		if strings.Contains(file, "/jacamar-config-") && strings.HasSuffix(file, ".toml") {
+			_ = os.Remove(file)
+		}
 	}
 }

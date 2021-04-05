@@ -1,12 +1,12 @@
 .build-stage: &build-stage
   stage: build
   dependencies: []
-  extends:
-    - .debian-go
-    - .merge-only
 
 binaries-x86_64:
   <<: *build-stage
+  extends:
+    - .centos7-go
+    - .merge-main-dev-auto
   script:
     - make version
     - make all
@@ -18,6 +18,9 @@ binaries-x86_64:
 
 spack-x86_64:
   <<: *build-stage
+  extends:
+    - .debian-go
+    - .merge-only
   before_script:
     - apt-get update && apt-get install -y patch
   script:

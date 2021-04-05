@@ -24,6 +24,7 @@ type Authorized interface {
 	Username() string
 	HomeDir() string
 	IntegerID() (uid int, gid int, err error)
+	Groups() []uint32
 	BaseDir() string
 	BuildsDir() string
 	CacheDir() string
@@ -31,18 +32,21 @@ type Authorized interface {
 	SharedBuildsDir() bool
 	BuildState() envparser.StatefulEnv
 	PrepareNotification() string
+	GitLabAccount() string
 }
 
 // UserContext contains validated user details for the current CI job.
 type UserContext struct {
-	username  string // Local target username.
-	homeDir   string // Local job user's home directory.
-	uid       string // Local user identifier.
-	gid       string // Local group identifier.
-	baseDir   string // Base directory for CI job and command interactions.
-	buildsDir string // Working directory where the job will be created.
-	cacheDir  string // Directory where local cache will be stored.
-	scriptDir string // Location for script generation and command execution.
+	username      string   // Local target username.
+	homeDir       string   // Local job user's home directory.
+	groups        []uint32 // supplementary groups ids
+	uid           string   // Local user identifier.
+	gid           string   // Local group identifier.
+	baseDir       string   // Base directory for CI job and command interactions.
+	buildsDir     string   // Working directory where the job will be created.
+	cacheDir      string   // Directory where local cache will be stored.
+	scriptDir     string   // Location for script generation and command execution.
+	gitlabAccount string   // Target GitLab account for usage with service user + broker
 }
 
 type validators struct {
@@ -75,6 +79,11 @@ func (u UserContext) IntegerID() (uid int, gid int, err error) {
 		)
 	}
 	return
+}
+
+// Groups returns users group ids.
+func (u UserContext) Groups() []uint32 {
+	return u.groups
 }
 
 // BaseDir directory for CI job and command interactions.
@@ -119,6 +128,13 @@ func (u UserContext) PrepareNotification() string {
 	return fmt.Sprintf("Running as %s UID: %s GID: %s\n", u.username, u.uid, u.gid)
 }
 
+// GitLabAccount returns the user's target GitLab account for usage during the
+// config_exec stage only! This account name may be a service account based
+// upon any override provided through the RunAs functionality.
+func (u UserContext) GitLabAccount() string {
+	return u.gitlabAccount
+}
+
 // CurrentUser returns the current user.
 func CurrentUser() (*user.User, error) {
 	return user.Current()
@@ -146,7 +162,8 @@ func establishValidators(
 // NewAuthorizedUser processes and identifies a local user for the GitLab CI job. The
 // current environment and configuration are used to dictate how the user authorization process
 // will be handled. A boolean must be provided in order to convey if the authorization flow
-// is executed (job state cannot be established). Once the process is completed the user context is
+// is executed (job state cannot be established). Ensure the authflow boolean matches if
+// jacamar-auth is being used or not. Once the process is completed the user context is
 // immutable and should only be accessed through th0e provided interface.
 func NewAuthorizedUser(
 	cfg configure.Configurer,
@@ -155,7 +172,7 @@ func NewAuthorizedUser(
 	authFlow bool,
 ) (Authorized, error) {
 	if env.StatefulEnv.Username != "" {
-		return processFromState(env.StatefulEnv, sysLog)
+		return processFromState(env.StatefulEnv, sysLog, authFlow)
 	}
 
 	vs, err := establishValidators(cfg, env)

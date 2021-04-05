@@ -1,0 +1,9 @@
+[general]
+executor = "shell"
+retain_logs = true
+data_dir = "$HOME"
+
+[auth]
+downscope = "setuid"
+jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/shared/scripts/bin-env"
+source_script = "/builds/ecp-ci/jacamar-ci/test/pavilion/shared/scripts/bin-env/source"

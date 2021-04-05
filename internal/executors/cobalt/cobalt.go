@@ -10,7 +10,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 )
 
 const (
@@ -72,7 +71,7 @@ func (e *executor) submitJob() error {
 	qsubStdin := fmt.Sprintf("%s %s", e.mng.BatchCmd(), e.mng.UserArgs())
 	out, err := e.absExec.Runner.JobScriptReturn(e.absExec.ScriptPath, qsubStdin)
 	if err != nil {
-		return fmt.Errorf("failed to request Cobalt allocation: %s", out)
+		return fmt.Errorf("failed to request allocation (%s): %s", qsubStdin, out)
 	}
 
 	jobID, err := qsubJobID(out)
@@ -85,18 +84,10 @@ func (e *executor) submitJob() error {
 	// generate expected output/error files
 	e.outLog = fmt.Sprintf("%s/%s.output", e.absExec.Auth.ScriptDir(), e.jobID)
 	e.errLog = fmt.Sprintf("%s/%s.error", e.absExec.Auth.ScriptDir(), e.jobID)
-	createFiles([]string{e.outLog, e.errLog}, e.absExec.Msg)
+	batch.CreateFiles([]string{e.outLog, e.errLog}, e.absExec.Msg)
 
 	e.logFile = fmt.Sprintf("%s/%s.cobaltlog", e.absExec.Auth.ScriptDir(), e.jobID)
 
-	return nil
-}
-
-func cancelJob(cmd, jobID string, run runmechanisms.Runner) error {
-	out, err := run.ReturnOutput(cmd + " " + jobID)
-	if err != nil {
-		return errors.New(out)
-	}
 	return nil
 }
 
@@ -120,7 +111,7 @@ func (e *executor) monitorJob() error {
 
 	go func() {
 		defer wg.Done()
-		e.monitorTermination(jobDone)
+		e.mng.MonitorTermination(e.absExec, jobDone, e.jobID)
 	}()
 
 	qstatCmd := fmt.Sprintf("%s %s", e.mng.StateCmd(), e.jobID)
@@ -163,20 +154,4 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 	}
 
 	return
-}
-
-func (e *executor) monitorTermination(jobDone chan struct{}) {
-	for {
-		select {
-		case <-jobDone:
-			return
-		default:
-			if e.absExec.Runner.SigtermReceived() {
-				if err := cancelJob(e.mng.StopCmd(), e.jobID, e.absExec.Runner); err != nil {
-					e.absExec.Msg.Warn("Failed to cancel job (%s): %s", e.jobID, err.Error())
-				}
-				return
-			}
-		}
-	}
 }

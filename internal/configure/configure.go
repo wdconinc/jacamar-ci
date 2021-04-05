@@ -53,6 +53,15 @@ type Broker struct {
 	URL string `toml:"url"`
 }
 
+// Seccomp organizes all configurations relating to the manage of seccomp(2) rules.
+type Seccomp struct {
+	// Disabled globally turns off all rules.
+	Disabled bool `toml:"disabled"`
+	// BlockCalls list of system calls that will be prevented and result in error
+	// when encountered.
+	BlockCalls []string `toml:"block_calls"`
+}
+
 // Auth represents authorization process configuration for establishing a local
 // target account that is associated with the GitLab user who trigger the job.
 type Auth struct {
@@ -79,6 +88,9 @@ type Auth struct {
 	JacamarPath string `toml:"jacamar_path"`
 	// SourceScript prior to launching Jacamar, will be invoked by the target CI user.
 	SourceScript string `toml:"source_script"`
+
+	Broker Broker `toml:"broker"`
+
 	// MaxEnvChars is the maximum number of characters one can have in the environment
 	// (default: 10000)
 	MaxEnvChars int `toml:"max_env_chars"`
@@ -90,7 +102,7 @@ type Auth struct {
 	RootDirCreation bool `toml:"root_dir_creation"`
 
 	Logging Logging `toml:"logging"`
-	Broker  Broker  `toml:"broker"`
+	Seccomp Seccomp `toml:"seccomp"`
 }
 
 // Batch represents configuration related to HPC schedulers.
@@ -129,6 +141,9 @@ type General struct {
 	// KillTimeout represents the maximum timeout the Jacamar-Auth application will wait
 	// before sending a SIGKILL to the underlying Jacamar process.
 	KillTimeout string `toml:"kill_timeout"`
+	// Shell path/application to be used for all command execution by Jacamar and Jacamar-Auth
+	// only. Please note that only Bash is supported at this time.
+	Shell string `toml:"shell_path"`
 }
 
 // Options represent all defined aspects of a potential job that are

@@ -123,7 +123,11 @@ func Test_relocateJobScript(t *testing.T) {
 			scriptPath: "../../test/testdata/jobscript.bash",
 			targetPath: dir + "/prepare_nochange.bash",
 			stage:      "prepare_script",
-			buildsDir:  dir,
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: dir,
+				},
+			},
 			targetEnv: map[string]string{
 				envparser.UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE": "true",
 			},
@@ -144,7 +148,11 @@ func Test_relocateJobScript(t *testing.T) {
 			scriptPath: "../../test/testdata/jobscript.bash",
 			targetPath: dir + "/prepare_login.bash",
 			stage:      "prepare_script",
-			buildsDir:  dir,
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: dir,
+				},
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -162,7 +170,11 @@ func Test_relocateJobScript(t *testing.T) {
 			scriptPath: "env-script",
 			targetPath: dir + "/prepare_profile.bash",
 			stage:      "prepare_script",
-			buildsDir:  dir,
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: dir,
+				},
+			},
 			targetEnv: map[string]string{
 				envparser.UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY": "true",
 				envparser.ScriptContentsPrefix + "0":                 "IyEvdXNyL2Jpbi9lbnYgYmFzaAoKc2V0IC1lbyBwaXBlZmFpbApzZXQgK28gbm9jbG9iYmVyCjogfCBldmFsICQnZWNobyAiUnVubmluZyBqb2Igc2NyaXB0Li4uIlxuJwpleGl0IDAK",
@@ -184,7 +196,11 @@ func Test_relocateJobScript(t *testing.T) {
 			scriptPath: "env-script",
 			targetPath: dir + "/prepare_profile.bash",
 			stage:      "prepare_script",
-			buildsDir:  dir,
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: dir,
+				},
+			},
 			targetEnv: map[string]string{
 				envparser.ScriptContentsPrefix + "0": "BASE%%64",
 			},
@@ -199,7 +215,11 @@ func Test_relocateJobScript(t *testing.T) {
 			scriptPath: "/file/doesnt/exist.bash",
 			targetPath: dir + "/prepare_error.bash",
 			stage:      "prepare_script",
-			buildsDir:  dir,
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: dir,
+				},
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
@@ -214,7 +234,7 @@ func Test_relocateJobScript(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			err := relocateJobScript(tt.scriptPath, tt.targetPath, tt.stage, tt.buildsDir)
+			err := relocateJobScript(tt.scriptPath, tt.targetPath, tt.stage, tt.env)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

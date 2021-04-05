@@ -2,23 +2,22 @@ _cfg-env:
   variables:
     configs: $CI_PROJECT_DIR/test/pavilion/docker/configs
     scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
+    # "user_login": "user"
+    # "project_path": "slug/test"
+    # "job_id": "123"
+    # "sub": "job_123"
+    default_jwt: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJleHAiOjMyNDkxODIwMTYwfQ.KqGqfLxTTud_tZxZQcnPN110Ia7RpA7hNDnUBckhW2dsPV8saPDdyej2hMJ-28AonU9Z832rLhGAnKkaJb3ef5kniBVWSx2mudU1XiS6c5G7wnxFl691dyvY3ZdSp503EoBFZnXWl5lVnXuYW7y7GC4bPhrovI_yNwCUgxqsxV5XD2B-6uxyFDqJSd3I8JhWBovjuaqX_nCQZc2DFeWZvgig975N1f6UA2U8IBHwHIXh-owIOrwI4UBr0LxdvUMr9qOlzCvC3E18Fz2a9X15qSQjMN29U4NGB7RsiPDOB_Kg5OLiyvKm-yJOwli4gyLBMeAywSfPs2wUTTG74XzDzQ
   run:
     env:
       TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
       TRUSTED_CI_JOB_ID: 123
       TRUSTED_CI_JOB_TOKEN: T0k3n4Job
-      # "user_login": "user"
-      # "project_path": "slug/test"
-      # "job_id": "123"
-      # "sub": "job_123"
-      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJleHAiOjMyNDkxODIwMTYwfQ.KqGqfLxTTud_tZxZQcnPN110Ia7RpA7hNDnUBckhW2dsPV8saPDdyej2hMJ-28AonU9Z832rLhGAnKkaJb3ef5kniBVWSx2mudU1XiS6c5G7wnxFl691dyvY3ZdSp503EoBFZnXWl5lVnXuYW7y7GC4bPhrovI_yNwCUgxqsxV5XD2B-6uxyFDqJSd3I8JhWBovjuaqX_nCQZc2DFeWZvgig975N1f6UA2U8IBHwHIXh-owIOrwI4UBr0LxdvUMr9qOlzCvC3E18Fz2a9X15qSQjMN29U4NGB7RsiPDOB_Kg5OLiyvKm-yJOwli4gyLBMeAywSfPs2wUTTG74XzDzQ
       TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
       TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_JOB_JWT: '{{default_jwt}}'
 
 _job-home-env:
   inherits_from: _cfg-env
-  variables:
-    root_script: /home/user/.jacamar-ci/scripts/slug/test/123
   run:
     env:
       JACAMAR_CI_BASE_DIR: /home/user/.jacamar-ci
@@ -27,7 +26,7 @@ _job-home-env:
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
       # test/pavilion/docker/configs/general/home_slurm.toml
-      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2x1cm0iCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gWyJTTFVSTV9DSV9QQVJBTUVURVJTIl0KICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICI1cyIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICIiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gMAogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmZlZGVyYXRpb25dCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCiAgICBhbGcgPSAiIgogICAgcGVtX2ZpbGUgPSAiIgogICAga2lkID0gIiIK
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2x1cm0iCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCiAga2lsbF90aW1lb3V0ID0gIiIKCltiYXRjaF0KICBhcmd1bWVudHNfdmFyaWFibGUgPSBbIlNMVVJNX0NJX1BBUkFNRVRFUlMiXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIjVzIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gIiIKICBqYWNhbWFyX3BhdGggPSAiIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgbGlzdHNfcHJlX3ZhbGlkYXRpb24gPSBmYWxzZQogIHJvb3RfZGlyX2NyZWF0aW9uID0gZmFsc2UKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCg==
 
 _job-dir-env:
   inherits_from: _cfg-env
@@ -41,26 +40,18 @@ _job-dir-env:
       # test/pavilion/docker/configs/auth/custom_slurm.toml
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2x1cm0iCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCgpbYmF0Y2hdCiAgYXJndW1lbnRzX3ZhcmlhYmxlID0gWyJTTFVSTV9DSV9QQVJBTUVURVJTIl0KICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICI1cyIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICIiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gMAogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmZlZGVyYXRpb25dCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCiAgICBhbGcgPSAiIgogICAgcGVtX2ZpbGUgPSAiIgogICAga2lkID0gIiIK
 
-###############################################################################
-#  misc/basic tests (1-19)
-###############################################################################
-
-basic_1:
-  summary: Verify Jacamar binary and version.
+_job-invalid-nfs:
+  inherits_from: _job-home-env
   run:
-    cmds:
-      - jacamar --help
-      - jacamar --version
+    env:
+      # test/pavilion/docker/configs/general/slurm_invalid_nfs.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2x1cm0iCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKCltiYXRjaF0KICBhcmd1bWVudHNfdmFyaWFibGUgPSBbIlNMVVJNX0NJX1BBUkFNRVRFUlMiXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIjV6IgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gIiIKICBqYWNhbWFyX3BhdGggPSAiIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgbGlzdHNfcHJlX3ZhbGlkYXRpb24gPSBmYWxzZQogIHJvb3RfZGlyX2NyZWF0aW9uID0gZmFsc2UKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgdXJsID0gIiIKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gZmFsc2UK
 
 ###############################################################################
-# config_exec tests (100-199)
+# prepare_exec tests
 ###############################################################################
 
-###############################################################################
-# prepare_exec tests (200-299)
-###############################################################################
-
-prepare-home-dir_200:
+prepare-home-dir:
   inherits_from: _job-home-env
   summary: User's home directory prepared for job.
   run:
@@ -72,11 +63,8 @@ prepare-home-dir_200:
       - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
       # We don't need to confirm permissions, only the folder existence as we
       # rely on the $HOME directory permissions.
-  results:
-    evaluate:
-      result: 'return_value == 0'
 
-prepare-data-dir_201:
+prepare-data-dir:
   inherits_from: _job-dir-env
   summary: Admin defined data directory prepared for job.
   run:
@@ -86,38 +74,149 @@ prepare-data-dir_201:
       - 'namei -l $JACAMAR_CI_BUILDS_DIR'
       - 'namei -l $JACAMAR_CI_CACHE_DIR'
       - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
-  results:
-    parse:
-      regex:
-        - key: base_dir
-          regex: 'drwx------ user user user'
-          action: store_true
-    evaluate:
-      result: base_dir
+  result_parse:
+    regex:
+      base_dir:
+        regex: 'drwx------ user user user'
+        action: store_true
+  result_evaluate:
+    result: 'base_dir and return_value == 0'
 
 ###############################################################################
-# run_exec tests (300-399)
+# run_exec tests
 ###############################################################################
 
-run-default-invalid-submission_300:
+run-default-invalid-submission:
   inherits_from: _job-home-env
-  summary: Invalid schedule
+  summary: Invalid schedule parameters.
   run:
     env:
       CUSTOM_ENV_SCHEDULER_PARAMETERS: "--invalid -arg=foo"
     cmds:
-      - cp {{scripts}}/job-env.bash {{root_script}}
-      - echo "echo "PASS"" >> {{root_script}}/job-env.bash
-      - 'jacamar run {{root_script}}/job-env.bash step_script'
-  results:
-    parse:
-      regex:
-        - key: sbatch_option
-          regex: 'sbatch: unrecognized option'
-          action: store_true
-    evaluate:
-      result: sbatch_option
+      - 'cp {{scripts}}/job-env.bash /tmp/job-env.bash'
+      - 'echo "echo "PASS"" >> /tmp/job-env.bash'
+      - 'jacamar run /tmp/job-env.bash step_script'
+  result_parse:
+    regex:
+      sbatch_option:
+        regex: 'sbatch: unrecognized option'
+        action: store_true
+  result_evaluate:
+    result: 'sbatch_option and return_value == 1'
 
-###############################################################################
-# cleanup_exec tests (400-499)
-###############################################################################
+run-valid-short-submission:
+  inherits_from: _job-home-env
+  summary: Execute short run successful job.
+  run:
+    env:
+      TRUSTED_CI_JOB_ID: 456
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/456
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-env.bash /tmp/pass-env.bash'
+      - 'echo "echo "PASS"" >> /tmp/pass-env.bash'
+      - 'jacamar run /tmp/pass-env.bash step_script'
+  result_parse:
+    regex:
+      slurm_nodes:
+        regex: 'SLURM_NNODES=1'
+        action: store_true
+  result_evaluate:
+    result: 'slurm_nodes and return_value == 0'
+
+run-valid-minute-submission:
+  inherits_from: _job-home-env
+  summary: Execute minute long successful job with custom env parameters.
+  run:
+    env:
+      TRUSTED_CI_JOB_ID: 789
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/789
+      CUSTOM_ENV_SLURM_CI_PARAMETERS: "-N2"
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-env.bash /tmp/sleep-env.bash'
+      - 'echo "sleep 60" >> /tmp/sleep-env.bash'
+      - 'jacamar run /tmp/sleep-env.bash step_script'
+  result_parse:
+    regex:
+      slurm_nodes:
+        regex: 'SLURM_NNODES=2'
+        action: store_true
+  result_evaluate:
+    result: 'slurm_nodes and return_value == 0'
+
+run-failing-short-submission:
+  inherits_from: _job-home-env
+  summary: Execute minute long successful job.
+  run:
+    env:
+      TRUSTED_CI_JOB_ID: 1011
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1011
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N2"
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-env.bash /tmp/fail-env.bash'
+      - 'echo "exit 1" >> /tmp/fail-env.bash'
+      - 'jacamar run /tmp/fail-env.bash step_script'
+  result_evaluate:
+    result: 'return_value == 1'
+
+run-compute-login-env:
+  inherits_from: _job-home-env
+  summary: Verify new login environment provided for compute.
+  run:
+    env:
+      TRUSTED_CI_JOB_ID: 1213
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1213
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
+      SOME_TEST_VALUE: 42
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-env.bash /tmp/login-env.bash'
+      - 'jacamar run /tmp/login-env.bash step_script'
+  result_parse:
+    regex:
+      slurm_output:
+        regex: 'SOME_TEST_VALUE=42'
+        action: store_false
+  result_evaluate:
+    result: 'slurm_output and return_value == 0'
+
+run-precreate-output:
+  inherits_from: _job-home-env
+  summary: Precreate job output.
+  run:
+    env:
+      TRUSTED_CI_JOB_ID: 1415
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1415
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-whoami.bash /tmp/sleep-whoami.bash'
+      - 'echo "sleep 20" >> /tmp/sleep-whoami.bash'
+      - 'sbatch -N5 /tmp/sleep-whoami.bash'
+      - 'cp {{scripts}}/job-pass.bash /tmp/precreate-pass.bash'
+      - 'jacamar run /tmp/precreate-pass.bash step_script'
+  result_evaluate:
+    result: 'return_value == 0'
+
+run-invalid-nfs:
+  inherits_from: _job-invalid-nfs
+  summary: Invalid NFS caught and defaults used.
+  run:
+    env:
+      TRUSTED_CI_JOB_ID: 1617
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1617
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-pass.bash /tmp/nfs-job-pass.bash'
+      - 'jacamar run /tmp/nfs-job-pass.bash step_script'
+  result_parse:
+    regex:
+      slurm_output:
+        regex: 'Invalid nfs_timeout configuration specified'
+        action: store_true
+  result_evaluate:
+    result: 'slurm_output and return_value == 0'

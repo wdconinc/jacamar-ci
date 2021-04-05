@@ -2,6 +2,7 @@ package bash
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -13,7 +14,12 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+)
+
+const (
+	defaultShell = "/usr/bin/bash"
 )
 
 type shell struct {
@@ -21,6 +27,7 @@ type shell struct {
 	cmd            *exec.Cmd
 	etcProfileOnly bool
 	noBashProfile  bool
+	pty            bool
 }
 
 func (s *shell) PipeOutput(stdin string) error {
@@ -34,7 +41,7 @@ func (s *shell) PipeOutput(stdin string) error {
 	var stdoutBuf, stderrBuf bytes.Buffer
 	cmd.Stdout = io.MultiWriter(os.Stdout, &stdoutBuf)
 	cmd.Stderr = io.MultiWriter(os.Stderr, &stderrBuf)
-	cmd.Stdin = bytes.NewBufferString(s.prepStdin(stdin))
+	s.prepStdin(stdin, cmd)
 
 	return s.abs.RunCmd(cmd)
 }
@@ -47,31 +54,43 @@ func (s *shell) ReturnOutput(stdin string) (string, error) {
 	cmd := &exec.Cmd{}
 	s.abs.CloneCmd(s.cmd, cmd)
 
-	b := bytes.Buffer{}
+	var b bytes.Buffer
 	cmd.Stdout = &b
 	cmd.Stderr = &b
-	cmd.Stdin = bytes.NewBufferString(s.prepStdin(stdin))
+	s.prepStdin(stdin, cmd)
 
 	err := s.abs.RunCmd(cmd)
 
-	return b.String(), err
+	var sb strings.Builder
+	sb.Write(b.Bytes())
+
+	return sb.String(), err
 }
 
-func (s *shell) prepStdin(stdin string) string {
+func (s *shell) prepStdin(stdin string, cmd *exec.Cmd) {
 	var sb strings.Builder
 	if s.etcProfileOnly {
 		sb.WriteString("source /etc/profile\n")
 	}
 	sb.WriteString(stdin)
-	return sb.String()
+
+	if s.pty {
+		cmd.Args = append(cmd.Args, sb.String())
+	} else {
+		cmd.Stdin = bytes.NewBufferString(sb.String())
+	}
 }
 
 func (s *shell) CommandDir(dir string) {
 	s.cmd.Dir = dir
 }
 
+func (s *shell) RequestContext() context.Context {
+	return s.abs.SignalContext()
+}
+
 func (s *shell) SigtermReceived() bool {
-	return s.abs.TermCaptured
+	return s.abs.SigtermReceived()
 }
 
 func (s *shell) AppendEnv(e []string) {
@@ -96,7 +115,7 @@ type Factory struct {
 // stdin. No setuid (or similar) mechanism are enabled and the current environment is
 // replicated in the command. It is expected that this is used as part of a Jacamar-Auth
 // application with no downscoping specified.
-func (f Factory) CreateStdShell() (*shell, error) {
+func (f Factory) CreateStdShell(cfg configure.Configurer) (*shell, error) {
 	if f.AbsCmdr == nil {
 		return nil, errors.New(
 			"AbstractCommander structure is nil, verify factory for CreateStdShell",
@@ -108,7 +127,8 @@ func (f Factory) CreateStdShell() (*shell, error) {
 		cmd: nil,
 	}
 
-	s.build("bash")
+	s.build(identifyShell(cfg.General()))
+	s.cmd.Env = os.Environ()
 
 	return s, nil
 }
@@ -117,7 +137,7 @@ func (f Factory) CreateStdShell() (*shell, error) {
 // Upon successful creation a command ($ env -i HOME=? bash ?) will be defined for future
 // runs, via stdin. Runs are always presented with a completely clean bash login shell.
 // It is expected that this is invoked as part of the Jacamar application.
-func (f Factory) CreateBaseShell(au authuser.Authorized) (*shell, error) {
+func (f Factory) CreateBaseShell(au authuser.Authorized, cfg configure.Configurer) (*shell, error) {
 	if f.AbsCmdr == nil {
 		return nil, errors.New(
 			"AbstractCommander structure is nil, verify factory for CreateBaseShell",
@@ -134,7 +154,7 @@ func (f Factory) CreateBaseShell(au authuser.Authorized) (*shell, error) {
 	// Override and enforce default behaviors.
 	s.abs.KillTimeout = 0 * time.Second
 
-	arg := []string{"-i", fmt.Sprintf("HOME=%s", au.HomeDir()), "bash"}
+	arg := []string{"-i", fmt.Sprintf("HOME=%s", au.HomeDir()), identifyShell(cfg.General())}
 
 	if s.etcProfileOnly || s.noBashProfile {
 		arg = append(arg, "--noprofile")
@@ -154,7 +174,7 @@ func (f Factory) CreateBaseShell(au authuser.Authorized) (*shell, error) {
 // expected that this is used as part of a Jacamar-Auth application when downscoping is specified.
 func (f Factory) CreateSetuidShell(
 	au authuser.Authorized,
-	broker bool,
+	cfg configure.Configurer,
 	state envparser.StatefulEnv,
 ) (*shell, error) {
 	if f.AbsCmdr == nil {
@@ -169,11 +189,74 @@ func (f Factory) CreateSetuidShell(
 	}
 
 	// This lookup is occurring as privileged user (root) in their environment.
-	s.build("bash")
-	if err := s.targetValidUser(au, broker, state); err != nil {
+	s.build(identifyShell(cfg.General()))
+
+	// Calling targetValidUser will ensure the safeEnv is established for command.
+	if err := s.targetValidUser(au, cfg.Auth().Broker.URL != "", state); err != nil {
 		return nil, fmt.Errorf("unable to generate setuid command: %w", err)
 	}
 	s.CommandDir(au.HomeDir())
 
 	return s, nil
+}
+
+// CreateSudoShell  generates a shell targeting the authorized user with downscoping via
+// sudo su.  All future commands will be executed within the users pseudo-terminal and the
+// environment for them is dictated by Jacamar's. It is expected that this is used only
+// as part of a Jacamar-Auth application when downscoping is specified.
+func (f Factory) CreateSudoShell(
+	au authuser.Authorized,
+	cfg configure.Configurer,
+	state envparser.StatefulEnv,
+) (*shell, error) {
+	if f.AbsCmdr == nil {
+		return nil, errors.New(
+			"AbstractCommander structure is nil, verify factory for CreateSudoShell",
+		)
+	}
+
+	s := &shell{
+		abs: f.AbsCmdr,
+		cmd: nil,
+		pty: true,
+	}
+
+	// Build Sudo Su command with specific behaviors based upon manuals:
+	// sudo(8): https://man7.org/linux/man-pages/man8/sudo.8.html
+	// -E (preserve-env): Keep custom executor established environment
+	// su(1): https://man7.org/linux/man-pages/man1/su.1.html
+	// {username}: Target for downscope based upon authorization
+	// -m (preserve-environment): Keep custom executor established environment
+	// -s (shell): Target shell based upon configuration or default
+	// --pty: Create a pseudo-terminal for the session
+	// -c: Pass a command into the sessions, specific command set during execution
+	s.build(
+		"sudo",
+		"-E",
+		"su",
+		au.Username(),
+		"-m",
+		"-s",
+		identifyShell(cfg.General()),
+		"--pty",
+		"-c",
+	)
+	s.cmd.Env = safeEnv(au, cfg.Auth().Broker.URL != "", state.BrokerToken)
+	s.CommandDir(au.HomeDir())
+
+	return s, nil
+}
+
+func identifyShell(gen configure.General) string {
+	if gen.Shell != "" {
+		return gen.Shell
+	}
+
+	path, err := exec.LookPath("bash")
+	if err != nil || path == "" {
+		// This should be exceedingly rare as Bash is a requirement for deployment
+		// but revert to default in case encountered.
+		path = defaultShell
+	}
+	return path
 }

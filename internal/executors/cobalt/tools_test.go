@@ -13,46 +13,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
-func Test_createFiles(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	m := mock_logging.NewMockMessenger(ctrl)
-	m.EXPECT().Warn("Error while attempting to create file (%s): %s", "/invalid/file/name", "open /invalid/file/name: no such file or directory").Times(1)
-
-	tests := map[string]cobaltTests{
-		"create files successfully": {
-			files: []string{"/tmp/file1", "/tmp/file2"},
-			msg:   m,
-			assertSlice: func(t *testing.T, s []string) {
-				for _, f := range s {
-					info, err := os.Stat(f)
-					assert.NoError(t, err, "unable to state file")
-					assert.Equal(t, "-rw-------", info.Mode().String())
-				}
-			},
-		},
-		"error encountered while attempting to create files": {
-			files: []string{"/invalid/file/name"},
-			msg:   m,
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			createFiles(tt.files, tt.msg)
-
-			if tt.assertSlice != nil {
-				tt.assertSlice(t, tt.files)
-			}
-		})
-
-		for _, f := range tt.files {
-			os.Remove(f)
-		}
-	}
-}
-
 func Test_qsubJobID(t *testing.T) {
 	type args struct {
 		out string

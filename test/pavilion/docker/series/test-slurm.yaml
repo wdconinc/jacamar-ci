@@ -1,0 +1,21 @@
+series:
+  slurm-prepare-exec:
+    tests:
+      - slurm.prepare-home-dir
+      - slurm.prepare-data-dir
+
+  slurm-run-exec:
+    depends_on: ['slurm-prepare-exec']
+    depends_pass: False
+    tests:
+      - slurm.run-default-invalid-submission
+      - slurm.run-valid-short-submission
+      - slurm.run-valid-minute-submission
+      - slurm.run-failing-short-submission
+      - slurm.run-compute-login-env
+      - slurm.run-precreate-output
+      - slurm.run-invalid-nfs
+
+ordered: True
+simultaneous: 2
+restart: False

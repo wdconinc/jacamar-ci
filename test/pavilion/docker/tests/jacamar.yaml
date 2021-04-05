@@ -2,28 +2,27 @@ _cfg-env:
   variables:
     configs: $CI_PROJECT_DIR/test/pavilion/docker/configs
     scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
+    # "job_id": "123",
+    # "namespace_id": "1001",
+    # "pipeline_id": "456",
+    # "project_id": "2002",
+    # "project_path": "slug/test",
+    # "user_email": "user@example.com",
+    # "user_id": "789",
+    # "user_login": "user",
+    # "sub": "job_123",
+    jwt_default: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJqb2JfaWQiOiIxMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwidXNlcl9pZCI6Ijc4OSIsInVzZXJfbG9naW4iOiJ1c2VyIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.HKtnPbwfhz9lO3Dq9QniKo5ovoc48hdUQVzf992UI2HIDeKnUG0LINextcJA_CP7ZAhpvmgihpeUUz9L1v-G6kbrVPvTYaJA4aWYt5OKgYn6n8BZubLdfZeDjUIR-bsV2kIuUDwJ_ejJGZ5Bjyb0Y73RbcxKfAsGRdGCwnM0XJTdl07C-zHoHIIgXVyelP8CSJuPM_OgJB_OnQCL3k-X_HILkkms_jSZlSZZmH7lYcrmIdAbzFCcy9tykq8_bxvzTrZMiZCaguTHCxk4MV8J0DAcX2EsAKsA7jusPLmlGSxSKNoCWZ5-DGdnoh1t-jTp7cob4OwcFOhJRLke84OQxg
   run:
     env:
       TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
       TRUSTED_CI_JOB_ID: 123
       TRUSTED_CI_JOB_TOKEN: T0k3n4Job
-      # "job_id": "123",
-      # "namespace_id": "1001",
-      # "pipeline_id": "456",
-      # "project_id": "2002",
-      # "project_path": "slug/test",
-      # "user_email": "user@example.com",
-      # "user_id": "789",
-      # "user_login": "user",
-      # "sub": "job_123",
-      CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJqb2JfaWQiOiIxMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwidXNlcl9pZCI6Ijc4OSIsInVzZXJfbG9naW4iOiJ1c2VyIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.HKtnPbwfhz9lO3Dq9QniKo5ovoc48hdUQVzf992UI2HIDeKnUG0LINextcJA_CP7ZAhpvmgihpeUUz9L1v-G6kbrVPvTYaJA4aWYt5OKgYn6n8BZubLdfZeDjUIR-bsV2kIuUDwJ_ejJGZ5Bjyb0Y73RbcxKfAsGRdGCwnM0XJTdl07C-zHoHIIgXVyelP8CSJuPM_OgJB_OnQCL3k-X_HILkkms_jSZlSZZmH7lYcrmIdAbzFCcy9tykq8_bxvzTrZMiZCaguTHCxk4MV8J0DAcX2EsAKsA7jusPLmlGSxSKNoCWZ5-DGdnoh1t-jTp7cob4OwcFOhJRLke84OQxg
       TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
       TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_default}}'
 
 _job-home-env:
   inherits_from: _cfg-env
-  variables:
-    root_script: /home/user/.jacamar-ci/scripts/slug/test/123
   run:
     env:
       JACAMAR_CI_BASE_DIR: /home/user/.jacamar-ci
@@ -55,6 +54,21 @@ _job-home-save:
       # test/pavilion/docker/configs/auth/job_home_save.toml
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gIiIKICBqYWNhbWFyX3BhdGggPSAiIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmZlZGVyYXRpb25dCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgICB1cmwgPSAiIgogICAgYWxnID0gIiIKICAgIHBlbV9maWxlID0gIiIKICAgIGtpZCA9ICIiCg==
 
+_job_tmp_none:
+  inherits_from: _cfg-env
+  run:
+    env:
+      TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
+      TRUSTED_CI_JOB_ID: 444
+      TRUSTED_CI_JOB_TOKEN: T0k3n4Job
+      JACAMAR_CI_BASE_DIR: /var/tmp/user
+      JACAMAR_CI_BUILDS_DIR: /var/tmp/user/builds
+      JACAMAR_CI_CACHE_DIR: /var/tmp/user/cache
+      JACAMAR_CI_SCRIPT_DIR: /var/tmp/user/scripts/slug/test/444
+      JACAMAR_CI_AUTH_USERNAME: user
+      # test/pavilion/docker/configs/auth/auth_none_downscope.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSBmYWxzZQogIGtpbGxfdGltZW91dCA9ICIiCiAgc2hlbGxfcGF0aCA9ICIiCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gIm5vbmUiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gMTAwMDAKICBsaXN0c19wcmVfdmFsaWRhdGlvbiA9IGZhbHNlCiAgcm9vdF9kaXJfY3JlYXRpb24gPSBmYWxzZQogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdmFsaWRhdGlvbl9wbHVnaW4gPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogICAgRmVkZXJhdGVkID0gZmFsc2UKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgdXJsID0gIiIK
+
 _invalid_cfg_str:
   inherits_from: _job-home-env
   run:
@@ -62,10 +76,10 @@ _invalid_cfg_str:
       JACAMAR_CI_CONFIG_STR: INVALID123
 
 ###############################################################################
-#  misc/basic tests (1-19)
+#  misc/basic tests
 ###############################################################################
 
-basic_1:
+jacamar-version:
   summary: Verify Jacamar binary and version.
   run:
     cmds:
@@ -73,30 +87,24 @@ basic_1:
       - jacamar --version
 
 ###############################################################################
-# config_exec tests (100-199)
+# config_exec tests
 ###############################################################################
 
-config-shell-dir_100:
+config-shell-dir:
   inherits_from: _cfg-env
   summary: Load a valid shell executor configuration targeting data_dir directory.
   run:
     cmds:
       - 'jacamar config --configuration {{configs}}/general/custom_shell.toml'
-  results:
-      evaluate:
-        result: 'return_value == 0'
 
-config-shell-home_101:
+config-shell-home:
   inherits_from: _cfg-env
   summary: Load a valid shell executor configuration targeting home directory.
   run:
     cmds:
       - 'jacamar config --configuration {{configs}}/general/job_home_env.toml'
-  results:
-      evaluate:
-        result: 'return_value == 0'
 
-config-custom-dir_102:
+config-custom-dir:
   inherits_from: _cfg-env
   summary: Load a valid shell executor configuration targeting data_dir directory.
   run:
@@ -104,20 +112,33 @@ config-custom-dir_102:
       CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR: /custom/builds/dir
     cmds:
       - 'jacamar config --configuration {{configs}}/general/custom_shell.toml'
-  results:
-    parse:
-      regex:
-        - key: builds_dir
-          regex: '"builds_dir":"/custom/builds/dir/user/builds/token123/000"'
-          action: store_true
-    evaluate:
-      result: 'builds_dir'
+  result_parse:
+    regex:
+      builds_dir:
+        regex: '"builds_dir":"/custom/builds/dir/user/builds/token123/000"'
+        action: store_true
+  result_evaluate:
+    result: 'builds_dir'
+
+config-none-downscope:
+  inherits_from: _cfg-env
+  summary: Allow optional use of jacamar-auth while downscope is none.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/auth_none_downscope.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+        action: store_true
+  result_evaluate:
+    result: 'username'
 
 ###############################################################################
-# prepare_exec tests (200-299)
+# prepare_exec tests
 ###############################################################################
 
-prepare-home-dir_200:
+prepare-home-dir:
   inherits_from: _job-home-env
   summary: User's home directory prepared for job.
   run:
@@ -127,13 +148,10 @@ prepare-home-dir_200:
       - 'namei -l $JACAMAR_CI_BUILDS_DIR'
       - 'namei -l $JACAMAR_CI_CACHE_DIR'
       - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
-      # We don't need to confirm permissions, only the folder existence as we 
+      # We don't need to confirm permissions, only the folder existence as we
       # rely on the $HOME directory permissions.
-  results:
-      evaluate:
-        result: 'return_value == 0'
 
-prepare-data-dir_201:
+prepare-data-dir:
   inherits_from: _job-dir-env
   summary: Admin defined data directory prepared for job.
   run:
@@ -143,91 +161,138 @@ prepare-data-dir_201:
       - 'namei -l $JACAMAR_CI_BUILDS_DIR'
       - 'namei -l $JACAMAR_CI_CACHE_DIR'
       - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
-  results:
-    parse:
-      regex:
-        - key: base_dir
-          regex: 'drwx------ user user user'
-          action: store_true
-    evaluate:
-      result: base_dir
+  result_parse:
+    regex:
+      base_dir:
+        regex: 'drwx------ user user user'
+        action: store_true
+  result_evaluate:
+    result: 'base_dir and return_value == 0'
+
+prepare-none-downscope:
+  inherits_from: _job_tmp_none
+  summary: Allow optional use of jacamar-auth while downscope is none.
+  run:
+    cmds:
+      - 'jacamar-auth prepare'
+      - 'namei -l $JACAMAR_CI_BASE_DIR'
+
+prepare-var-dir:
+  inherits_from: _job-home-env
+  summary: User's variable directory resolved/prepared for job.
+  run:
+    env:
+      GPFS_DIR: /var/tmp/gpfs
+    cmds:
+      - 'mkdir -p ${GPFS_DIR}'
+      - 'export JACAMAR_CI_BASE_DIR="\$GPFS_DIR/.ci/user"'
+      - 'jacamar prepare'
+      - 'namei -l ${GPFS_DIR}/.ci/user'
+  result_parse:
+    regex:
+      base_dir:
+        regex: 'drwx------ user user user'
+        action: store_true
+  result_evaluate:
+    result: 'base_dir and return_value == 0'
+
+prepare-setuid-invalid:
+  inherits_from: _cfg-env
+  summary: Unauthorized use of setuid error encountered.
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /home/tester/.jacamar-ci
+      JACAMAR_CI_BUILDS_DIR: /home/tester/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /home/tester/.jacamar-ci/cache
+      JACAMAR_CI_SCRIPT_DIR: /home/tester/.jacamar-ci/scripts/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: tester
+      # test/pavilion/docker/configs/auth/jacamar_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS9iaW5hcmllcyIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gMAogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmZlZGVyYXRpb25dCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCg==
+    cmds:
+      - 'jacamar-auth -u prepare'
+  result_parse:
+    regex:
+      output:
+        regex: 'fork/exec /bin/bash: operation not permitted'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 1'
 
 ###############################################################################
-# run_exec tests (300-399)
+# run_exec tests
 ###############################################################################
 
-run-clean-env_300:
+run-clean-env:
   inherits_from: _job-home-env
   summary: Existing environment variables should be cleansed before execution.
   run:
     cmds:
-      - export FOO="BAR"
-      - cp {{scripts}}/job-env.bash {{root_script}}
-      - echo "env | grep FOO && exit 1 || echo "PASS"" >> {{root_script}}/job-env.bash
-      - 'jacamar run {{root_script}}/job-env.bash step_script'
-  results:
-      evaluate:
-        result: 'return_value == 0'
+      - 'export FOO="BAR"'
+      - 'cp {{scripts}}/job-env.bash /var/tmp/get-env.bash'
+      - 'echo "env | grep FOO && exit 1 || echo "PASS"" >> /var/tmp/get-env.bash'
+      - 'jacamar run /var/tmp/get-env.bash step_script'
 
-run-pass-script_301:
+run-pass-script:
   inherits_from: _job-home-env
   summary: Run passing job script.
   run:
     cmds:
-      - cp {{scripts}}/job-pass.bash {{root_script}}
-      - 'jacamar run {{root_script}}/job-pass.bash step_script'
-  results:
-      evaluate:
-        result: 'return_value == 0'
+      - 'cp {{scripts}}/job-pass.bash /var/tmp/job-pass.bash'
+      - 'jacamar run /var/tmp/job-pass.bash step_script'
 
-run-fail-script_302:
+run-fail-script:
   inherits_from: _job-home-env
   summary: Run failing job script.
   run:
     cmds:
-      - cp {{scripts}}/job-failure.bash {{root_script}}
-      - 'jacamar run {{root_script}}/job-failure.bash step_script'
-  results:
-      evaluate:
-        result: 'return_value == 1'
+      - 'cp {{scripts}}/job-failure.bash /var/tmp/job-failure.bash'
+      - 'jacamar run /var/tmp/job-failure.bash step_script'
+  result_evaluate:
+    result: 'return_value == 1'
 
-run-background-script_303:
+run-background-script:
   inherits_from: _job-home-env
   summary: Run passing job that background sleep process.
   run:
     cmds:
-      - cp {{scripts}}/job-background.bash {{root_script}}
-      - 'jacamar run {{root_script}}/job-background.bash step_script'
-      - pgrep sleep -u $(whoami) || echo "SUCCESS-303"
-  results:
-    parse:
-      regex:
-        - key: output
-          regex: 'SUCCESS-303'
-          action: store_true
-    evaluate:
-      result: 'output'
+      - 'cp {{scripts}}/job-background.bash /var/tmp/job-background.bash'
+      - 'jacamar run /var/tmp/job-background.bash step_script'
+      - 'pgrep sleep -u $(whoami) || echo "SUCCESS-303"'
+  result_parse:
+    regex:
+      output:
+        regex: 'SUCCESS-303'
+        action: store_true
+  result_evaluate:
+    result: 'output'
+
+run-none-downscope:
+  inherits_from: _job_tmp_none
+  summary: None downscope type succesfully runs job.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /var/tmp/job-downscope.bash'
+      - 'jacamar-auth run /var/tmp/job-downscope.bash step_script'
 
 ###############################################################################
-# cleanup_exec tests (400-499)
+# cleanup_exec tests
 ###############################################################################
 
-cleanup-invalid-cfg-encoding_401:
+cleanup-invalid-cfg-encoding:
   inherits_from: _invalid_cfg_str
   summary: Incorrectly encoded configuration string provided.
   run:
     cmds:
       - 'jacamar cleanup --configuration not_found.toml'
-  results:
-    parse:
-      regex:
-        - key: output
-          regex: 'unable to establish Configurer'
-          action: store_true
-    evaluate:
-      result: 'output'
+  result_parse:
+    regex:
+      output:
+        regex: 'unable to establish Configurer'
+        action: store_true
+  result_evaluate:
+    result: 'output'
 
-cleanup-missing-directories_402:
+cleanup-missing-directories:
   inherits_from: _job-dir-env
   summary: Cleanup requires
   run:
@@ -235,16 +300,15 @@ cleanup-missing-directories_402:
       JACAMAR_CI_BUILDS_DIR: /dir/not/found
     cmds:
       - 'jacamar cleanup --configuration {{configs}}/general/dir_authorized_setuid.toml'
-  results:
-    parse:
-      regex:
-        - key: output
-          regex: '^.*no such file or directory$'
-          action: store_true
-    evaluate:
-      result: 'output'
+  result_parse:
+    regex:
+      output:
+        regex: 'no such file or directory'
+        action: store_true
+  result_evaluate:
+    result: 'output'
 
-cleanup-verify-script_403:
+cleanup-verify-script:
   inherits_from: _job-home-save
   summary: Check job cleanup and log retention.
   variables:
@@ -259,14 +323,34 @@ cleanup-verify-script_403:
       - 'jacamar cleanup --configuration {{configs}}/general/job_home_save.toml'
       - 'echo "logs moved $(ls -l ${CUSTOM_ENV_COPY_SCHEDULER_LOGS}/456 | grep -v ^l | wc -l)"'
       - 'echo "logs retained $(ls -l ${JACAMAR_CI_SCRIPT_DIR} | grep -v ^l | wc -l)"'
-  results:
-    parse:
-      regex:
-        - key: logs
-          regex: 'logs moved\\s*[2-4]'
-          action: store_true
-        - key: retain
-          regex: 'logs retained\\s*[2-4]'
-          action: store_true
-    evaluate:
-      result: 'logs and retain'
+  result_parse:
+    regex:
+      logs:
+        regex: 'logs moved\s*[2-4]'
+        action: store_true
+      retain:
+        regex: 'logs retained\s*[2-4]'
+        action: store_true
+  result_evaluate:
+    result: 'logs and retain'
+
+cleanup-credentials-removed:
+  inherits_from: _job-home-save
+  summary: Verify Git credentials removed during clenaup.
+  run:
+    env:
+      JACAMAR_CI_BUILDS_DIR: /home/user/.cleanup/builds/test-404
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_BUILDS_DIR}/.credentials'
+      - 'touch ${JACAMAR_CI_BUILDS_DIR}/.credentials/pass-456'
+      - 'jacamar cleanup --configuration {{configs}}/general/job_home_save.toml'
+      - 'echo "credentials removed $(ls -l ${JACAMAR_CI_BUILDS_DIR}/.credentials | grep -v ^l | wc -l)"'
+  result_parse:
+    regex:
+      output:
+        # Provide a range in case we add more tests.
+        regex: 'credentials removed\s*[1-4]'
+        action: store_true
+  result_evaluate:
+    result: 'output'
+

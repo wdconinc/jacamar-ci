@@ -133,3 +133,17 @@ func watch(filename string, done chan struct{}, msg logging.Messenger) {
 		msg.Warn(err.Error())
 	}
 }
+
+// CreateFiles takes a list of files (prefer full path) and generates
+// and empty file. Errors are printed as warnings.
+func CreateFiles(files []string, msg logging.Messenger) {
+	for _, file := range files {
+		fp, _ := filepath.Abs(file)
+		/* #nosec */
+		// variable file path required
+		_, err := os.OpenFile(fp, os.O_CREATE, 0600)
+		if err != nil {
+			msg.Warn("Error while attempting to create file (%s): %s", file, err.Error())
+		}
+	}
+}

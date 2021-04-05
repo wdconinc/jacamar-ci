@@ -34,9 +34,14 @@ func sacctStdin(stateCmd, jobID string) string {
 }
 
 // sacctState parses stdout from the sacct cmd to retrieve the job's state.
+// Return value will be converted to lowercase.
 func sacctState(out string) string {
 	lines := strings.Split(out, "\n")
-	return strings.TrimSpace(lines[0])
+	return strings.ToLower(strings.TrimSpace(lines[0]))
+}
+
+func stateContains(state, tar string) bool {
+	return strings.Contains(state, tar)
 }
 
 // obtainSacct uses Slurm's sacct program to obtain the accounting information for both running
@@ -53,15 +58,24 @@ func obtainSacct(
 	out, err := run.ReturnOutput(stdin)
 Loop:
 	for {
-		if err != nil || strings.TrimSpace(string(out)) == "" {
-			return fmt.Errorf("unable to obtained output via sacct: %v", out)
+		cleanOut := strings.TrimSpace(out)
+		if err != nil {
+			return fmt.Errorf("error obtaining output via sacct command: %s", cleanOut)
+		}
+		if cleanOut == "" {
+			return fmt.Errorf("no identifiable output from sacct command (%s)", stdin)
 		}
 
-		switch jobState := sacctState(string(out)); jobState {
-		case "PENDING", "RUNNING":
+		jobState := sacctState(cleanOut)
+
+		// We are able to rely upon the output from sacct, it is not sufficient preform basic
+		// sanity on the returned value. As such we can only check for target contents, the structure
+		// of the entire returned state cannot be sufficiently planned for.
+		switch {
+		case stateContains(jobState, "pending"), stateContains(jobState, "running"):
 			out, err = run.ReturnOutput(stdin)
 			time.Sleep(sleepTime)
-		case "COMPLETING":
+		case stateContains(jobState, "completing"):
 			if completing == nil {
 				completing = time.NewTimer(timeLimit)
 				defer completing.Stop()
@@ -73,7 +87,7 @@ Loop:
 				out, err = run.ReturnOutput(stdin)
 				time.Sleep(sleepTime)
 			}
-		case "COMPLETED":
+		case stateContains(jobState, "completed"):
 			break Loop
 		default: // Default will handle any other state that is considered an error.
 			return fmt.Errorf("slurm job failed, final state %s", jobState)
@@ -81,20 +95,4 @@ Loop:
 	}
 
 	return nil
-}
-
-func (e *executor) monitorTermination(done chan struct{}) {
-	for {
-		select {
-		case <-done:
-			return
-		default:
-			if e.absExec.Runner.SigtermReceived() {
-				if err := cancelJob(e.mng.StopCmd(), e.id, e.absExec.Runner); err != nil {
-					e.absExec.Msg.Warn("Failed to cancel job (%s) %s", e.id, err.Error())
-				}
-				return
-			}
-		}
-	}
 }

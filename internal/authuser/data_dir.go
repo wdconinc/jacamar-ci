@@ -14,7 +14,8 @@ import (
 // IdentifyDirectories updates the appropriate directories in the UserContext (Basedir,
 // BuildsDir, CacheDir), returning an error if encountered in the process. A fully
 // validated user's context is required before invoking this method. No directories
-// are created as part of this process.
+// are created as part of this process and variables (with the exclusion of $HOME)
+// will not be resolved.
 func (u *UserContext) identifyDirectories(
 	gen configure.General,
 	req envparser.RequiredEnv,
@@ -27,55 +28,25 @@ func (u *UserContext) identifyDirectories(
 	}
 
 	if gen.DataDir == "$HOME" {
-		u.prepHomeDataDir(gen, req, jwtClaims)
-		return nil
+		u.baseDir = u.homeDir + "/.jacamar-ci"
 	} else if gen.DataDir != "" {
-		u.prepDefinedDataDir(gen, req, jwtClaims)
-		return nil
+		u.baseDir = strings.TrimSpace(gen.DataDir) + "/" + u.username
+	} else {
+		// Missing upstream context for the defined (config.toml) build/cache directory.
+		return fmt.Errorf(
+			"undefined 'data_dir' unsupported, please updated your configuration",
+		)
 	}
 
-	// Missing upstream context for the defined (config.toml) build/cache directory.
-	return fmt.Errorf(
-		"undefined 'data_dir' unsupported, please updated your configuration",
-	)
-}
-
-func (u *UserContext) prepHomeDataDir(
-	gen configure.General,
-	req envparser.RequiredEnv,
-	jwtClaims gitlabjwt.Claims,
-) {
-	u.baseDir = u.homeDir + "/.jacamar-ci"
 	u.buildsDir = buildDir(u.baseDir, req)
 	u.cacheDir = cacheDir(u.baseDir)
 	u.scriptDir = scriptDir(u.baseDir, req, jwtClaims)
 
 	if gen.CustomBuildDir {
-		base := customBuildsDir(u.homeDir)
-		if base != "" {
-			base = strings.Join([]string{base, "/", u.username}, "")
-			u.buildsDir = buildDir(base, req)
-		}
+		u.customBuildsDir(req)
 	}
-}
 
-func (u *UserContext) prepDefinedDataDir(
-	gen configure.General,
-	req envparser.RequiredEnv,
-	jwtClaims gitlabjwt.Claims,
-) {
-	u.baseDir = strings.TrimSpace(gen.DataDir) + "/" + u.username
-	u.buildsDir = buildDir(u.baseDir, req)
-	u.cacheDir = cacheDir(u.baseDir)
-	u.scriptDir = scriptDir(u.baseDir, req, jwtClaims)
-
-	if gen.CustomBuildDir {
-		base := customBuildsDir(u.homeDir)
-		if base != "" {
-			base = strings.Join([]string{base, "/", u.username}, "")
-			u.buildsDir = buildDir(base, req)
-		}
-	}
+	return nil
 }
 
 // buildDir returns target for CI job's DefaultBuildDir:
@@ -106,12 +77,12 @@ func scriptDir(base string, req envparser.RequiredEnv, jwtClaims gitlabjwt.Claim
 		"/", req.JobID}, "")
 }
 
-func customBuildsDir(home string) string {
+// customBuildsDir updates the buildsDir if appropriate environmental variable identified.
+func (u *UserContext) customBuildsDir(req envparser.RequiredEnv) {
 	dir, ok := os.LookupEnv(envparser.UserEnvPrefix + "CUSTOM_CI_BUILDS_DIR")
 	if !ok {
-		return ""
+		return
 	}
-
-	dir = strings.Replace(dir, "$HOME", home, 1)
-	return filepath.Clean(strings.TrimSpace(dir))
+	base := filepath.Clean(strings.TrimSpace(dir))
+	u.buildsDir = buildDir(strings.Join([]string{base, "/", u.username}, ""), req)
 }

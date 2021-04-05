@@ -3,6 +3,7 @@
 package basic
 
 import (
+	"context"
 	"fmt"
 	"net/url"
 	"os"
@@ -23,10 +24,20 @@ type mechanism struct {
 }
 
 func (m *mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
+	if m.cmdr.SigtermReceived() {
+		// SIGTERM captured, don't launch new job scripts.
+		return nil
+	}
+
 	return m.PipeOutput(m.prepStdin(script, stdin...))
 }
 
 func (m *mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
+	if m.cmdr.SigtermReceived() {
+		// SIGTERM captured, don't launch new job scripts.
+		return "", nil
+	}
+
 	return m.ReturnOutput(m.prepStdin(script, stdin...))
 }
 
@@ -60,6 +71,10 @@ func (m *mechanism) SigtermReceived() bool {
 	return m.cmdr.SigtermReceived()
 }
 
+func (m *mechanism) RequestContext() context.Context {
+	return m.cmdr.RequestContext()
+}
+
 func (m *mechanism) BuildsDir() string {
 	return m.buildsDir
 }
@@ -89,7 +104,7 @@ func (m *mechanism) TransferScript(
 		rules.RedactedEnvVars = append(rules.RedactedEnvVars, "CI_JOB_JWT")
 	}
 
-	contents, err := rules.JobScript(path, stage, env.StatefulEnv.BuildsDir)
+	contents, err := rules.JobScript(path, stage, env)
 	if err != nil {
 		return err
 	}

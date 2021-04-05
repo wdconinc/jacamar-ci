@@ -6,20 +6,18 @@ stages:
   - prepare
   - build
   - test
-  - cleanup
 
 include:
   - local: '/build/ci/shared/prepare.gitlab-ci.yml'
   - local: '/build/ci/shared/build.gitlab-ci.yml'
   - local: '/build/ci/shared/report.gitlab-ci.yml'
-  - local: '/build/ci/shared/cleanup.gitlab-ci.yml'
 
 variables:
-  CI_FACILITY: olcf
-  GOPATH: /gpfs/wolf/gen014/proj-shared/ecp-ci/go
-  GOVERSION: 1.15.6
-  SPACK_COMMIT: 59628cd9e85f9ddffa8c2f93bd1b48eb8b782e73
-  SPACK_ROOT: /gpfs/wolf/gen014/proj-shared/ecp-ci/spack-deploy
+  CI_FACILITY: "olcf"
+  GOPATH: "/gpfs/wolf/gen014/proj-shared/ecp-ci/go"
+  GOVERSION: "1.16"
+  SPACK_COMMIT: "6ff717f39583a56be427bb04bf53bf304d74c534"
+  SPACK_ROOT: "/gpfs/wolf/gen014/proj-shared/ecp-ci/spack-deploy"
 
 ##############################
 # Rules / Workflows / Anchors #
@@ -36,8 +34,8 @@ workflow:
 
 .report-status:
   variables:
-    BUILDSTATUS_PROJECT: 13829536
-    BUILDSTATUS_JOB: OLCF
+    BUILDSTATUS_PROJECT: "13829536"
+    BUILDSTATUS_JOB: "OLCF"
     BUILDSTATUS_APIURL: "https://gitlab.com/api/v4"
   before_script:
     - ml py-virtualenv python/3.7.0
@@ -78,7 +76,7 @@ ascent-lsf:
   script:
     - ml python/3.7.0
     - export PATH=$PATH:/gpfs/wolf/gen014/proj-shared/ecp-ci/pavilion2/bin:${CI_PROJECT_DIR}/binaries
-    - make pav-ascent
+    - make pav-olcf-ascent
   artifacts:
     name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
     paths:

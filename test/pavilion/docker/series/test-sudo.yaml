@@ -1,0 +1,29 @@
+series:
+  sudo-config-exec:
+    tests:
+      - sudo.config-setuid-valid
+
+  sudo-prepare-exec:
+    depends_on: ['sudo-config-exec']
+    depends_pass: False
+    tests:
+      - sudo.prepare-setuid-valid
+      - sudo.prepare-source-script
+      - sudo.prepare-root-creation
+
+  sudo-run-exec:
+    depends_on: ['sudo-prepare-exec']
+    depends_pass: False
+    tests:
+      - sudo.run-setuid-valid
+      - sudo.run-background-script
+
+  sudo-cleanup-exec:
+    depends_on: ['sudo-run-exec']
+    depends_pass: False
+    tests:
+      - sudo.cleanup-setuid-valid
+
+ordered: True
+simultaneous: 2
+restart: False

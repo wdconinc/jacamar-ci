@@ -1,0 +1,7 @@
+[general]
+executor = "shell"
+data_dir = "/var/tmp"
+
+[auth]
+downscope = "none"
+max_env_chars = 10000

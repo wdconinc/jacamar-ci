@@ -22,7 +22,7 @@ spack:
   packages:
     go:
       externals:
-      - spec: go@1.15.6
+      - spec: go@1.16
         prefix: /usr/local/go
       buildable: true
       version: []

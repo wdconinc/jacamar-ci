@@ -218,3 +218,42 @@ func Test_watch(t *testing.T) {
 		wg.Wait()
 	}
 }
+
+func TestCreateFiles(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().Warn("Error while attempting to create file (%s): %s", "/invalid/file/name", "open /invalid/file/name: no such file or directory").Times(1)
+
+	tests := map[string]struct {
+		files       []string
+		msg         logging.Messenger
+		assertFiles func(*testing.T, []string)
+	}{
+		"create files successfully": {
+			files: []string{"/tmp/file1", "/tmp/file2"},
+			msg:   m,
+			assertFiles: func(t *testing.T, s []string) {
+				for _, f := range s {
+					info, err := os.Stat(f)
+					assert.NoError(t, err, "unable to state file")
+					assert.Equal(t, "-rw-------", info.Mode().String())
+				}
+			},
+		},
+		"error encountered while attempting to create files": {
+			files: []string{"/invalid/file/name"},
+			msg:   m,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			CreateFiles(tt.files, tt.msg)
+
+			if tt.assertFiles != nil {
+				tt.assertFiles(t, tt.files)
+			}
+		})
+	}
+}

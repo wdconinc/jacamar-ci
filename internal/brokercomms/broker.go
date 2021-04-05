@@ -13,8 +13,12 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/go-playground/validator/v10"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
 )
 
 const (
@@ -44,7 +48,7 @@ type JobData struct {
 }
 
 type jobResponse struct {
-	BrokerToken string `json:"broker_token"`
+	BrokerToken string `json:"broker_token" validate:"sha256"`
 }
 
 // HTTPClient implements a client to post a HTTP api endpoint.
@@ -58,13 +62,13 @@ var (
 
 // NewJob based upon the Jacamar configuration will establish a functional Registerer interface
 // by which interactions with the broker can be subsequently established.
-func NewJob(cfg configure.Broker, req envparser.RequiredEnv, username string) Registerer {
+func NewJob(cfg configure.Broker, req envparser.RequiredEnv, auth authuser.Authorized) Registerer {
 	return &ciJobJWT{
 		rawURL: cfg.URL,
 		cur: JobData{
 			JWT:         req.CIJobJWT,
 			Token:       req.JobToken,
-			ServiceUser: username,
+			ServiceUser: auth.GitLabAccount(),
 		},
 	}
 }
@@ -102,7 +106,7 @@ func (j JobData) postJob(rawURL string) (string, error) {
 
 	jobResp := jobResponse{}
 	if resp.StatusCode == http.StatusCreated {
-		if err := json.NewDecoder(resp.Body).Decode(&jobResp); err != nil {
+		if err = json.NewDecoder(resp.Body).Decode(&jobResp); err != nil {
 			return "", fmt.Errorf("failed to decode response: %w", err)
 		}
 	} else {
@@ -110,7 +114,11 @@ func (j JobData) postJob(rawURL string) (string, error) {
 	}
 	_ = resp.Body.Close()
 
-	return jobResp.BrokerToken, nil
+	validate := validator.New()
+	_ = validate.RegisterValidation("sha256", rules.CheckSHA256)
+	err = validate.Struct(jobResp)
+
+	return jobResp.BrokerToken, err
 }
 
 func registrationURL(rawURL string) (*url.URL, error) {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/ioutil"
+	"os"
 	"os/user"
 	"reflect"
 	"testing"
@@ -11,8 +12,8 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-plugins"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
@@ -181,15 +182,31 @@ func Test_processFromState(t *testing.T) {
 	usr, err := user.Current()
 	assert.NoError(t, err, "unable to prepare for test, user.Current()")
 
+	groups, err := groupIDs(usr)
+	assert.NoError(t, err, "unable to identify current user's groups")
+
 	workingState := envparser.StatefulEnv{
 		Username:  usr.Username,
 		BaseDir:   "/ecp",
 		BuildsDir: "/ecp/builds",
 		CacheDir:  "/ecp/cache",
+		ScriptDir: "/ecp/script",
+	}
+
+	os.Setenv("FROM__TEST_STATE", "/ecp-var")
+	defer os.Unsetenv("FROM_TEST_STATE")
+
+	variableState := envparser.StatefulEnv{
+		Username:  usr.Username,
+		BaseDir:   "$FROM__TEST_STATE/.ci",
+		BuildsDir: "$FROM__TEST_STATE/.ci/builds",
+		CacheDir:  "$FROM__TEST_STATE/.ci/cache",
+		ScriptDir: "$FROM__TEST_STATE/.ci/script",
 	}
 
 	type args struct {
-		state envparser.StatefulEnv
+		state    envparser.StatefulEnv
+		authFlow bool
 	}
 	tests := []struct {
 		name    string
@@ -209,23 +226,42 @@ func Test_processFromState(t *testing.T) {
 		}, {
 			name: "Valid return",
 			args: args{
-				state: workingState,
+				state:    workingState,
+				authFlow: true,
 			},
 			want: UserContext{
 				homeDir:   usr.HomeDir,
 				uid:       usr.Uid,
 				gid:       usr.Gid,
+				groups:    groups,
 				username:  workingState.Username,
 				baseDir:   workingState.BaseDir,
 				buildsDir: workingState.BuildsDir,
 				cacheDir:  workingState.CacheDir,
+				scriptDir: workingState.ScriptDir,
+			},
+		}, {
+			name: "valid variable returns resolved",
+			args: args{
+				state: variableState,
+			},
+			want: UserContext{
+				homeDir:   usr.HomeDir,
+				uid:       usr.Uid,
+				gid:       usr.Gid,
+				groups:    groups,
+				username:  workingState.Username,
+				baseDir:   "/ecp-var/.ci",
+				buildsDir: "/ecp-var/.ci/builds",
+				cacheDir:  "/ecp-var/.ci/cache",
+				scriptDir: "/ecp-var/.ci/script",
 			},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := processFromState(tt.args.state, sysLog)
+			got, err := processFromState(tt.args.state, sysLog, tt.args.authFlow)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("ProcessFromState() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -311,13 +347,13 @@ func TestUserContext_validateUser(t *testing.T) {
 
 	mockFailRA := mock_validation.NewMockRunAsValidator(ctrl)
 	mockFailRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
-		jacamarplugins.RunAsOverride{},
+		validation.RunAsOverride{},
 		errors.New("runas failed"),
 	).Times(1)
 
 	mockSuccessRA := mock_validation.NewMockRunAsValidator(ctrl)
 	mockSuccessRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
-		jacamarplugins.RunAsOverride{
+		validation.RunAsOverride{
 			Username: currentUsr.Username,
 		},
 		nil,
@@ -325,7 +361,7 @@ func TestUserContext_validateUser(t *testing.T) {
 
 	mockBadRA := mock_validation.NewMockRunAsValidator(ctrl)
 	mockBadRA.EXPECT().Execute(gomock.Any(), currentUsr.Username).Return(
-		jacamarplugins.RunAsOverride{
+		validation.RunAsOverride{
 			Username: "nonExistentUser",
 		},
 		nil,
@@ -343,6 +379,7 @@ func TestUserContext_validateUser(t *testing.T) {
 				assert.Equal(t, currentUsr.Username, u.username, "target username")
 				assert.Equal(t, currentUsr.Uid, u.uid, "target UID")
 				assert.Equal(t, "", u.baseDir, "no basedir should be defined at this point")
+				assert.Equal(t, currentUsr.Username, u.gitlabAccount, "target username")
 			},
 		},
 		"first checklist fails": {
@@ -419,4 +456,36 @@ func TestUserContext_validateCurrentUser(t *testing.T) {
 		assert.Equal(t, usr.Gid, u.gid, "excepted GID")
 		assert.Equal(t, usr.Uid, u.uid, "excepted UID")
 	})
+}
+
+func Test_groupIDs(t *testing.T) {
+	badUser := &user.User{}
+	usr, _ := user.Current()
+
+	tests := map[string]struct {
+		usr         *user.User
+		assertError func(*testing.T, error)
+	}{
+		"invalid user provided": {
+			usr: badUser,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, `user: list groups for : invalid gid ""`)
+			},
+		},
+		"current user (correct)": {
+			usr: usr,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, err := groupIDs(tt.usr)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
 }

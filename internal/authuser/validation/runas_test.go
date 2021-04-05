@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	jp "gitlab.com/ecp-ci/jacamar-plugins"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -22,7 +21,7 @@ type runasTests struct {
 	curUsername string
 
 	assertError         func(*testing.T, error)
-	assertRunAsOverride func(*testing.T, jp.RunAsOverride)
+	assertRunAsOverride func(*testing.T, RunAsOverride)
 }
 
 func Test_runasEnv(t *testing.T) {
@@ -41,8 +40,8 @@ func Test_runasEnv(t *testing.T) {
 			"JWT_PROJECT_ID=projectID",
 			"JWT_PROJECT_PATH=project/path",
 			"JWT_USER_EMAIL=user@example.com",
-			"JWT_USER_ID=userID",
 			"JWT_USER_LOGIN=user",
+			"JWT_USER_ID=userID",
 		}, got)
 	})
 
@@ -68,40 +67,10 @@ func Test_runasEnv(t *testing.T) {
 			"JWT_PROJECT_ID=projectID",
 			"JWT_PROJECT_PATH=project/path",
 			"JWT_USER_EMAIL=user@example.com",
-			"JWT_USER_ID=userID",
 			"JWT_USER_LOGIN=user",
+			"JWT_USER_ID=userID",
 		}, got)
 	})
-}
-
-func Test_runasPlugin_Execute(t *testing.T) {
-	tests := map[string]runasTests{
-		"incorrect sha256 encountered for file": {
-			auth: configure.Auth{
-				RunAs: configure.RunAs{
-					ValidationPlugin: "../../../test/scripts/unit/runas.bash",
-					SHA256:           "123456",
-				},
-			},
-			curUsername: "user",
-			assertError: tst.AssertError,
-		},
-		// Other aspects of this addition are currently tested via Pavilion.
-		// We can investigate further testing/mocking if required in the future?
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			rs, err := NewRunAs(tt.auth)
-			assert.NoError(t, err)
-
-			_, err = rs.Execute(tt.jwtClaims, tt.curUsername)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
 }
 
 func Test_runasScript_Execute(t *testing.T) {
@@ -125,7 +94,7 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "user",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "pass", over.Username)
 			},
 		},
@@ -152,7 +121,7 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "gitlab",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "new", over.Username)
 			},
 		},
@@ -189,7 +158,7 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "shared",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "new", over.Username)
 			},
 		},
@@ -202,7 +171,7 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			curUsername: "none",
 			assertError: tst.AssertNoError,
-			assertRunAsOverride: func(t *testing.T, over jp.RunAsOverride) {
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "none", over.Username)
 			},
 		},
@@ -251,27 +220,27 @@ func Test_runasScript_Execute(t *testing.T) {
 
 func Test_finalizeOverride(t *testing.T) {
 	type args struct {
-		initializer jp.RunAsInit
-		over        jp.RunAsOverride
+		initializer RunAsInit
+		over        RunAsOverride
 	}
 	tests := map[string]struct {
 		args    args
-		want    jp.RunAsOverride
+		want    RunAsOverride
 		wantErr bool
 	}{
 		"override username present": {
 			args: args{
-				over: jp.RunAsOverride{
+				over: RunAsOverride{
 					Username: "good_user",
 				},
 			},
-			want: jp.RunAsOverride{
+			want: RunAsOverride{
 				Username: "good_user",
 			},
 		},
 		"invalid username provided in override": {
 			args: args{
-				over: jp.RunAsOverride{
+				over: RunAsOverride{
 					Username: "$(user)",
 				},
 			},
@@ -279,12 +248,33 @@ func Test_finalizeOverride(t *testing.T) {
 		},
 		"no override, use current user": {
 			args: args{
-				initializer: jp.RunAsInit{
+				initializer: RunAsInit{
 					CurrentUser: "current",
+					JobJWT: gitlabjwt.Claims{
+						UserLogin: "login",
+					},
 				},
 			},
-			want: jp.RunAsOverride{
-				Username: "current",
+			want: RunAsOverride{
+				Username:      "current",
+				GitLabAccount: "login",
+			},
+		},
+		"gitlab_account override provided": {
+			args: args{
+				initializer: RunAsInit{
+					CurrentUser: "current",
+					JobJWT: gitlabjwt.Claims{
+						UserLogin: "login",
+					},
+				},
+				over: RunAsOverride{
+					GitLabAccount: "over",
+				},
+			},
+			want: RunAsOverride{
+				Username:      "current",
+				GitLabAccount: "over",
 			},
 		},
 	}

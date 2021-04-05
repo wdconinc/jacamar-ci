@@ -29,6 +29,8 @@ func TestMechanism_targetValidUser(t *testing.T) {
 				assert.True(t, strings.HasSuffix(cmd.Path, "bash"))
 				assert.Equal(t, uint32(1001), cmd.SysProcAttr.Credential.Uid, "target UID")
 				assert.Equal(t, uint32(2002), cmd.SysProcAttr.Credential.Gid, "target GID")
+				assert.Equal(t, []uint32{1001, 42}, cmd.SysProcAttr.Credential.Groups)
+				assert.Equal(t, false, cmd.SysProcAttr.Credential.NoSetGroups)
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)

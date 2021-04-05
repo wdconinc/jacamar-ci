@@ -7,7 +7,8 @@
 Jacamar is the HPC focused CI/CD driver for GitLab’s
 [custom executor](https://docs.gitlab.com/runner/executors/custom.html).
 The core goal of this project is to establish a maintainable, yet extensively configurable
-tool that will bridge the gap between GitLab’s testing model and the requirements of ECP CI.
+tool that will bridge the gap between GitLab’s robust testing model and
+requirements to operate of test HPC resources.
 
 ## Documentation
 
@@ -17,21 +18,20 @@ Jacamar CI please see [ecp-ci.gitlab.io](https://ecp-ci.gitlab.io/docs/admin.htm
 ## Quick Start
 
 If new to Jacamar CI we recommend viewing the
-[administrator tutorial](https://ecp-ci.gitlab.io/docs/admin/jacamar/tutorial.html).
+[administrator tutorial](https://ecp-ci.gitlab.io/docs/admin/jacamar/tutorial.html)
+before continuing.
 
 ### Installation
 
-For complete documentation on deployment as well as installation of a
-supported release package please see Jacamar's
-[official documentation](https://ecp-ci.gitlab.io/docs/admin/jacamar/deployment.html).
-
-Installation from source supported via `make` and requires:
+See our [documentation](https://ecp-ci.gitlab.io/docs/admin/jacamar/deployment.html#packages)
+on installing the release RPM. However, to build from source you will require:
 
 * Bash
-* Git
-* Go versions 1.15+ (see [official instructions](https://golang.org/doc/install))
-* Make
+* Git versions 2.9+
+* Go versions 1.16+ (see [official instructions](https://golang.org/doc/install))
 * libc
+* [libseccomp](https://github.com/seccomp/libseccomp)
+* Make
 
 ```Console
 git clone https://gitlab.com/ecp-ci/jacamar-ci.git
@@ -40,15 +40,16 @@ make build
 make install PREFIX=/usr/local
 ```
 
-Though the official GitLab Runner supports the custom executor there are several
-enhancements we've made that are not available in the upstream version.
-As such you will also need to build and install a patched version of the runner.
-To best support this process we've created a local
-[Spack](https://spack.io/) repository.
+The official GitLab Runner supports the custom executor with their releases;
+however, there is a [minor patch](https://gitlab.com/ecp-ci/jacamar-ci/-/blob/develop/build/package/rpm/patches/runner_trusted.patch)
+required in order to establish a minimal set of trusted (cannot
+be influenced by the user) job variables.  As such you will also need to build
+and install a patched version of the runner. To better support this process we've
+also created a local [Spack](https://spack.io/) repository.
 
 ```Console
 spack repo add $(pwd)/build/package/Spack/jacamar-repo
-spack install gitlab-runner+jacamar+federation
+spack install gitlab-runner+jacamar
 ```
 
 Following the above commands will create a `gitlab-runner` package you can use
@@ -57,7 +58,8 @@ with regard to the `gitlab-runner run` command (though there will need to
 be a runner available on the user's `PATH`).
 
 Please note that once Jacamar is ready for production we aim to further limit
-the modifications to the runner.
+the modifications to the runner with an aim to simply conforming to an
+upstream release.
 
 ### Configuration
 
@@ -69,8 +71,7 @@ configurations leverage [TOML](https://github.com/toml-lang/toml).
 
 #### GitLab Runner
 
-This example target the `jacamar-auth` application as we wish to
-leverage the supported
+This example targets the `jacamar-auth` application as we wish to  leverage the supported
 [authorization and downscoping mechanisms](https://ecp-ci.gitlab.io/docs/admin/jacamar/auth.html).
 
 ```TOML

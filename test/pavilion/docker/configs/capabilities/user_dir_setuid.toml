@@ -1,0 +1,9 @@
+[general]
+executor = "shell"
+retain_logs = true
+data_dir = "/ecp"
+
+[auth]
+downscope = "setuid"
+jacamar_path = "/usr/local/sbin"
+max_env_chars  = 5000

@@ -2,7 +2,10 @@ package authuser
 
 import (
 	"fmt"
+	"os"
 	"os/user"
+	"path/filepath"
+	"strconv"
 
 	"github.com/sirupsen/logrus"
 
@@ -63,8 +66,17 @@ func processFlow(
 // processFromState returns a UserContext struct by leveraging the stateful variables established
 // during the config stage and provided to subsequent stages by the custom executor. No auth data
 // is reconfirmed as part of this process.
-func processFromState(s envparser.StatefulEnv, sysLog *logrus.Entry) (UserContext, error) {
+func processFromState(
+	s envparser.StatefulEnv,
+	sysLog *logrus.Entry,
+	authFlow bool,
+) (UserContext, error) {
 	usr, err := user.Lookup(s.Username)
+	if err != nil {
+		return UserContext{}, err
+	}
+
+	groups, err := groupIDs(usr)
 	if err != nil {
 		return UserContext{}, err
 	}
@@ -72,15 +84,43 @@ func processFromState(s envparser.StatefulEnv, sysLog *logrus.Entry) (UserContex
 	sysLog.Debug("user context " + s.Username + " processed from job state")
 
 	return UserContext{
-		homeDir:   usr.HomeDir,
-		uid:       usr.Uid,
-		gid:       usr.Gid,
-		username:  s.Username,
-		baseDir:   s.BaseDir,
-		buildsDir: s.BuildsDir,
-		cacheDir:  s.CacheDir,
-		scriptDir: s.ScriptDir,
+		homeDir:  usr.HomeDir,
+		uid:      usr.Uid,
+		gid:      usr.Gid,
+		username: s.Username,
+		groups:   groups,
+		// Resolve any variables that remain in the file paths, only in userspace.
+		baseDir:   resolveDir(s.BaseDir, authFlow),
+		buildsDir: resolveDir(s.BuildsDir, authFlow),
+		cacheDir:  resolveDir(s.CacheDir, authFlow),
+		scriptDir: resolveDir(s.ScriptDir, authFlow),
 	}, nil
+}
+
+func groupIDs(usr *user.User) (groups []uint32, err error) {
+	groupids, err := usr.GroupIds()
+	if err != nil {
+		return
+	}
+
+	for _, sGID := range groupids {
+		var iGID int
+		iGID, err = strconv.Atoi(sGID)
+		if err != nil {
+			return
+		}
+		groups = append(groups, uint32(iGID))
+	}
+
+	return groups, err
+}
+
+func resolveDir(dir string, authFlow bool) string {
+	if authFlow {
+		return dir
+	}
+
+	return filepath.Clean(os.ExpandEnv(dir))
 }
 
 // validateCurrentUser updates required UserContext accordingly. This it to
@@ -91,10 +131,16 @@ func (u *UserContext) validateCurrentUser() error {
 		return err
 	}
 
+	groups, err := groupIDs(usr)
+	if err != nil {
+		return err
+	}
+
 	u.username = usr.Username
 	u.homeDir = usr.HomeDir
 	u.uid = usr.Uid
 	u.gid = usr.Gid
+	u.groups = groups
 
 	return nil
 }
@@ -105,6 +151,7 @@ func (u *UserContext) validateUser(
 	jwtClaims gitlabjwt.Claims,
 ) error {
 	u.username = jwtClaims.UserLogin
+	u.gitlabAccount = jwtClaims.UserLogin
 
 	if auth.ListsPreValidation {
 		if err := u.checkLists(auth); err != nil {
@@ -123,7 +170,7 @@ func (u *UserContext) validateUser(
 		return err
 	}
 
-	return nil
+	return u.establishGroups()
 }
 
 func (u *UserContext) processRunAs(
@@ -136,6 +183,7 @@ func (u *UserContext) processRunAs(
 	}
 
 	u.username = override.Username
+	u.gitlabAccount = override.GitLabAccount
 
 	return nil
 }
@@ -143,7 +191,7 @@ func (u *UserContext) processRunAs(
 // checkLists verifies all allowlist/blocklist logic is observed. It in turn ensures
 // aspects that the UserContext has been updated (username, uid, gid, and homedir only).
 func (u *UserContext) checkLists(auth configure.Auth) error {
-	target, groups, err := lookupUser(u.username)
+	target, groups, err := lookupUser(u.username, auth)
 	if err != nil {
 		return err
 	}
@@ -164,8 +212,25 @@ func (u *UserContext) checkLists(auth configure.Auth) error {
 	return nil
 }
 
+// establishGroups within the validation works uses the authorized target user to create
+// a list of groups they belong to and update the UserContext accordingly.
+func (u *UserContext) establishGroups() error {
+	usr, err := user.Lookup(u.username)
+	if err != nil {
+		return err
+	}
+
+	groups, err := groupIDs(usr)
+	if err != nil {
+		return err
+	}
+	u.groups = groups
+
+	return nil
+}
+
 // lookupUser checks the local system for the declared user and group memberships.
-func lookupUser(username string) (usr *user.User, groups []string, err error) {
+func lookupUser(username string, auth configure.Auth) (usr *user.User, groups []string, err error) {
 	usr, err = user.Lookup(username)
 	if err != nil {
 		return nil, nil, fmt.Errorf(
@@ -174,23 +239,25 @@ func lookupUser(username string) (usr *user.User, groups []string, err error) {
 		)
 	}
 
-	groupids, err := usr.GroupIds()
-	if err != nil {
-		return nil, nil, fmt.Errorf(
-			"unable to identify groups (usr.GroupIds) that user %s is a member of",
-			username,
-		)
-	}
-	for _, gid := range groupids {
-		groupptr, err := user.LookupGroupId(gid)
+	if len(auth.GroupAllowlist) > 0 || len(auth.GroupBlocklist) > 0 {
+		groupids, err := usr.GroupIds()
 		if err != nil {
-			return nil, []string{}, fmt.Errorf("unable to lookup group id %s: %w", gid, err)
+			return nil, nil, fmt.Errorf(
+				"unable to identify groups (usr.GroupIds) that user %s is a member of",
+				username,
+			)
 		}
-		group := *groupptr
-		groups = append(groups, group.Name)
+		for _, gid := range groupids {
+			groupptr, err := user.LookupGroupId(gid)
+			if err != nil {
+				return nil, []string{}, fmt.Errorf("unable to lookup group id %s: %w", gid, err)
+			}
+			group := *groupptr
+			groups = append(groups, group.Name)
+		}
 	}
 
-	return
+	return usr, groups, nil
 }
 
 func (u *UserContext) checkUserContext(auth configure.Auth) error {
@@ -200,7 +267,10 @@ func (u *UserContext) checkUserContext(auth configure.Auth) error {
 			return fmt.Errorf("unable to identify service user: %w", err)
 		}
 
-		if u.username == "root" || u.uid == "0" || u.username == usr.Username {
+		// We only need to enforce limitations on the user when a supported
+		// downscoping mechanism is configured.
+		if (u.username == "root" || u.uid == "0") ||
+			(u.username == usr.Username && auth.Downscope != "none") {
 			return fmt.Errorf("cannot execute as %s while authorization is enforced", u.username)
 		}
 	}

@@ -6,6 +6,7 @@ stages:
   - lint
   - test
   - build
+  - pavilion
   - package
 
 include:
@@ -32,17 +33,16 @@ variables:
     DOCKER_CERT_PATH: "/certs/client"
 
 .debian-go:
-  image: golang:1.15.6
+  image: golang:1.16
   variables:
-    CGO_ENABLED: 1
-    GOLANGCI_VERSION: "1.37.0"
+    GOLANGCI_VERSION: "1.39.0"
     GOSEC_VERSION: "2.6.1"
   before_script:
-    - apt-get update
-    - apt-get install -y glibc-source
+      - apt-get update
+      - apt-get install -y glibc-source libseccomp-dev
 
 .centos7-go:
-  image: registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:latest
+  image: registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16
 
 ##############################
 # Rules / Workflows / Anchors #

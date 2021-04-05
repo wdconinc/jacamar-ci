@@ -87,6 +87,8 @@ func buildMockSlurm(ctrl *gomock.Controller) *mock_runmechanisms.MockRunner {
 	// sacct commands
 	m.EXPECT().ReturnOutput(gomock.Eq("sacct 100")).
 		Return("COMPLETED", nil)
+	m.EXPECT().ReturnOutput(gomock.Eq("sacct 110")).
+		Return("(B COMPLETED\n", nil)
 	m.EXPECT().ReturnOutput(gomock.Eq("sacct 200")).
 		Return("CANCELLED", nil)
 	pending := m.EXPECT().ReturnOutput(gomock.Eq("sacct 300")).
@@ -103,53 +105,4 @@ func buildMockSlurm(ctrl *gomock.Controller) *mock_runmechanisms.MockRunner {
 		Return("", nil)
 
 	return m
-}
-
-// scancel (https://slurm.schedmd.com/scancel.html) interaction testing
-func Test_Mock_Scancel(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	m := mock_runmechanisms.NewMockRunner(ctrl)
-	m.EXPECT().ReturnOutput(gomock.Eq("scancel 100")).Return("", nil)
-	m.EXPECT().ReturnOutput(
-		gomock.Eq("scancel 600")).Return(
-		"scancel: error: No job identification provided",
-		errors.New("error"))
-	m.EXPECT().ReturnOutput(gomock.Eq("scancel 999")).Return("", nil)
-
-	tests := map[string]slurmTests{
-		"scancel successful command": {
-			jobID:   "100",
-			cmd:     "scancel",
-			run:     m,
-			wantErr: false,
-		},
-		"sacct failed command": {
-			jobID:   "600",
-			cmd:     "scancel",
-			run:     m,
-			wantErr: true,
-			assertErrorMsg: func(t *testing.T, err error) {
-				assert.Equal(t, "scancel: error: No job identification provided", err.Error())
-			},
-		},
-		"scancel no return": {
-			jobID:   "999",
-			cmd:     "scancel",
-			run:     m,
-			wantErr: false,
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			err := cancelJob(tt.cmd, tt.jobID, tt.run)
-			assert.Equal(t, tt.wantErr, err != nil)
-
-			if tt.assertErrorMsg != nil {
-				tt.assertErrorMsg(t, err)
-			}
-		})
-	}
 }
