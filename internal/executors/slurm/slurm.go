@@ -68,6 +68,9 @@ func (e *executor) runSlurm() error {
 
 // submitJob schedules the job with the underlying Slurm application, capturing the JobID.
 func (e *executor) submitJob() error {
+	// Pre-create output file to avoid issues with jobs stuck in queue.
+	batch.CreateFiles([]string{e.outFile}, e.absExec.Msg)
+
 	sbatchStdin := fmt.Sprintf(
 		"%s --output=%s %s",
 		e.mng.BatchCmd(),
@@ -98,7 +101,12 @@ func (e *executor) monitorJob() error {
 	jobDone := make(chan struct{})
 	go func() {
 		defer wg.Done()
-		err := e.mng.TailFiles([]string{e.outFile}, jobDone, 45*time.Second, e.absExec.Msg)
+		timeout, err := time.ParseDuration(e.absExec.Cfg.Batch().NFSTimeout)
+		if err != nil {
+			// default if conversion doesn't work
+			timeout = 0
+		}
+		err = e.mng.TailFiles([]string{e.outFile}, jobDone, timeout, e.absExec.Msg)
 		if err != nil {
 			e.absExec.Msg.Warn("Unable to monitor files, job output distrusted: %s", err.Error())
 		}
@@ -142,7 +150,11 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
 
 		e.sleepTime = batch.DefaultSleep
-		e.outFile = fmt.Sprintf("%s/slurm-out-%%j.out", ae.Auth.ScriptDir())
+		e.outFile = fmt.Sprintf(
+			"%s/slurm-ci-%s.out",
+			ae.Auth.ScriptDir(),
+			ae.Env.RequiredEnv.JobID,
+		)
 	}
 
 	return

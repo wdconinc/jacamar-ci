@@ -13,6 +13,8 @@ series:
       - slurm.run-valid-minute-submission
       - slurm.run-failing-short-submission
       - slurm.run-compute-login-env
+      - slurm.run-precreate-output
+      - slurm.run-invalid-nfs
 
 ordered: True
 simultaneous: 2

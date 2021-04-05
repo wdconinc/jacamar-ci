@@ -84,7 +84,7 @@ func (e *executor) submitJob() error {
 	// generate expected output/error files
 	e.outLog = fmt.Sprintf("%s/%s.output", e.absExec.Auth.ScriptDir(), e.jobID)
 	e.errLog = fmt.Sprintf("%s/%s.error", e.absExec.Auth.ScriptDir(), e.jobID)
-	createFiles([]string{e.outLog, e.errLog}, e.absExec.Msg)
+	batch.CreateFiles([]string{e.outLog, e.errLog}, e.absExec.Msg)
 
 	e.logFile = fmt.Sprintf("%s/%s.cobaltlog", e.absExec.Auth.ScriptDir(), e.jobID)
 
