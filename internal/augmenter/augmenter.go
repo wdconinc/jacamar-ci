@@ -3,6 +3,7 @@
 package augmenter
 
 import (
+	"errors"
 	"fmt"
 	"io/ioutil"
 	"net/url"
@@ -286,4 +287,26 @@ func GitAskpassFile(env envparser.ExecutorEnv) string {
 	sb.WriteString(env.RequiredEnv.JobID)
 
 	return filepath.Clean(sb.String())
+}
+
+// LoginShellScript updates the provided Bash script to ensure a login shell is provided.
+func LoginShellScript(file string) error {
+	content, err := openScript(file)
+	if err != nil {
+		return err
+	}
+
+	// Basic sanity check so we don't cause a panic or edit a script without a bang operator.
+	if len(content) < 1 || !strings.Contains(content[0], "bash") {
+		return errors.New("unexpect script detected, only runner generated currently supported")
+	}
+
+	content[0] = content[0] + ` --login`
+	output := strings.Join(content, "\n")
+
+	/* #nosec */
+	// creating script, 700 permissions required
+	err = ioutil.WriteFile(file, []byte(output), 0700)
+
+	return err
 }

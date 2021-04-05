@@ -12,6 +12,7 @@ series:
       - slurm.run-valid-short-submission
       - slurm.run-valid-minute-submission
       - slurm.run-failing-short-submission
+      - slurm.run-compute-login-env
 
 ordered: True
 simultaneous: 2
