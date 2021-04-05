@@ -509,7 +509,7 @@ func TestLoginShellScript(t *testing.T) {
 					return
 				}
 
-				assert.Equal(t, `#!/usr/bin/env bash --login
+				assert.Equal(t, `#!/bin/bash --login
 
 set -eo pipefail
 set +o noclobber

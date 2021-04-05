@@ -301,7 +301,7 @@ func LoginShellScript(file string) error {
 		return errors.New("unexpect script detected, only runner generated currently supported")
 	}
 
-	content[0] = content[0] + ` --login`
+	content[0] = `#!/bin/bash --login`
 	output := strings.Join(content, "\n")
 
 	/* #nosec */
