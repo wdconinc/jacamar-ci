@@ -20,6 +20,7 @@ series:
       - auth.config-complete-authflow
       - auth.config-valid-runas
       - auth.config-valid-federation
+      - auth.config-multi-echo-runas
 
   auth-prepare-exec:
     depends_on: ['auth-config-exec']
