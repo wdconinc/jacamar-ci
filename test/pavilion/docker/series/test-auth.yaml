@@ -30,6 +30,7 @@ series:
       - auth.prepare-setuid-valid
       - auth.prepare-root-creation
       - auth.prepare-source-script
+      - auth.prepare-verify-uid-gid
 
   auth-run-exec:
     depends_on: ['auth-prepare-exec']
@@ -41,6 +42,7 @@ series:
       - auth.run-check-groups
       - auth.run-setgid-script
       - auth.run-setgid-directory
+      - auth.run-verify-egid-noseccomp
 
   auth-cleanup-exec:
     depends_on: ['auth-run-exec']
