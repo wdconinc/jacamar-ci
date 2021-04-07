@@ -352,6 +352,8 @@ prepare-setuid-valid:
       output:
         regex: 'uid=\d*\(user\)'
         action: store_true
+      groups:
+        regex: 'groups=\d*\(user\),\d*\(ci\)'
   result_evaluate:
     result: 'output and return_value == 0'
 
@@ -384,6 +386,23 @@ prepare-source-script:
         action: store_true
   result_evaluate:
     result: 'output and return_value == 0'
+
+prepare-verify-uid-gid:
+  inherits_from: _user-authorized-setuid
+  summary: User's job environment prepared successfully with effective, real, and saved ids.
+  run:
+    cmds:
+      - 'jacamar-auth prepare'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
 
 ###############################################################################
 # run_exec tests
@@ -497,6 +516,31 @@ run-setgid-directory:
         action: store_true
   result_evaluate:
     result: 'folder and output and return_value == 0'
+
+run-verify-egid-noseccomp:
+  inherits_from: _root-dir-creation
+  summary: Execute sgid copy of /usr/bin/id and verify egid output (seccomp disabled).
+  variables:
+    script: /tmp/job-env-egid.bash
+    setgid: /tmp/id-setgid
+  run:
+    env:
+      # test/pavilion/docker/configs/auth/root_dir_creation_noseccomp.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2Rpci90ZXN0IgogIHJldGFpbl9sb2dzID0gZmFsc2UKICBjdXN0b21fYnVpbGRfZGlyID0gZmFsc2UKICBraWxsX3RpbWVvdXQgPSAiMTBzIgogIHNoZWxsX3BhdGggPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gNTAwMAogIGxpc3RzX3ByZV92YWxpZGF0aW9uID0gZmFsc2UKICByb290X2Rpcl9jcmVhdGlvbiA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgdXJsID0gIiIKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gdHJ1ZQo=
+    cmds:
+      - 'cp {{scripts}}/job-env.bash {{script}}'
+      - 'echo /tmp/id-setgid >> {{script}}'
+      - 'cp /usr/bin/id {{setgid}}'
+      - 'chgrp jacamar {{setgid}}'
+      - 'chmod 755 {{setgid}} && chmod g+s {{setgid}}'
+      - 'jacamar-auth run {{script}} step_script'
+  result_parse:
+    regex:
+      output:
+        regex: 'egid=\d*\(jacamar\)'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 0'
 
 ###############################################################################
 # cleanup_exec tests
