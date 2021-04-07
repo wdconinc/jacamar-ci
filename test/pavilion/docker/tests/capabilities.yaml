@@ -208,6 +208,8 @@ prepare-dir-cap-chown:
   run:
     cmds:
       - '{{jacamar_chown}} prepare'
+      # Run preapre again to make sure service account doesn't run into permission issues.
+      - '{{jacamar_chown}} prepare'
 
 ###############################################################################
 # run_exec tests
