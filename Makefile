@@ -71,6 +71,11 @@ install:
 rpm-ci:
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash ci
 
+.PHONY: rpm-dind
+rpm-dind:
+	$(MAKE) clean
+	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash dind
+
 .PHONY: release
 release:
 	$(MAKE) clean
@@ -164,6 +169,7 @@ clean:
 	${GOCMD} clean
 	rm -rf $(BUILDDIR) rpmbuild/ rpms/
 	rm -f ${COVER_REPORT}
+	rm -rf jacamar-ci-v*.tar.xz
 
 .PHONY: version
 version:
