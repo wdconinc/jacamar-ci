@@ -39,7 +39,7 @@ build() {
   popd
 }
 
-dind() {
+docker-run() {
   ci_dir="/builds/ecp-ci/jacamar-ci"
 
   echo "Running RPM Build in Docker..."
@@ -75,15 +75,15 @@ case "${1}" in
     lint
     build
     ;;
-  dind)
-    dind
+  docker)
+    docker-run
     ;;
   release)
     build
     release
     ;;
   *)
-    echo "Invalid argument: ${0} (ci|dind|release)"
+    echo "Invalid argument: ${0} (ci|docker|release)"
     exit 1
     ;;
 esac

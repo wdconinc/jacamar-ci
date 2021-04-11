@@ -7,8 +7,8 @@ set -o xtrace
 
 [ -z "$CI_PROJECT_DIR" ] && export CI_PROJECT_DIR=$(pwd)
 
-RUNNER_VERSION=13.8.0
-RUNNER_SHA=0b573176b26a025a6ac0bbb91cbeb77ce544597b76a5ee53cadae717b66100c9
+RUNNER_VERSION=13.10.0
+RUNNER_SHA=f179d6c51867c2a7dcda4a537d152214b25734f78dcfb7bb05fe07b67c1a9b17
 
 lint() {
   rpmlint ${CI_PROJECT_DIR}/build/package/rpm/gitlab-runner-ecp.spec
@@ -35,6 +35,20 @@ build() {
   popd
 }
 
+docker-run() {
+  ci_dir="/builds/ecp-ci/jacamar-ci"
+
+  echo "Running Runner-RPM Build in Docker..."
+  docker run \
+    -v ${CI_PROJECT_DIR}:${ci_dir} \
+    -e "CI_PROJECT_DIR=${ci_dir}" \
+    -w ${ci_dir} \
+    -t ${BUILD_IMG} \
+    bash -c "make runner-release"
+
+  rm -rf rpmbuild/
+}
+
 release() {
   mkdir -p ${CI_PROJECT_DIR}/rpms
 
@@ -57,12 +71,15 @@ case "${1}" in
     lint
     build
     ;;
+  docker)
+    docker-run
+    ;;
   release)
     build
     release
     ;;
   *)
-    echo "Invalid argument: ${0} (ci|release)"
+    echo "Invalid argument: ${0} (ci|docker|release)"
     exit 1
     ;;
 esac
