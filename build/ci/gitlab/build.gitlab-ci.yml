@@ -22,7 +22,8 @@ spack-x86_64:
     - .debian-go
     - .merge-only
   before_script:
-    - apt-get update && apt-get install -y patch
+    - apt-get update 
+    - apt-get install -y glibc-source libseccomp-dev bzip2 lbzip2 patch
   script:
     - bash ./test/scripts/package/spack-ci.bash
   timeout: 10m
