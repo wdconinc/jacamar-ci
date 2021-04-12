@@ -44,6 +44,9 @@ gotest:
   # Manually enforced on appropriate MRs to avoid spending
   # additional CI minutes.
   allow_failure: true
+  # We still have some fine tuning to do with series, in
+  # the meantime retry once before reporting a failure.
+  retry: 1
 
 jacamar-tests:
   <<: *pavilion-tests
