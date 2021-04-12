@@ -71,10 +71,9 @@ install:
 rpm-ci:
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash ci
 
-.PHONY: rpm-dind
-rpm-dind:
-	$(MAKE) clean
-	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash dind
+.PHONY: rpm-docker
+rpm-docker:
+	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash docker
 
 .PHONY: release
 release:
@@ -84,6 +83,10 @@ release:
 .PHONY: runner-rpm-ci
 runner-rpm-ci:
 	bash ./test/scripts/package/runner-rpm.bash ci
+
+.PHONY: runner-docker
+runner-docker:
+	bash ./test/scripts/package/runner-rpm.bash docker
 
 .PHONY: runner-release
 runner-release:
@@ -169,7 +172,7 @@ clean:
 	${GOCMD} clean
 	rm -rf $(BUILDDIR) rpmbuild/ rpms/
 	rm -f ${COVER_REPORT}
-	rm -rf jacamar-ci-v*.tar.xz
+	rm -rf jacamar-ci-v*.tar.xz gitlab-runner-ecp-v*.tar.xz
 
 .PHONY: version
 version:
