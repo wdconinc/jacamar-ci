@@ -146,7 +146,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 			BatchCmd:    "qsub",
 			StateCmd:    "qstat",
 			StopCmd:     "qdel",
-			IllegalArgs: []string{"-o", "--output", "-e", "--error"},
+			IllegalArgs: []string{"-o", "--output", "-e", "--error", "--debuglog"},
 		}
 		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
 
