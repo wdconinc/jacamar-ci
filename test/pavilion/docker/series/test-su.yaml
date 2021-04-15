@@ -1,0 +1,28 @@
+series:
+  su-config-exec:
+    tests:
+      - su.config-setuid-valid
+
+  su-prepare-exec:
+    depends_on: ['su-config-exec']
+    depends_pass: False
+    tests:
+      - su.prepare-setuid-valid
+      - su.prepare-root-creation
+
+  su-run-exec:
+    depends_on: ['su-prepare-exec']
+    depends_pass: False
+    tests:
+      - su.run-setuid-valid
+      - su.run-background-script
+
+  su-cleanup-exec:
+    depends_on: ['su-run-exec']
+    depends_pass: False
+    tests:
+      - su.cleanup-setuid-valid
+
+ordered: True
+simultaneous: 2
+restart: False

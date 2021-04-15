@@ -32,19 +32,19 @@ _user-home-dir:
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
 
-_user-authorized-sudo:
+_user-authorized-su:
   inherits_from: _user-home-dir
   run:
     env:
-      # test/pavilion/docker/configs/sudo/user_authorized_sudo.toml
-      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKCltiYXRjaF0KICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic3VkbyIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL2RvY2tlci9zY3JpcHRzIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgbGlzdHNfcHJlX3ZhbGlkYXRpb24gPSBmYWxzZQogIHJvb3RfZGlyX2NyZWF0aW9uID0gZmFsc2UKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCg==
+      # test/pavilion/docker/configs/su/user_authorized_su.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKCltiYXRjaF0KICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic3UiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9kb2NrZXIvc2NyaXB0cyIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gMAogIGxpc3RzX3ByZV92YWxpZGF0aW9uID0gZmFsc2UKICByb290X2Rpcl9jcmVhdGlvbiA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB2YWxpZGF0aW9uX3BsdWdpbiA9ICIiCiAgICBzaGEyNTYgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgICBGZWRlcmF0ZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLnNlY2NvbXBdCiAgICBkaXNhYmxlZCA9IGZhbHNlCg==
 
-_jacamar-source-sudo:
+_jacamar-source-su:
   inherits_from: _user-home-dir
   run:
     env:
-      # test/pavilion/docker/configs/sudo/source_script_test.toml
-      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKCltiYXRjaF0KICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic3VkbyIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL3NoYXJlZC9zY3JpcHRzL2Jpbi1lbnYiCiAgc291cmNlX3NjcmlwdCA9ICIvYnVpbGRzL2VjcC1jaS9qYWNhbWFyLWNpL3Rlc3QvcGF2aWxpb24vc2hhcmVkL3NjcmlwdHMvYmluLWVudi9zb3VyY2UiCiAgbWF4X2Vudl9jaGFycyA9IDAKICBsaXN0c19wcmVfdmFsaWRhdGlvbiA9IGZhbHNlCiAgcm9vdF9kaXJfY3JlYXRpb24gPSBmYWxzZQogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdmFsaWRhdGlvbl9wbHVnaW4gPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogICAgRmVkZXJhdGVkID0gZmFsc2UKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgdXJsID0gIiIK
+      # test/pavilion/docker/configs/su/source_script_test.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKCltiYXRjaF0KICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic3UiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9zaGFyZWQvc2NyaXB0cy9iaW4tZW52IgogIHNvdXJjZV9zY3JpcHQgPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL3NoYXJlZC9zY3JpcHRzL2Jpbi1lbnYvc291cmNlIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgbGlzdHNfcHJlX3ZhbGlkYXRpb24gPSBmYWxzZQogIHJvb3RfZGlyX2NyZWF0aW9uID0gZmFsc2UKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgdXJsID0gIiIKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gZmFsc2UK
 
 _root-dir-creation:
   inherits_from: _cfg-env
@@ -57,8 +57,8 @@ _root-dir-creation:
       JACAMAR_CI_CACHE_DIR: /dir/test/user/cache
       JACAMAR_CI_SCRIPT_DIR: /dir/test/user/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
-      # test/pavilion/docker/configs/sudo/pre_dir_creation.toml
-      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2Rpci90ZXN0IgogIHJldGFpbl9sb2dzID0gZmFsc2UKICBjdXN0b21fYnVpbGRfZGlyID0gZmFsc2UKICBraWxsX3RpbWVvdXQgPSAiMTBzIgogIHNoZWxsX3BhdGggPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzdWRvIgogIGphY2FtYXJfcGF0aCA9ICIiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgbWF4X2Vudl9jaGFycyA9IDUwMDAKICBsaXN0c19wcmVfdmFsaWRhdGlvbiA9IGZhbHNlCiAgcm9vdF9kaXJfY3JlYXRpb24gPSB0cnVlCiAgW2F1dGgucnVuYXNdCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB2YWxpZGF0aW9uX3BsdWdpbiA9ICIiCiAgICBzaGEyNTYgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgICBGZWRlcmF0ZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLnNlY2NvbXBdCiAgICBkaXNhYmxlZCA9IGZhbHNlCg==
+      # test/pavilion/docker/configs/su/pre_dir_creation.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2Rpci90ZXN0IgogIHJldGFpbl9sb2dzID0gZmFsc2UKICBjdXN0b21fYnVpbGRfZGlyID0gZmFsc2UKICBraWxsX3RpbWVvdXQgPSAiMTBzIgogIHNoZWxsX3BhdGggPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzdSIKICBqYWNhbWFyX3BhdGggPSAiIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSA1MDAwCiAgbGlzdHNfcHJlX3ZhbGlkYXRpb24gPSBmYWxzZQogIHJvb3RfZGlyX2NyZWF0aW9uID0gdHJ1ZQogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdmFsaWRhdGlvbl9wbHVnaW4gPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogICAgRmVkZXJhdGVkID0gZmFsc2UKICBbYXV0aC5icm9rZXJdCiAgICB1cmwgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5zZWNjb21wXQogICAgZGlzYWJsZWQgPSBmYWxzZQo=
 
 ###############################################################################
 # config_exec tests
@@ -69,7 +69,7 @@ config-setuid-valid:
   summary: Load a basic valid configuration with a setuid run mechanism.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/sudo/user_authorized_sudo.toml'
+      - 'jacamar config --configuration {{configs}}/su/user_authorized_su.toml'
   result_parse:
     regex:
       username:
@@ -86,29 +86,16 @@ config-setuid-valid:
 ###############################################################################
 
 prepare-setuid-valid:
-  inherits_from: _user-authorized-sudo
+  inherits_from: _user-authorized-su
   summary: User's job environment prepared successfully.
   run:
     cmds:
-      - 'jacamar-auth prepare'
+      - 'bash /builds/ecp-ci/jacamar-ci/test/pavilion/docker/scripts/jacamar --no-auth prepare'
+      - 'jacamar prepare'
   result_parse:
     regex:
       output:
         regex: 'uid=\d*\(user\)'
-        action: store_true
-  result_evaluate:
-    result: 'output and return_value == 0'
-
-prepare-source-script:
-  inherits_from: _jacamar-source-sudo
-  summary: Verify Jacamar source_script properly observed.
-  run:
-    cmds:
-      - 'jacamar-auth prepare'
-  result_parse:
-    regex:
-      output:
-        regex: 'SOURCE_FILE_TEST=Hello\sWorld!'
         action: store_true
   result_evaluate:
     result: 'output and return_value == 0'
@@ -120,7 +107,7 @@ prepare-root-creation:
     cmds:
       - 'mkdir -p /dir/test/user && chmod -R 701 /dir'
       - 'sudo chmod 700 /dir/test/user && sudo chown user:user /dir/test/user'
-      - 'jacamar-auth --unobfuscated prepare'
+      - 'jacamar --unobfuscated prepare'
       - 'su - user -c "ls -l /dir/test/user"'
   result_parse:
     regex:
@@ -135,13 +122,13 @@ prepare-root-creation:
 ###############################################################################
 
 run-setuid-valid:
-  inherits_from: _user-authorized-sudo
+  inherits_from: _user-authorized-su
   summary: User's job environment run successfully.
   run:
     cmds:
       - 'mkdir -p $JACAMAR_CI_SCRIPT_DIR && chown -R user:user /home/user'
       - 'touch /tmp/test.bash && echo date >> /tmp/test.bash'
-      - 'jacamar-auth run /tmp/test.bash prepare_script'
+      - 'jacamar run /tmp/test.bash prepare_script'
   result_parse:
     regex:
       output:
@@ -151,12 +138,12 @@ run-setuid-valid:
     result: 'output and return_value == 0'
 
 run-background-script:
-  inherits_from: _user-authorized-sudo
+  inherits_from: _user-authorized-su
   summary: Run passing job that background sleep process.
   run:
     cmds:
       - 'cp {{scripts}}/job-background.bash /tmp/job-301.bash'
-      - 'jacamar-auth run /tmp/job-301.bash step_script'
+      - 'jacamar run /tmp/job-301.bash step_script'
       - 'pgrep sleep -u user || echo "SUCCESS-301"'
   result_parse:
     regex:
@@ -171,11 +158,11 @@ run-background-script:
 ###############################################################################
 
 cleanup-setuid-valid:
-  inherits_from: _user-authorized-sudo
+  inherits_from: _user-authorized-su
   summary: User's job environment cleanup successfully.
   run:
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+      - 'jacamar cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
   result_parse:
     regex:
       output:

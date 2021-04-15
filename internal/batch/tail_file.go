@@ -15,10 +15,6 @@ import (
 
 var watchFactory = watch
 
-// TailFiles monitors all files supplied until either an end of file is reached, error encountered,
-// or channel done sent. Expected maximum time is the configured nfs_timeout (time duration string)
-// and potential the maximum wait that could be required for the files to be available for
-// tailing. Output from these files is piped exclusively to stdout.
 func (j Job) TailFiles(
 	filenames []string,
 	done chan struct{},

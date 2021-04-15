@@ -29,7 +29,6 @@ series:
       - auth.prepare-no-state
       - auth.prepare-setuid-valid
       - auth.prepare-root-creation
-      - auth.prepare-source-script
       - auth.prepare-verify-uid-gid
 
   auth-run-exec:

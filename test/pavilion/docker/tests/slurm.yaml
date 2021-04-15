@@ -56,7 +56,7 @@ prepare-home-dir:
   summary: User's home directory prepared for job.
   run:
     cmds:
-      - 'jacamar prepare'
+      - 'jacamar --no-auth prepare'
       - 'namei -l $JACAMAR_CI_BASE_DIR'
       - 'namei -l $JACAMAR_CI_BUILDS_DIR'
       - 'namei -l $JACAMAR_CI_CACHE_DIR'
@@ -69,7 +69,7 @@ prepare-data-dir:
   summary: Admin defined data directory prepared for job.
   run:
     cmds:
-      - 'jacamar prepare'
+      - 'jacamar --no-auth prepare'
       - 'namei -l $JACAMAR_CI_BASE_DIR'
       - 'namei -l $JACAMAR_CI_BUILDS_DIR'
       - 'namei -l $JACAMAR_CI_CACHE_DIR'
@@ -95,7 +95,7 @@ run-default-invalid-submission:
     cmds:
       - 'cp {{scripts}}/job-env.bash /tmp/job-env.bash'
       - 'echo "echo "PASS"" >> /tmp/job-env.bash'
-      - 'jacamar run /tmp/job-env.bash step_script'
+      - 'jacamar --no-auth run /tmp/job-env.bash step_script'
   result_parse:
     regex:
       sbatch_option:
@@ -116,7 +116,7 @@ run-valid-short-submission:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/job-env.bash /tmp/pass-env.bash'
       - 'echo "echo "PASS"" >> /tmp/pass-env.bash'
-      - 'jacamar run /tmp/pass-env.bash step_script'
+      - 'jacamar --no-auth run /tmp/pass-env.bash step_script'
   result_parse:
     regex:
       slurm_nodes:
@@ -137,7 +137,7 @@ run-valid-minute-submission:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/job-env.bash /tmp/sleep-env.bash'
       - 'echo "sleep 60" >> /tmp/sleep-env.bash'
-      - 'jacamar run /tmp/sleep-env.bash step_script'
+      - 'jacamar --no-auth run /tmp/sleep-env.bash step_script'
   result_parse:
     regex:
       slurm_nodes:
@@ -158,7 +158,7 @@ run-failing-short-submission:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/job-env.bash /tmp/fail-env.bash'
       - 'echo "exit 1" >> /tmp/fail-env.bash'
-      - 'jacamar run /tmp/fail-env.bash step_script'
+      - 'jacamar --no-auth run /tmp/fail-env.bash step_script'
   result_evaluate:
     result: 'return_value == 1'
 
@@ -174,7 +174,7 @@ run-compute-login-env:
     cmds:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/job-env.bash /tmp/login-env.bash'
-      - 'jacamar run /tmp/login-env.bash step_script'
+      - 'jacamar --no-auth run /tmp/login-env.bash step_script'
   result_parse:
     regex:
       slurm_output:
@@ -197,7 +197,7 @@ run-precreate-output:
       - 'echo "sleep 20" >> /tmp/sleep-whoami.bash'
       - 'sbatch -N5 /tmp/sleep-whoami.bash'
       - 'cp {{scripts}}/job-pass.bash /tmp/precreate-pass.bash'
-      - 'jacamar run /tmp/precreate-pass.bash step_script'
+      - 'jacamar --no-auth run /tmp/precreate-pass.bash step_script'
   result_evaluate:
     result: 'return_value == 0'
 
@@ -212,7 +212,7 @@ run-invalid-nfs:
     cmds:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/job-pass.bash /tmp/nfs-job-pass.bash'
-      - 'jacamar run /tmp/nfs-job-pass.bash step_script'
+      - 'jacamar --no-auth run /tmp/nfs-job-pass.bash step_script'
   result_parse:
     regex:
       slurm_output:

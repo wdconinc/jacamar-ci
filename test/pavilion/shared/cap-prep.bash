@@ -12,7 +12,7 @@ chmod 700 -R /opt
 chown jacamar:jacamar -R /opt
 
 # cap_setuid+setgid
-cp /usr/local/sbin/jacamar-auth /opt/jacamar/bin/jacamar-auth
+cp /usr/local/sbin/jacamar /opt/jacamar/bin/jacamar-auth
 setcap cap_setuid,cap_setgid+ep /opt/jacamar/bin/jacamar-auth
 
 mkdir /ecp
@@ -23,7 +23,7 @@ chmod 700 /ecp/user
 chown jacamar:jacamar /ecp
 
 # cap_setuid+setgid+chown
-cp /usr/local/sbin/jacamar-auth /opt/jacamar/bin/jacamar-chown
+cp /usr/local/sbin/jacamar /opt/jacamar/bin/jacamar-chown
 setcap cap_chown,cap_setuid,cap_setgid+ep /opt/jacamar/bin/jacamar-chown
 
 mkdir /ecp-chown

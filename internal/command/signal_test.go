@@ -60,7 +60,7 @@ func TestAbstractCommander_MonitorTermination(t *testing.T) {
 		},
 		"completed (done) without signal received": {
 			a:   &AbstractCommander{},
-			cmd: exec.Command("date"),
+			cmd: exec.Command("/bin/date"),
 			mockInteraction: func(cmd *exec.Cmd, cmdErr chan error, a *AbstractCommander) {
 				err := cmd.Run()
 				assert.NoError(t, err, "error running test command")
@@ -73,7 +73,7 @@ func TestAbstractCommander_MonitorTermination(t *testing.T) {
 				NotifyTerm:  true,
 				KillTimeout: 1 * time.Second,
 			},
-			cmd: exec.Command("sleep", "30"),
+			cmd: exec.Command("/bin/sleep", "30"),
 			mockInteraction: func(cmd *exec.Cmd, cmdErr chan error, a *AbstractCommander) {
 				err := cmd.Run()
 				assert.NoError(t, err, "error running test command")

@@ -6,11 +6,17 @@
 package preparations
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os"
+	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command/downscope"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
@@ -121,8 +127,7 @@ func execOptions(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit 
 
 	ec, err := ae.Cfg.PrepareState(req)
 	if err != nil {
-		StdError(
-			c,
+		StdError(c,
 			"unable to PrepareState for configuration (--configuration), please verify encoding",
 			ae.Msg,
 			exit,
@@ -130,4 +135,61 @@ func execOptions(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit 
 	}
 	_ = os.Setenv(configure.EnvVariable, ec)
 	ae.ExecOptions = ec
+}
+
+func NewCommander(
+	ae *executors.AbstractExecutor,
+	ctx context.Context,
+	c arguments.ConcreteArgs,
+) (command.Commander, error) {
+	absCmdr := command.NewAbsCmdr(ctx, ae.Cfg.General(), ae.Msg)
+
+	if c.NoAuth {
+		return nonAuthLevel(absCmdr, ae), nil
+	}
+
+	return authorizationLevel(absCmdr, ae, c)
+}
+
+func authorizationLevel(
+	absCmdr *command.AbstractCommander,
+	ae *executors.AbstractExecutor,
+	c arguments.ConcreteArgs,
+) (command.Commander, error) {
+	absCmdr.EnableNotifyTerm()
+
+	var cmdr command.Commander
+	var err error
+
+	factory := downscope.Factory{
+		AbsCmdr:  absCmdr,
+		Cfg:      ae.Cfg,
+		AuthUser: ae.Auth,
+		Concrete: c,
+	}
+
+	target := strings.ToLower(ae.Cfg.Auth().Downscope)
+	switch target {
+	case "setuid":
+		cmdr, err = factory.CreateSetuidShell(ae.Env.StatefulEnv)
+	case "sudo":
+		cmdr = factory.CreateSudoShell(ae.Env.StatefulEnv)
+	case "su":
+		cmdr = factory.CreateSuShell(ae.Env.StatefulEnv)
+	case "none":
+		cmdr = factory.CreateStdShell()
+	default:
+		err = errors.New("invalid runner configuration, ensure supported downscope is defined")
+	}
+
+	return cmdr, err
+}
+
+func nonAuthLevel(absCmdr *command.AbstractCommander, ae *executors.AbstractExecutor) command.Commander {
+	factory := bash.Factory{
+		AbsCmdr: absCmdr,
+		Cfg:     ae.Cfg,
+	}
+
+	return factory.CreateBaseShell(ae.Auth)
 }

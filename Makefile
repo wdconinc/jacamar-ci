@@ -55,13 +55,11 @@ all:
 build:
 	mkdir -p ${BUILDDIR}
 	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
-	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
 
 .PHONY: install
 install:
 	install -d $(INSTALL_PREFIX)/bin
 	install -m 755 ${BUILDDIR}jacamar $(INSTALL_PREFIX)/bin
-	install -m 755 ${BUILDDIR}jacamar-auth $(INSTALL_PREFIX)/bin
 
 #############
 # Packaging #
@@ -146,9 +144,9 @@ pav-docker-jacamar:
 pav-docker-slurm:
 	@bash ./test/pavilion/run-docker.bash slurm
 
-.PHONY: pav-docker-sudo
-pav-docker-sudo:
-	@bash ./test/pavilion/run-docker.bash sudo
+.PHONY: pav-docker-su
+pav-docker-su:
+	@bash ./test/pavilion/run-docker.bash su
 
 .PHONY: pav-docker-clean
 pav-docker-clean:

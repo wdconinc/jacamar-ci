@@ -1,16 +1,15 @@
 package batch
 
 import (
-	"errors"
+	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"strings"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
@@ -22,13 +21,27 @@ const (
 // Manager defines a shared set of procedures that can be leveraged by any
 // supported batch executor.
 type Manager interface {
+	// BatchCmd returns the command for submitting to the scheduler.
 	BatchCmd() string
+	// StateCmd returns the command to obtaining a job's status from the scheduler.
 	StateCmd() string
+	// StopCmd returns the command used to stop a currently scheduled job.
 	StopCmd() string
+	// UserArgs returns all user defined argument for submission to the scheduler.
 	UserArgs() string
+	// NFSTimeout checks the validity of the duration string supplied and pauses the current
+	// routine for  that period of time. Please note this is a measure to account for the
+	// differences presented by site network file systems.
 	NFSTimeout(string, logging.Messenger)
+	// TailFiles monitors all files supplied until either an end of file is reached, error
+	// encountered,  or channel done sent. Expected maximum time is the configured
+	// nfs_timeout (time duration string) and potential the maximum wait that could be
+	// required for the files to be available for tailing. Output from these files is
+	// piped exclusively to stdout.
 	TailFiles([]string, chan struct{}, time.Duration, logging.Messenger) error
-	MonitorTermination(absExec *executors.AbstractExecutor, jobsDone chan struct{}, jobID string)
+	// MonitorTermination checks the job context until either closed a empty struct
+	// signals completion. If context is done, scheduler job is canceled.
+	MonitorTermination(context.Context, chan struct{}, string)
 }
 
 // Settings represents generic details that can apply to all job's that are planned
@@ -54,29 +67,22 @@ type Job struct {
 	userArgs    []string // Arguments provided by the user.
 }
 
-// BatchCmd returns the command for submitting to the scheduler.
 func (j Job) BatchCmd() string {
 	return j.batchCmd
 }
 
-// StateCmd returns the command to obtaining a job's status from the scheduler.
 func (j Job) StateCmd() string {
 	return j.stateCmd
 }
 
-// StopCmd returns the command used to stop a currently scheduled job.
 func (j Job) StopCmd() string {
 	return j.stopCmd
 }
 
-// UserArgs returns all user defined argument for submission to the scheduler.
 func (j Job) UserArgs() string {
 	return strings.Join(j.userArgs, " ")
 }
 
-// NFSTimeout checks the validity of the duration string supplied and pauses the current
-// routine for  that period of time. Please note this is a measure to account for the
-// differences presented by site network file systems.
 func (j Job) NFSTimeout(duration string, msg logging.Messenger) {
 	if duration != "" {
 		timeout, err := time.ParseDuration(duration)
@@ -90,6 +96,21 @@ func (j Job) NFSTimeout(duration string, msg logging.Messenger) {
 	}
 }
 
+func (j Job) MonitorTermination(
+	ctx context.Context,
+	jobsDone chan struct{},
+	stopArg string,
+) {
+	select {
+	case <-jobsDone:
+		return
+	case <-ctx.Done():
+		// If a SIGTERM has been captured output to the server has already been halted.
+		command.NoOutputCmd(j.stopCmd, stopArg)
+		return
+	}
+}
+
 // PrefixSchedulerPath returns the full path to an application by checking for the admin
 // defined SchedulerBin. THe validity of the SchedulerBin is not checked.
 func PrefixSchedulerPath(app, path string) string {
@@ -100,24 +121,6 @@ func PrefixSchedulerPath(app, path string) string {
 	}
 
 	return app
-}
-
-func (j Job) MonitorTermination(
-	absExec *executors.AbstractExecutor,
-	jobsDone chan struct{},
-	jobID string,
-) {
-	ctx := absExec.Runner.RequestContext()
-
-	select {
-	case <-jobsDone:
-		return
-	case <-ctx.Done():
-		if err := j.cancelJob(jobID); err != nil {
-			absExec.Msg.Warn("Failed to cancel job (%s): %s", jobID, err.Error())
-		}
-		return
-	}
 }
 
 // checkIllegalArgs compares the provided list of arguments against the scheduler  system defined
@@ -155,17 +158,6 @@ func identifyUserArgs(keys []string, msg logging.Messenger) []string {
 		keys[0],
 	)
 	return []string{}
-}
-
-func (j Job) cancelJob(jobID string) error {
-	/* #nosec */
-	// Arguments identified and ran as same user.
-	cmd := exec.Command(j.stopCmd, jobID)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return errors.New(string(out))
-	}
-	return nil
 }
 
 // NewBatchJob uses the configuration and baseline Settings to establish an interface for

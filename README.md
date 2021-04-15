@@ -81,16 +81,16 @@ This example targets the `jacamar-auth` application as we wish to  leverage the 
   token = "T0k3n"
   executor = "custom"
   [runners.custom]
-    config_exec = "jacamar-auth"
+    config_exec = "jacamar"
     config_args = ["config", "--configuration", "/etc/gitlab-runner/custom-config.toml"]
 
-    prepare_exec = "jacamar-auth"
+    prepare_exec = "jacamar"
     prepare_args = ["prepare"]
 
-    run_exec = "jacamar-auth"
+    run_exec = "jacamar"
     run_args = ["run"]
 
-    cleanup_exec = "jacamar-auth"
+    cleanup_exec = "jacamar"
     cleanup_args = ["cleanup", "--configuration", "/etc/gitlab-runner/custom-config.toml"]
 ```
 
