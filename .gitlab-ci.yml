@@ -17,6 +17,9 @@ include:
 variables:
   SPACK_COMMIT: 823ab32c10612b3bc52589bbf5d02b7404f6f6a2
 
+default:
+  interruptible: true
+
 ##############
 # Containers #
 ##############
