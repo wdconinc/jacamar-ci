@@ -8,8 +8,6 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/cobalt"
@@ -17,7 +15,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/shell"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/slurm"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/utils"
@@ -84,12 +81,12 @@ func establishAbstract(
 		return nil
 	}
 
-	run, err := newRunner(ctx, ae)
+	cmdr, err := preparations.NewCommander(ae, ctx, c)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
 		return nil
 	}
-	ae.Runner = run
+	ae.Runner = basic.NewMechanism(cmdr, ae.Auth)
 
 	return ae
 }
@@ -130,16 +127,6 @@ func cleanupExec(
 		ae.Msg.Stderr("Job cleanup error: %s", err.Error())
 		sysExit()
 	}
-}
-
-// newRunner generates and returns a valid interface for job level CI execution.
-func newRunner(ctx context.Context, ae *executors.AbstractExecutor) (runmechanisms.Runner, error) {
-	absCmdr := command.NewAbsCmdr(ctx, ae.Cfg.General(), ae.Msg)
-	cmdr, err := (bash.Factory{AbsCmdr: absCmdr}).CreateBaseShell(ae.Auth, ae.Cfg)
-	if err != nil {
-		return nil, err
-	}
-	return basic.NewMechanism(cmdr, ae.Auth), nil
 }
 
 // NewExecutor generates and returns a valid interface for job level CI execution.

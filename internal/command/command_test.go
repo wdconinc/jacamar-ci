@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"reflect"
 	"syscall"
@@ -10,6 +11,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -124,4 +126,84 @@ func TestAbstractCommander_RunCmd(t *testing.T) {
 	}
 
 	cancel() // cleanup
+}
+
+func Test_IdentifyShell(t *testing.T) {
+	t.Run("verify default Bash shell", func(t *testing.T) {
+		// Remove PATH to ensure no bash found
+		_ = os.Unsetenv("PATH")
+		got := IdentifyShell(configure.General{})
+		assert.Equal(t, defaultShell, got)
+	})
+}
+
+func TestJacamarCmd(t *testing.T) {
+	tmpPath := t.TempDir()
+	orgPath := os.Getenv("PATH")
+	defer os.Setenv("PATH", orgPath)
+
+	tests := map[string]struct {
+		auth     configure.Auth
+		c        arguments.ConcreteArgs
+		mockPath func()
+		name     string
+		args     []string
+	}{
+		"no configuration, run": {
+			mockPath: func() {
+				_ = os.Setenv("PATH", orgPath)
+			},
+			auth: configure.Auth{},
+			c: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{
+					Script: "/file.bash",
+					Stage:  "step_script",
+				},
+			},
+			name: "/usr/bin/jacamar",
+			args: []string{"--no-auth", "run", "env-script", "step_script"},
+		},
+		"jacamar path defined, cleanup": {
+			auth: configure.Auth{
+				JacamarPath: "/bin",
+			},
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{
+					Configuration: "/dir/config.toml",
+				},
+			},
+			name: "/bin/jacamar",
+			args: []string{"--no-auth", "cleanup", "--configuration", "/dir/config.toml"},
+		},
+		"jacamar found on path, prepare": {
+			mockPath: func() {
+				_ = os.Mkdir(tmpPath+"/bin", 0700)
+				file, _ := os.Create(tmpPath + "/bin/jacamar")
+				_ = os.Chmod(file.Name(), 0700)
+				_ = os.Setenv("PATH", orgPath+":"+tmpPath+"/bin")
+			},
+			auth: configure.Auth{},
+			c: arguments.ConcreteArgs{
+				Prepare: &arguments.PrepareCmd{},
+			},
+			name: tmpPath + "/bin/jacamar",
+			args: []string{"--no-auth", "prepare"},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if tt.mockPath != nil {
+				tt.mockPath()
+			}
+
+			got, got1 := JacamarCmd(tt.auth, tt.c)
+
+			if got != tt.name {
+				t.Errorf("JacamarCmd() name = %v, want %v", got, tt.name)
+			}
+			if !reflect.DeepEqual(got1, tt.args) {
+				t.Errorf("JacamarCmd() args = %v, want %v", got1, tt.args)
+			}
+		})
+	}
 }

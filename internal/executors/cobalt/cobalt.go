@@ -111,7 +111,7 @@ func (e *executor) monitorJob() error {
 
 	go func() {
 		defer wg.Done()
-		e.mng.MonitorTermination(e.absExec, jobDone, e.jobID)
+		e.mng.MonitorTermination(e.absExec.Runner.RequestContext(), jobDone, e.jobID)
 	}()
 
 	qstatCmd := fmt.Sprintf("%s %s", e.mng.StateCmd(), e.jobID)

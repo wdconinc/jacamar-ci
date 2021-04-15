@@ -60,10 +60,10 @@ slurm-tests:
   script:
     - make pav-docker-slurm
 
-sudo-tests:
+su-tests:
   <<: *pavilion-tests
   script:
-    - make pav-docker-sudo
+    - make pav-docker-su
 
 capabilities-test:
   <<: *pavilion-tests

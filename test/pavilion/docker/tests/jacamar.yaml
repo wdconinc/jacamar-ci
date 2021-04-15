@@ -95,14 +95,14 @@ config-shell-dir:
   summary: Load a valid shell executor configuration targeting data_dir directory.
   run:
     cmds:
-      - 'jacamar config --configuration {{configs}}/general/custom_shell.toml'
+      - 'jacamar --no-auth config --configuration {{configs}}/general/custom_shell.toml'
 
 config-shell-home:
   inherits_from: _cfg-env
   summary: Load a valid shell executor configuration targeting home directory.
   run:
     cmds:
-      - 'jacamar config --configuration {{configs}}/general/job_home_env.toml'
+      - 'jacamar --no-auth config --configuration {{configs}}/general/job_home_env.toml'
 
 config-custom-dir:
   inherits_from: _cfg-env
@@ -111,7 +111,7 @@ config-custom-dir:
     env:
       CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR: /custom/builds/dir
     cmds:
-      - 'jacamar config --configuration {{configs}}/general/custom_shell.toml'
+      - 'jacamar --no-auth config --configuration {{configs}}/general/custom_shell.toml'
   result_parse:
     regex:
       builds_dir:
@@ -125,7 +125,7 @@ config-none-downscope:
   summary: Allow optional use of jacamar-auth while downscope is none.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/auth/auth_none_downscope.toml'
+      - 'jacamar config --configuration {{configs}}/auth/auth_none_downscope.toml'
   result_parse:
     regex:
       username:
@@ -143,7 +143,7 @@ prepare-home-dir:
   summary: User's home directory prepared for job.
   run:
     cmds:
-      - 'jacamar prepare'
+      - 'jacamar --no-auth prepare'
       - 'namei -l $JACAMAR_CI_BASE_DIR'
       - 'namei -l $JACAMAR_CI_BUILDS_DIR'
       - 'namei -l $JACAMAR_CI_CACHE_DIR'
@@ -156,7 +156,7 @@ prepare-data-dir:
   summary: Admin defined data directory prepared for job.
   run:
     cmds:
-      - 'jacamar prepare'
+      - 'jacamar --no-auth prepare'
       - 'namei -l $JACAMAR_CI_BASE_DIR'
       - 'namei -l $JACAMAR_CI_BUILDS_DIR'
       - 'namei -l $JACAMAR_CI_CACHE_DIR'
@@ -174,7 +174,7 @@ prepare-none-downscope:
   summary: Allow optional use of jacamar-auth while downscope is none.
   run:
     cmds:
-      - 'jacamar-auth prepare'
+      - 'jacamar prepare'
       - 'namei -l $JACAMAR_CI_BASE_DIR'
 
 prepare-var-dir:
@@ -186,7 +186,7 @@ prepare-var-dir:
     cmds:
       - 'mkdir -p ${GPFS_DIR}'
       - 'export JACAMAR_CI_BASE_DIR="\$GPFS_DIR/.ci/user"'
-      - 'jacamar prepare'
+      - 'jacamar --no-auth prepare'
       - 'namei -l ${GPFS_DIR}/.ci/user'
   result_parse:
     regex:
@@ -209,11 +209,11 @@ prepare-setuid-invalid:
       # test/pavilion/docker/configs/auth/jacamar_authorized_setuid.toml
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS9iaW5hcmllcyIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gMAogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmZlZGVyYXRpb25dCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCg==
     cmds:
-      - 'jacamar-auth -u prepare'
+      - 'jacamar -u prepare'
   result_parse:
     regex:
       output:
-        regex: 'fork/exec /bin/bash: operation not permitted'
+        regex: 'fork/exec .*: operation not permitted'
         action: store_true
   result_evaluate:
     result: 'output and return_value == 1'
@@ -226,27 +226,39 @@ run-clean-env:
   inherits_from: _job-home-env
   summary: Existing environment variables should be cleansed before execution.
   run:
+    env:
+      TRUSTED_CI_JOB_ID: 123
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
     cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'export FOO="BAR"'
       - 'cp {{scripts}}/job-env.bash /var/tmp/get-env.bash'
       - 'echo "env | grep FOO && exit 1 || echo "PASS"" >> /var/tmp/get-env.bash'
-      - 'jacamar run /var/tmp/get-env.bash step_script'
+      - 'jacamar --no-auth run /var/tmp/get-env.bash step_script'
 
 run-pass-script:
   inherits_from: _job-home-env
   summary: Run passing job script.
   run:
+    env:
+      TRUSTED_CI_JOB_ID: 456
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/456
     cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/job-pass.bash /var/tmp/job-pass.bash'
-      - 'jacamar run /var/tmp/job-pass.bash step_script'
+      - 'jacamar --no-auth run /var/tmp/job-pass.bash step_script'
 
 run-fail-script:
   inherits_from: _job-home-env
   summary: Run failing job script.
   run:
+    env:
+      TRUSTED_CI_JOB_ID: 789
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/789
     cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/job-failure.bash /var/tmp/job-failure.bash'
-      - 'jacamar run /var/tmp/job-failure.bash step_script'
+      - 'jacamar --no-auth run /var/tmp/job-failure.bash step_script'
   result_evaluate:
     result: 'return_value == 1'
 
@@ -254,9 +266,13 @@ run-background-script:
   inherits_from: _job-home-env
   summary: Run passing job that background sleep process.
   run:
+    env:
+      TRUSTED_CI_JOB_ID: 1011
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1011
     cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/job-background.bash /var/tmp/job-background.bash'
-      - 'jacamar run /var/tmp/job-background.bash step_script'
+      - 'jacamar --no-auth run /var/tmp/job-background.bash step_script'
       - 'pgrep sleep -u $(whoami) || echo "SUCCESS-303"'
   result_parse:
     regex:
@@ -270,9 +286,13 @@ run-none-downscope:
   inherits_from: _job_tmp_none
   summary: None downscope type succesfully runs job.
   run:
+    env:
+      TRUSTED_CI_JOB_ID: 1213
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1213
     cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/job-pass.bash /var/tmp/job-downscope.bash'
-      - 'jacamar-auth run /var/tmp/job-downscope.bash step_script'
+      - 'jacamar run /var/tmp/job-downscope.bash step_script'
 
 ###############################################################################
 # cleanup_exec tests
@@ -283,7 +303,7 @@ cleanup-invalid-cfg-encoding:
   summary: Incorrectly encoded configuration string provided.
   run:
     cmds:
-      - 'jacamar cleanup --configuration not_found.toml'
+      - 'jacamar --no-auth cleanup --configuration not_found.toml'
   result_parse:
     regex:
       output:
@@ -299,7 +319,7 @@ cleanup-missing-directories:
     env:
       JACAMAR_CI_BUILDS_DIR: /dir/not/found
     cmds:
-      - 'jacamar cleanup --configuration {{configs}}/general/dir_authorized_setuid.toml'
+      - 'jacamar --no-auth cleanup --configuration {{configs}}/general/dir_authorized_setuid.toml'
   result_parse:
     regex:
       output:
@@ -320,7 +340,7 @@ cleanup-verify-script:
       - 'mkdir -p ${JACAMAR_CI_BASE_DIR} ${JACAMAR_CI_SCRIPT_DIR} ${JACAMAR_CI_CACHE_DIR} ${JACAMAR_CI_BUILDS_DIR}'
       - 'chmod -R 700 ${JACAMAR_CI_BASE_DIR}'
       - 'touch ${JACAMAR_CI_SCRIPT_DIR}/{output,error}'
-      - 'jacamar cleanup --configuration {{configs}}/general/job_home_save.toml'
+      - 'jacamar --no-auth cleanup --configuration {{configs}}/general/job_home_save.toml'
       - 'echo "logs moved $(ls -l ${CUSTOM_ENV_COPY_SCHEDULER_LOGS}/456 | grep -v ^l | wc -l)"'
       - 'echo "logs retained $(ls -l ${JACAMAR_CI_SCRIPT_DIR} | grep -v ^l | wc -l)"'
   result_parse:
@@ -343,7 +363,7 @@ cleanup-credentials-removed:
     cmds:
       - 'mkdir -p ${JACAMAR_CI_BUILDS_DIR}/.credentials'
       - 'touch ${JACAMAR_CI_BUILDS_DIR}/.credentials/pass-456'
-      - 'jacamar cleanup --configuration {{configs}}/general/job_home_save.toml'
+      - 'jacamar --no-auth cleanup --configuration {{configs}}/general/job_home_save.toml'
       - 'echo "credentials removed $(ls -l ${JACAMAR_CI_BUILDS_DIR}/.credentials | grep -v ^l | wc -l)"'
   result_parse:
     regex:
@@ -353,4 +373,3 @@ cleanup-credentials-removed:
         action: store_true
   result_evaluate:
     result: 'output'
-
