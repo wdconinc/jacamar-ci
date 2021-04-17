@@ -1,6 +1,8 @@
 package preparations
 
 import (
+	"context"
+	"errors"
 	"io/ioutil"
 	"testing"
 
@@ -10,9 +12,13 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
@@ -26,9 +32,10 @@ type prepTests struct {
 
 	msg logging.Messenger
 
-	assertAbstract func(*testing.T, *executors.AbstractExecutor)
-	assertError    func(*testing.T, error)
-	assertMap      func(*testing.T, map[string]string)
+	assertAbstract  func(*testing.T, *executors.AbstractExecutor)
+	assertCommander func(*testing.T, command.Commander)
+	assertError     func(*testing.T, error)
+	assertMap       func(*testing.T, map[string]string)
 }
 
 func TestStdError(t *testing.T) {
@@ -288,6 +295,198 @@ func Test_stageConfig(t *testing.T) {
 
 			if tt.assertAbstract != nil {
 				tt.assertAbstract(t, ae)
+			}
+		})
+	}
+}
+
+func Test_NewCommander(t *testing.T) {
+	ctx := context.Background()
+	cancelCtx, cancelFun := context.WithCancel(ctx)
+	defer cancelFun()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	// Mock messaging
+	msg := mock_logging.NewMockMessenger(ctrl)
+
+	//  Mock configurations
+	missing := mock_configure.NewMockConfigurer(ctrl)
+	missing.EXPECT().Auth().Return(
+		configure.Auth{},
+	).AnyTimes()
+	missing.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	none := mock_configure.NewMockConfigurer(ctrl)
+	none.EXPECT().Auth().Return(
+		configure.Auth{
+			Downscope: "none",
+		},
+	).AnyTimes()
+	none.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	su := mock_configure.NewMockConfigurer(ctrl)
+	su.EXPECT().Auth().Return(
+		configure.Auth{
+			Downscope: "su",
+		},
+	).AnyTimes()
+	su.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	sudo := mock_configure.NewMockConfigurer(ctrl)
+	sudo.EXPECT().Auth().Return(
+		configure.Auth{
+			Downscope: "sudo",
+		},
+	).AnyTimes()
+	sudo.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+	setgid := mock_configure.NewMockConfigurer(ctrl)
+	setgid.EXPECT().Auth().Return(
+		configure.Auth{
+			Downscope: "setgid",
+		},
+	).AnyTimes()
+	setgid.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+	setuid := mock_configure.NewMockConfigurer(ctrl)
+	setuid.EXPECT().Auth().Return(
+		configure.Auth{
+			Downscope: "setuid",
+		},
+	).AnyTimes()
+	setuid.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	// Mock authorizations
+	pass := mock_authuser.NewMockAuthorized(ctrl)
+	pass.EXPECT().Username().Return("user").AnyTimes()
+	pass.EXPECT().HomeDir().Return("/home/user").AnyTimes()
+	pass.EXPECT().BuildsDir().Return("/home/user/builds").AnyTimes()
+	pass.EXPECT().CacheDir().Return("/home/user/cache").AnyTimes()
+	pass.EXPECT().IntegerID().Return(1000, 1000, nil).AnyTimes()
+	pass.EXPECT().Groups().Return([]uint32{1000}).AnyTimes()
+
+	fail := mock_authuser.NewMockAuthorized(ctrl)
+	fail.EXPECT().Username().Return("user").AnyTimes()
+	fail.EXPECT().HomeDir().Return("/home/user").AnyTimes()
+	fail.EXPECT().IntegerID().Return(1000, 1000, errors.New("simulated error")).AnyTimes()
+
+	// Mock concrete arguments
+	authPrepare := arguments.ConcreteArgs{
+		Prepare: &arguments.PrepareCmd{},
+	}
+	noAuthPrepare := arguments.ConcreteArgs{
+		Prepare: &arguments.PrepareCmd{},
+		NoAuth:  true,
+	}
+
+	tests := map[string]prepTests{
+		"no configuration during authorization": {
+			ae: &executors.AbstractExecutor{
+				Cfg: missing,
+				Msg: msg,
+			},
+			c: authPrepare,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
+			},
+		},
+		"no configuration during no-auth start": {
+			ae: &executors.AbstractExecutor{
+				Auth: pass,
+				Cfg:  missing,
+				Msg:  msg,
+			},
+			c:           noAuthPrepare,
+			assertError: jacamartst.AssertNoError,
+			assertCommander: func(t *testing.T, cmd command.Commander) {
+				assert.Equal(t, "/usr/bin/env", cmd.CopiedCmd().Path)
+			},
+		},
+		"none downscope mechanism defined": {
+			ae: &executors.AbstractExecutor{
+				Cfg:  none,
+				Auth: pass,
+			},
+			c:           authPrepare,
+			assertError: jacamartst.AssertNoError,
+			assertCommander: func(t *testing.T, cmd command.Commander) {
+				assert.Equal(t, "/usr/bin/jacamar", cmd.CopiedCmd().Path)
+			},
+		},
+		"su downscope mechanism defined": {
+			ae: &executors.AbstractExecutor{
+				Cfg:  su,
+				Auth: pass,
+			},
+			c:           authPrepare,
+			assertError: jacamartst.AssertNoError,
+			assertCommander: func(t *testing.T, cmd command.Commander) {
+				assert.Contains(t, cmd.CopiedCmd().Path, "/bin/su")
+			},
+		},
+		"sudo downscope mechanism defined": {
+			ae: &executors.AbstractExecutor{
+				Cfg:  sudo,
+				Auth: pass,
+			},
+			c:           authPrepare,
+			assertError: jacamartst.AssertNoError,
+			assertCommander: func(t *testing.T, cmd command.Commander) {
+				assert.Contains(t, cmd.CopiedCmd().Path, "sudo")
+			},
+		},
+		"misspelled downscope in configuration with authorization": {
+			ae: &executors.AbstractExecutor{
+				Cfg: setgid,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
+			},
+		},
+		"configuration, setuid run mechanism": {
+			ae: &executors.AbstractExecutor{
+				Cfg:  setuid,
+				Auth: pass,
+			},
+			c:           authPrepare,
+			assertError: jacamartst.AssertNoError,
+			assertCommander: func(t *testing.T, cmd command.Commander) {
+				assert.Equal(t, "/usr/bin/jacamar", cmd.CopiedCmd().Path)
+			},
+		},
+		"configuration, setuid run mechanism, error encountered": {
+			ae: &executors.AbstractExecutor{
+				Cfg:  setuid,
+				Auth: fail,
+			},
+			c: authPrepare,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unable to generate setuid command: simulated error")
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			cmd, err := NewCommander(tt.ae, cancelCtx, tt.c)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+			if tt.assertCommander != nil {
+				tt.assertCommander(t, cmd)
 			}
 		})
 	}

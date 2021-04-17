@@ -4,5 +4,5 @@ retain_logs = true
 data_dir = "$HOME"
 
 [auth]
-downscope = "sudo"
+downscope = "su"
 jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/docker/scripts"

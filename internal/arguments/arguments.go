@@ -41,4 +41,8 @@ type ConcreteArgs struct {
 	Register  *RegisterCmd
 	// UnobfuscatedError removes the default obfuscation from all authorization level errors.
 	UnobfuscatedError bool
+	// NoAuth skip all authorization level functionality (controlled via the [auth] table in
+	// configuration). This is only advised if either downscoping has already occurred or jobs
+	// are meant to execute under the runner user.
+	NoAuth bool
 }

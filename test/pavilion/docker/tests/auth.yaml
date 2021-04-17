@@ -96,17 +96,16 @@ _root-dir-creation:
       # test/pavilion/docker/configs/auth/root_dir_creation.toml
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2Rpci90ZXN0IgogIHJldGFpbl9sb2dzID0gZmFsc2UKICBjdXN0b21fYnVpbGRfZGlyID0gZmFsc2UKICBraWxsX3RpbWVvdXQgPSAiMTBzIgogIHNoZWxsX3BhdGggPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gNTAwMAogIGxpc3RzX3ByZV92YWxpZGF0aW9uID0gZmFsc2UKICByb290X2Rpcl9jcmVhdGlvbiA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgdXJsID0gIiIKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gZmFsc2UK
 
-
 ###############################################################################
 #  misc/basic tests
 ###############################################################################
 
 auth-version:
-  summary: Verify Jacamar-Auth binary and version.
+  summary: Verify Jacamar binary and version.
   run:
     cmds:
-      - jacamar-auth --help
-      - jacamar-auth --version
+      - jacamar --help
+      - jacamar --version
 
 ###############################################################################
 # config_exec tests
@@ -117,7 +116,7 @@ config-setuid-valid:
   summary: Load a basic valid configuration with a setuid run mechanism.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+      - 'jacamar config --configuration {{configs}}/auth/user_authorized_setuid.toml'
   result_parse:
     regex:
       username:
@@ -134,7 +133,7 @@ config-dir-valid:
   summary: Load a basic valid configuration with setuid and a data_dir defined, custom allowed.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/auth/dir_authorized_setuid.toml'
+      - 'jacamar config --configuration {{configs}}/auth/dir_authorized_setuid.toml'
   result_parse:
     regex:
       username:
@@ -150,7 +149,7 @@ config-not-found-obfuscated:
   summary: Pass an invalid configuration file. Expected obfuscated error message
   run:
     cmds:
-      - 'jacamar-auth config --configuration /invalid/file/defined/config.toml'
+      - 'jacamar config --configuration /invalid/file/defined/config.toml'
   result_parse:
     regex:
       error_msg:
@@ -163,7 +162,7 @@ config-not-found-unobfuscated:
   summary: Pass an invalid configuration file. Expected unobfuscated error message.
   run:
     cmds:
-      - 'jacamar-auth -u config --configuration /invalid/file/defined/config.toml'
+      - 'jacamar -u config --configuration /invalid/file/defined/config.toml'
   result_parse:
     regex:
       error_msg:
@@ -177,7 +176,7 @@ config-user-blocklist:
   summary: CI user blocklisted by configuration. Expect restricted failure message.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/auth/user_blocklisted.toml'
+      - 'jacamar config --configuration {{configs}}/auth/user_blocklisted.toml'
   result_parse:
     regex:
       error_msg:
@@ -191,7 +190,7 @@ config-group-blocklist:
   summary: CI group blocklisted by configuration. Expect restricted failure message.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/auth/user_group_blocklisted.toml'
+      - 'jacamar config --configuration {{configs}}/auth/user_group_blocklisted.toml'
   result_parse:
     regex:
       error_msg:
@@ -207,7 +206,7 @@ config-federation-username:
     env:
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_federation_passtest}}'
     cmds:
-      - 'jacamar-auth -u config --configuration {{configs}}/auth/federation_enabled.toml'
+      - 'jacamar -u config --configuration {{configs}}/auth/federation_enabled.toml'
   result_parse:
     regex:
       username:
@@ -221,7 +220,7 @@ config-blocklist-unobfuscated:
   summary: CI user blocklisted by configuration, config_exec detailed warning. Expect expanded error message.
   run:
     cmds:
-      - 'jacamar-auth -u config --configuration {{configs}}/auth/user_group_blocklisted.toml'
+      - 'jacamar -u config --configuration {{configs}}/auth/user_group_blocklisted.toml'
   result_parse:
     regex:
       error_msg:
@@ -237,7 +236,7 @@ config-miss-downscope:
     env:
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_root}}'
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/auth/job_home_no_downscope.toml'
+      - 'jacamar config --configuration {{configs}}/auth/job_home_no_downscope.toml'
   result_parse:
     regex:
       error_msg:
@@ -253,7 +252,7 @@ config-user-root:
     env:
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_root}}'
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+      - 'jacamar config --configuration {{configs}}/auth/user_authorized_setuid.toml'
   result_parse:
     regex:
       error_msg:
@@ -269,7 +268,7 @@ config-complete-authflow:
     env:
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_federation_feduser}}'
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/auth/complete_auth_flow.toml'
+      - 'jacamar config --configuration {{configs}}/auth/complete_auth_flow.toml'
   result_parse:
     regex:
       username:
@@ -285,7 +284,7 @@ config-valid-runas:
     env:
       CUSTOM_ENV_RUNAS_TARGET: passtest
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/auth/runas_enabled.toml'
+      - 'jacamar config --configuration {{configs}}/auth/runas_enabled.toml'
   result_parse:
     regex:
       username:
@@ -301,7 +300,7 @@ config-valid-federation:
     env:
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_federation_override}}'
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/auth/federation_enabled.toml'
+      - 'jacamar config --configuration {{configs}}/auth/federation_enabled.toml'
   result_parse:
     regex:
       username:
@@ -315,7 +314,7 @@ config-multi-echo-runas:
   summary: Execute simple multi-line override via RunAs.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/auth/runas_multi.toml'
+      - 'jacamar config --configuration {{configs}}/auth/runas_multi.toml'
   result_parse:
     regex:
       username:
@@ -332,7 +331,7 @@ prepare-no-state:
   summary: Lack required stateful variables during config job.
   run:
     cmds:
-      - 'jacamar-auth prepare'
+      - 'jacamar prepare'
   result_parse:
     regex:
       error_msg:
@@ -346,7 +345,7 @@ prepare-setuid-valid:
   summary: User's job environment prepared successfully.
   run:
     cmds:
-      - 'jacamar-auth prepare'
+      - 'jacamar prepare'
   result_parse:
     regex:
       output:
@@ -363,7 +362,7 @@ prepare-root-creation:
   run:
     cmds:
       - 'mkdir -p /dir/test && chmod -R 701 /dir'
-      - 'jacamar-auth --unobfuscated prepare'
+      - 'jacamar --unobfuscated prepare'
       - 'su - user -c "ls -l /dir/test/user"'
   result_parse:
     regex:
@@ -373,26 +372,12 @@ prepare-root-creation:
   result_evaluate:
     result: 'output and return_value == 0'
 
-prepare-source-script:
-  inherits_from: _jacamar-source-setuid
-  summary: Verify Jacamar source_script properly observed.
-  run:
-    cmds:
-      - 'jacamar-auth prepare'
-  result_parse:
-    regex:
-      output:
-        regex: 'SOURCE_FILE_TEST=Hello\sWorld!'
-        action: store_true
-  result_evaluate:
-    result: 'output and return_value == 0'
-
 prepare-verify-uid-gid:
   inherits_from: _user-authorized-setuid
   summary: User's job environment prepared successfully with effective, real, and saved ids.
   run:
     cmds:
-      - 'jacamar-auth prepare'
+      - 'jacamar prepare'
   result_parse:
     regex:
       uid:
@@ -415,7 +400,7 @@ run-setuid-valid:
     cmds:
       - 'mkdir -p $JACAMAR_CI_SCRIPT_DIR && chown -R user:user /home/user'
       - 'touch /tmp/test.bash && echo date >> /tmp/test.bash'
-      - 'jacamar-auth run /tmp/test.bash prepare_script'
+      - 'jacamar run /tmp/test.bash prepare_script'
   result_parse:
     regex:
       output:
@@ -430,7 +415,7 @@ run-background-script:
   run:
     cmds:
       - 'cp {{scripts}}/job-background.bash /tmp/job-301.bash'
-      - 'jacamar-auth run /tmp/job-301.bash step_script'
+      - 'jacamar run /tmp/job-301.bash step_script'
       - 'pgrep sleep -u user || echo "SUCCESS-301"'
   result_parse:
     regex:
@@ -446,7 +431,7 @@ run-root-creation:
   run:
     cmds:
       -  'cp {{scripts}}/job-pass.bash /tmp/root-pass.bash'
-      - 'jacamar-auth run /tmp/root-pass.bash after_script'
+      - 'jacamar run /tmp/root-pass.bash after_script'
   result_parse:
     regex:
       output:
@@ -461,7 +446,7 @@ run-check-groups:
   run:
     cmds:
       - 'cp {{scripts}}/sup-groups.bash /tmp/sup-groups.bash'
-      - 'jacamar-auth run /tmp/sup-groups.bash get_sources'
+      - 'jacamar run /tmp/sup-groups.bash get_sources'
   result_parse:
     regex:
       output:
@@ -479,7 +464,7 @@ run-setgid-script:
     cmds:
       - 'cp {{scripts}}/job-cap.bash {{script}}'
       - 'chmod g+s {{script}}'
-      - 'jacamar-auth run {{script}} prepare_script'
+      - 'jacamar run {{script}} prepare_script'
   result_parse:
     regex:
       message:
@@ -505,7 +490,7 @@ run-setgid-directory:
       - 'cp {{scripts}}/{{script}} /tmp/{{script}}'
       - 'chown -R root:jacamar {{gid_dir}} && chmod -R 755 {{gid_dir}} && chmod g+s {{gid_dir}}'
       - 'ls -la {{gid_dir}}'
-      - 'jacamar-auth run /tmp/{{script}} download_artifacts'
+      - 'jacamar run /tmp/{{script}} download_artifacts'
   result_parse:
     regex:
       folder:
@@ -533,7 +518,7 @@ run-verify-egid-noseccomp:
       - 'cp /usr/bin/id {{setgid}}'
       - 'chgrp jacamar {{setgid}}'
       - 'chmod 755 {{setgid}} && chmod g+s {{setgid}}'
-      - 'jacamar-auth run {{script}} step_script'
+      - 'jacamar run {{script}} step_script'
   result_parse:
     regex:
       output:
@@ -551,7 +536,7 @@ cleanup-blocklist-user:
   summary: CI user blocklisted by configuration, cleanup_exec detailed warning. Expect expanded error message.
   run:
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_blocklisted.toml'
+      - 'jacamar cleanup --configuration {{configs}}/auth/user_blocklisted.toml'
   result_parse:
     regex:
       error_msg:
@@ -565,7 +550,7 @@ cleanup-blocklist-group:
   summary: CI user blocklisted by configuration, cleanup_exec detailed warning. Expect expanded error message.
   run:
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_group_blocklisted.toml'
+      - 'jacamar cleanup --configuration {{configs}}/auth/user_group_blocklisted.toml'
   result_parse:
     regex:
       error_msg:
@@ -582,7 +567,7 @@ cleanup-user-root:
       JACAMAR_CI_CONFIG_STR:
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_root_cleanup}}'
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+      - 'jacamar cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
   result_parse:
     regex:
       error_msg:
@@ -596,7 +581,7 @@ cleanup-setuid-valid:
   summary: User's job environment cleanup successfully.
   run:
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+      - 'jacamar cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
   result_parse:
     regex:
       output:
@@ -610,7 +595,7 @@ cleanup-always-exit0:
   summary: Cleanup should only fail if the cleanup itself fails.
   run:
     cmds:
-      - 'jacamar-auth cleanup --configuration not_found.toml'
+      - 'jacamar cleanup --configuration not_found.toml'
   result_parse:
     regex:
       error_msg:
@@ -626,7 +611,7 @@ cleanup-fail-federation:
     env:
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_json_error}}'
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
+      - 'jacamar cleanup --configuration {{configs}}/auth/federation_enabled.toml'
   result_parse:
     regex:
       error_msg:
@@ -642,7 +627,7 @@ cleanup-fail-runas:
     env:
       CUSTOM_ENV_RUNAS_TARGET: failtest
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
+      - 'jacamar cleanup --configuration {{configs}}/auth/federation_enabled.toml'
   result_parse:
     regex:
       error_msg:
@@ -659,11 +644,11 @@ cleanup-miss-downscope:
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_root}}'
       JACAMAR_CI_CONFIG_STR:
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/job_home_no_downscope.toml'
+      - 'jacamar cleanup --configuration {{configs}}/auth/job_home_no_downscope.toml'
   result_parse:
     regex:
       error_msg:
-        regex: 'downscope must be defined'
+        regex: 'ensure supported downscope is defined'
         action: store_true
   result_evaluate:
     result: 'error_msg'
@@ -675,7 +660,7 @@ cleanup-bad-runas-checksum:
     env:
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_invalid_checksum}}'
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/validate_invalid_checksum.toml'
+      - 'jacamar cleanup --configuration {{configs}}/auth/validate_invalid_checksum.toml'
   result_parse:
     regex:
       error_msg:
@@ -691,7 +676,7 @@ cleanup-valid-federation:
     env:
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_federation_override}}'
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
+      - 'jacamar cleanup --configuration {{configs}}/auth/federation_enabled.toml'
   result_parse:
     regex:
       output:

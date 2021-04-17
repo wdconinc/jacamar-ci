@@ -19,6 +19,7 @@ INSTALL_PREFIX := $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
 export BUILD_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16
 export PAVILION_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:60d5528
 export SLURM_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/slurm-tester:20.11.3
+export GO_IMG=golang:1.16
 
 # Version variables.
 GITCOMMIT := $(shell ./test/scripts/gitcommit.bash)
@@ -55,13 +56,11 @@ all:
 build:
 	mkdir -p ${BUILDDIR}
 	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
-	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
 
 .PHONY: install
 install:
 	install -d $(INSTALL_PREFIX)/bin
 	install -m 755 ${BUILDDIR}jacamar $(INSTALL_PREFIX)/bin
-	install -m 755 ${BUILDDIR}jacamar-auth $(INSTALL_PREFIX)/bin
 
 #############
 # Packaging #
@@ -102,9 +101,9 @@ test:
 	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -timeout 2m -v ./... \
 		&& ${GOCMD} tool cover -func=${COVER_REPORT}
 
-.PHONY: test-dind
-test-dind:
-	@bash ./test/scripts/test_dind.bash test
+.PHONY: test-docker
+test-docker:
+	@bash ./test/scripts/test_docker.bash test
 
 .PHONY: test-quality
 test-quality: 
@@ -146,9 +145,9 @@ pav-docker-jacamar:
 pav-docker-slurm:
 	@bash ./test/pavilion/run-docker.bash slurm
 
-.PHONY: pav-docker-sudo
-pav-docker-sudo:
-	@bash ./test/pavilion/run-docker.bash sudo
+.PHONY: pav-docker-su
+pav-docker-su:
+	@bash ./test/pavilion/run-docker.bash su
 
 .PHONY: pav-docker-clean
 pav-docker-clean:

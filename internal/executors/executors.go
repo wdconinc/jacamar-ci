@@ -182,13 +182,5 @@ func relocateJobScript(srcPath, tarPath, stage string, env envparser.ExecutorEnv
 // finalizeJobScript prepares a runner generated script for usage with any executor, ensuring the
 // script will result in the appropriate shell settings. Script is then written to target file.
 func finalizeJobScript(contents, target string) error {
-	l := strings.Split(contents, "\n")
-	if envparser.EtcProfileOnly() {
-		l = append(l, "")
-		copy(l[2:], l[1:])
-		l[1] = "source /etc/profile"
-	}
-
-	contents = strings.Join(l, "\n")
 	return ioutil.WriteFile(target, []byte(contents), usertools.FilePermissions)
 }

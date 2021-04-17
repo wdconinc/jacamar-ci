@@ -1,17 +1,23 @@
 package command
 
 import (
+	"bytes"
 	"context"
 	"os/exec"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"sync"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 const (
+	defaultShell = "/usr/bin/bash"
+	jacamarApp   = "jacamar"
 	killDuration = 30 // backup duration
 )
 
@@ -36,6 +42,8 @@ type Commander interface {
 	RequestContext() context.Context
 	// AppendEnv appends the provided slice to the command's environment.
 	AppendEnv([]string)
+	// CopiedCmd returns a copy of the underlying raw command.
+	CopiedCmd() *exec.Cmd
 }
 
 // AbstractCommander organizes configurations for all Runner interface. Each can
@@ -90,6 +98,18 @@ func (a *AbstractCommander) CloneCmd(src, dest *exec.Cmd) {
 	}
 }
 
+// NoOutputCmd executes the provided command/args who's output, both for
+// success as well as error, will be ignored.
+func NoOutputCmd(command string, arg ...string) {
+	/* #nosec */
+	// Arguments identified and ran as same user.
+	cmd := exec.Command(command, arg...)
+	err := cmd.Start()
+	if err != nil {
+		_ = cmd.Wait()
+	}
+}
+
 // RunCmd runs the provided exec.Cmd and integrates monitoring for SIGTERM into waiting for
 // any spawned processes to complete.
 func (a *AbstractCommander) RunCmd(cmd *exec.Cmd) (err error) {
@@ -109,6 +129,55 @@ func (a *AbstractCommander) RunCmd(cmd *exec.Cmd) (err error) {
 	err = <-cmdErr
 
 	return
+}
+
+func IdentifyShell(gen configure.General) string {
+	if gen.Shell != "" {
+		return gen.Shell
+	}
+
+	path, err := exec.LookPath("bash")
+	if err != nil || path == "" {
+		// This should be exceedingly rare as Bash is a requirement for deployment
+		// but revert to default in case encountered.
+		path = defaultShell
+	}
+	return path
+}
+
+// JacamarCmd builds a valid stdin to invoke Jacamar via a defined run mechanism.
+func JacamarCmd(auth configure.Auth, c arguments.ConcreteArgs) (string, []string) {
+	var cmd bytes.Buffer
+
+	if auth.JacamarPath != "" {
+		cmd.WriteString(filepath.Clean(strings.TrimSpace(auth.JacamarPath)))
+		if !strings.HasSuffix(cmd.String(), "jacamar") {
+			if !strings.HasSuffix(auth.JacamarPath, "/") {
+				cmd.WriteString("/")
+			}
+			cmd.WriteString(jacamarApp)
+		}
+	} else {
+		path, err := exec.LookPath(jacamarApp)
+		if err != nil {
+			// When nothing is found default to /usr/bin as JacamarPath
+			cmd.WriteString("/usr/bin/")
+			cmd.WriteString(jacamarApp)
+		}
+		cmd.WriteString(path)
+	}
+
+	var args []string
+	switch {
+	case c.Prepare != nil:
+		args = []string{"--no-auth", "prepare"}
+	case c.Run != nil:
+		args = []string{"--no-auth", "run", "env-script", c.Run.Stage}
+	case c.Cleanup != nil:
+		args = []string{"--no-auth", "cleanup", "--configuration", c.Cleanup.Configuration}
+	}
+
+	return cmd.String(), args
 }
 
 // NewAbsCmdr generate a valid AbstractCommander structure with application defaults

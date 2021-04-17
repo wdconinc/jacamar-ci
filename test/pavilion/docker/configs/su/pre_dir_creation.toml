@@ -4,6 +4,6 @@ data_dir = "/dir/test"
 kill_timeout = "10s"
 
 [auth]
-downscope = "sudo"
+downscope = "su"
 root_dir_creation = true
 max_env_chars  = 5000

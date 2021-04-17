@@ -1,4 +1,4 @@
-package bash
+package downscope
 
 import (
 	"errors"
@@ -8,14 +8,34 @@ import (
 	"syscall"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
-func (s *shell) targetValidUser(
-	au authuser.Authorized,
-	broker bool,
-	state envparser.StatefulEnv,
-) error {
+// CreateSetuidShell generates a setuid enabled shell targeting the authorized user.
+// Upon successful creation a command ($ bash) will be defined for future
+// runs, via stdin. Runs are always presented with a controlled command environment. Only
+// custom executor defined variables (e.g. CUSTOM_ENV_) will be replicated. It is
+// expected that this is used as part of a Jacamar-Auth application when downscoping is specified.
+func (f Factory) CreateSetuidShell(state envparser.StatefulEnv) (*shell, error) {
+	s := &shell{
+		abs: f.AbsCmdr,
+		cmd: nil,
+	}
+
+	name, args := command.JacamarCmd(f.Cfg.Auth(), f.Concrete)
+	s.build(name, args...)
+
+	if err := s.targetValidUser(f.AuthUser); err != nil {
+		return nil, fmt.Errorf("unable to generate setuid command: %w", err)
+	}
+	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth().Broker.URL != "", state.BrokerToken)
+	s.CommandDir(f.AuthUser.HomeDir())
+
+	return s, nil
+}
+
+func (s *shell) targetValidUser(au authuser.Authorized) error {
 	uid, gid, err := au.IntegerID()
 	if err != nil {
 		return err
@@ -26,8 +46,6 @@ func (s *shell) targetValidUser(
 			"required cmd structure is nil, ensure proper generation in build()",
 		)
 	}
-
-	s.cmd.Env = safeEnv(au, broker, state.BrokerToken)
 
 	s.cmd.SysProcAttr.Credential = &syscall.Credential{
 		Uid:         uint32(uid),

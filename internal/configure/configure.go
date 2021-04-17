@@ -86,8 +86,6 @@ type Auth struct {
 	// JacamarPath full path to the Jacamar application, used in constructing the
 	// command for job execution.
 	JacamarPath string `toml:"jacamar_path"`
-	// SourceScript prior to launching Jacamar, will be invoked by the target CI user.
-	SourceScript string `toml:"source_script"`
 
 	Broker Broker `toml:"broker"`
 
