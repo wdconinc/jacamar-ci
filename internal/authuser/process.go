@@ -49,7 +49,7 @@ func (u *UserContext) processFlow(
 		}
 	}
 
-	if err := u.identifyDirectories(cfg.General(), env.RequiredEnv); err != nil {
+	if err := u.identifyDirectories(cfg, env.RequiredEnv); err != nil {
 		return fmt.Errorf("unable to identify target directories: %w", err)
 	}
 
