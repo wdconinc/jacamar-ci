@@ -12,7 +12,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
 // processFlow manages all aspects of the user authorization flow, leveraging the supplied
@@ -24,77 +23,67 @@ import (
 // that may return more information than required. It is strongly advised that the error message
 // presented to a CI user only inform them of the general failures and more details are logged
 // by the privileged user.
-func processFlow(
+func (u *UserContext) processFlow(
 	cfg configure.Configurer,
 	env envparser.ExecutorEnv,
 	valid validators,
 	authFlow bool,
-) (UserContext, error) {
-	u := &UserContext{}
-
+) error {
 	auth := cfg.Auth()
-	jwtClaims, err := valid.jobJWT.Parse()
-	if err != nil {
-		return UserContext{}, fmt.Errorf("unable to parse supplied CI_JOB_JWT: %w", err)
-	}
 
 	if authFlow {
-		err := u.validateUser(auth, valid, jwtClaims)
+		err := u.validateUser(auth, valid)
 		if err != nil {
-			return UserContext{}, fmt.Errorf("invalid authorization target user: %w", err)
+			return fmt.Errorf("invalid authorization target user: %w", err)
 		}
 
 		// Root can be a valid GitLab account and should not be allowed to run while auth is
 		// enabled and a non standard downscope has been identified we enforce not using it
 		// of the current service account.
 		if err := u.checkUserContext(auth); err != nil {
-			return UserContext{}, err
+			return err
 		}
 	} else {
 		if err := u.validateCurrentUser(); err != nil {
-			return UserContext{}, fmt.Errorf("unable to validate current user: %w", err)
+			return fmt.Errorf("unable to validate current user: %w", err)
 		}
 	}
 
-	if err := u.identifyDirectories(cfg.General(), env.RequiredEnv, jwtClaims); err != nil {
-		return UserContext{}, fmt.Errorf("unable to identify target directories: %w", err)
+	if err := u.identifyDirectories(cfg.General(), env.RequiredEnv); err != nil {
+		return fmt.Errorf("unable to identify target directories: %w", err)
 	}
 
-	return *u, nil
+	return nil
 }
 
-// processFromState returns a UserContext struct by leveraging the stateful variables established
+// processFromState updates a UserContext struct by leveraging the stateful variables established
 // during the config stage and provided to subsequent stages by the custom executor. No auth data
 // is reconfirmed as part of this process.
-func processFromState(
-	s envparser.StatefulEnv,
-	sysLog *logrus.Entry,
-	authFlow bool,
-) (UserContext, error) {
+func (u *UserContext) processFromState(s envparser.StatefulEnv, sysLog *logrus.Entry, authFlow bool) error {
 	usr, err := user.Lookup(s.Username)
 	if err != nil {
-		return UserContext{}, err
+		return err
 	}
 
 	groups, err := groupIDs(usr)
 	if err != nil {
-		return UserContext{}, err
+		return err
 	}
 
-	sysLog.Debug("user context " + s.Username + " processed from job state")
+	u.homeDir = usr.HomeDir
+	u.uid = usr.Uid
+	u.gid = usr.Gid
+	u.username = s.Username
+	u.groups = groups
+	// Resolve any variables that remain in the file paths, only in userspace.
+	u.baseDir = resolveDir(s.BaseDir, authFlow)
+	u.buildsDir = resolveDir(s.BuildsDir, authFlow)
+	u.cacheDir = resolveDir(s.CacheDir, authFlow)
+	u.scriptDir = resolveDir(s.ScriptDir, authFlow)
 
-	return UserContext{
-		homeDir:  usr.HomeDir,
-		uid:      usr.Uid,
-		gid:      usr.Gid,
-		username: s.Username,
-		groups:   groups,
-		// Resolve any variables that remain in the file paths, only in userspace.
-		baseDir:   resolveDir(s.BaseDir, authFlow),
-		buildsDir: resolveDir(s.BuildsDir, authFlow),
-		cacheDir:  resolveDir(s.CacheDir, authFlow),
-		scriptDir: resolveDir(s.ScriptDir, authFlow),
-	}, nil
+	sysLog.Debug(fmt.Sprintf("user context %s processed from job state", u.username))
+
+	return nil
 }
 
 func groupIDs(usr *user.User) (groups []uint32, err error) {
@@ -145,13 +134,9 @@ func (u *UserContext) validateCurrentUser() error {
 	return nil
 }
 
-func (u *UserContext) validateUser(
-	auth configure.Auth,
-	valid validators,
-	jwtClaims gitlabjwt.Claims,
-) error {
-	u.username = jwtClaims.UserLogin
-	u.gitlabAccount = jwtClaims.UserLogin
+func (u *UserContext) validateUser(auth configure.Auth, valid validators) error {
+	u.username = u.jwt.UserLogin
+	u.gitlabAccount = u.jwt.UserLogin
 
 	if auth.ListsPreValidation {
 		if err := u.checkLists(auth); err != nil {
@@ -160,7 +145,7 @@ func (u *UserContext) validateUser(
 	}
 
 	if valid.runAs != nil {
-		if err := u.processRunAs(jwtClaims, valid.runAs); err != nil {
+		if err := u.processRunAs(valid.runAs); err != nil {
 			return err
 		}
 	}
@@ -173,11 +158,8 @@ func (u *UserContext) validateUser(
 	return u.establishGroups()
 }
 
-func (u *UserContext) processRunAs(
-	jwtClaims gitlabjwt.Claims,
-	vra validation.RunAsValidator,
-) error {
-	override, err := vra.Execute(jwtClaims, u.username)
+func (u *UserContext) processRunAs(vra validation.RunAsValidator) error {
+	override, err := vra.Execute(u.jwt, u.username)
 	if err != nil {
 		return err
 	}
@@ -274,6 +256,22 @@ func (u *UserContext) checkUserContext(auth configure.Auth) error {
 			return fmt.Errorf("cannot execute as %s while authorization is enforced", u.username)
 		}
 	}
+
+	return nil
+}
+
+func (u *UserContext) setIntIDs() error {
+	iUid, err := strconv.Atoi(u.uid)
+	if err != nil {
+		return fmt.Errorf("unable to convert valid user's UID (%s)", u.uid)
+	}
+	iGid, err := strconv.Atoi(u.gid)
+	if err != nil {
+		return fmt.Errorf("unable to convert valid user's GID (%s)", u.gid)
+	}
+
+	u.iUid = iUid
+	u.iGid = iGid
 
 	return nil
 }

@@ -171,7 +171,7 @@ func authorizationLevel(
 	target := strings.ToLower(ae.Cfg.Auth().Downscope)
 	switch target {
 	case "setuid":
-		cmdr, err = factory.CreateSetuidShell(ae.Env.StatefulEnv)
+		cmdr = factory.CreateSetuidShell(ae.Env.StatefulEnv)
 	case "sudo":
 		cmdr = factory.CreateSudoShell(ae.Env.StatefulEnv)
 	case "su":

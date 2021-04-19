@@ -21,6 +21,8 @@ _cfg-env:
       TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
       TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
       CUSTOM_ENV_CI_JOB_JWT: '{{default_jwt}}'
+      SYSTEM_FAILURE_EXIT_CODE: 2
+      BUILD_FAILURE_EXIT_CODE: 1
 
 _user-home-dir:
   inherits_from: _cfg-env

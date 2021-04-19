@@ -36,22 +36,9 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 	cfg.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
 
 	tests := map[string]downTests{
-		"error attempting to validate target use context": {
-			auth:    mockAuthErrorID(ctrl),
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t, err,
-					"unable to generate setuid command: error message",
-				)
-			},
-		},
 		"valid setuid bash command generated": {
 			auth:    mockAuthWorkingID(ctrl),
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
 				assert.Equal(t, "/usr/bin/jacamar", s.cmd.Path)
@@ -61,9 +48,6 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		"SigtermReceived functions correctly against defaults": {
 			auth:    mockAuthWorkingID(ctrl),
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
 			assertShell: func(t *testing.T, s *shell) {
 				assert.False(t, s.SigtermReceived(), "default SigtermReceived must be false")
 			},
@@ -71,9 +55,6 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		"underlying command AppendEnv properly function": {
 			auth:    mockAuthWorkingID(ctrl),
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s)
 				s.AppendEnv([]string{"FOO=BAR"})
@@ -83,9 +64,6 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		"RequestContext returns context pointer": {
 			auth:    mockAuthWorkingID(ctrl),
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.RequestContext())
 			},
@@ -93,9 +71,6 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		"setuid shell create with safe environment": {
 			auth:    mockAuthWorkingID(ctrl),
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
 				assert.NotContains(t, s.cmd.Env, "CREATESETUIDSHELL=TEST")
@@ -110,13 +85,10 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 				Cfg:      cfg,
 				AuthUser: tt.auth,
 			}
-			s, err := f.CreateSetuidShell(tt.state)
+			s := f.CreateSetuidShell(tt.state)
 
 			if tt.assertShell != nil {
 				tt.assertShell(t, s)
-			}
-			if tt.assertError != nil {
-				tt.assertError(t, err)
 			}
 		})
 	}
@@ -146,33 +118,12 @@ func TestMechanism_targetValidUser(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
-		"error encountered by IntegerID": {
-			auth: mockAuthErrorID(ctrl),
-			s:    workingShell,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "error message")
-			},
-		},
-		"improperly generate cmd, nil SysProcAttr caught": {
-			auth: mockAuthWorkingID(ctrl),
-			s:    &shell{cmd: nil},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t, err,
-					"required cmd structure is nil, ensure proper generation in build()",
-				)
-			},
-		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			tt.s.targetValidUser(tt.auth)
 
-			err := tt.s.targetValidUser(tt.auth)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
 			if tt.assertShell != nil {
 				tt.assertShell(t, tt.s)
 			}

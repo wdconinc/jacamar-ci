@@ -12,13 +12,11 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_validation"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
@@ -30,6 +28,8 @@ type processTests struct {
 	env      envparser.ExecutorEnv
 	valid    validators
 	authFlow bool
+
+	mockEstValid func(configure.Configurer, envparser.ExecutorEnv) (validators, error)
 
 	assertError      func(*testing.T, error)
 	assertContext    func(*testing.T, UserContext)
@@ -52,122 +52,16 @@ func buildMockValidCurrentCfg(ctrl *gomock.Controller) *mock_configure.MockConfi
 	return m
 }
 
-func buildMockClaimsCurrent(ctrl *gomock.Controller) *mock_gitlabjwt.MockValidator {
-	m := mock_gitlabjwt.NewMockValidator(ctrl)
-	m.EXPECT().Parse().Return(gitlabjwt.Claims{
+func claimsCurrent() gitlabjwt.Claims {
+	return gitlabjwt.Claims{
 		UserLogin:   currentUsr.Username,
 		ProjectPath: "group/project",
-	}, nil).AnyTimes()
-	return m
-}
-
-func buildMockClaimsRoot(ctrl *gomock.Controller) *mock_gitlabjwt.MockValidator {
-	m := mock_gitlabjwt.NewMockValidator(ctrl)
-	m.EXPECT().Parse().Return(gitlabjwt.Claims{
-		UserLogin: "root",
-	}, nil).AnyTimes()
-	return m
-}
-
-func buildMockClaimsError(ctrl *gomock.Controller) *mock_gitlabjwt.MockValidator {
-	m := mock_gitlabjwt.NewMockValidator(ctrl)
-	m.EXPECT().Parse().Return(gitlabjwt.Claims{}, errors.New("error message")).AnyTimes()
-	return m
-}
-
-func Test_processFlow(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	tests := map[string]processTests{
-		"error encountered while attempting to validate job jwt": {
-			cfg: buildMockNoCfg(ctrl),
-			valid: validators{
-				jobJWT: buildMockClaimsError(ctrl),
-			},
-			authFlow: true,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to parse supplied CI_JOB_JWT: error message")
-			},
-		},
-		"authFlow disabled and no data_dir defined": {
-			cfg: buildMockNoCfg(ctrl),
-			valid: validators{
-				jobJWT: buildMockClaimsCurrent(ctrl),
-			},
-			authFlow: false,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to identify target directories: undefined 'data_dir' unsupported, please updated your configuration")
-			},
-		},
-		"attempt authorization as root while authFlow is enabled": {
-			cfg: buildMockMinCfg(ctrl),
-			valid: validators{
-				jobJWT: buildMockClaimsRoot(ctrl),
-			},
-			authFlow: true,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "cannot execute as root while authorization is enforced")
-			},
-		},
-		"attempt authorization as current user while authFlow is enabled": {
-			cfg: buildMockMinCfg(ctrl),
-			valid: validators{
-				jobJWT: buildMockClaimsCurrent(ctrl),
-			},
-			authFlow: true,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, fmt.Sprintf("cannot execute as %s while authorization is enforced", currentUsr.Username))
-			},
-		},
-		"invalid authorization target, failed validateUser lists": {
-			cfg: buildMockFullCfg(ctrl),
-			valid: validators{
-				jobJWT: buildMockClaimsRoot(ctrl),
-			},
-			authFlow: true,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid authorization target user: a group allowlist exists, but root is not a member of any defined group")
-			},
-		},
-		"valid current user": {
-			cfg: buildMockValidCurrentCfg(ctrl),
-			valid: validators{
-				jobJWT: buildMockClaimsCurrent(ctrl),
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertContext: func(t *testing.T, u UserContext) {
-				assert.Equal(t, currentUsr.Username, u.username, "target username")
-				assert.Equal(t, currentUsr.Uid, u.uid, "target UID")
-				assert.Equal(t, fmt.Sprintf("/ci/%s", u.username), u.baseDir, "target basedir")
-			},
-		},
-		"invalid authorization target, failed validateUser lists (ListsPreValidation)": {
-			cfg: buildMockPreListsCfg(ctrl),
-			valid: validators{
-				jobJWT: buildMockClaimsRoot(ctrl),
-			},
-			authFlow: true,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid authorization target user: a group allowlist exists, but root is not a member of any defined group")
-			},
-		},
 	}
+}
 
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			u, err := processFlow(tt.cfg, tt.env, tt.valid, tt.authFlow)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-
-			if tt.assertContext != nil {
-				tt.assertContext(t, u)
-			}
-		})
+func claimsRoot() gitlabjwt.Claims {
+	return gitlabjwt.Claims{
+		UserLogin: "root",
 	}
 }
 
@@ -193,7 +87,7 @@ func Test_processFromState(t *testing.T) {
 		ScriptDir: "/ecp/script",
 	}
 
-	os.Setenv("FROM__TEST_STATE", "/ecp-var")
+	_ = os.Setenv("FROM__TEST_STATE", "/ecp-var")
 	defer os.Unsetenv("FROM_TEST_STATE")
 
 	variableState := envparser.StatefulEnv{
@@ -261,13 +155,16 @@ func Test_processFromState(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := processFromState(tt.args.state, sysLog, tt.args.authFlow)
+			u := &UserContext{}
+
+			err := u.processFromState(tt.args.state, sysLog, tt.args.authFlow)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("ProcessFromState() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("ProcessFromState() = %v, want %v", got, tt.want)
+
+			if !reflect.DeepEqual(*u, tt.want) {
+				t.Errorf("ProcessFromState() = %v, want %v", *u, tt.want)
 			}
 		})
 	}
@@ -288,7 +185,53 @@ func TestUserContext_checkLists(t *testing.T) {
 	})
 }
 
-func TestUserContext_IntegerID(t *testing.T) {
+func TestUserContext_validateCurrentUser(t *testing.T) {
+	t.Run("successfully generated user context", func(t *testing.T) {
+		u := &UserContext{}
+
+		err := u.validateCurrentUser()
+		assert.NoError(t, err)
+
+		usr, _ := user.Current()
+		assert.Equal(t, usr.Username, u.username, "excepted username")
+		assert.Equal(t, usr.Gid, u.gid, "excepted GID")
+		assert.Equal(t, usr.Uid, u.uid, "excepted UID")
+	})
+}
+
+func Test_groupIDs(t *testing.T) {
+	badUser := &user.User{}
+	usr, _ := user.Current()
+
+	tests := map[string]struct {
+		usr         *user.User
+		assertError func(*testing.T, error)
+	}{
+		"invalid user provided": {
+			usr: badUser,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, `user: list groups for : invalid gid ""`)
+			},
+		},
+		"current user (correct)": {
+			usr: usr,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, err := groupIDs(tt.usr)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
+}
+
+func TestUserContext_setIntIDs(t *testing.T) {
 	type fields struct {
 		UID string
 		GID string
@@ -309,14 +252,10 @@ func TestUserContext_IntegerID(t *testing.T) {
 		}, {
 			name:    "Invalid UID",
 			fields:  fields{"a", "200"},
-			want:    -1,
-			want1:   -1,
 			wantErr: true,
 		}, {
 			name:    "Invalid GID",
 			fields:  fields{"100", "a"},
-			want:    -1,
-			want1:   -1,
 			wantErr: true,
 		},
 	}
@@ -326,16 +265,16 @@ func TestUserContext_IntegerID(t *testing.T) {
 				uid: tt.fields.UID,
 				gid: tt.fields.GID,
 			}
-			got, got1, err := v.IntegerID()
+			err := v.setIntIDs()
 			if (err != nil) != tt.wantErr {
 				t.Errorf("UserContext.IntegerID() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
-			if got != tt.want {
-				t.Errorf("UserContext.IntegerID() got = %v, want %v", got, tt.want)
+			if v.iUid != tt.want {
+				t.Errorf("UserContext.IntegerID() got = %v, want %v", v.iUid, tt.want)
 			}
-			if got1 != tt.want1 {
-				t.Errorf("UserContext.IntegerID() got1 = %v, want %v", got1, tt.want1)
+			if v.iGid != tt.want1 {
+				t.Errorf("UserContext.IntegerID() got1 = %v, want %v", v.iGid, tt.want1)
 			}
 		})
 	}
@@ -431,7 +370,9 @@ func TestUserContext_validateUser(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			u := &UserContext{}
-			err := u.validateUser(tt.auth, tt.valid, tt.claims)
+			u.jwt = tt.claims
+
+			err := u.validateUser(tt.auth, tt.valid)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -444,47 +385,77 @@ func TestUserContext_validateUser(t *testing.T) {
 	}
 }
 
-func TestUserContext_validateCurrentUser(t *testing.T) {
-	t.Run("successfully generated user context", func(t *testing.T) {
-		u := &UserContext{}
+func Test_processFlow(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
 
-		err := u.validateCurrentUser()
-		assert.NoError(t, err)
-
-		usr, _ := user.Current()
-		assert.Equal(t, usr.Username, u.username, "excepted username")
-		assert.Equal(t, usr.Gid, u.gid, "excepted GID")
-		assert.Equal(t, usr.Uid, u.uid, "excepted UID")
-	})
-}
-
-func Test_groupIDs(t *testing.T) {
-	badUser := &user.User{}
-	usr, _ := user.Current()
-
-	tests := map[string]struct {
-		usr         *user.User
-		assertError func(*testing.T, error)
-	}{
-		"invalid user provided": {
-			usr: badUser,
+	tests := map[string]processTests{
+		"authFlow disabled and no data_dir defined": {
+			cfg:      buildMockNoCfg(ctrl),
+			claims:   claimsCurrent(),
+			authFlow: false,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, `user: list groups for : invalid gid ""`)
+				assert.EqualError(t, err, "unable to identify target directories: undefined 'data_dir' unsupported, please updated your configuration")
 			},
 		},
-		"current user (correct)": {
-			usr: usr,
+		"attempt authorization as root while authFlow is enabled": {
+			cfg:      buildMockMinCfg(ctrl),
+			claims:   claimsRoot(),
+			authFlow: true,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "cannot execute as root while authorization is enforced")
+			},
+		},
+		"attempt authorization as current user while authFlow is enabled": {
+			cfg:      buildMockMinCfg(ctrl),
+			claims:   claimsCurrent(),
+			authFlow: true,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, fmt.Sprintf("cannot execute as %s while authorization is enforced", currentUsr.Username))
+			},
+		},
+		"invalid authorization target, failed validateUser lists": {
+			cfg:      buildMockFullCfg(ctrl),
+			claims:   claimsRoot(),
+			authFlow: true,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "invalid authorization target user: a group allowlist exists, but root is not a member of any defined group")
+			},
+		},
+		"valid current user": {
+			cfg:    buildMockValidCurrentCfg(ctrl),
+			claims: claimsCurrent(),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
+			assertContext: func(t *testing.T, u UserContext) {
+				assert.Equal(t, currentUsr.Username, u.username, "target username")
+				assert.Equal(t, currentUsr.Uid, u.uid, "target UID")
+				assert.Equal(t, fmt.Sprintf("/ci/%s", u.username), u.baseDir, "target basedir")
+			},
+		},
+		"invalid authorization target, failed validateUser lists (ListsPreValidation)": {
+			cfg:      buildMockPreListsCfg(ctrl),
+			claims:   claimsRoot(),
+			authFlow: true,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "invalid authorization target user: a group allowlist exists, but root is not a member of any defined group")
+			},
 		},
 	}
+
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			_, err := groupIDs(tt.usr)
+			u := &UserContext{}
+			u.jwt = tt.claims
+
+			err := u.processFlow(tt.cfg, tt.env, tt.valid, tt.authFlow)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
+			}
+			if tt.assertContext != nil {
+				tt.assertContext(t, *u)
 			}
 		})
 	}
