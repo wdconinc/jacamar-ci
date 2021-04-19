@@ -4,11 +4,6 @@
 [![coverage report](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/coverage.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop)
 [![Go Report Card](https://goreportcard.com/badge/gitlab.com/ecp-ci/jacamar-ci)](https://goreportcard.com/report/gitlab.com/ecp-ci/jacamar-ci)
 
-**IMPORTANT** There are several changes in progress for the upcoming `0.6.0` release
-that aim to make deployment easier and with stronger defaults. As such the changes
-that exist in `develop` (especially the removal of the `jacamar-auth` application)
-may not be directly observed throughout all documentation at this time.
-
 Jacamar is the HPC focused CI/CD driver for GitLab’s
 [custom executor](https://docs.gitlab.com/runner/executors/custom.html).
 The core goal of this project is to establish a maintainable, yet extensively configurable
@@ -76,7 +71,7 @@ configurations leverage [TOML](https://github.com/toml-lang/toml).
 
 #### GitLab Runner
 
-This example targets the `jacamar` application as we wish to  leverage the supported
+This example targets the `jacamar-auth` application as we wish to  leverage the supported
 [authorization and downscoping mechanisms](https://ecp-ci.gitlab.io/docs/admin/jacamar/auth.html).
 
 ```TOML
@@ -86,16 +81,16 @@ This example targets the `jacamar` application as we wish to  leverage the suppo
   token = "T0k3n"
   executor = "custom"
   [runners.custom]
-    config_exec = "jacamar"
+    config_exec = "jacamar-auth"
     config_args = ["config", "--configuration", "/etc/gitlab-runner/custom-config.toml"]
 
-    prepare_exec = "jacamar"
+    prepare_exec = "jacamar-auth"
     prepare_args = ["prepare"]
 
-    run_exec = "jacamar"
+    run_exec = "jacamar-auth"
     run_args = ["run"]
 
-    cleanup_exec = "jacamar"
+    cleanup_exec = "jacamar-auth"
     cleanup_args = ["cleanup", "--configuration", "/etc/gitlab-runner/custom-config.toml"]
 ```
 

@@ -130,7 +130,7 @@ config-none-downscope:
   summary: Allow optional use of jacamar-auth while downscope is none.
   run:
     cmds:
-      - 'jacamar config --configuration {{configs}}/auth/auth_none_downscope.toml'
+      - 'jacamar-auth config --configuration {{configs}}/auth/auth_none_downscope.toml'
   result_parse:
     regex:
       username:
@@ -179,7 +179,7 @@ prepare-none-downscope:
   summary: Allow optional use of jacamar-auth while downscope is none.
   run:
     cmds:
-      - 'jacamar prepare'
+      - 'jacamar-auth prepare'
       - 'namei -l $JACAMAR_CI_BASE_DIR'
 
 prepare-setuid-invalid:
@@ -196,7 +196,7 @@ prepare-setuid-invalid:
       # test/pavilion/docker/configs/auth/jacamar_authorized_setuid.toml
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS9iaW5hcmllcyIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gMAogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmZlZGVyYXRpb25dCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCg==
     cmds:
-      - 'jacamar -u prepare'
+      - 'jacamar-auth -u prepare'
   result_parse:
     regex:
       output:
@@ -284,7 +284,7 @@ run-none-downscope:
     cmds:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/job-pass.bash /var/tmp/job-downscope.bash'
-      - 'jacamar -u run /var/tmp/job-downscope.bash step_script'
+      - 'jacamar-auth -u run /var/tmp/job-downscope.bash step_script'
 
 ###############################################################################
 # cleanup_exec tests
