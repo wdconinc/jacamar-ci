@@ -8,6 +8,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
@@ -26,7 +27,7 @@ func (f Factory) CreateSetuidShell(state envparser.StatefulEnv) *shell {
 	s.build(name, args...)
 
 	s.targetValidUser(f.AuthUser)
-	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth().Broker.URL != "", state.BrokerToken)
+	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth(), state.BrokerToken)
 	s.CommandDir(f.AuthUser.HomeDir())
 
 	return s
@@ -43,7 +44,7 @@ func (s *shell) targetValidUser(au authuser.Authorized) {
 	}
 }
 
-func safeEnv(au authuser.Authorized, broker bool, brokerToken string) []string {
+func safeEnv(au authuser.Authorized, cfg configure.Auth, brokerToken string) []string {
 	var safe []string
 	for _, e := range os.Environ() {
 		if envparser.SupportedPrefix(e) {
@@ -52,7 +53,7 @@ func safeEnv(au authuser.Authorized, broker bool, brokerToken string) []string {
 				continue
 			}
 
-			if broker {
+			if cfg.Broker.URL != "" {
 				e = strings.ReplaceAll(e, envparser.TrustJobToken(), brokerToken)
 			}
 
@@ -72,5 +73,5 @@ func safeEnv(au authuser.Authorized, broker bool, brokerToken string) []string {
 		"PATH=/usr/bin:/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin",
 	}...)
 
-	return safe
+	return append(safe, cfg.DownscopeEnv...)
 }

@@ -139,7 +139,7 @@ func Test_safeEnv(t *testing.T) {
 	m.EXPECT().Username().Return("user").AnyTimes()
 
 	tests := map[string]struct {
-		broker    bool
+		cfg       configure.Auth
 		encoded   string
 		auth      *mock_authuser.MockAuthorized
 		targetEnv map[string]string
@@ -167,11 +167,30 @@ func Test_safeEnv(t *testing.T) {
 				"TRUSTED_CI_JOB_TOKEN":                 "T0k3n",
 			},
 			encoded: "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
-			broker:  true,
-			auth:    m,
+			cfg: configure.Auth{
+				Broker: configure.Broker{
+					URL: "https://broker.example.com",
+				},
+			},
+			auth: m,
 			assertEnv: func(t *testing.T, e []string) {
 				assert.NotContains(t, e, "Tok3n")
 				assert.Contains(t, e, envparser.UserEnvPrefix+"A"+"=e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317")
+			},
+		},
+		"included downscope_env configuration": {
+			targetEnv: map[string]string{},
+			auth:      m,
+			cfg: configure.Auth{
+				DownscopeEnv: []string{
+					"HELLO=WORLD",
+					"TESTING=123",
+				},
+			},
+			assertEnv: func(t *testing.T, e []string) {
+				assert.Contains(t, e, "HOME=user")
+				assert.Contains(t, e, "HELLO=WORLD")
+				assert.Contains(t, e, "TESTING=123")
 			},
 		},
 	}
@@ -180,7 +199,7 @@ func Test_safeEnv(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			got := safeEnv(tt.auth, tt.broker, tt.encoded)
+			got := safeEnv(tt.auth, tt.cfg, tt.encoded)
 			tt.assertEnv(t, got)
 		})
 	}
