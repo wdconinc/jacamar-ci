@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io/ioutil"
-	"os"
 	"os/user"
 	"reflect"
 	"testing"
@@ -87,20 +86,8 @@ func Test_processFromState(t *testing.T) {
 		ScriptDir: "/ecp/script",
 	}
 
-	_ = os.Setenv("FROM__TEST_STATE", "/ecp-var")
-	defer os.Unsetenv("FROM_TEST_STATE")
-
-	variableState := envparser.StatefulEnv{
-		Username:  usr.Username,
-		BaseDir:   "$FROM__TEST_STATE/.ci",
-		BuildsDir: "$FROM__TEST_STATE/.ci/builds",
-		CacheDir:  "$FROM__TEST_STATE/.ci/cache",
-		ScriptDir: "$FROM__TEST_STATE/.ci/script",
-	}
-
 	type args struct {
-		state    envparser.StatefulEnv
-		authFlow bool
+		state envparser.StatefulEnv
 	}
 	tests := []struct {
 		name    string
@@ -120,8 +107,7 @@ func Test_processFromState(t *testing.T) {
 		}, {
 			name: "Valid return",
 			args: args{
-				state:    workingState,
-				authFlow: true,
+				state: workingState,
 			},
 			want: UserContext{
 				homeDir:   usr.HomeDir,
@@ -134,22 +120,6 @@ func Test_processFromState(t *testing.T) {
 				cacheDir:  workingState.CacheDir,
 				scriptDir: workingState.ScriptDir,
 			},
-		}, {
-			name: "valid variable returns resolved",
-			args: args{
-				state: variableState,
-			},
-			want: UserContext{
-				homeDir:   usr.HomeDir,
-				uid:       usr.Uid,
-				gid:       usr.Gid,
-				groups:    groups,
-				username:  workingState.Username,
-				baseDir:   "/ecp-var/.ci",
-				buildsDir: "/ecp-var/.ci/builds",
-				cacheDir:  "/ecp-var/.ci/cache",
-				scriptDir: "/ecp-var/.ci/script",
-			},
 		},
 	}
 
@@ -157,7 +127,7 @@ func Test_processFromState(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			u := &UserContext{}
 
-			err := u.processFromState(tt.args.state, sysLog, tt.args.authFlow)
+			err := u.processFromState(tt.args.state, sysLog)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("ProcessFromState() error = %v, wantErr %v", err, tt.wantErr)
 				return

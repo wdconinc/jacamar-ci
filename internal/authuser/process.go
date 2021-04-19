@@ -2,9 +2,7 @@ package authuser
 
 import (
 	"fmt"
-	"os"
 	"os/user"
-	"path/filepath"
 	"strconv"
 
 	"github.com/sirupsen/logrus"
@@ -59,7 +57,7 @@ func (u *UserContext) processFlow(
 // processFromState updates a UserContext struct by leveraging the stateful variables established
 // during the config stage and provided to subsequent stages by the custom executor. No auth data
 // is reconfirmed as part of this process.
-func (u *UserContext) processFromState(s envparser.StatefulEnv, sysLog *logrus.Entry, authFlow bool) error {
+func (u *UserContext) processFromState(s envparser.StatefulEnv, sysLog *logrus.Entry) error {
 	usr, err := user.Lookup(s.Username)
 	if err != nil {
 		return err
@@ -75,11 +73,10 @@ func (u *UserContext) processFromState(s envparser.StatefulEnv, sysLog *logrus.E
 	u.gid = usr.Gid
 	u.username = s.Username
 	u.groups = groups
-	// Resolve any variables that remain in the file paths, only in userspace.
-	u.baseDir = resolveDir(s.BaseDir, authFlow)
-	u.buildsDir = resolveDir(s.BuildsDir, authFlow)
-	u.cacheDir = resolveDir(s.CacheDir, authFlow)
-	u.scriptDir = resolveDir(s.ScriptDir, authFlow)
+	u.baseDir = s.BaseDir
+	u.buildsDir = s.BuildsDir
+	u.cacheDir = s.CacheDir
+	u.scriptDir = s.ScriptDir
 
 	sysLog.Debug(fmt.Sprintf("user context %s processed from job state", u.username))
 
@@ -102,14 +99,6 @@ func groupIDs(usr *user.User) (groups []uint32, err error) {
 	}
 
 	return groups, err
-}
-
-func resolveDir(dir string, authFlow bool) string {
-	if authFlow {
-		return dir
-	}
-
-	return filepath.Clean(os.ExpandEnv(dir))
 }
 
 // validateCurrentUser updates required UserContext accordingly. This it to
