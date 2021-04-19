@@ -58,6 +58,7 @@ _user-home-dir:
       JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
 
 _user-authorized-setuid:
   inherits_from: _user-home-dir
@@ -82,6 +83,7 @@ _job-dir-env:
       JACAMAR_CI_CACHE_DIR: /var/tmp/user/cache
       JACAMAR_CI_SCRIPT_DIR: /var/tmp/user/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
       # test/pavilion/docker/configs/auth/dir_authorized_setuid.toml
       JACAMAR_CI_CONFIG_STR:  W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL2RvY2tlci9zY3JpcHRzIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5icm9rZXJdCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHVybCA9ICIiCiAgICBhbGcgPSAiIgogICAgcGVtX2ZpbGUgPSAiIgogICAga2lkID0gIiIK
 
@@ -101,6 +103,7 @@ _root-dir-creation:
       JACAMAR_CI_CACHE_DIR: /dir/test/user/cache
       JACAMAR_CI_SCRIPT_DIR: /dir/test/user/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
       # test/pavilion/docker/configs/auth/root_dir_creation.toml
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2Rpci90ZXN0IgogIHJldGFpbl9sb2dzID0gZmFsc2UKICBjdXN0b21fYnVpbGRfZGlyID0gZmFsc2UKICBraWxsX3RpbWVvdXQgPSAiMTBzIgogIHNoZWxsX3BhdGggPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gNTAwMAogIGxpc3RzX3ByZV92YWxpZGF0aW9uID0gZmFsc2UKICByb290X2Rpcl9jcmVhdGlvbiA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgdXJsID0gIiIKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gZmFsc2UK
 

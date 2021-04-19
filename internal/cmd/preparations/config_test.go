@@ -37,11 +37,12 @@ func TestConfigExec(t *testing.T) {
 
 	auth := mock_authuser.NewMockAuthorized(ctrl)
 	auth.EXPECT().BuildState().Return(envparser.StatefulEnv{
-		BaseDir:   "/base",
-		BuildsDir: "/builds",
-		CacheDir:  "/cache",
-		ScriptDir: "/script",
-		Username:  "user",
+		BaseDir:     "/base",
+		BuildsDir:   "/builds",
+		CacheDir:    "/cache",
+		ScriptDir:   "/script",
+		Username:    "user",
+		ProjectPath: "group/project",
 	}).Times(1)
 	auth.EXPECT().SharedBuildsDir().Return(false).Times(1)
 
@@ -85,11 +86,12 @@ func Test_buildState(t *testing.T) {
 
 	passAuth := mock_authuser.NewMockAuthorized(ctrl)
 	passAuth.EXPECT().BuildState().Return(envparser.StatefulEnv{
-		BaseDir:   "/base",
-		BuildsDir: "/builds",
-		CacheDir:  "/cache",
-		ScriptDir: "/script",
-		Username:  "user",
+		BaseDir:     "/base",
+		BuildsDir:   "/builds",
+		CacheDir:    "/cache",
+		ScriptDir:   "/script",
+		Username:    "user",
+		ProjectPath: "group/project",
 	}).Times(1)
 
 	failAuth := mock_authuser.NewMockAuthorized(ctrl)
@@ -115,6 +117,7 @@ func Test_buildState(t *testing.T) {
 					"JACAMAR_CI_BUILDS_DIR":    "/builds",
 					"JACAMAR_CI_CACHE_DIR":     "/cache",
 					"JACAMAR_CI_SCRIPT_DIR":    "/script",
+					"JACAMAR_CI_PROJECT_PATH":  "group/project",
 				}
 				assert.Equal(t, req, m)
 			},

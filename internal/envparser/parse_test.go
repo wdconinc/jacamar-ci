@@ -84,6 +84,7 @@ func TestFetcher(t *testing.T) {
 				StatefulEnvPrefix + "BUILDS_DIR":        "/ci/builds",
 				StatefulEnvPrefix + "CACHE_DIR":         "/ci/cache",
 				StatefulEnvPrefix + "SCRIPT_DIR":        "/ci/script",
+				StatefulEnvPrefix + "PROJECT_PATH":      "group/project",
 				"BUILD_FAILURE_EXIT_CODE":               "1",
 				"TEST_PATH":                             "/usr/bin:/usr/sbin",
 			},
@@ -101,11 +102,12 @@ func TestFetcher(t *testing.T) {
 						CIJobJWT:     "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
 					},
 					StatefulEnv: StatefulEnv{
-						Username:  "tester",
-						BaseDir:   "/ci",
-						BuildsDir: "/ci/builds",
-						CacheDir:  "/ci/cache",
-						ScriptDir: "/ci/script",
+						Username:    "tester",
+						BaseDir:     "/ci",
+						BuildsDir:   "/ci/builds",
+						CacheDir:    "/ci/cache",
+						ScriptDir:   "/ci/script",
+						ProjectPath: "group/project",
 					},
 				}
 				assert.Equal(t, expected, env)

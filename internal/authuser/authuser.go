@@ -107,11 +107,12 @@ func (u UserContext) SharedBuildsDir() bool {
 
 func (u UserContext) BuildState() envparser.StatefulEnv {
 	return envparser.StatefulEnv{
-		Username:  u.username,
-		BaseDir:   u.baseDir,
-		BuildsDir: u.buildsDir,
-		CacheDir:  u.cacheDir,
-		ScriptDir: u.scriptDir,
+		Username:    u.username,
+		BaseDir:     u.baseDir,
+		BuildsDir:   u.buildsDir,
+		CacheDir:    u.cacheDir,
+		ScriptDir:   u.scriptDir,
+		ProjectPath: u.jwt.ProjectPath,
 	}
 }
 
