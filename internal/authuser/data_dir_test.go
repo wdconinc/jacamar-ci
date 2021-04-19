@@ -208,7 +208,9 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				defer os.Unsetenv("CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR")
 			}
 
-			err := tt.user.identifyDirectories(tt.gen, tt.req, tt.claims)
+			tt.user.jwt = tt.claims
+
+			err := tt.user.identifyDirectories(tt.gen, tt.req)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

@@ -7,6 +7,7 @@ package mock_authuser
 import (
 	gomock "github.com/golang/mock/gomock"
 	envparser "gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	gitlabjwt "gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	reflect "reflect"
 )
 
@@ -62,13 +63,12 @@ func (mr *MockAuthorizedMockRecorder) HomeDir() *gomock.Call {
 }
 
 // IntegerID mocks base method
-func (m *MockAuthorized) IntegerID() (int, int, error) {
+func (m *MockAuthorized) IntegerID() (int, int) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "IntegerID")
 	ret0, _ := ret[0].(int)
 	ret1, _ := ret[1].(int)
-	ret2, _ := ret[2].(error)
-	return ret0, ret1, ret2
+	return ret0, ret1
 }
 
 // IntegerID indicates an expected call of IntegerID
@@ -201,4 +201,18 @@ func (m *MockAuthorized) GitLabAccount() string {
 func (mr *MockAuthorizedMockRecorder) GitLabAccount() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GitLabAccount", reflect.TypeOf((*MockAuthorized)(nil).GitLabAccount))
+}
+
+// JobJWT mocks base method
+func (m *MockAuthorized) JobJWT() gitlabjwt.Claims {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "JobJWT")
+	ret0, _ := ret[0].(gitlabjwt.Claims)
+	return ret0
+}
+
+// JobJWT indicates an expected call of JobJWT
+func (mr *MockAuthorizedMockRecorder) JobJWT() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobJWT", reflect.TypeOf((*MockAuthorized)(nil).JobJWT))
 }

@@ -32,6 +32,12 @@ _cfg-env:
     # "auth_token": "jsonError",
     # "federated_username": "fedUser",
     jwt_json_error: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJhdXRoX3Rva2VuIjoianNvbkVycm9yIiwiZmVkZXJhdGVkX3VzZXJuYW1lIjoiZmVkVXNlciIsImpvYl9pZCI6IjEyMyIsIm5hbWVzcGFjZV9pZCI6IjEwMDEiLCJwaXBlbGluZV9pZCI6IjQ1NiIsInByb2plY3RfaWQiOiIyMDAyIiwicHJvamVjdF9wYXRoIjoic2x1Zy90ZXN0IiwidXNlcl9lbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VyX2xvZ2luIjoidXNlciIsInVzZXJfaWQiOiI3ODkiLCJzdWIiOiJqb2JfMTIzIiwiZXhwIjozMjQ5MTgyMDE2MH0.S5psYyCJXwjQd54O19XdrUtt-yfDXwoy3CAH4S-6A2uRx0FbY5lIbjXUKoBkxIpyrk1wuo1g-cc5uHbd4b6lOrzLOmU-TP6eIRE_BZuFrEq25qnbmy2T4gAQLFovUVCMwyDEcTGmmDjWmjZE1NhXS_aLduBe_G8EaBNQRNv3xU1F5ybxRo3dI0AiQKHw6VgE8lrU58rAMemfbkcbc6kBfvCAORuqI8EpBsS0WwU5S5s-xoAM--370eCxnqVViXI5sYAXzntl_xYA4S4HTSWeXVYQfg8EMyEXE-sS5whPDax-sYOEp8xl-p-5vCnIw087k5TOHIsYK2F4HjHu0zhpIQ
+    # "kid": "fail"
+    jwt_fail_id: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImZhaWwifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImV4cCI6MzI0OTE4MjAxNjB9.LG6oQvVNE9o_IbQG2Dyu8oJESVChssxlRhIELdnhxNDCaTY7olVfq9mJnilRr8P_802NNqsWx3QA4rp3d2OrO8MlHv2mYNrJFtu3InFjpiYC-Jy8irhyNoyAOWEVmCa8FNb9L8vWRevbU3fsDi7TghVBLHozoPESSvksbNcux_n4yHX74Wxv0X8D_wF5g9LZM9tmGYyz8KADw4GSqapYPIbNLMM4wHQXP4KpgnKJF-lFShfV-ToMi9W2ApUzysck96cew_eBML_QxsMaJlShhckThppc8xZEUjRMYbrpmDb_oZCpxYxiI26FG3a0J93AD3TwHZJF1evUuGfvWgKB_w
+    # "sub": ""
+    jwt_missing_subject: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsIm5hbWVzcGFjZV9pZCI6IjEwMDEiLCJwaXBlbGluZV9pZCI6IjQ1NiIsInByb2plY3RfaWQiOiIyMDAyIiwidXNlcl9pZCI6Ijc4OSIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwiZXhwIjozMjQ5MTgyMDE2MH0.BgvD69LljCaBMdKtQ4AYLH_4DoOcyTaK1poXs7F3QBkXZwvbFRb-rd9f984NAmiYFjr-Bjvy2sENglDLDMnI8VNo_Y_oSKPNT_kJW0Ofx6cAHMqf0hYotFtY44vTqa2XSHOiMLgttFGsqJPeV_k1J802zRn9LUlzllh6q0S6zDO-nrFjTA_8n3le4lYN6rV4Spi20zzeke5JNHJ-2PwW4SlY0rLyHyfPFqSpij0l8N1ShH2Ww2N9KN_Nb5BlamI66Tpl04Cmz2rYzU0FqhnlritqifjM2hl4crLvjGQGxCN6vQh0RM7XV15u6QWcVYSmWb9gOwbWEJHUCq75iQHvcg
+    # "alg": "HS256"
+    jwt_hs256: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImV4cCI6MzI0OTE4MjAxNjB9.xRgKn057sCnCxh08IebH_DwIr3aremsvzITKayUzKdg
   run:
     env:
       TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
@@ -40,6 +46,8 @@ _cfg-env:
       TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
       TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_default}}'
+      SYSTEM_FAILURE_EXIT_CODE: 2
+      BUILD_FAILURE_EXIT_CODE: 1
 
 _user-home-dir:
   inherits_from: _cfg-env
@@ -156,7 +164,7 @@ config-not-found-obfuscated:
         regex: 'please verify configuration/deployment'
         action: store_true
   result_evaluate:
-    result: 'error_msg'
+    result: 'error_msg and return_value == 2'
 
 config-not-found-unobfuscated:
   summary: Pass an invalid configuration file. Expected unobfuscated error message.
@@ -169,7 +177,7 @@ config-not-found-unobfuscated:
         regex: 'no such file or directory'
         action: store_true
   result_evaluate:
-    result: 'error_msg'
+    result: 'error_msg and return_value == 2'
 
 config-user-blocklist:
   inherits_from: _cfg-env
@@ -183,7 +191,7 @@ config-user-blocklist:
         regex: 'you are currently unauthorized to use this runner'
         action: store_true
   result_evaluate:
-    result: 'error_msg'
+    result: 'error_msg and return_value == 2'
 
 config-group-blocklist:
   inherits_from: _cfg-env
@@ -197,7 +205,7 @@ config-group-blocklist:
         regex: 'you are currently unauthorized to use this runner'
         action: store_true
   result_evaluate:
-    result: 'error_msg'
+    result: 'error_msg and return_value == 2'
 
 config-federation-username:
   inherits_from: _cfg-env
@@ -227,7 +235,7 @@ config-blocklist-unobfuscated:
         regex: 'user, is not on the user allowlist and is in the group blocklist'
         action: store_true
   result_evaluate:
-    result: 'error_msg'
+    result: 'error_msg and return_value == 2'
 
 config-miss-downscope:
   inherits_from: _cfg-env
@@ -243,7 +251,7 @@ config-miss-downscope:
         regex: 'unable to initialize runner mechanism'
         action: store_true
   result_evaluate:
-    result: 'error_msg'
+    result: 'error_msg and return_value == 2'
 
 config-user-root:
   inherits_from: _cfg-env
@@ -259,7 +267,7 @@ config-user-root:
         regex: 'you are currently unauthorized to use this runner'
         action: store_true
   result_evaluate:
-    result: 'error_msg'
+    result: 'error_msg and return_value == 2'
 
 config-complete-authflow:
   inherits_from: _cfg-env
@@ -322,6 +330,22 @@ config-multi-echo-runas:
         action: store_true
   result_evaluate:
     result: 'username and return_value == 0'
+
+config-failed-jwt:
+  inherits_from: _cfg-env
+  summary: Failed to validated jwt (bad KeyID) during config.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_fail_id}}'
+    cmds:
+      - 'jacamar -u config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'unable to parse supplied CI_JOB_JWT'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
 
 ###############################################################################
 # prepare_exec tests
@@ -388,6 +412,22 @@ prepare-verify-uid-gid:
         action: store_true
   result_evaluate:
     result: 'uid and gid and return_value == 0'
+
+prepare-failed-jwt:
+  inherits_from: _user-authorized-setuid
+  summary: Failed to validated (no JWT) jwt during preapre.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: ''
+    cmds:
+      - 'jacamar -u prepare'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'non-standard CI_JOB_JWT detected in environment'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
 
 ###############################################################################
 # run_exec tests
@@ -526,6 +566,22 @@ run-verify-egid-noseccomp:
         action: store_true
   result_evaluate:
     result: 'output and return_value == 0'
+
+run-failed-jwt:
+  inherits_from: _user-authorized-setuid
+  summary: Failed to validated (no subject) jwt during run.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_missing_subject}}'
+    cmds:
+      - 'jacamar -u run /tmp/test.bash prepare_script'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'unable to parse supplied CI_JOB_JWT'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
 
 ###############################################################################
 # cleanup_exec tests
@@ -684,3 +740,19 @@ cleanup-valid-federation:
         action: store_true
   result_evaluate:
     result: 'output'
+
+cleanup-failed-jwt:
+  inherits_from: _cfg-env
+  summary: Failed to validated jwt (HS256) during cleanup.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_hs256}}'
+    cmds:
+      - 'jacamar -u cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'unable to parse supplied CI_JOB_JWT'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg'

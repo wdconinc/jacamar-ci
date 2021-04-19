@@ -2,7 +2,6 @@ package preparations
 
 import (
 	"context"
-	"errors"
 	"io/ioutil"
 	"testing"
 
@@ -155,6 +154,10 @@ func TestNewAuthorizedUser(t *testing.T) {
 
 	curUser, _ := authuser.CurrentUser()
 
+	cfg := mock_configure.NewMockConfigurer(ctrl)
+	cfg.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
+	cfg.EXPECT().General().Return(configure.General{}).AnyTimes()
+
 	ll := logrus.New()
 	ll.Out = ioutil.Discard
 	sysLog := logrus.NewEntry(ll)
@@ -162,6 +165,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 	tests := map[string]prepTests{
 		"process authorized user from available state": {
 			ae: &executors.AbstractExecutor{
+				Cfg: cfg,
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						Username: curUser.Username,
@@ -179,6 +183,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 		},
 		"failed to process authorized user, invalid state": {
 			ae: &executors.AbstractExecutor{
+				Cfg: cfg,
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						Username: "1-invalid-user",
@@ -374,13 +379,8 @@ func Test_NewCommander(t *testing.T) {
 	pass.EXPECT().HomeDir().Return("/home/user").AnyTimes()
 	pass.EXPECT().BuildsDir().Return("/home/user/builds").AnyTimes()
 	pass.EXPECT().CacheDir().Return("/home/user/cache").AnyTimes()
-	pass.EXPECT().IntegerID().Return(1000, 1000, nil).AnyTimes()
+	pass.EXPECT().IntegerID().Return(1000, 1000).AnyTimes()
 	pass.EXPECT().Groups().Return([]uint32{1000}).AnyTimes()
-
-	fail := mock_authuser.NewMockAuthorized(ctrl)
-	fail.EXPECT().Username().Return("user").AnyTimes()
-	fail.EXPECT().HomeDir().Return("/home/user").AnyTimes()
-	fail.EXPECT().IntegerID().Return(1000, 1000, errors.New("simulated error")).AnyTimes()
 
 	// Mock concrete arguments
 	authPrepare := arguments.ConcreteArgs{
@@ -464,16 +464,6 @@ func Test_NewCommander(t *testing.T) {
 			assertError: jacamartst.AssertNoError,
 			assertCommander: func(t *testing.T, cmd command.Commander) {
 				assert.Equal(t, "/usr/bin/jacamar", cmd.CopiedCmd().Path)
-			},
-		},
-		"configuration, setuid run mechanism, error encountered": {
-			ae: &executors.AbstractExecutor{
-				Cfg:  setuid,
-				Auth: fail,
-			},
-			c: authPrepare,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to generate setuid command: simulated error")
 			},
 		},
 	}

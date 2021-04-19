@@ -58,7 +58,7 @@ func Test_establishAbstract(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_logging.NewMockMessenger(ctrl)
-	m.EXPECT().Stderr(gomock.Any(), gomock.Any()).Times(2)
+	m.EXPECT().Stderr(gomock.Any(), gomock.Any()).AnyTimes()
 
 	tests := map[string]jacamarTests{
 		"config_exec - failed to establish job context": {

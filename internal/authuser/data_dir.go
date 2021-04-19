@@ -16,11 +16,7 @@ import (
 // validated user's context is required before invoking this method. No directories
 // are created as part of this process and variables (with the exclusion of $HOME)
 // will not be resolved.
-func (u *UserContext) identifyDirectories(
-	gen configure.General,
-	req envparser.RequiredEnv,
-	jwtClaims gitlabjwt.Claims,
-) error {
+func (u *UserContext) identifyDirectories(gen configure.General, req envparser.RequiredEnv) error {
 	if u.homeDir == "" || u.username == "" {
 		return fmt.Errorf(
 			"incomplete user context detected, aborting build directory identification",
@@ -40,7 +36,7 @@ func (u *UserContext) identifyDirectories(
 
 	u.buildsDir = buildDir(u.baseDir, req)
 	u.cacheDir = cacheDir(u.baseDir)
-	u.scriptDir = scriptDir(u.baseDir, req, jwtClaims)
+	u.scriptDir = scriptDir(u.baseDir, req, u.jwt)
 
 	if gen.CustomBuildDir {
 		u.customBuildsDir(req)

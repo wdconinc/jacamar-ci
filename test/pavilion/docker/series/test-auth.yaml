@@ -21,6 +21,7 @@ series:
       - auth.config-valid-runas
       - auth.config-valid-federation
       - auth.config-multi-echo-runas
+      - auth.config-failed-jwt
 
   auth-prepare-exec:
     depends_on: ['auth-config-exec']
@@ -30,6 +31,7 @@ series:
       - auth.prepare-setuid-valid
       - auth.prepare-root-creation
       - auth.prepare-verify-uid-gid
+      - auth.prepare-failed-jwt
 
   auth-run-exec:
     depends_on: ['auth-prepare-exec']
@@ -42,6 +44,7 @@ series:
       - auth.run-setgid-script
       - auth.run-setgid-directory
       - auth.run-verify-egid-noseccomp
+      - auth.run-failed-jwt
 
   auth-cleanup-exec:
     depends_on: ['auth-run-exec']
@@ -57,6 +60,7 @@ series:
       - auth.cleanup-miss-downscope
       - auth.cleanup-bad-runas-checksum
       - auth.cleanup-valid-federation
+      - auth.cleanup-failed-jwt
 
 ordered: True
 simultaneous: 2

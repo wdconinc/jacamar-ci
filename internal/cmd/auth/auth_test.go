@@ -122,14 +122,14 @@ func Test_rootDirManagement(t *testing.T) {
 	newDir := t.TempDir()
 	create := mock_authuser.NewMockAuthorized(ctrl)
 	create.EXPECT().BaseDir().Return(newDir).AnyTimes()
-	create.EXPECT().IntegerID().Return(0, 0, nil)
+	create.EXPECT().IntegerID().Return(0, 0)
 
 	// chmod on existing directory
 	chmodDir := t.TempDir()
 	_ = os.Chmod(chmodDir, 0770)
 	existing := mock_authuser.NewMockAuthorized(ctrl)
 	existing.EXPECT().BaseDir().Return(chmodDir).AnyTimes()
-	existing.EXPECT().IntegerID().Return(0, 0, nil)
+	existing.EXPECT().IntegerID().Return(0, 0)
 
 	tests := map[string]authTests{
 		"create new directory": {

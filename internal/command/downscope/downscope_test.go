@@ -2,7 +2,6 @@ package downscope
 
 import (
 	"context"
-	"errors"
 	"os/user"
 	"testing"
 
@@ -51,14 +50,8 @@ func mockAuthWorkingID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().Username().Return("user").AnyTimes()
 	m.EXPECT().HomeDir().Return("/home/user").AnyTimes()
-	m.EXPECT().IntegerID().Return(1001, 2002, nil).AnyTimes()
+	m.EXPECT().IntegerID().Return(1001, 2002).AnyTimes()
 	m.EXPECT().Groups().Return([]uint32{1001, 42}).AnyTimes()
-	return m
-}
-
-func mockAuthErrorID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().IntegerID().Return(0, 0, errors.New("error message")).MaxTimes(1)
 	return m
 }
 

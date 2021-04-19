@@ -185,10 +185,7 @@ func rootDirManagement(auth authuser.Authorized) error {
 	}
 
 	// enforce permissions
-	uid, gid, err := auth.IntegerID()
-	if err != nil {
-		return err
-	}
+	uid, gid := auth.IntegerID()
 
 	return os.Chown(dir, uid, gid)
 }

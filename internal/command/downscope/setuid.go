@@ -1,7 +1,6 @@
 package downscope
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -17,7 +16,7 @@ import (
 // runs, via stdin. Runs are always presented with a controlled command environment. Only
 // custom executor defined variables (e.g. CUSTOM_ENV_) will be replicated. It is
 // expected that this is used as part of a Jacamar-Auth application when downscoping is specified.
-func (f Factory) CreateSetuidShell(state envparser.StatefulEnv) (*shell, error) {
+func (f Factory) CreateSetuidShell(state envparser.StatefulEnv) *shell {
 	s := &shell{
 		abs: f.AbsCmdr,
 		cmd: nil,
@@ -26,26 +25,15 @@ func (f Factory) CreateSetuidShell(state envparser.StatefulEnv) (*shell, error) 
 	name, args := command.JacamarCmd(f.Cfg.Auth(), f.Concrete)
 	s.build(name, args...)
 
-	if err := s.targetValidUser(f.AuthUser); err != nil {
-		return nil, fmt.Errorf("unable to generate setuid command: %w", err)
-	}
+	s.targetValidUser(f.AuthUser)
 	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth().Broker.URL != "", state.BrokerToken)
 	s.CommandDir(f.AuthUser.HomeDir())
 
-	return s, nil
+	return s
 }
 
-func (s *shell) targetValidUser(au authuser.Authorized) error {
-	uid, gid, err := au.IntegerID()
-	if err != nil {
-		return err
-	}
-
-	if s.cmd == nil || s.cmd.SysProcAttr == nil {
-		return errors.New(
-			"required cmd structure is nil, ensure proper generation in build()",
-		)
-	}
+func (s *shell) targetValidUser(au authuser.Authorized) {
+	uid, gid := au.IntegerID()
 
 	s.cmd.SysProcAttr.Credential = &syscall.Credential{
 		Uid:         uint32(uid),
@@ -53,8 +41,6 @@ func (s *shell) targetValidUser(au authuser.Authorized) error {
 		Groups:      au.Groups(),
 		NoSetGroups: false,
 	}
-
-	return nil
 }
 
 func safeEnv(au authuser.Authorized, broker bool, brokerToken string) []string {
