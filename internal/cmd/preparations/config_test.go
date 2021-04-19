@@ -44,7 +44,6 @@ func TestConfigExec(t *testing.T) {
 		Username:    "user",
 		ProjectPath: "group/project",
 	}).Times(1)
-	auth.EXPECT().SharedBuildsDir().Return(false).Times(1)
 
 	failAuth := mock_authuser.NewMockAuthorized(ctrl)
 	failAuth.EXPECT().BuildState().Return(envparser.StatefulEnv{}).Times(1)

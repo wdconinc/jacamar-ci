@@ -14,6 +14,8 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/fullauth"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/noauth"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command/downscope"
@@ -22,6 +24,8 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
+
+var estValid func(configure.Options, envparser.ExecutorEnv) (authuser.Validators, error)
 
 // StdError output provided message using mechanism appropriate to the current stage.
 func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, exit func()) {
@@ -64,8 +68,29 @@ func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecu
 
 // NewAuthorizedUser identifies required user context and updates the passed
 // AbstractExecutor. It is expected that the JobContext has been identified prior.
-func NewAuthorizedUser(ae *executors.AbstractExecutor, authFlow bool) error {
-	auth, err := authuser.NewAuthorizedUser(ae.Cfg, ae.Env, ae.SysLog, authFlow)
+func NewAuthorizedUser(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) (err error) {
+	var auth authuser.Authorized
+
+	valid, err := estValid(ae.Cfg.Options(), ae.Env)
+	if err != nil {
+		return err
+	}
+
+	if c.NoAuth {
+		auth, err = noauth.Factory{
+			Env:   ae.Env,
+			Opt:   ae.Cfg.Options(),
+			Valid: valid,
+		}.EstablishUser()
+	} else {
+		auth, err = fullauth.Factory{
+			SysLog: ae.SysLog,
+			Env:    ae.Env,
+			Opt:    ae.Cfg.Options(),
+			Valid:  valid,
+		}.EstablishUser()
+	}
+
 	ae.Auth = auth
 	return err
 }
@@ -192,4 +217,8 @@ func nonAuthLevel(absCmdr *command.AbstractCommander, ae *executors.AbstractExec
 	}
 
 	return factory.CreateBaseShell(ae.Auth)
+}
+
+func init() {
+	estValid = authuser.EstablishValidators
 }

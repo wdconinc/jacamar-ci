@@ -3,6 +3,7 @@ package preparations
 import (
 	"context"
 	"io/ioutil"
+	"os"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -155,8 +156,20 @@ func TestNewAuthorizedUser(t *testing.T) {
 	curUser, _ := authuser.CurrentUser()
 
 	cfg := mock_configure.NewMockConfigurer(ctrl)
-	cfg.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
-	cfg.EXPECT().General().Return(configure.General{}).AnyTimes()
+	cfg.EXPECT().Options().Return(configure.Options{}).AnyTimes()
+
+	invalidRunAs := mock_configure.NewMockConfigurer(ctrl)
+	invalidRunAs.EXPECT().Options().Return(configure.Options{
+		Auth: configure.Auth{
+			RunAs: configure.RunAs{
+				ValidationScript: "/some/file.bash",
+				RunAsVariable:    "RUNAS",
+			},
+		},
+	})
+
+	_ = os.Setenv("CUSTOM_ENV_RUNAS", "$(bad)")
+	defer os.Unsetenv("CUSTOM_ENV_RUNAS")
 
 	ll := logrus.New()
 	ll.Out = ioutil.Discard
@@ -172,6 +185,9 @@ func TestNewAuthorizedUser(t *testing.T) {
 					},
 				},
 				SysLog: sysLog,
+			},
+			c: arguments.ConcreteArgs{
+				NoAuth: true,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -195,12 +211,21 @@ func TestNewAuthorizedUser(t *testing.T) {
 				assert.Error(t, err)
 			},
 		},
+		"failed to establish validator": {
+			ae: &executors.AbstractExecutor{
+				Cfg: invalidRunAs,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+				assert.Contains(t, err.Error(), "failed to establish RunAs validator: invalid user provided account (defined by RUNAS variable)")
+			},
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Only state is analyzed at this time, static 'false'
-			err := NewAuthorizedUser(tt.ae, false)
+			err := NewAuthorizedUser(tt.ae, tt.c)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

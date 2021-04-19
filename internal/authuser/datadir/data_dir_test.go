@@ -1,4 +1,4 @@
-package authuser
+package datadir
 
 import (
 	"os"
@@ -6,8 +6,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
-
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
@@ -15,82 +14,105 @@ import (
 
 type dirTest struct {
 	buildEnv string
-	cfg      configure.Configurer
+	cfg      configure.Options
 	req      envparser.RequiredEnv
-	user     *UserContext
+	user     *authuser.UserContext
 	claims   gitlabjwt.Claims
 
 	assertError       func(*testing.T, error)
-	assertUserContext func(*testing.T, *UserContext)
+	assertUserContext func(*testing.T, *authuser.UserContext)
+}
+
+var testRedEnv envparser.RequiredEnv
+var testRedClaims gitlabjwt.Claims
+
+func init() {
+	testRedEnv = envparser.RequiredEnv{
+		ConcurrentID: "0",
+		JobID:        "123",
+		RunnerShort:  "short",
+	}
+	testRedClaims = gitlabjwt.Claims{
+		ProjectPath: "group/project",
+		UserLogin:   "tester",
+	}
 }
 
 func TestUserContext_identifyDirectories(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	cfgEmpty := mock_configure.NewMockConfigurer(ctrl)
-	cfgEmpty.EXPECT().General().Return(configure.General{}).AnyTimes()
-	cfgEmpty.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
+	cfgEmpty := configure.Options{
+		General: configure.General{},
+		Auth:    configure.Auth{},
+	}
 
-	cfgHome := mock_configure.NewMockConfigurer(ctrl)
-	cfgHome.EXPECT().General().Return(configure.General{
-		DataDir: "$HOME",
-	}).AnyTimes()
-	cfgHome.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
+	cfgHome := configure.Options{
+		General: configure.General{
+			DataDir: "$HOME",
+		},
+		Auth: configure.Auth{},
+	}
 
-	cfgHomeCustom := mock_configure.NewMockConfigurer(ctrl)
-	cfgHomeCustom.EXPECT().General().Return(configure.General{
-		DataDir:        "$HOME",
-		CustomBuildDir: true,
-	}).AnyTimes()
-	cfgHomeCustom.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
+	cfgHomeCustom := configure.Options{
+		General: configure.General{
+			DataDir:        "$HOME",
+			CustomBuildDir: true,
+		},
+		Auth: configure.Auth{},
+	}
 
-	dirCI := mock_configure.NewMockConfigurer(ctrl)
-	dirCI.EXPECT().General().Return(configure.General{
-		DataDir: "/ci",
-	}).AnyTimes()
-	dirCI.EXPECT().Auth().Return(configure.Auth{
-		RootDirCreation: true,
-	}).AnyTimes()
+	dirCI := configure.Options{
+		General: configure.General{
+			DataDir: "/ci",
+		},
+		Auth: configure.Auth{
+			RootDirCreation: true,
+		},
+	}
 
-	dirCICustom := mock_configure.NewMockConfigurer(ctrl)
-	dirCICustom.EXPECT().General().Return(configure.General{
-		DataDir:        "/ci",
-		CustomBuildDir: true,
-	}).AnyTimes()
-	dirCICustom.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
+	dirCICustom := configure.Options{
+		General: configure.General{
+			DataDir:        "/ci",
+			CustomBuildDir: true,
+		},
+		Auth: configure.Auth{},
+	}
 
-	dirCICustomRoot := mock_configure.NewMockConfigurer(ctrl)
-	dirCICustomRoot.EXPECT().General().Return(configure.General{
-		DataDir:        "/ci",
-		CustomBuildDir: true,
-	}).AnyTimes()
-	dirCICustomRoot.EXPECT().Auth().Return(configure.Auth{
-		RootDirCreation: true,
-	}).AnyTimes()
+	dirCICustomRoot := configure.Options{
+		General: configure.General{
+			DataDir:        "/ci",
+			CustomBuildDir: true,
+		},
+		Auth: configure.Auth{
+			RootDirCreation: true,
+		},
+	}
 
-	dirVar := mock_configure.NewMockConfigurer(ctrl)
-	dirVar.EXPECT().General().Return(configure.General{
-		DataDir: "$TEST/something",
-	}).AnyTimes()
-	dirVar.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
+	dirVar := configure.Options{
+		General: configure.General{
+			DataDir: "$TEST/something",
+		},
+		Auth: configure.Auth{},
+	}
 
-	dirVarRoot := mock_configure.NewMockConfigurer(ctrl)
-	dirVarRoot.EXPECT().General().Return(configure.General{
-		DataDir: "$TEST/something",
-	}).AnyTimes()
-	dirVarRoot.EXPECT().Auth().Return(configure.Auth{
-		RootDirCreation: true,
-	}).AnyTimes()
+	dirVarRoot := configure.Options{
+		General: configure.General{
+			DataDir: "$TEST/something",
+		},
+		Auth: configure.Auth{
+			RootDirCreation: true,
+		},
+	}
 
-	testContext := &UserContext{
-		username: "user",
-		homeDir:  "/home/user",
+	testContext := &authuser.UserContext{
+		Username: "user",
+		HomeDir:  "/home/user",
 	}
 
 	tests := map[string]dirTest{
 		"undefined username in UserContext": {
-			user: &UserContext{},
+			user: &authuser.UserContext{},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
@@ -99,9 +121,9 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			},
 		},
 		"undefined homedir in UserContext": {
-			user: &UserContext{
-				username: "user",
-				homeDir:  "",
+			user: &authuser.UserContext{
+				Username: "user",
+				HomeDir:  "",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
@@ -115,21 +137,21 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			cfg:    cfgHome,
 			req:    testRedEnv,
 			claims: testRedClaims,
-			assertUserContext: func(t *testing.T, u *UserContext) {
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
-					t, "/home/user/.jacamar-ci", u.baseDir,
+					t, "/home/user/.jacamar-ci", u.BaseDir,
 					"UserContext - baseDir",
 				)
 				assert.Equal(
-					t, "/home/user/.jacamar-ci/builds/short/000", u.buildsDir,
+					t, "/home/user/.jacamar-ci/builds/short/000", u.BuildsDir,
 					"UserContext - buildsDir",
 				)
 				assert.Equal(
-					t, "/home/user/.jacamar-ci/cache", u.cacheDir,
+					t, "/home/user/.jacamar-ci/cache", u.CacheDir,
 					"UserContext - cacheDir",
 				)
 				assert.Equal(
-					t, "/home/user/.jacamar-ci/scripts/short/000/group/project/123", u.scriptDir,
+					t, "/home/user/.jacamar-ci/scripts/short/000/group/project/123", u.ScriptDir,
 					"UserContext - scriptDir",
 				)
 			},
@@ -140,9 +162,9 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			req:      testRedEnv,
 			claims:   testRedClaims,
 			buildEnv: "/custom/dir",
-			assertUserContext: func(t *testing.T, u *UserContext) {
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
-					t, "/custom/dir/user/builds/short/000", u.buildsDir,
+					t, "/custom/dir/user/builds/short/000", u.BuildsDir,
 					"UserContext - buildsDir",
 				)
 			},
@@ -152,19 +174,19 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			cfg:    dirCI,
 			req:    testRedEnv,
 			claims: testRedClaims,
-			assertUserContext: func(t *testing.T, u *UserContext) {
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
-					t, "/ci/user", u.baseDir,
+					t, "/ci/user", u.BaseDir,
 					"UserContext - baseDir",
 				)
 				assert.Equal(
-					t, "/ci/user/builds/short/000", u.buildsDir,
+					t, "/ci/user/builds/short/000", u.BuildsDir,
 					"UserContext - buildsDir",
 				)
 				assert.Equal(
-					t, "/ci/user/cache", u.cacheDir, "UserContext - cacheDir")
+					t, "/ci/user/cache", u.CacheDir, "UserContext - cacheDir")
 				assert.Equal(
-					t, "/ci/user/scripts/short/000/group/project/123", u.scriptDir,
+					t, "/ci/user/scripts/short/000/group/project/123", u.ScriptDir,
 					"UserContext - scriptDir",
 				)
 			},
@@ -175,9 +197,9 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			req:      testRedEnv,
 			claims:   testRedClaims,
 			buildEnv: "/custom/dir",
-			assertUserContext: func(t *testing.T, u *UserContext) {
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
-					t, "/custom/dir/user/builds/short/000", u.buildsDir,
+					t, "/custom/dir/user/builds/short/000", u.BuildsDir,
 					"UserContext - buildsDir")
 			},
 		},
@@ -199,9 +221,9 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			},
 			req:    testRedEnv,
 			claims: testRedClaims,
-			assertUserContext: func(t *testing.T, u *UserContext) {
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
-					t, "/ci/user/builds/short/000", u.buildsDir,
+					t, "/ci/user/builds/short/000", u.BuildsDir,
 					"UserContext - buildsDir",
 				)
 			},
@@ -211,21 +233,21 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			cfg:    dirCI,
 			req:    testRedEnv,
 			claims: testRedClaims,
-			assertUserContext: func(t *testing.T, u *UserContext) {
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
-					t, "/ci/user", u.baseDir,
+					t, "/ci/user", u.BaseDir,
 					"UserContext - baseDir",
 				)
 				assert.Equal(
-					t, "/ci/user/builds/short/000", u.buildsDir,
+					t, "/ci/user/builds/short/000", u.BuildsDir,
 					"UserContext - buildsDir",
 				)
 				assert.Equal(
-					t, "/ci/user/cache", u.cacheDir,
+					t, "/ci/user/cache", u.CacheDir,
 					"UserContext - cacheDir",
 				)
 				assert.Equal(
-					t, "/ci/user/scripts/short/000/group/project/123", u.scriptDir,
+					t, "/ci/user/scripts/short/000/group/project/123", u.ScriptDir,
 					"UserContext - scriptDir",
 				)
 			},
@@ -235,9 +257,9 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			cfg:    dirVar,
 			req:    testRedEnv,
 			claims: testRedClaims,
-			assertUserContext: func(t *testing.T, u *UserContext) {
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
-					t, "$TEST/something/user", u.baseDir,
+					t, "$TEST/something/user", u.BaseDir,
 					"UserContext - baseDir",
 				)
 			},
@@ -265,13 +287,13 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			if tt.buildEnv != "" {
-				os.Setenv("CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR", tt.buildEnv)
+				_ = os.Setenv("CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR", tt.buildEnv)
 				defer os.Unsetenv("CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR")
 			}
 
-			tt.user.jwt = tt.claims
+			tt.user.JWT = tt.claims
 
-			err := tt.user.identifyDirectories(tt.cfg, tt.req)
+			err := IdentifyDirectories(tt.user, tt.cfg, tt.req)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

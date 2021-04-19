@@ -54,20 +54,16 @@ all:
 
 .PHONY: build
 build:
-	$(MAKE) build-dynamic
-
-.PHONY: build-dynamic
-build-dynamic:
 	mkdir -p ${BUILDDIR}
-	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -tags netgo -o ${BUILDDIR}jacamar cmd/jacamar/main.go
 	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -tags netgo -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
+	CGO_ENABLED=0 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -tags netgo,osusergo,getent -o ${BUILDDIR}jacamar cmd/jacamar/main.go
 
 # build-static should only be used to testing purposes
 .PHONY: build-static
 build-static:
 	mkdir -p ${BUILDDIR}
-	${GOCMD} build -trimpath -ldflags "${LDFLAGS} -linkmode external -extldflags -static" -tags netgo,getent -o ${BUILDDIR}jacamar cmd/jacamar/main.go
 	${GOCMD} build -trimpath -ldflags "${LDFLAGS} -linkmode external -extldflags -static" -tags netgo,getent -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
+	CGO_ENABLED=0 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -tags netgo,osusergo,getent -o ${BUILDDIR}jacamar cmd/jacamar/main.go
 
 .PHONY: install
 install:

@@ -60,7 +60,7 @@ func configJSON(ae *executors.AbstractExecutor) (string, error) {
 	p := &proj{
 		Builds:   ae.Runner.BuildsDir(),
 		Cache:    ae.Runner.CacheDir(),
-		Share:    ae.Auth.SharedBuildsDir(),
+		Share:    false,
 		Hostname: host,
 		State:    state,
 		Driver: map[string]string{

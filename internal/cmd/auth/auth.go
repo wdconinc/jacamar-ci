@@ -76,7 +76,7 @@ func establishAbstract(
 
 	ae.Msg = msg
 
-	err = preparations.NewAuthorizedUser(ae, true)
+	err = preparations.NewAuthorizedUser(ae, c)
 	if err != nil {
 		return nil, errorhandling.NewAuthError(err)
 	}
@@ -104,7 +104,7 @@ func brokerService(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) err
 		reg := brokercomms.NewJob(ae.Cfg.Auth().Broker, ae.Env.RequiredEnv, ae.Auth)
 
 		if err := reg.PostJob(); err != nil {
-			err = fmt.Errorf("Failed to establish NewJob for broker service: %w", err)
+			err = fmt.Errorf("failed to establish NewJob for broker service: %w", err)
 			ae.SysLog.Error(err)
 			return err
 		}
