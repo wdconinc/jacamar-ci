@@ -184,3 +184,20 @@ func (mr *MockRunnerMockRecorder) CacheDir() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CacheDir", reflect.TypeOf((*MockRunner)(nil).CacheDir))
 }
+
+// ModifyCmd mocks base method
+func (m *MockRunner) ModifyCmd(name string, arg ...string) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{name}
+	for _, a := range arg {
+		varargs = append(varargs, a)
+	}
+	m.ctrl.Call(m, "ModifyCmd", varargs...)
+}
+
+// ModifyCmd indicates an expected call of ModifyCmd
+func (mr *MockRunnerMockRecorder) ModifyCmd(name interface{}, arg ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{name}, arg...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ModifyCmd", reflect.TypeOf((*MockRunner)(nil).ModifyCmd), varargs...)
+}

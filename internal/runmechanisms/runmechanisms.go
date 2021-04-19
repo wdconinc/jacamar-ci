@@ -45,4 +45,6 @@ type Runner interface {
 	BuildsDir() string
 	// CacheDir returns the directory for reporting to GitLab.
 	CacheDir() string
+	// ModifyCmd updates the underlying execute the named program with the given arguments.
+	ModifyCmd(name string, arg ...string)
 }

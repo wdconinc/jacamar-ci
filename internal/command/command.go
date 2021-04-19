@@ -44,6 +44,8 @@ type Commander interface {
 	AppendEnv([]string)
 	// CopiedCmd returns a copy of the underlying raw command.
 	CopiedCmd() *exec.Cmd
+	// ModifyCmd updates the underlying execute the named program with the given arguments.
+	ModifyCmd(name string, arg ...string)
 }
 
 // AbstractCommander organizes configurations for all Runner interface. Each can

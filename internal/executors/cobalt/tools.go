@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
@@ -52,9 +53,7 @@ func exitStatus(log string) (es string, err error) {
 }
 
 func summarizeErrors(log, id string, msg logging.Messenger) {
-	key := strings.TrimSpace(strings.ToLower(os.Getenv(summaryVar)))
-
-	if key == "true" || key == "1" {
+	if envparser.TrueEnvVar(summaryVar) {
 		log, _ = filepath.Abs(log)
 		/* #nosec */
 		// variable file path required

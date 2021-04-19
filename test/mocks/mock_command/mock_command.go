@@ -128,3 +128,20 @@ func (mr *MockCommanderMockRecorder) CopiedCmd() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CopiedCmd", reflect.TypeOf((*MockCommander)(nil).CopiedCmd))
 }
+
+// ModifyCmd mocks base method
+func (m *MockCommander) ModifyCmd(name string, arg ...string) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{name}
+	for _, a := range arg {
+		varargs = append(varargs, a)
+	}
+	m.ctrl.Call(m, "ModifyCmd", varargs...)
+}
+
+// ModifyCmd indicates an expected call of ModifyCmd
+func (mr *MockCommanderMockRecorder) ModifyCmd(name interface{}, arg ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{name}, arg...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ModifyCmd", reflect.TypeOf((*MockCommander)(nil).ModifyCmd), varargs...)
+}

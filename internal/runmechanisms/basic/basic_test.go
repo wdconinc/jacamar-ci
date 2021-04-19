@@ -50,6 +50,7 @@ func TestNewMechanism(t *testing.T) {
 	mCmdr.EXPECT().CommandDir(stdin).Times(1)
 	mCmdr.EXPECT().SigtermReceived().Return(false).AnyTimes()
 	mCmdr.EXPECT().PipeOutput(script).Return(nil).Times(1)
+	mCmdr.EXPECT().ModifyCmd("/bin/bash", []string{"--noprofile"}).Times(1)
 
 	mAuth := mock_authuser.NewMockAuthorized(ctrl)
 	mAuth.EXPECT().BuildsDir().Return("/builds/dir").Times(2)
@@ -67,6 +68,7 @@ func TestNewMechanism(t *testing.T) {
 		_, _ = r.ReturnOutput(stdin)
 		r.CommandDir(stdin)
 		r.SigtermReceived()
+		r.ModifyCmd("/bin/bash", "--noprofile")
 		assert.Equal(t, "/builds/dir", r.BuildsDir())
 		assert.Equal(t, "/cache/dir", r.CacheDir())
 	})

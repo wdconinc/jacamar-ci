@@ -7,7 +7,9 @@ import (
 	"sync"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 )
@@ -41,6 +43,14 @@ func (e *executor) Run() error {
 	if !(e.absExec.Stage == "step_script" || e.absExec.Stage == "build_script") {
 		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
 	}
+
+	// Modify command and create login script for submission to qsub,
+	// to account for limited environment.
+	e.absExec.Runner.ModifyCmd(command.IdentifyShell(e.absExec.Cfg.General()))
+	if err := augmenter.LoginShellScript(e.absExec.ScriptPath); err != nil {
+		return fmt.Errorf("failed to updated Cobalt job script: %w", err)
+	}
+
 	return e.runCobalt()
 }
 
