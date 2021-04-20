@@ -7,7 +7,9 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -17,13 +19,17 @@ import (
 )
 
 type shell struct {
-	abs *command.AbstractCommander
-	cmd *exec.Cmd
+	Mutex sync.Mutex
+	abs   *command.AbstractCommander
+	cmd   *exec.Cmd
 }
 
 func (s *shell) PipeOutput(stdin string) error {
 	cmd := &exec.Cmd{}
+
+	s.Mutex.Lock()
 	s.abs.CloneCmd(s.cmd, cmd)
+	s.Mutex.Unlock()
 
 	var stdoutBuf, stderrBuf bytes.Buffer
 	cmd.Stdout = io.MultiWriter(os.Stdout, &stdoutBuf)
@@ -35,7 +41,10 @@ func (s *shell) PipeOutput(stdin string) error {
 
 func (s *shell) ReturnOutput(stdin string) (string, error) {
 	cmd := &exec.Cmd{}
+
+	s.Mutex.Lock()
 	s.abs.CloneCmd(s.cmd, cmd)
+	s.Mutex.Unlock()
 
 	var b bytes.Buffer
 	cmd.Stdout = &b
@@ -51,7 +60,9 @@ func (s *shell) ReturnOutput(stdin string) (string, error) {
 }
 
 func (s *shell) CommandDir(dir string) {
+	s.Mutex.Lock()
 	s.cmd.Dir = dir
+	s.Mutex.Unlock()
 }
 
 func (s *shell) RequestContext() context.Context {
@@ -68,8 +79,24 @@ func (s *shell) AppendEnv(e []string) {
 
 func (s *shell) CopiedCmd() *exec.Cmd {
 	cmd := &exec.Cmd{}
+
+	s.Mutex.Lock()
 	s.abs.CloneCmd(s.cmd, cmd)
+	s.Mutex.Unlock()
+
 	return cmd
+}
+
+func (s *shell) ModifyCmd(name string, arg ...string) {
+	s.Mutex.Lock()
+	s.cmd.Path = name
+	s.cmd.Args = append([]string{name}, arg...)
+	if filepath.Base(name) == name {
+		if lp, err := exec.LookPath(name); err == nil {
+			s.cmd.Path = lp
+		}
+	}
+	s.Mutex.Unlock()
 }
 
 func (s *shell) build(name string, arg ...string) {

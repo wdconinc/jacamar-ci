@@ -85,7 +85,7 @@ func Fetcher(stateReq bool) (ExecutorEnv, error) {
 		return je, err
 	}
 
-	encoded, err := verifyJWTFromat()
+	encoded, err := verifyJWTFormat()
 	if err != nil {
 		return je, err
 	}

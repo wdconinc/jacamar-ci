@@ -114,6 +114,10 @@ func (m *mechanism) TransferScript(
 	return nil
 }
 
+func (m *mechanism) ModifyCmd(name string, arg ...string) {
+	m.cmdr.ModifyCmd(name, arg...)
+}
+
 func brokerRules(
 	rules *augmenter.Rules,
 	env envparser.ExecutorEnv,

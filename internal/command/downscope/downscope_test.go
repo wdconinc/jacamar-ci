@@ -253,4 +253,10 @@ func Test_MiscInterface(t *testing.T) {
 		assert.NotNil(t, got)
 		assert.Equal(t, "/usr/bin/env", got.Path)
 	})
+	t.Run("command not modified", func(t *testing.T) {
+		got := s.CopiedCmd()
+		s.ModifyCmd("date")
+		assert.NotNil(t, s.cmd)
+		assert.Equal(t, got, s.cmd)
+	})
 }

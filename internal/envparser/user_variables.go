@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"regexp"
+	"strings"
 )
 
 // TrustJobToken returns the CI Job Token as provided by the runner.
@@ -11,9 +12,22 @@ func TrustJobToken() string {
 	return os.Getenv("TRUSTED_CI_JOB_TOKEN")
 }
 
-// verifyJWTFromat checks the encoded JWT against regular expression and
+// TrueEnvVar check if variable 'true' or '1'.
+func TrueEnvVar(key string) bool {
+	val, present := os.LookupEnv(key)
+	if present {
+		val = strings.ToLower(strings.TrimSpace(val))
+		if val == "true" || val == "1" {
+			return true
+		}
+	}
+
+	return false
+}
+
+// verifyJWTFormat checks the encoded JWT against regular expression and
 // returns if conditions meet.
-func verifyJWTFromat() (string, error) {
+func verifyJWTFormat() (string, error) {
 	encoded, found := os.LookupEnv(UserEnvPrefix + "CI_JOB_JWT")
 	// JWT is not required in all cases, when required and not present
 	// it'll fail later with a more helpful error message.
