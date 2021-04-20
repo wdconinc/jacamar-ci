@@ -33,6 +33,7 @@ _user-home-dir:
       JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
 
 _user-authorized-su:
   inherits_from: _user-home-dir
@@ -59,6 +60,7 @@ _root-dir-creation:
       JACAMAR_CI_CACHE_DIR: /dir/test/user/cache
       JACAMAR_CI_SCRIPT_DIR: /dir/test/user/scripts/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
       # test/pavilion/docker/configs/su/pre_dir_creation.toml
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2Rpci90ZXN0IgogIHJldGFpbl9sb2dzID0gZmFsc2UKICBjdXN0b21fYnVpbGRfZGlyID0gZmFsc2UKICBraWxsX3RpbWVvdXQgPSAiMTBzIgogIHNoZWxsX3BhdGggPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzdSIKICBqYWNhbWFyX3BhdGggPSAiIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSA1MDAwCiAgbGlzdHNfcHJlX3ZhbGlkYXRpb24gPSBmYWxzZQogIHJvb3RfZGlyX2NyZWF0aW9uID0gdHJ1ZQogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdmFsaWRhdGlvbl9wbHVnaW4gPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogICAgRmVkZXJhdGVkID0gZmFsc2UKICBbYXV0aC5icm9rZXJdCiAgICB1cmwgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5zZWNjb21wXQogICAgZGlzYWJsZWQgPSBmYWxzZQo=
 

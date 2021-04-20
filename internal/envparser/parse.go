@@ -59,6 +59,7 @@ type StatefulEnv struct {
 	SharedGroup string `key:"JACAMAR_CI_SHARED_GROUP" required:"false"` // ValidUser.SharedGroup
 	Username    string `key:"JACAMAR_CI_AUTH_USERNAME" required:"true"` // ValidUser.UserName
 	BrokerToken string `key:"JACAMAR_CI_BROKER_TOKEN" required:"false"` // Brokercomms
+	ProjectPath string `key:"JACAMAR_CI_PROJECT_PATH" required:"false"` // jwt.project_path
 }
 
 // ExecutorEnv maintains a view of all environment variables that are necessary for

@@ -112,11 +112,12 @@ func Test_Authorized_Interface(t *testing.T) {
 	assert.Equal(t, "cacheDir", u.CacheDir(), "CacheDir()")
 	assert.Equal(t, "scriptDir", u.ScriptDir(), "ScriptDir()")
 	assert.Equal(t, envparser.StatefulEnv{
-		BaseDir:   "baseDir",
-		BuildsDir: "buildsDir",
-		CacheDir:  "cacheDir",
-		ScriptDir: "scriptDir",
-		Username:  "username",
+		BaseDir:     "baseDir",
+		BuildsDir:   "buildsDir",
+		CacheDir:    "cacheDir",
+		ScriptDir:   "scriptDir",
+		Username:    "username",
+		ProjectPath: "group/project",
 	}, u.BuildState(), "BuildState()")
 	assert.Equal(t, "Running as username UID: 1000 GID: 2000\n", u.PrepareNotification(), "PrepareNotification()")
 	assert.False(t, u.SharedBuildsDir(), "shared builds directory should always remain false")
