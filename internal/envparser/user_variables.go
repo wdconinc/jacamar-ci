@@ -12,6 +12,11 @@ func TrustJobToken() string {
 	return os.Getenv("TRUSTED_CI_JOB_TOKEN")
 }
 
+// GitTrace if Git's tracing/debug is expected.
+func GitTrace() bool {
+	return TrueEnvVar(UserEnvPrefix + "GIT_TRACE")
+}
+
 // TrueEnvVar check if variable 'true' or '1'.
 func TrueEnvVar(key string) bool {
 	val, present := os.LookupEnv(key)

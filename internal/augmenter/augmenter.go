@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 )
 
 // Rules defines strict regulations for any actions that will be directed towards a
@@ -50,11 +52,11 @@ type Rules struct {
 }
 
 const (
-	gitFetch   = `$\'git\' "fetch" "origin"`
-	gitRemote  = `$\'git\' "remote"`
-	gitCIUser  = `gitlab-ci-token`
-	gitHelpers = `$\'git\' "config" "--local" "credential.helper" "\"\""\n`
 	artifacts  = `$\'gitlab-runner\' "artifacts-`
+	gitCIUser  = `gitlab-ci-token`
+	gitConfigs = `$\'git\' "config" "-f"`
+	gitHelpers = `"credential.helper" "\"\""\n`
+	gitRemote  = `$\'git\' "remote"`
 )
 
 // JobScript accepts a filepath  of a CI job script as well as the associated
@@ -131,7 +133,7 @@ func (r Rules) restrictCmdLine(stage string, env envparser.ExecutorEnv, eval []s
 	if potentialGitStage(stage) {
 		eval = append(eval, "")
 		copy(eval[2:], eval[1:])
-		eval[1] = `export GIT_ASKPASS=$\'` + GitAskpassFile(env) + `\'`
+		eval[1] = `export GIT_ASKPASS=$\'` + gitAskpassFile(env) + `\'`
 	}
 
 	if stage == "get_sources" {
@@ -172,11 +174,34 @@ func replaceSlice(s []string, old, new string) []string {
 	return s
 }
 
-// restrictUserCreds realizes the specific implementation of the AllowUserCredentials rule.
+// restrictUserCreds realizes the specific implementation of the AllowUserCredentials rule by identifying and
+// updating an identifiable Git configuration rule in the appropriate script:
+// `$\'git\' "config" "-f" "/builds-dir/project.tmp/git-template/config" "???"\n`
+// Since the target configuration file directory is not known we extract it from a matching command and
+// use it when constructing the required configurations. If no matching command found the process
+// will complete without error/modification to the slice under evaluation..
 func (r Rules) restrictUserCreds(eval []string) []string {
+	updated := false // If eval has been updated and process can be stopped?
+
 	for i := range eval {
-		if strings.HasPrefix(eval[len(eval)-1-i], gitFetch) {
-			eval[len(eval)-1-i] = gitHelpers + eval[len(eval)-1-i]
+		if strings.HasPrefix(eval[len(eval)-1-i], gitConfigs) {
+			tmpLine := strings.Replace(eval[len(eval)-1-i], gitConfigs, "", 1)
+			splits := strings.SplitN(tmpLine, `"`, -1)
+			for _, entry := range splits {
+				if strings.Contains(entry, "git-template") {
+					eval[len(eval)-1-i] = strings.Join([]string{
+						gitConfigs,
+						entry,
+						gitHelpers,
+						eval[len(eval)-1-i],
+					}, " ")
+					updated = true
+				}
+			}
+		}
+
+		if updated {
+			break
 		}
 	}
 	return eval
@@ -245,46 +270,53 @@ func artifactsExportToken(s string) string {
 // is set. Invoking this function is required to realize the AllowUserCredentials
 // rule but remain distinct to support distinct workflows that come with
 // executing CI on a behalf of a user.
-func CreateGitAskpass(env envparser.ExecutorEnv) error {
-	var sb strings.Builder
-
-	sb.WriteString(env.StatefulEnv.BuildsDir)
-	sb.WriteString("/.credentials")
-	if _, err := os.Stat(sb.String()); os.IsNotExist(err) {
-		// Create the missing folder.
-		if err := os.Mkdir(filepath.Clean(sb.String()), 0700); err != nil {
+func CreateGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger) error {
+	gitFP := gitAskpassFile(env)
+	credFolder := strings.TrimSuffix(gitFP, "/pass")
+	if _, err := os.Stat(credFolder); os.IsNotExist(err) {
+		// Create the missing folders.
+		if err := os.MkdirAll(credFolder, usertools.FilePermissions); err != nil {
 			return err
 		}
 	}
 
-	sb.WriteString("/pass-")
-	sb.WriteString(env.RequiredEnv.JobID)
+	gitContents := fmt.Sprintf("#!/usr/bin/env bash\n\nbuiltin echo %s\n", env.RequiredEnv.JobToken)
 
-	/* #nosec */
-	// creating script, 700 permissions required
-	file, err := os.OpenFile(filepath.Clean(sb.String()), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0700)
-	if err != nil {
+	if err := usertools.CreateScript(gitFP, gitContents); err != nil {
 		return err
 	}
 
-	_, err = file.WriteString(
-		fmt.Sprintf("#!/usr/bin/env bash\n\nbuiltin echo %s", env.RequiredEnv.JobToken),
-	)
-	if err != nil {
-		_ = file.Close()
-		return err
+	if envparser.GitTrace() {
+		msg.Stdout("GIT_ASKPASS script created created: %s", gitFP)
 	}
 
-	return file.Close()
+	return nil
 }
 
-// GitAskpassFile returns the fully path to any credentials script created for the job.
-func GitAskpassFile(env envparser.ExecutorEnv) string {
-	var sb strings.Builder
+// CleanupGitAskpass removes the previously creates GIT_ASKPASS related script. Any error
+// encountered in the process will be ignored.
+func CleanupGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger) {
+	if env.StatefulEnv.BuildsDir != "" {
+		file := gitAskpassFile(env)
+		if _, err := os.Stat(file); err == nil {
+			err = os.Remove(file)
+			if err == nil && envparser.GitTrace() {
+				msg.Stdout("GIT_ASKPASS script removed: %s", file)
+			}
+		}
+	}
+}
 
+// gitAskpassFile returns the fully path to any credentials script created for the job.
+func gitAskpassFile(env envparser.ExecutorEnv) string {
+	var sb strings.Builder
 	sb.WriteString(env.StatefulEnv.BuildsDir)
-	sb.WriteString("/.credentials/pass-")
-	sb.WriteString(env.RequiredEnv.JobID)
+	sb.WriteString("/.credentials/")
+	if env.StatefulEnv.ProjectPath != "" {
+		sb.WriteString(env.StatefulEnv.ProjectPath)
+		sb.WriteString("/")
+	}
+	sb.WriteString("pass")
 
 	return filepath.Clean(sb.String())
 }

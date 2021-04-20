@@ -35,3 +35,31 @@ func PreCleanupVerification(a authuser.Authorized) error {
 	}
 	return nil
 }
+
+// CreateScript generates a script with the specified content and 700 permissions.
+func CreateScript(filepath, contents string) error {
+	return generateFile(filepath, contents, FilePermissions)
+}
+
+// CreateFile generates a file with the specified content and 600 permissions.
+func CreateFile(filepath, contents string) error {
+	return generateFile(filepath, contents, 0600)
+}
+
+func generateFile(filepath, contents string, perm os.FileMode) error {
+	file, err := os.OpenFile(filepath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, perm)
+	if err != nil {
+		return err
+	}
+
+	_, err = file.WriteString(contents)
+	if err != nil {
+		_ = file.Close()
+		return err
+	}
+
+	// OpenFile observes umask, we should attempt to modify just in case.
+	_ = os.Chmod(filepath, perm)
+
+	return file.Close()
+}

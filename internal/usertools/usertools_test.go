@@ -1,6 +1,7 @@
 package usertools
 
 import (
+	"os"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -61,4 +62,26 @@ func Test_PreCleanupVerification(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_FileGeneration(t *testing.T) {
+	t.Run("create script", func(t *testing.T) {
+		file := t.TempDir() + "/CreateScript"
+		err := CreateScript(file, `hello world`)
+		assert.NoError(t, err, "CreateScript()")
+
+		f, err := os.Stat(file)
+		assert.NoError(t, err, "Stat(file)")
+		assert.Equal(t, "-rwx------", f.Mode().String())
+	})
+
+	t.Run("create file", func(t *testing.T) {
+		file := t.TempDir() + "/CreateFile"
+		err := CreateFile(file, `hello world`)
+		assert.NoError(t, err, "CreateFile()")
+
+		f, err := os.Stat(file)
+		assert.NoError(t, err, "Stat(file)")
+		assert.Equal(t, "-rw-------", f.Mode().String())
+	})
 }

@@ -9,17 +9,22 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
 type rTests struct {
 	stage    string
 	filepath string
 	token    string
+	eval     []string
 
 	env envparser.ExecutorEnv
+	msg logging.Messenger
 	r   Rules
 
 	mockSomething func(*testing.T, string)
@@ -107,7 +112,7 @@ exit 0
 				assert.NoError(t, err, "functional script expected")
 				assert.Equal(
 					t,
-					"/builds/0/test/.credentials/pass-202\n",
+					"/builds/0/test/.credentials/pass\n",
 					string(out),
 					"expected variables not removed",
 				)
@@ -205,7 +210,7 @@ exit 0
 				cmd.Stdin = bytes.NewBufferString(s)
 				out, err := cmd.CombinedOutput()
 				assert.NoError(t, err, "functional script expected")
-				assert.Equal(t, "/builds/0/test/.credentials/pass-606\n", string(out))
+				assert.Equal(t, "/builds/0/test/.credentials/pass\n", string(out))
 			},
 		},
 	}
@@ -264,6 +269,15 @@ func Test_openScript(t *testing.T) {
 }
 
 func TestCreateGitAskpass(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	os.Setenv("CUSTOM_ENV_GIT_TRACE", "1")
+	defer os.Unsetenv("CUSTOM_ENV_GIT_TRACE")
+
+	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Stdout("GIT_ASKPASS script created created: %s", gomock.Any()).AnyTimes()
+
 	tempDir, err := ioutil.TempDir(t.TempDir(), "gitaskpass")
 	assert.NoError(t, err)
 	_ = os.Mkdir(tempDir+"/.credentials", 0700)
@@ -280,16 +294,6 @@ func TestCreateGitAskpass(t *testing.T) {
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
-			},
-		},
-		"directory does not exist": {
-			env: envparser.ExecutorEnv{
-				StatefulEnv: envparser.StatefulEnv{
-					BuildsDir: "/does/not/exist",
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "mkdir /does/not/exist/.credentials: no such file or directory")
 			},
 		},
 		"generate valid credentials script": {
@@ -340,7 +344,7 @@ func TestCreateGitAskpass(t *testing.T) {
 				tt.mockSomething(t, tt.env.StatefulEnv.BuildsDir)
 			}
 
-			err := CreateGitAskpass(tt.env)
+			err := CreateGitAskpass(tt.env, msg)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -348,7 +352,7 @@ func TestCreateGitAskpass(t *testing.T) {
 
 			if tt.assertString != nil {
 				// Overload in this case to support file verification.
-				tt.assertString(t, GitAskpassFile(tt.env))
+				tt.assertString(t, gitAskpassFile(tt.env))
 			}
 		})
 	}
@@ -412,17 +416,18 @@ func Test_artifactsExportToken(t *testing.T) {
 	}
 }
 
-func TestGitAskpassFile(t *testing.T) {
+func Test_gitAskpassFile(t *testing.T) {
 	t.Run("ensure default credentials folder returned", func(t *testing.T) {
-		got := GitAskpassFile(envparser.ExecutorEnv{
+		got := gitAskpassFile(envparser.ExecutorEnv{
 			StatefulEnv: envparser.StatefulEnv{
-				BuildsDir: "/builds/dir/",
+				BuildsDir:   "/builds/dir/",
+				ProjectPath: "group/sub/project",
 			},
 			RequiredEnv: envparser.RequiredEnv{
 				JobID: "101",
 			},
 		})
-		assert.Equal(t, "/builds/dir/.credentials/pass-101", got, "no suffix provided")
+		assert.Equal(t, "/builds/dir/.credentials/group/sub/project/pass", got, "no suffix provided")
 	})
 }
 
@@ -535,4 +540,77 @@ exit 0
 			}
 		})
 	}
+}
+
+func TestRules_restrictUserCreds(t *testing.T) {
+	tests := map[string]rTests{
+		"update get_sources script": {
+			eval: []string{
+				`export CI_RUNNER_EXECUTABLE_ARCH=$\'linux/amd64\'\n`,
+				`export GIT_LFS_SKIP_SMUDGE=1\n`,
+				`echo $\'\\x1b[32;1mFetching changes with git depth set to 50...\\x1b[0;m\'\n`,
+				`$\'mkdir\' "-p" "/tmp/user/scratch-space.tmp/git-template"\n`,
+				`$\'git\' "config" "-f" "/tmp/user/scratch-space.tmp/git-template/config" "fetch.recurseSubmodules" "false"\n`,
+				`$\'git\' "config" "-f" "/tmp/user/scratch-space.tmp/git-template/config" "http.https://gitlab.example.com.sslCAInfo" "$CI_SERVER_TLS_CA_FILE"\n`,
+				`$\'git\' "init" "/tmp/user/scratch-space" "--template" "/tmp/user/scratch-space.tmp/git-template"\n$\'cd\' "/tmp/user/scratch-space"\n`,
+				`if $\'git\' "remote" "add" "origin" "https://gitlab-ci-token:ciJobToken@gitlab.example.com/user/scratch-space.git" >/dev/null 2>/dev/null; then\n`,
+			},
+			assertSlice: func(t *testing.T, i []string) {
+				assert.Len(t, i, 8)
+				assert.Contains(t, i[5], "credential.helper")
+			},
+		},
+		"empty eval provided": {
+			eval: []string{},
+			assertSlice: func(t *testing.T, i []string) {
+				assert.Len(t, i, 0)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			got := tt.r.restrictUserCreds(tt.eval)
+
+			if tt.assertSlice != nil {
+				tt.assertSlice(t, got)
+			}
+		})
+	}
+}
+
+func TestCleanupGitAskpass(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	t.Run("no builds directory defined (lacking state)", func(t *testing.T) {
+		// Nothing should occur...
+		CleanupGitAskpass(envparser.ExecutorEnv{}, nil)
+	})
+	t.Run("file cannot be removed", func(t *testing.T) {
+		// Nothing should occur...
+		CleanupGitAskpass(envparser.ExecutorEnv{}, nil)
+	})
+	t.Run("file removed, GIT_TRACE", func(t *testing.T) {
+		folder := t.TempDir()
+		env := envparser.ExecutorEnv{
+			StatefulEnv: envparser.StatefulEnv{
+				BuildsDir: folder,
+			},
+		}
+
+		err := CreateGitAskpass(env, nil)
+		if err != nil {
+			assert.NoError(t, err, "error generating test files")
+			return
+		}
+
+		_ = os.Setenv("CUSTOM_ENV_GIT_TRACE", "1")
+		defer os.Unsetenv("CUSTOM_ENV_GIT_TRACE")
+
+		msg := mock_logging.NewMockMessenger(ctrl)
+		msg.EXPECT().Stdout("GIT_ASKPASS script removed: %s", gomock.Any())
+
+		CleanupGitAskpass(env, msg)
+	})
 }

@@ -65,3 +65,34 @@ func TestTrueEnvVar(t *testing.T) {
 		})
 	}
 }
+
+func TestGitTrace(t *testing.T) {
+	tests := map[string]envTests{
+		"Undefined GIT_TRACE env": {
+			assertBoolean: func(t *testing.T, b bool) {
+				assert.False(t, b)
+			},
+		},
+		"Defined true GIT_TRACE env": {
+			targetEnv: map[string]string{
+				UserEnvPrefix + "GIT_TRACE": "true",
+			},
+			assertBoolean: func(t *testing.T, b bool) {
+				assert.True(t, b)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			jacamartst.SetEnv(tt.targetEnv)
+			defer jacamartst.UnsetEnv(tt.targetEnv)
+
+			got := GitTrace()
+
+			if tt.assertBoolean != nil {
+				tt.assertBoolean(t, got)
+			}
+		})
+	}
+}
