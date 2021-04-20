@@ -54,8 +54,17 @@ all:
 
 .PHONY: build
 build:
+	$(MAKE) build-dynamic
+
+.PHONY: build-dynamic
+build-dynamic:
 	mkdir -p ${BUILDDIR}
-	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
+	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -tags netgo -o ${BUILDDIR}jacamar cmd/jacamar/main.go
+
+.PHONY: build-static
+build-static:
+	mkdir -p ${BUILDDIR}
+	${GOCMD} build -trimpath -ldflags "${LDFLAGS} -linkmode external -extldflags -static" -tags netgo,getent -o ${BUILDDIR}jacamar cmd/jacamar/main.go
 
 .PHONY: install
 install:
@@ -98,7 +107,7 @@ runner-release:
 
 .PHONY: test 
 test:
-	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -timeout 2m -v ./... \
+	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -tags netgo -timeout 2m -v ./... \
 		&& ${GOCMD} tool cover -func=${COVER_REPORT}
 
 .PHONY: test-docker
