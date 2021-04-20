@@ -1,6 +1,7 @@
 package authuser
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -16,16 +17,21 @@ import (
 // validated user's context is required before invoking this method. No directories
 // are created as part of this process and variables (with the exclusion of $HOME)
 // will not be resolved.
-func (u *UserContext) identifyDirectories(gen configure.General, req envparser.RequiredEnv) error {
+func (u *UserContext) identifyDirectories(cfg configure.Configurer, req envparser.RequiredEnv) error {
 	if u.homeDir == "" || u.username == "" {
 		return fmt.Errorf(
 			"incomplete user context detected, aborting build directory identification",
 		)
 	}
 
+	gen := cfg.General()
 	if gen.DataDir == "$HOME" {
 		u.baseDir = u.homeDir + "/.jacamar-ci"
 	} else if gen.DataDir != "" {
+		if strings.Contains(gen.DataDir, "$") && cfg.Auth().RootDirCreation {
+			return errors.New("unsupported configuration, root_dir_creation cannot be used with variable builds")
+		}
+
 		u.baseDir = strings.TrimSpace(gen.DataDir) + "/" + u.username
 	} else {
 		// Missing upstream context for the defined (config.toml) build/cache directory.
@@ -39,6 +45,10 @@ func (u *UserContext) identifyDirectories(gen configure.General, req envparser.R
 	u.scriptDir = scriptDir(u.baseDir, req, u.jwt)
 
 	if gen.CustomBuildDir {
+		// Root directory creation + custom directory not supported.
+		if cfg.Auth().RootDirCreation {
+			return errors.New("unsupported configuration, root_dir_creation cannot be used with custom builds")
+		}
 		u.customBuildsDir(req)
 	}
 
@@ -48,13 +58,10 @@ func (u *UserContext) identifyDirectories(gen configure.General, req envparser.R
 // buildDir returns target for CI job's DefaultBuildDir:
 // <base_dir>/builds/<runner-short>/<concurrent-id>.
 func buildDir(base string, req envparser.RequiredEnv) string {
-	cID := req.ConcurrentID
-	for len(cID) < 3 {
-		cID = "0" + cID
-	}
 	return strings.Join([]string{base,
 		"/builds/", req.RunnerShort,
-		"/", cID}, "")
+		"/", zeroPadConcurrent(req),
+	}, "")
 }
 
 // cacheDir returns target for CI job's DefaultCacheDir:
@@ -68,9 +75,10 @@ func cacheDir(base string) string {
 func scriptDir(base string, req envparser.RequiredEnv, jwtClaims gitlabjwt.Claims) string {
 	return strings.Join([]string{base,
 		"/scripts/", req.RunnerShort,
-		"/", req.ConcurrentID,
+		"/", zeroPadConcurrent(req),
 		"/", jwtClaims.ProjectPath,
-		"/", req.JobID}, "")
+		"/", req.JobID,
+	}, "")
 }
 
 // customBuildsDir updates the buildsDir if appropriate environmental variable identified.
@@ -81,4 +89,12 @@ func (u *UserContext) customBuildsDir(req envparser.RequiredEnv) {
 	}
 	base := filepath.Clean(strings.TrimSpace(dir))
 	u.buildsDir = buildDir(strings.Join([]string{base, "/", u.username}, ""), req)
+}
+
+func zeroPadConcurrent(req envparser.RequiredEnv) string {
+	cID := req.ConcurrentID
+	for len(cID) < 3 {
+		cID = "0" + cID
+	}
+	return cID
 }
