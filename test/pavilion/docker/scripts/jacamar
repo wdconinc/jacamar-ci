@@ -3,3 +3,4 @@
 
 id
 egrep "^(U|G)id" /proc/$$/status
+env

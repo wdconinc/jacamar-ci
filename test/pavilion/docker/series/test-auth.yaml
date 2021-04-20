@@ -32,6 +32,7 @@ series:
       - auth.prepare-root-creation
       - auth.prepare-verify-uid-gid
       - auth.prepare-failed-jwt
+      - auth.prepare-incorrect-env-cfg
 
   auth-run-exec:
     depends_on: ['auth-prepare-exec']
