@@ -57,6 +57,13 @@ func TestFactory(t *testing.T) {
 				assert.Equal(t, "https://gitlab.example.gov/-/jwks", v.(job).jwksURL)
 			},
 		},
+		"server specified in URL path": {
+			serverURL: "https://example.gov/gitlab/",
+			assertValidator: func(t *testing.T, v Validator) {
+				assert.NotNil(t, v)
+				assert.Equal(t, "https://example.gov/gitlab/-/jwks", v.(job).jwksURL)
+			},
+		},
 	}
 
 	for name, tt := range tests {
