@@ -45,7 +45,7 @@ func Start(c arguments.ConcreteArgs) {
 		return
 	}
 
-	rules := seccomp.Establish(ae.Cfg.Auth())
+	rules := seccomp.Establish(c, ae.Cfg)
 	if err = rules.Enable(); err != nil {
 		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
 	}
