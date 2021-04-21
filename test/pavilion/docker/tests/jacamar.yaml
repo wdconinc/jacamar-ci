@@ -182,25 +182,6 @@ prepare-none-downscope:
       - 'jacamar prepare'
       - 'namei -l $JACAMAR_CI_BASE_DIR'
 
-prepare-var-dir:
-  inherits_from: _job-home-env
-  summary: User's variable directory resolved/prepared for job.
-  run:
-    env:
-      GPFS_DIR: /var/tmp/gpfs
-    cmds:
-      - 'mkdir -p ${GPFS_DIR}'
-      - 'export JACAMAR_CI_BASE_DIR="\$GPFS_DIR/.ci/user"'
-      - 'jacamar --no-auth prepare'
-      - 'namei -l ${GPFS_DIR}/.ci/user'
-  result_parse:
-    regex:
-      base_dir:
-        regex: 'drwx------ user user user'
-        action: store_true
-  result_evaluate:
-    result: 'base_dir and return_value == 0'
-
 prepare-setuid-invalid:
   inherits_from: _cfg-env
   summary: Unauthorized use of setuid error encountered.

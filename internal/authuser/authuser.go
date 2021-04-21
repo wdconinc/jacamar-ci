@@ -188,7 +188,7 @@ func NewAuthorizedUser(
 	}
 
 	if env.StatefulEnv.Username != "" {
-		if err = u.processFromState(env.StatefulEnv, sysLog, authFlow); err != nil {
+		if err = u.processFromState(env.StatefulEnv, sysLog); err != nil {
 			return nil, err
 		}
 	} else {
