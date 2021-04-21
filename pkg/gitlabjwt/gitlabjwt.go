@@ -102,7 +102,7 @@ func Factory(encoded, jobID, serverURL string) Validator {
 	return j
 }
 
-// Factory generates a Validator for the environmentally supplied encoded JWT.
+// TrustedFactory generates a Validator for the environmentally supplied encoded JWT.
 // No secondary validation (e.g., Job ID) is required since this JWT is either
 // trusted or supplied without any additional references.
 func TrustedFactory(encoded, serverURL string) Validator {
@@ -111,7 +111,9 @@ func TrustedFactory(encoded, serverURL string) Validator {
 
 func factory(encoded, jobID, serverURL string) job {
 	u, _ := url.Parse(serverURL)
-	u.Path = "/-/jwks"
+	u.Path = strings.TrimRightFunc(u.Path, func(r rune) bool {
+		return r == '/'
+	}) + "/-/jwks"
 
 	return job{
 		encoded: encoded,
