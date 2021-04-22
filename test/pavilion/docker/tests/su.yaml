@@ -73,7 +73,7 @@ config-setuid-valid:
   summary: Load a basic valid configuration with a setuid run mechanism.
   run:
     cmds:
-      - 'jacamar config --configuration {{configs}}/su/user_authorized_su.toml'
+      - 'jacamar-auth config --configuration {{configs}}/su/user_authorized_su.toml'
   result_parse:
     regex:
       username:
@@ -95,7 +95,7 @@ prepare-setuid-valid:
   run:
     cmds:
       - 'bash /builds/ecp-ci/jacamar-ci/test/pavilion/docker/scripts/jacamar --no-auth prepare'
-      - 'jacamar prepare'
+      - 'jacamar-auth prepare'
   result_parse:
     regex:
       output:
@@ -111,7 +111,7 @@ prepare-root-creation:
     cmds:
       - 'mkdir -p /dir/test/user && chmod -R 701 /dir'
       - 'sudo chmod 700 /dir/test/user && sudo chown user:user /dir/test/user'
-      - 'jacamar --unobfuscated prepare'
+      - 'jacamar-auth --unobfuscated prepare'
       - 'su - user -c "ls -l /dir/test/user"'
   result_parse:
     regex:
@@ -132,7 +132,7 @@ run-setuid-valid:
     cmds:
       - 'mkdir -p $JACAMAR_CI_SCRIPT_DIR && chown -R user:user /home/user'
       - 'touch /tmp/test.bash && echo date >> /tmp/test.bash'
-      - 'jacamar run /tmp/test.bash prepare_script'
+      - 'jacamar-auth run /tmp/test.bash prepare_script'
   result_parse:
     regex:
       output:
@@ -147,7 +147,7 @@ run-background-script:
   run:
     cmds:
       - 'cp {{scripts}}/job-background.bash /tmp/job-301.bash'
-      - 'jacamar run /tmp/job-301.bash step_script'
+      - 'jacamar-auth run /tmp/job-301.bash step_script'
       - 'pgrep sleep -u user || echo "SUCCESS-301"'
   result_parse:
     regex:
@@ -166,7 +166,7 @@ cleanup-setuid-valid:
   summary: User's job environment cleanup successfully.
   run:
     cmds:
-      - 'jacamar cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
   result_parse:
     regex:
       output:
