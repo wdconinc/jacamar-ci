@@ -1,4 +1,4 @@
-package authuser
+package fullauth
 
 import (
 	"os/user"
@@ -23,8 +23,8 @@ func TestUserContext_validateABLists(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	full := (buildMockFullCfg(ctrl)).Auth()
-	min := (buildMockMinCfg(ctrl)).Auth()
+	full := buildMockFullOpt().Auth
+	min := buildMockMinOpt().Auth
 
 	tests := map[string]listsTests{
 		"empty configure.Auth options": {

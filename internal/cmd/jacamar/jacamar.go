@@ -75,7 +75,7 @@ func establishAbstract(
 
 	ae.Msg = msg
 
-	err = preparations.NewAuthorizedUser(ae, false)
+	err = preparations.NewAuthorizedUser(ae, c)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
 		return nil

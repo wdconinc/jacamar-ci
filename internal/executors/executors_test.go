@@ -51,7 +51,6 @@ func validAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	}).AnyTimes()
 	m.EXPECT().BuildsDir().Return("/builds").AnyTimes()
 	m.EXPECT().CacheDir().Return("/cache").AnyTimes()
-	m.EXPECT().SharedBuildsDir().Return(false).AnyTimes()
 	m.EXPECT().PrepareNotification().Return("Running as ...\n").AnyTimes()
 	return m
 }
