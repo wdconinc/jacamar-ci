@@ -46,6 +46,7 @@ func TestFactory_CreateSu_Sudo(t *testing.T) {
 			"su", "user", "-m", "-s", "/bin/bash", "--pty",
 			"-c", "/usr/bin/jacamar --no-auth prepare",
 		})
+		assert.Equal(t, s.cmd.Dir, "/home/user")
 	})
 
 	t.Run("su shell created", func(t *testing.T) {
@@ -55,5 +56,6 @@ func TestFactory_CreateSu_Sudo(t *testing.T) {
 			"su", "user", "-m", "-s", "/bin/bash", "--pty",
 			"-c", "/usr/bin/jacamar --no-auth prepare",
 		}, s.cmd.Args)
+		assert.Equal(t, s.cmd.Dir, "/home/user")
 	})
 }

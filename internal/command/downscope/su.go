@@ -51,7 +51,7 @@ func (f Factory) buildSu(
 
 	s.build(name, arg...)
 	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth(), state.BrokerToken)
-	s.CommandDir(f.AuthUser.HomeDir())
+	s.CommandDir(f.identifyWorkDir())
 
 	return s
 }

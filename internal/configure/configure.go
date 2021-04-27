@@ -90,6 +90,9 @@ type Auth struct {
 	// environment for the downscoped command. Care must be given as values provided here take
 	// the highest priority and will override any identified by Jacamar.
 	DownscopeEnv []string `toml:"downscope_env"`
+	// DownscopeCmdDir is a development/debug only command allow direct manipulation of the
+	// working directory for any downscope command generate (see: https://golang.org/pkg/os/exec/#Cmd).
+	DownscopeCmdDir string `toml:"downscope_cmd_dir"`
 
 	Broker Broker `toml:"broker"`
 

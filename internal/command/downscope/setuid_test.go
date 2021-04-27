@@ -35,19 +35,31 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 	}).AnyTimes()
 	cfg.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
 
+	cmdDir := mock_configure.NewMockConfigurer(ctrl)
+	cmdDir.EXPECT().General().Return(configure.General{
+		Shell:       "/bin/bash",
+		KillTimeout: "5s",
+	}).AnyTimes()
+	cmdDir.EXPECT().Auth().Return(configure.Auth{
+		DownscopeCmdDir: "/var/tmp",
+	}).AnyTimes()
+
 	tests := map[string]downTests{
 		"valid setuid bash command generated": {
 			auth:    mockAuthWorkingID(ctrl),
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
+			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
 				assert.Equal(t, "/usr/bin/jacamar", s.cmd.Path)
 				assert.Equal(t, uint32(1001), s.cmd.SysProcAttr.Credential.Uid)
+				assert.Equal(t, s.cmd.Dir, "/home/user")
 			},
 		},
 		"SigtermReceived functions correctly against defaults": {
 			auth:    mockAuthWorkingID(ctrl),
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
+			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
 				assert.False(t, s.SigtermReceived(), "default SigtermReceived must be false")
 			},
@@ -55,6 +67,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		"underlying command AppendEnv properly function": {
 			auth:    mockAuthWorkingID(ctrl),
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
+			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s)
 				s.AppendEnv([]string{"FOO=BAR"})
@@ -64,6 +77,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		"RequestContext returns context pointer": {
 			auth:    mockAuthWorkingID(ctrl),
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
+			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.RequestContext())
 			},
@@ -71,9 +85,19 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		"setuid shell create with safe environment": {
 			auth:    mockAuthWorkingID(ctrl),
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
+			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
 				assert.NotContains(t, s.cmd.Env, "CREATESETUIDSHELL=TEST")
+			},
+		},
+		"setuid shell created with configured command directory": {
+			auth:    mockAuthWorkingID(ctrl),
+			absCmdr: command.NewAbsCmdr(ctx, cmdDir.General(), m),
+			cfg:     cmdDir,
+			assertShell: func(t *testing.T, s *shell) {
+				assert.NotNil(t, s.cmd)
+				assert.Equal(t, s.cmd.Dir, "/var/tmp")
 			},
 		},
 	}
@@ -82,7 +106,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			f := Factory{
 				AbsCmdr:  tt.absCmdr,
-				Cfg:      cfg,
+				Cfg:      tt.cfg,
 				AuthUser: tt.auth,
 			}
 			s := f.CreateSetuidShell(tt.state)
