@@ -28,7 +28,7 @@ func (f Factory) CreateSetuidShell(state envparser.StatefulEnv) *shell {
 
 	s.targetValidUser(f.AuthUser)
 	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth(), state.BrokerToken)
-	s.CommandDir(f.AuthUser.HomeDir())
+	s.CommandDir(f.identifyWorkDir())
 
 	return s
 }

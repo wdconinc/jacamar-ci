@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -116,6 +117,15 @@ func (s *shell) prepStdin(stdin string, cmd *exec.Cmd) {
 	}
 }
 
+func (f Factory) identifyWorkDir() string {
+	tar := f.Cfg.Auth().DownscopeCmdDir
+	if tar != "" {
+		return filepath.Clean(tar)
+	}
+
+	return f.AuthUser.HomeDir()
+}
+
 // Factory is used to defined requirements and interface to all related methods.
 type Factory struct {
 	AbsCmdr  *command.AbstractCommander
@@ -138,6 +148,7 @@ func (f Factory) CreateStdShell() *shell {
 	name, args := command.JacamarCmd(f.Cfg.Auth(), f.Concrete)
 	s.build(name, args...)
 	s.cmd.Env = os.Environ()
+	s.CommandDir(f.identifyWorkDir())
 
 	return s
 }

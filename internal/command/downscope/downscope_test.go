@@ -22,6 +22,7 @@ type downTests struct {
 	targetEnv map[string]string
 
 	s       *shell
+	cfg     configure.Configurer
 	absCmdr *command.AbstractCommander
 	auth    *mock_authuser.MockAuthorized
 
@@ -186,6 +187,7 @@ func TestFactory_CreateStdShell(t *testing.T) {
 
 	m := mock_logging.NewMockMessenger(ctrl)
 	cfg := mockGenConfig(ctrl)
+	cfg.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
 
 	bash := &shell{
 		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
@@ -196,6 +198,8 @@ func TestFactory_CreateStdShell(t *testing.T) {
 	tests := map[string]downTests{
 		"valid standard bash command generated": {
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
+			auth:    mockAuthWorkingID(ctrl),
+			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
 				assert.Equal(t, "/usr/bin/jacamar", s.cmd.Path)
@@ -206,8 +210,9 @@ func TestFactory_CreateStdShell(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			f := Factory{
-				AbsCmdr: tt.absCmdr,
-				Cfg:     cfg,
+				AbsCmdr:  tt.absCmdr,
+				AuthUser: tt.auth,
+				Cfg:      tt.cfg,
 			}
 			s := f.CreateStdShell()
 
