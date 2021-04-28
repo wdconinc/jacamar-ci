@@ -161,6 +161,7 @@ func Test_safeEnv(t *testing.T) {
 
 	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().Username().Return("user").AnyTimes()
+	m.EXPECT().HomeDir().Return("/home/user").AnyTimes()
 
 	tests := map[string]struct {
 		cfg       configure.Auth
@@ -177,7 +178,7 @@ func Test_safeEnv(t *testing.T) {
 			},
 			auth: m,
 			assertEnv: func(t *testing.T, e []string) {
-				assert.Contains(t, e, "HOME=user")
+				assert.Contains(t, e, "HOME=/home/user")
 				assert.Contains(t, e, envparser.UserEnvPrefix+"A"+"=foo")
 				assert.Contains(t, e, envparser.StatefulEnvPrefix+"B"+"=bar")
 				assert.Contains(t, e, "PATH=/usr/bin:/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin")
@@ -212,7 +213,7 @@ func Test_safeEnv(t *testing.T) {
 				},
 			},
 			assertEnv: func(t *testing.T, e []string) {
-				assert.Contains(t, e, "HOME=user")
+				assert.Contains(t, e, "HOME=/home/user")
 				assert.Contains(t, e, "HELLO=WORLD")
 				assert.Contains(t, e, "TESTING=123")
 			},
