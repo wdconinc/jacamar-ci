@@ -69,7 +69,7 @@ func safeEnv(au authuser.Authorized, cfg configure.Auth, brokerToken string) []s
 		fmt.Sprintf("%s=%d", envparser.BuildCodePrefix, build),
 		fmt.Sprintf("USER=%s", name),
 		fmt.Sprintf("LOGNAME=%s", name),
-		fmt.Sprintf("HOME=%s", name),
+		fmt.Sprintf("HOME=%s", au.HomeDir()),
 		"PATH=/usr/bin:/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin",
 	}...)
 
