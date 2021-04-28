@@ -224,3 +224,26 @@ run-invalid-nfs:
         action: store_true
   result_evaluate:
     result: 'slurm_output and return_value == 0'
+
+run-nfs-timeout-stdout:
+  inherits_from: _job-home-env
+  summary: Verify NFS timeout observed after job completed.
+  run:
+    env:
+      TRUSTED_CI_JOB_ID: 1819
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1819
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N2"
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-env.bash /tmp/nfs-timeout-env.bash'
+      - 'echo "sleep 3 ; echo TEST-DELAYED-OUTPUT > /home/user/.jacamar-ci/scripts/slug/test/1819/slurm-ci-1819.out" >> /tmp/1819-delay.bash'
+      - 'chmod +x /tmp/1819-delay.bash'
+      - 'bash /tmp/1819-delay.bash&'
+      - 'jacamar --no-auth run /tmp/fail-env.bash step_script'
+  result_parse:
+    regex:
+      slurm_output:
+        regex: 'TEST-DELAYED-OUTPUT'
+        action: store_true
+  result_evaluate:
+    result: 'slurm_output and return_value == 1'
