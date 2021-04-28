@@ -33,6 +33,10 @@ build() {
       --define "_sha256sum ${RUNNER_SHA}" \
       --undefine="_disable_source_fetch"
   popd
+
+  # relocate RPMs
+  mkdir -p rpmbuild/
+  cp -R ${HOME}/rpmbuild/{SPECS,RPMS,SRPMS} rpmbuild/
 }
 
 docker-run() {

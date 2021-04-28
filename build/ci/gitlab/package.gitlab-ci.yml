@@ -6,6 +6,7 @@
   dependencies: []
   timeout: 10m
   artifacts:
+    name: "$CI_JOB_NAME"
     paths:
       - rpmbuild/SPECS
       - rpmbuild/RPMS
