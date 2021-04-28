@@ -16,6 +16,12 @@ series:
       - slurm.run-precreate-output
       - slurm.run-invalid-nfs
 
+  slurm-run-timeout:
+    depends_on: ['slurm-run-exec']
+    depends_pass: False
+    tests:
+      - slurm.run-nfs-timeout-stdout
+
 ordered: True
 simultaneous: 2
 restart: False

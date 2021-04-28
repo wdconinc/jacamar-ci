@@ -44,9 +44,6 @@ func (e *executor) Run() error {
 		return fmt.Errorf("failed to updated Slurm job script: %w", err)
 	}
 
-	// Wait for configured NFS timeout window after submission completed.
-	defer e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
-
 	return e.runSlurm()
 }
 
@@ -59,16 +56,27 @@ func (e *executor) runSlurm() error {
 	// Pre-create output file to avoid issues with jobs stuck in queue.
 	batch.CreateFiles([]string{e.outFile}, e.absExec.Msg)
 
+	var wg sync.WaitGroup
+	wg.Add(2)
+
 	cmdErr := make(chan error, 1)
 	defer close(cmdErr)
-	go e.submitJob(cmdErr)
+	go func() {
+		defer wg.Done()
+		e.submitJob(cmdErr)
+	}()
 
 	jobDone := make(chan struct{}, 1)
 	defer close(jobDone)
-	go e.monitorJob(jobDone)
+	go func() {
+		defer wg.Done()
+		e.monitorJob(jobDone)
+	}()
 
 	err := <-cmdErr
 	jobDone <- struct{}{}
+
+	wg.Wait()
 
 	return err
 }
@@ -94,11 +102,10 @@ func (e *executor) monitorJob(jobDone chan struct{}) {
 
 	stopTail := make(chan struct{}, 1)
 	defer close(stopTail)
-
 	go func() {
 		defer wg.Done()
 		// We generate output file in previous step from local host, add arbitrary short timeout.
-		err := e.mng.TailFiles([]string{e.outFile}, jobDone, 10*time.Second, e.absExec.Msg)
+		err := e.mng.TailFiles([]string{e.outFile}, stopTail, 10*time.Second, e.absExec.Msg)
 		if err != nil {
 			e.absExec.Msg.Warn("Unable to monitor output file (%s): %s", e.outFile, err.Error())
 			e.absExec.Msg.Stdout("Jacamar will attempt to cancel job (%s)", e.jobName)
@@ -107,6 +114,8 @@ func (e *executor) monitorJob(jobDone chan struct{}) {
 	}()
 
 	e.mng.MonitorTermination(e.absExec.Runner.RequestContext(), jobDone, stopArg)
+	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
+
 	stopTail <- struct{}{}
 	wg.Wait()
 }

@@ -279,6 +279,11 @@ func Test_executor_monitorJob(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
+	cfg := mock_configure.NewMockConfigurer(ctrl)
+	cfg.EXPECT().Batch().Return(configure.Batch{
+		NFSTimeout: "5s",
+	})
+
 	run := mock_runmechanisms.NewMockRunner(ctrl)
 	run.EXPECT().RequestContext().Return(nil).AnyTimes()
 
@@ -289,10 +294,12 @@ func Test_executor_monitorJob(t *testing.T) {
 	taiError := mock_batch.NewMockManager(ctrl)
 	taiError.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(errors.New("tail error"))
 	taiError.EXPECT().MonitorTermination(nil, nil, "--name=").Return()
+	taiError.EXPECT().NFSTimeout(gomock.Eq("5s"), gomock.Any())
 
 	t.Run("job completed, channel closed", func(t *testing.T) {
 		e := &executor{
 			absExec: &executors.AbstractExecutor{
+				Cfg:    cfg,
 				Msg:    msg,
 				Runner: run,
 			},
