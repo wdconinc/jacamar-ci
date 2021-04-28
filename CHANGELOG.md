@@ -1,3 +1,65 @@
+## v0.6.0 (April 29, 2021)
+
+### Admin Changes
+
+* Improved Slurm executor by utilizing `sbatch --wait` as opposed to relying
+  on `sacct`
+  ([!143](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/143),
+  [!164](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/164)).
+* Extensive improvement to the Git command modification process
+  ([!154](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/154)).
+* Cobalt corrections to address issues reported with version *0.5.0* testing
+  ([!135](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/135),
+  [!150](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/150)).
+* Remove support for `source_script` in the `[auth]` configuration
+  ([!143](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/143)).
+* Correctly build JWKS URL when server found in path
+  ([!157](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/157)).
+* In order to use `jacamar` directly without `jacamar-auth`, the
+  application will only function as expected with the
+  `--no-auth` command, signifying no authorization is expected
+  ([!160](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/160)).
+
+### Bug & Development Fixes
+
+* Added support for Runner release *13.11* and *13.10*
+  ([!161](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/161),
+  [!138](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/138)).
+* The authorization workflow will now validate the supplied JSON
+  Web Token at each stage of the job
+  ([!147](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/147)).
+* Added support for `make rpm-docker` and `make runner-docker` commands
+  to build related RPMs locally via Docker
+  ([!138](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/138),
+  [!137](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/137)).
+* The `internal/command` packages structure has been improved to better
+  differentiate between dowscoping and standard execution methods
+  ([!143](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/143)).
+* The first steps have been taken to improve the `internal/authuser`
+  packages structure, more work will follow
+  ([!160](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/160)).
+* Added ``ModifyCmd(string, string...)`` to Runner and Commander interface
+  ([!150](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/150)).
+* Added the project path as a stateful variable
+  ([!153](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/153)).
+* Added support for `downscope = "su"` as it nearly follow the same
+  command structure as `sudo`
+  ([!143](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/143)).
+* Added optional `downscope_env` to the `[auth]` configuration
+  ([!149](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/149))
+* Migrated Pavilion testing from `sudo` to `su` due to oddities in
+  testing `sudo -E su ...` commands in CI
+  ([!143](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/143)).
+* Updated command `make test-docker` to align with other corrections
+  ([!140](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/140/)).
+* Updates to directory identification (in package ``authuser`) to align
+  across builds and script directories
+  ([!148](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/148)).
+* Corrected ``command`` handling of goroutines causing blocking actions
+  ([!165](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/165)).
+* Configurable command directory
+  ([!162](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/162)).
+
 ## v0.5.0 (April 05, 2021)
 
 ### Admin Changes
