@@ -120,6 +120,7 @@ func EstablishLogger(
 		"jacamar-name": cfg.General().Name,
 		"ci-stage":     stage,
 		"hostname":     host,
+		"processID":    os.Getpid(),
 	})
 
 	logrus.SetLevel(logrus.DebugLevel)
