@@ -4,26 +4,24 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"sync"
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 )
 
 type executor struct {
-	absExec   *executors.AbstractExecutor
-	mng       batch.Manager
-	id        string
-	outFile   string
-	sleepTime time.Duration // Sleep between scheduler interactions.
-}
+	absExec *executors.AbstractExecutor
 
-const (
-	// completingTimeout is the timeout enforced for jobs stuck in a COMPLETING state.
-	completingTimeout = 5 * time.Minute
-)
+	// batch submission only variables
+	mng     batch.Manager
+	jobName string
+	outFile string
+}
 
 func (e *executor) Prepare() error {
 	_, err := exec.LookPath(
@@ -40,6 +38,12 @@ func (e *executor) Run() error {
 	if !(e.absExec.Stage == "step_script" || e.absExec.Stage == "build_script") {
 		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
 	}
+
+	// Job script to be submitted via sbatch, needs updated.
+	if err := augmenter.LoginShellScript(e.absExec.ScriptPath); err != nil {
+		return fmt.Errorf("failed to updated Slurm job script: %w", err)
+	}
+
 	return e.runSlurm()
 }
 
@@ -49,113 +53,108 @@ func (e *executor) Cleanup() error {
 }
 
 func (e *executor) runSlurm() error {
-	if err := augmenter.LoginShellScript(e.absExec.ScriptPath); err != nil {
-		return fmt.Errorf("failed to updated Slurm job script: %w", err)
-	}
-
-	if err := e.submitJob(); err != nil {
-		return fmt.Errorf("error while attempting to submit job to Slurm: %w", err)
-	}
-
-	// Wait for configured NFS timeout window.
-	defer e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
-
-	if err := e.monitorJob(); err != nil {
-		return fmt.Errorf("error while attempting to monitor job (%s): %w", e.id, err)
-	}
-	return nil
-}
-
-// submitJob schedules the job with the underlying Slurm application, capturing the JobID.
-func (e *executor) submitJob() error {
 	// Pre-create output file to avoid issues with jobs stuck in queue.
 	batch.CreateFiles([]string{e.outFile}, e.absExec.Msg)
 
-	sbatchStdin := fmt.Sprintf(
-		"%s --output=%s %s",
-		e.mng.BatchCmd(),
-		e.outFile,
-		e.mng.UserArgs(),
-	)
-
-	out, err := e.absExec.Runner.JobScriptReturn(e.absExec.ScriptPath, sbatchStdin)
-	if err != nil {
-		return fmt.Errorf("failed to request Slurm allocation: %s", out)
-	}
-
-	e.id, err = sbatchJobID(out)
-	if err != nil {
-		return fmt.Errorf("unable to identify job id")
-	}
-	fmt.Println(out) // Output results from sbatch for CI user.
-	e.outFile = outputFile(e.id, e.outFile)
-
-	return nil
-}
-
-// monitorJob examines the job's output logs and status throughout duration.
-func (e *executor) monitorJob() error {
 	var wg sync.WaitGroup
-	wg.Add(3) // outfile + sacct
+	wg.Add(2)
 
-	jobDone := make(chan struct{})
+	cmdErr := make(chan error, 1)
+	defer close(cmdErr)
 	go func() {
 		defer wg.Done()
-		timeout, err := time.ParseDuration(e.absExec.Cfg.Batch().NFSTimeout)
-		if err != nil {
-			// default if conversion doesn't work
-			timeout = 0
-		}
-		err = e.mng.TailFiles([]string{e.outFile}, jobDone, timeout, e.absExec.Msg)
-		if err != nil {
-			e.absExec.Msg.Warn("Unable to monitor files, job output distrusted: %s", err.Error())
-		}
+		e.submitJob(cmdErr)
 	}()
 
+	jobDone := make(chan struct{}, 1)
+	defer close(jobDone)
 	go func() {
 		defer wg.Done()
-		e.mng.MonitorTermination(e.absExec, jobDone, e.id)
+		e.monitorJob(jobDone)
 	}()
 
-	jobErr := make(chan error, 1)
-	go func() {
-		defer wg.Done()
-		timeOut := completingTimeout
-		stdin := sacctStdin(e.mng.StateCmd(), e.id)
-		err := obtainSacct(stdin, timeOut, e.sleepTime, e.absExec.Runner)
-		jobErr <- err
-	}()
+	err := <-cmdErr
+	jobDone <- struct{}{}
 
-	err := <-jobErr
-
-	close(jobDone)
 	wg.Wait()
 
 	return err
 }
 
+func (e *executor) submitJob(cmdErr chan error) {
+	sbatchStdin := fmt.Sprintf(
+		"%s --wait --job-name=%s --output=%s %s",
+		e.mng.BatchCmd(),
+		e.jobName,
+		e.outFile,
+		e.mng.UserArgs(),
+	)
+
+	err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, sbatchStdin)
+	cmdErr <- err
+}
+
+func (e *executor) monitorJob(jobDone chan struct{}) {
+	stopArg := fmt.Sprintf("--name=%s", e.jobName)
+
+	var wg sync.WaitGroup
+	wg.Add(1) // outfile
+
+	stopTail := make(chan struct{}, 1)
+	defer close(stopTail)
+	go func() {
+		defer wg.Done()
+		// We generate output file in previous step from local host, add arbitrary short timeout.
+		err := e.mng.TailFiles([]string{e.outFile}, stopTail, 10*time.Second, e.absExec.Msg)
+		if err != nil {
+			e.absExec.Msg.Warn("Unable to monitor output file (%s): %s", e.outFile, err.Error())
+			e.absExec.Msg.Stdout("Jacamar will attempt to cancel job (%s)", e.jobName)
+			command.NoOutputCmd("scancel", stopArg)
+		}
+	}()
+
+	e.mng.MonitorTermination(e.absExec.Runner.RequestContext(), jobDone, stopArg)
+	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
+
+	stopTail <- struct{}{}
+	wg.Wait()
+}
+
 // NewExecutor generates a valid Slurm executor that fulfills the executors.Executor interface.
-func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
-	e = &executor{
+func NewExecutor(ae *executors.AbstractExecutor) *executor {
+	e := &executor{
 		absExec: ae,
 	}
 
 	if e.absExec.Stage == "step_script" || ae.Stage == "build_script" {
 		set := batch.Settings{
-			BatchCmd:    "sbatch",
-			StateCmd:    "sacct",
-			StopCmd:     "scancel",
-			IllegalArgs: []string{"-o", "--output", "-e", "--error"},
+			BatchCmd: "sbatch",
+			StopCmd:  "scancel",
+			IllegalArgs: []string{
+				"-o",
+				"--output",
+				"-e",
+				"--error",
+				"-J",
+				"--job-name",
+				"-W",
+				"--wait",
+				"--wait-all-nodes",
+			},
 		}
-		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
 
-		e.sleepTime = batch.DefaultSleep
-		e.outFile = fmt.Sprintf(
+		e.jobName = fmt.Sprintf(
+			"ci-%s_%d",
+			ae.Env.RequiredEnv.JobID,
+			time.Now().Unix(),
+		)
+		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
+		e.outFile = filepath.Clean(fmt.Sprintf(
 			"%s/slurm-ci-%s.out",
 			ae.Auth.ScriptDir(),
 			ae.Env.RequiredEnv.JobID,
-		)
+		))
 	}
 
-	return
+	return e
 }

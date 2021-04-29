@@ -2,9 +2,8 @@ package bash
 
 import (
 	"context"
-	"errors"
-	"os"
 	"os/exec"
+	"os/user"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -14,45 +13,37 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_command"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type bashTests struct {
-	broker    bool
-	encoded   string
 	script    string
-	state     envparser.StatefulEnv
 	targetEnv map[string]string
 
 	s       *shell
 	absCmdr *command.AbstractCommander
 	auth    *mock_authuser.MockAuthorized
-	cfg     configure.Configurer
-	cmdr    *mock_command.MockCommander
 
-	assertCommand func(*testing.T, *exec.Cmd)
-	assertEnv     func(*testing.T, []string)
-	assertError   func(*testing.T, error)
-	assertShell   func(*testing.T, *shell)
-	assertString  func(*testing.T, string)
+	assertError  func(*testing.T, error)
+	assertShell  func(*testing.T, *shell)
+	assertString func(*testing.T, string)
 }
 
-func mockAuthWorkingID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().Username().Return("user").AnyTimes()
-	m.EXPECT().HomeDir().Return("/home/user").AnyTimes()
-	m.EXPECT().IntegerID().Return(1001, 2002, nil).AnyTimes()
-	m.EXPECT().Groups().Return([]uint32{1001, 42}).AnyTimes()
+func mockGenConfig(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
+	m := mock_configure.NewMockConfigurer(ctrl)
+	m.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
 	return m
 }
 
-func mockAuthErrorID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
+func mockAuthCurrent(ctrl *gomock.Controller) (*mock_authuser.MockAuthorized, *user.User) {
+	cur, _ := user.Current()
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().IntegerID().Return(0, 0, errors.New("error message")).MaxTimes(1)
-	return m
+	m.EXPECT().HomeDir().Return(cur.HomeDir).AnyTimes()
+	return m, cur
 }
 
 func Test_shell_PipeOutput(t *testing.T) {
@@ -61,29 +52,15 @@ func Test_shell_PipeOutput(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_logging.NewMockMessenger(ctrl)
+	cfg := mockGenConfig(ctrl)
+	auth, _ := mockAuthCurrent(ctrl)
 
-	cfg := mock_configure.NewMockConfigurer(ctrl)
-	cfg.EXPECT().General().Return(configure.General{
-		KillTimeout: "5s",
-	}).AnyTimes()
-
-	bash, _ := (Factory{
-		command.NewAbsCmdr(ctx, cfg.General(), m),
-	}).CreateStdShell(cfg)
-
-	pty, _ := (Factory{
-		command.NewAbsCmdr(ctx, cfg.General(), m),
-	}).CreateStdShell(cfg)
-	pty.cmd.Args = append(pty.cmd.Args, "-c")
-	pty.pty = true
+	bash := (Factory{
+		AbsCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
+		Cfg:     cfg,
+	}).CreateBaseShell(auth)
 
 	tests := map[string]bashTests{
-		"nil command value provided": {
-			s: &shell{cmd: nil},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "command (exec.Cmd) not found, verify properly built")
-			},
-		},
 		"exit 0 command, successfully executed": {
 			s:      bash,
 			script: `echo "hello" && exit 0`,
@@ -104,15 +81,6 @@ func Test_shell_PipeOutput(t *testing.T) {
 				assert.Contains(t, s, "hello")
 			},
 		},
-		"pseudo terminal in use": {
-			s:      pty,
-			script: `date`,
-			assertError: func(t *testing.T, err error) {
-				// Need to verify there isn't an error in this case.
-				// Other Pavilion tests can provide more in-depth review.
-				assert.NoError(t, err)
-			},
-		},
 	}
 
 	for name, tt := range tests {
@@ -121,6 +89,9 @@ func Test_shell_PipeOutput(t *testing.T) {
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
+			}
+			if tt.assertString != nil {
+				tt.assertString(t, tt.script)
 			}
 		})
 	}
@@ -132,23 +103,15 @@ func Test_shell_ReturnOutput(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_logging.NewMockMessenger(ctrl)
+	cfg := mockGenConfig(ctrl)
+	auth, _ := mockAuthCurrent(ctrl)
 
-	cfg := mock_configure.NewMockConfigurer(ctrl)
-	cfg.EXPECT().General().Return(configure.General{
-		KillTimeout: "5s",
-	}).AnyTimes()
-
-	bash, _ := (Factory{
-		command.NewAbsCmdr(ctx, cfg.General(), m),
-	}).CreateStdShell(cfg)
+	bash := (Factory{
+		AbsCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
+		Cfg:     cfg,
+	}).CreateBaseShell(auth)
 
 	tests := map[string]bashTests{
-		"nil command value provided": {
-			s: &shell{cmd: nil},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "command (exec.Cmd) not found, verify properly built")
-			},
-		},
 		"exit 0 command, successfully executed": {
 			s:      bash,
 			script: `echo "hello" && exit 0`,
@@ -185,57 +148,6 @@ func Test_shell_ReturnOutput(t *testing.T) {
 	}
 }
 
-func TestFactory_CreateStdShell(t *testing.T) {
-	ctx := context.TODO() // Not utilized in tests.
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	m := mock_logging.NewMockMessenger(ctrl)
-
-	cfg := mock_configure.NewMockConfigurer(ctrl)
-	cfg.EXPECT().General().Return(configure.General{
-		Shell:       "/bin/bash",
-		KillTimeout: "5s",
-	}).AnyTimes()
-
-	tests := map[string]bashTests{
-		"avoid panic by catching improper factory": {
-			absCmdr: nil,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t, err,
-					"AbstractCommander structure is nil, verify factory for CreateStdShell",
-				)
-			},
-		},
-		"valid standard bash command generated": {
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertShell: func(t *testing.T, s *shell) {
-				assert.NotNil(t, s.cmd)
-				bp, _ := exec.LookPath("bash")
-				assert.Equal(t, bp, s.cmd.Path)
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			f := Factory{tt.absCmdr}
-			s, err := f.CreateStdShell(cfg)
-
-			if tt.assertShell != nil {
-				tt.assertShell(t, s)
-			}
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
-}
-
 func TestFactory_CreateBaseShell(t *testing.T) {
 	ctx := context.TODO() // Not utilized in tests.
 	ctrl := gomock.NewController(t)
@@ -254,21 +166,9 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 	auth.EXPECT().HomeDir().Return("/home/user").Times(3)
 
 	tests := map[string]bashTests{
-		"avoid panic by catching improper factory": {
-			absCmdr: nil,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t, err,
-					"AbstractCommander structure is nil, verify factory for CreateBaseShell",
-				)
-			},
-		},
 		"valid base bash command generated": {
 			auth:    auth,
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
 				ep, _ := exec.LookPath("env")
@@ -281,9 +181,6 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 			},
 			auth:    auth,
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
 				// Specifying --noprofile will result in no PATH.
@@ -298,9 +195,6 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 			},
 			auth:    auth,
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
 				// Source /etc/project will establish a PATH.
@@ -316,187 +210,57 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			f := Factory{tt.absCmdr}
-			s, err := f.CreateBaseShell(tt.auth, cfg)
+			f := Factory{
+				AbsCmdr: tt.absCmdr,
+				Cfg:     cfg,
+			}
+			s := f.CreateBaseShell(tt.auth)
 
 			if tt.assertShell != nil {
 				tt.assertShell(t, s)
-			}
-			if tt.assertError != nil {
-				tt.assertError(t, err)
 			}
 		})
 	}
 }
 
-func TestFactory_CreateSetuidShell(t *testing.T) {
-	ctx := context.TODO() // Not utilized in tests.
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	_ = os.Setenv("CREATESETUIDSHELL", "TEST")
-	defer os.Unsetenv("CREATESETUIDSHELL")
-
-	m := mock_logging.NewMockMessenger(ctrl)
-
-	cfg := mock_configure.NewMockConfigurer(ctrl)
-	cfg.EXPECT().General().Return(configure.General{
-		Shell:       "/bin/bash",
-		KillTimeout: "5s",
-	}).AnyTimes()
-	cfg.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
-
-	tests := map[string]bashTests{
-		"avoid panic by catching improper factory": {
-			absCmdr: nil,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t, err,
-					"AbstractCommander structure is nil, verify factory for CreateSetuidShell",
-				)
-			},
-		},
-		"error attempting to validate target use context": {
-			auth:    mockAuthErrorID(ctrl),
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t, err,
-					"unable to generate setuid command: error message",
-				)
-			},
-		},
-		"valid setuid bash command generated": {
-			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertShell: func(t *testing.T, s *shell) {
-				assert.NotNil(t, s.cmd)
-				assert.Equal(t, "/bin/bash", s.cmd.Path)
-				assert.Equal(t, uint32(1001), s.cmd.SysProcAttr.Credential.Uid)
-			},
-		},
-		"SigtermReceived functions correctly against defaults": {
-			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertShell: func(t *testing.T, s *shell) {
-				assert.False(t, s.SigtermReceived(), "default SigtermReceived must be false")
-			},
-		},
-		"underlying command AppendEnv properly function": {
-			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertShell: func(t *testing.T, s *shell) {
-				assert.NotNil(t, s)
-				s.AppendEnv([]string{"FOO=BAR"})
-				assert.Contains(t, s.cmd.Env, "FOO=BAR")
-			},
-		},
-		"RequestContext returns context pointer": {
-			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertShell: func(t *testing.T, s *shell) {
-				assert.NotNil(t, s.RequestContext())
-			},
-		},
-		"setuid shell create with safe environment": {
-			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertShell: func(t *testing.T, s *shell) {
-				assert.NotNil(t, s.cmd)
-				assert.NotContains(t, s.cmd.Env, "CREATESETUIDSHELL=TEST")
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			f := Factory{tt.absCmdr}
-			s, err := f.CreateSetuidShell(tt.auth, cfg, tt.state)
-
-			if tt.assertShell != nil {
-				tt.assertShell(t, s)
-			}
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
-}
-
-func TestFactory_CreateSudoShell(t *testing.T) {
+func Test_MiscInterface(t *testing.T) {
 	ctx := context.TODO() // Not utilized in tests.
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	m := mock_logging.NewMockMessenger(ctrl)
+	cfg := mockGenConfig(ctrl)
 
-	cfg := mock_configure.NewMockConfigurer(ctrl)
-	cfg.EXPECT().General().Return(configure.General{
-		Shell:       "/bin/bash",
-		KillTimeout: "5s",
-	}).AnyTimes()
-	cfg.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
-
-	tests := map[string]bashTests{
-		"avoid panic by catching improper factory": {
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t, err,
-					"AbstractCommander structure is nil, verify factory for CreateSudoShell",
-				)
-			},
-		},
-		"sudo su shell created": {
-			auth:    mockAuthWorkingID(ctrl),
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertShell: func(t *testing.T, s *shell) {
-				assert.NotNil(t, s.cmd)
-				assert.Equal(t, s.cmd.Args, []string{
-					"sudo", "-E", "su", "user",
-					"-m", "-s", "/bin/bash", "--pty", "-c",
-				})
-			},
-		},
+	s := &shell{
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
+		cmd: nil,
 	}
+	s.build("/usr/bin/env", "-i", "--login")
 
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			f := Factory{tt.absCmdr}
-			s, err := f.CreateSudoShell(tt.auth, cfg, tt.state)
-
-			if tt.assertShell != nil {
-				tt.assertShell(t, s)
-			}
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
-}
-
-func Test_identifyShell(t *testing.T) {
-	t.Run("verify default Bash shell", func(t *testing.T) {
-		// Remove PATH to ensure no bash found
-		_ = os.Unsetenv("PATH")
-		got := identifyShell(configure.General{})
-		assert.Equal(t, defaultShell, got)
+	t.Run("updated command directory", func(t *testing.T) {
+		s.CommandDir("/new")
+		assert.Equal(t, s.cmd.Dir, "/new")
+	})
+	t.Run("append env", func(t *testing.T) {
+		s.AppendEnv([]string{"HELLO=WORLD"})
+		assert.Contains(t, s.cmd.Env, "HELLO=WORLD")
+	})
+	t.Run("check sigterm received", func(t *testing.T) {
+		got := s.SigtermReceived()
+		assert.False(t, got)
+	})
+	t.Run("request context", func(t *testing.T) {
+		got := s.RequestContext()
+		assert.Nil(t, got.Err())
+	})
+	t.Run("request copied command", func(t *testing.T) {
+		got := s.CopiedCmd()
+		assert.NotNil(t, got)
+		assert.Equal(t, "/usr/bin/env", got.Path)
+	})
+	t.Run("modify command", func(t *testing.T) {
+		s.ModifyCmd("bash")
+		assert.NotNil(t, s.cmd)
+		assert.Equal(t, "/bin/bash", s.cmd.Path)
 	})
 }

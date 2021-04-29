@@ -46,7 +46,12 @@ spack:
       version: []
       target: []
       providers: {}
-      compiler: []
+      compiler: [] 
+    libseccomp:
+      externals:
+      - spec: libseccomp@2.3.3
+        prefix: /usr
+      buildable: False  
     all:
       target: [x86_64]
       compiler: [gcc@8.3.0]
@@ -56,5 +61,5 @@ spack:
   repos:
   - /builds/ecp-ci/jacamar-ci/build/package/spack/jacamar-repo
 ###############################################################################
-  specs: [jacamar-ci ^gitlab-runner+federation+jacamar]
+  specs: [jacamar-ci ^gitlab-runner+jacamar]
 ###############################################################################

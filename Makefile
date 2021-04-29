@@ -19,6 +19,7 @@ INSTALL_PREFIX := $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
 export BUILD_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16
 export PAVILION_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:60d5528
 export SLURM_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/slurm-tester:20.11.3
+export GO_IMG=golang:1.16
 
 # Version variables.
 GITCOMMIT := $(shell ./test/scripts/gitcommit.bash)
@@ -54,8 +55,15 @@ all:
 .PHONY: build
 build:
 	mkdir -p ${BUILDDIR}
-	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar cmd/jacamar/main.go
-	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
+	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -tags netgo -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
+	CGO_ENABLED=0 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -tags netgo,osusergo,getent -o ${BUILDDIR}jacamar cmd/jacamar/main.go
+
+# build-static should only be used to testing purposes
+.PHONY: build-static
+build-static:
+	mkdir -p ${BUILDDIR}
+	${GOCMD} build -trimpath -ldflags "${LDFLAGS} -linkmode external -extldflags -static" -tags netgo,getent -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
+	CGO_ENABLED=0 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -tags netgo,osusergo,getent -o ${BUILDDIR}jacamar cmd/jacamar/main.go
 
 .PHONY: install
 install:
@@ -71,6 +79,10 @@ install:
 rpm-ci:
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash ci
 
+.PHONY: rpm-docker
+rpm-docker:
+	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash docker
+
 .PHONY: release
 release:
 	$(MAKE) clean
@@ -79,6 +91,10 @@ release:
 .PHONY: runner-rpm-ci
 runner-rpm-ci:
 	bash ./test/scripts/package/runner-rpm.bash ci
+
+.PHONY: runner-docker
+runner-docker:
+	bash ./test/scripts/package/runner-rpm.bash docker
 
 .PHONY: runner-release
 runner-release:
@@ -91,12 +107,12 @@ runner-release:
 
 .PHONY: test 
 test:
-	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -timeout 2m -v ./... \
+	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -tags netgo -timeout 2m -v ./... \
 		&& ${GOCMD} tool cover -func=${COVER_REPORT}
 
-.PHONY: test-dind
-test-dind:
-	@bash ./test/scripts/test_dind.bash test
+.PHONY: test-docker
+test-docker:
+	@bash ./test/scripts/test_docker.bash test
 
 .PHONY: test-quality
 test-quality: 
@@ -138,9 +154,9 @@ pav-docker-jacamar:
 pav-docker-slurm:
 	@bash ./test/pavilion/run-docker.bash slurm
 
-.PHONY: pav-docker-sudo
-pav-docker-sudo:
-	@bash ./test/pavilion/run-docker.bash sudo
+.PHONY: pav-docker-su
+pav-docker-su:
+	@bash ./test/pavilion/run-docker.bash su
 
 .PHONY: pav-docker-clean
 pav-docker-clean:
@@ -164,6 +180,7 @@ clean:
 	${GOCMD} clean
 	rm -rf $(BUILDDIR) rpmbuild/ rpms/
 	rm -f ${COVER_REPORT}
+	rm -rf jacamar-ci-v*.tar.xz gitlab-runner-ecp-v*.tar.xz
 
 .PHONY: version
 version:

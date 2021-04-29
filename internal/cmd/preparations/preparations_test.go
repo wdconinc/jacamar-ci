@@ -1,7 +1,9 @@
 package preparations
 
 import (
+	"context"
 	"io/ioutil"
+	"os"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -10,9 +12,13 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
@@ -26,9 +32,10 @@ type prepTests struct {
 
 	msg logging.Messenger
 
-	assertAbstract func(*testing.T, *executors.AbstractExecutor)
-	assertError    func(*testing.T, error)
-	assertMap      func(*testing.T, map[string]string)
+	assertAbstract  func(*testing.T, *executors.AbstractExecutor)
+	assertCommander func(*testing.T, command.Commander)
+	assertError     func(*testing.T, error)
+	assertMap       func(*testing.T, map[string]string)
 }
 
 func TestStdError(t *testing.T) {
@@ -148,6 +155,22 @@ func TestNewAuthorizedUser(t *testing.T) {
 
 	curUser, _ := authuser.CurrentUser()
 
+	cfg := mock_configure.NewMockConfigurer(ctrl)
+	cfg.EXPECT().Options().Return(configure.Options{}).AnyTimes()
+
+	invalidRunAs := mock_configure.NewMockConfigurer(ctrl)
+	invalidRunAs.EXPECT().Options().Return(configure.Options{
+		Auth: configure.Auth{
+			RunAs: configure.RunAs{
+				ValidationScript: "/some/file.bash",
+				RunAsVariable:    "RUNAS",
+			},
+		},
+	})
+
+	_ = os.Setenv("CUSTOM_ENV_RUNAS", "$(bad)")
+	defer os.Unsetenv("CUSTOM_ENV_RUNAS")
+
 	ll := logrus.New()
 	ll.Out = ioutil.Discard
 	sysLog := logrus.NewEntry(ll)
@@ -155,12 +178,16 @@ func TestNewAuthorizedUser(t *testing.T) {
 	tests := map[string]prepTests{
 		"process authorized user from available state": {
 			ae: &executors.AbstractExecutor{
+				Cfg: cfg,
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						Username: curUser.Username,
 					},
 				},
 				SysLog: sysLog,
+			},
+			c: arguments.ConcreteArgs{
+				NoAuth: true,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -172,6 +199,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 		},
 		"failed to process authorized user, invalid state": {
 			ae: &executors.AbstractExecutor{
+				Cfg: cfg,
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						Username: "1-invalid-user",
@@ -183,12 +211,21 @@ func TestNewAuthorizedUser(t *testing.T) {
 				assert.Error(t, err)
 			},
 		},
+		"failed to establish validator": {
+			ae: &executors.AbstractExecutor{
+				Cfg: invalidRunAs,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+				assert.Contains(t, err.Error(), "failed to establish RunAs validator: invalid user provided account (defined by RUNAS variable)")
+			},
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Only state is analyzed at this time, static 'false'
-			err := NewAuthorizedUser(tt.ae, false)
+			err := NewAuthorizedUser(tt.ae, tt.c)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -288,6 +325,183 @@ func Test_stageConfig(t *testing.T) {
 
 			if tt.assertAbstract != nil {
 				tt.assertAbstract(t, ae)
+			}
+		})
+	}
+}
+
+func Test_NewCommander(t *testing.T) {
+	ctx := context.Background()
+	cancelCtx, cancelFun := context.WithCancel(ctx)
+	defer cancelFun()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	// Mock messaging
+	msg := mock_logging.NewMockMessenger(ctrl)
+
+	//  Mock configurations
+	missing := mock_configure.NewMockConfigurer(ctrl)
+	missing.EXPECT().Auth().Return(
+		configure.Auth{},
+	).AnyTimes()
+	missing.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	none := mock_configure.NewMockConfigurer(ctrl)
+	none.EXPECT().Auth().Return(
+		configure.Auth{
+			Downscope: "none",
+		},
+	).AnyTimes()
+	none.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	su := mock_configure.NewMockConfigurer(ctrl)
+	su.EXPECT().Auth().Return(
+		configure.Auth{
+			Downscope: "su",
+		},
+	).AnyTimes()
+	su.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	sudo := mock_configure.NewMockConfigurer(ctrl)
+	sudo.EXPECT().Auth().Return(
+		configure.Auth{
+			Downscope: "sudo",
+		},
+	).AnyTimes()
+	sudo.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+	setgid := mock_configure.NewMockConfigurer(ctrl)
+	setgid.EXPECT().Auth().Return(
+		configure.Auth{
+			Downscope: "setgid",
+		},
+	).AnyTimes()
+	setgid.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+	setuid := mock_configure.NewMockConfigurer(ctrl)
+	setuid.EXPECT().Auth().Return(
+		configure.Auth{
+			Downscope: "setuid",
+		},
+	).AnyTimes()
+	setuid.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	// Mock authorizations
+	pass := mock_authuser.NewMockAuthorized(ctrl)
+	pass.EXPECT().Username().Return("user").AnyTimes()
+	pass.EXPECT().HomeDir().Return("/home/user").AnyTimes()
+	pass.EXPECT().BuildsDir().Return("/home/user/builds").AnyTimes()
+	pass.EXPECT().CacheDir().Return("/home/user/cache").AnyTimes()
+	pass.EXPECT().IntegerID().Return(1000, 1000).AnyTimes()
+	pass.EXPECT().Groups().Return([]uint32{1000}).AnyTimes()
+
+	// Mock concrete arguments
+	authPrepare := arguments.ConcreteArgs{
+		Prepare: &arguments.PrepareCmd{},
+	}
+	noAuthPrepare := arguments.ConcreteArgs{
+		Prepare: &arguments.PrepareCmd{},
+		NoAuth:  true,
+	}
+
+	tests := map[string]prepTests{
+		"no configuration during authorization": {
+			ae: &executors.AbstractExecutor{
+				Cfg: missing,
+				Msg: msg,
+			},
+			c: authPrepare,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
+			},
+		},
+		"no configuration during no-auth start": {
+			ae: &executors.AbstractExecutor{
+				Auth: pass,
+				Cfg:  missing,
+				Msg:  msg,
+			},
+			c:           noAuthPrepare,
+			assertError: jacamartst.AssertNoError,
+			assertCommander: func(t *testing.T, cmd command.Commander) {
+				assert.Equal(t, "/usr/bin/env", cmd.CopiedCmd().Path)
+			},
+		},
+		"none downscope mechanism defined": {
+			ae: &executors.AbstractExecutor{
+				Cfg:  none,
+				Auth: pass,
+			},
+			c:           authPrepare,
+			assertError: jacamartst.AssertNoError,
+			assertCommander: func(t *testing.T, cmd command.Commander) {
+				assert.Equal(t, "/usr/bin/jacamar", cmd.CopiedCmd().Path)
+			},
+		},
+		"su downscope mechanism defined": {
+			ae: &executors.AbstractExecutor{
+				Cfg:  su,
+				Auth: pass,
+			},
+			c:           authPrepare,
+			assertError: jacamartst.AssertNoError,
+			assertCommander: func(t *testing.T, cmd command.Commander) {
+				assert.Contains(t, cmd.CopiedCmd().Path, "/bin/su")
+			},
+		},
+		"sudo downscope mechanism defined": {
+			ae: &executors.AbstractExecutor{
+				Cfg:  sudo,
+				Auth: pass,
+			},
+			c:           authPrepare,
+			assertError: jacamartst.AssertNoError,
+			assertCommander: func(t *testing.T, cmd command.Commander) {
+				assert.Contains(t, cmd.CopiedCmd().Path, "sudo")
+			},
+		},
+		"misspelled downscope in configuration with authorization": {
+			ae: &executors.AbstractExecutor{
+				Cfg: setgid,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
+			},
+		},
+		"configuration, setuid run mechanism": {
+			ae: &executors.AbstractExecutor{
+				Cfg:  setuid,
+				Auth: pass,
+			},
+			c:           authPrepare,
+			assertError: jacamartst.AssertNoError,
+			assertCommander: func(t *testing.T, cmd command.Commander) {
+				assert.Equal(t, "/usr/bin/jacamar", cmd.CopiedCmd().Path)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			cmd, err := NewCommander(tt.ae, cancelCtx, tt.c)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+			if tt.assertCommander != nil {
+				tt.assertCommander(t, cmd)
 			}
 		})
 	}

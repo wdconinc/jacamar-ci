@@ -1,4 +1,5 @@
-%{!?_version: %define _version 13.8.0 }
+%{!?_version: %define _version 13.10.0 }
+%undefine _missing_build_ids_terminate_build
 
 Name:           gitlab-runner-ecp
 Version:        %{_version}

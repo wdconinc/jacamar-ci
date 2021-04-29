@@ -86,8 +86,13 @@ type Auth struct {
 	// JacamarPath full path to the Jacamar application, used in constructing the
 	// command for job execution.
 	JacamarPath string `toml:"jacamar_path"`
-	// SourceScript prior to launching Jacamar, will be invoked by the target CI user.
-	SourceScript string `toml:"source_script"`
+	// DownscopeEnv is an array of "key=value" pairs that will be used when constructing the
+	// environment for the downscoped command. Care must be given as values provided here take
+	// the highest priority and will override any identified by Jacamar.
+	DownscopeEnv []string `toml:"downscope_env"`
+	// DownscopeCmdDir is a development/debug only command allow direct manipulation of the
+	// working directory for any downscope command generate (see: https://golang.org/pkg/os/exec/#Cmd).
+	DownscopeCmdDir string `toml:"downscope_cmd_dir"`
 
 	Broker Broker `toml:"broker"`
 

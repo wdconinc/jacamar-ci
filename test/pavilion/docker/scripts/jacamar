@@ -2,3 +2,5 @@
 # Mock for testing setuid/authorization flow only.
 
 id
+egrep "^(U|G)id" /proc/$$/status
+env

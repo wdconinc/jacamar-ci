@@ -3,6 +3,7 @@ series:
     tests:
       - capabilities.verify-getcap
       - capabilities.check-data-dir
+      - capabilities.verify-getcap-chown
 
   capabilities-config-exec:
     depends_on: ['capabilities-basic-tests']
@@ -18,6 +19,8 @@ series:
       - capabilities.prepare-home-valid
       - capabilities.prepare-dir-valid
       - capabilities.prepare-check-id
+      - capabilities.prepare-verify-uid-gid
+      - capabilities.prepare-dir-cap-chown
 
   capabilities-run-exec:
     depends_on: ['capabilities-prepare-exec']
@@ -26,6 +29,7 @@ series:
       - capabilities.run-home-valid
       - capabilities.run-dir-valid
       - capabilities.run-home-capsh
+      - capabilities.run-chown-dir
 
   capabilities-cleanup-exec:
     depends_on: ['capabilities-run-exec']

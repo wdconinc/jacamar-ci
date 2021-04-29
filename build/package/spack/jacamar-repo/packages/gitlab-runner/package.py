@@ -12,10 +12,14 @@ class GitlabRunner(MakefilePackage):
 
     homepage = "https://gitlab.com/gitlab-org/gitlab-runner"
     url      = "https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v13.2.1/gitlab-runner-v13.2.1.tar.gz"
+    git      = "https://gitlab.com/gitlab-org/gitlab-runner.git"
 
     maintainers = ['paulbry']
     executables = ['gitlab-runner']
 
+    version('master', branch='master')
+    version('13.11.0', sha256='7bc15d89f7b0551c4dd236d3ef846cf7840175fa1638fa58d0ccd12f3c04a56b')
+    version('13.10.0', sha256='f179d6c51867c2a7dcda4a537d152214b25734f78dcfb7bb05fe07b67c1a9b17')
     version('13.8.0', sha256='0b573176b26a025a6ac0bbb91cbeb77ce544597b76a5ee53cadae717b66100c9')
     version('13.7.0', sha256='543d7849d887fcfdabb22ef768e720d34d558fbc0c73860849ceb042b3927b50')
     version('13.6.0', sha256='ae40744bb94f59ef91ec81ca79d79cd126daab865f8a342d1116075f263d7f29')

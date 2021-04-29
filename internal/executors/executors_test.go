@@ -51,14 +51,7 @@ func validAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	}).AnyTimes()
 	m.EXPECT().BuildsDir().Return("/builds").AnyTimes()
 	m.EXPECT().CacheDir().Return("/cache").AnyTimes()
-	m.EXPECT().SharedBuildsDir().Return(false).AnyTimes()
 	m.EXPECT().PrepareNotification().Return("Running as ...\n").AnyTimes()
-	return m
-}
-
-func emptyAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BuildState().Return(envparser.StatefulEnv{}).AnyTimes()
 	return m
 }
 
@@ -162,32 +155,6 @@ func Test_relocateJobScript(t *testing.T) {
 				assert.Equal(
 					t,
 					"7d83836141882826a5417fc3d06da0907d763538b10aa0869eec43c7cff9d39c",
-					sum,
-				)
-			},
-		},
-		"prepare_script contents provided via env, source /etc/profile": {
-			scriptPath: "env-script",
-			targetPath: dir + "/prepare_profile.bash",
-			stage:      "prepare_script",
-			env: envparser.ExecutorEnv{
-				StatefulEnv: envparser.StatefulEnv{
-					BuildsDir: dir,
-				},
-			},
-			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY": "true",
-				envparser.ScriptContentsPrefix + "0":                 "IyEvdXNyL2Jpbi9lbnYgYmFzaAoKc2V0IC1lbyBwaXBlZmFpbApzZXQgK28gbm9jbG9iYmVyCjogfCBldmFsICQnZWNobyAiUnVubmluZyBqb2Igc2NyaXB0Li4uIlxuJwpleGl0IDAK",
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertString: func(t *testing.T, s string) {
-				sum, err := sha256File(s)
-				assert.NoError(t, err, "failed to obtain sha256 sum")
-				assert.Equal(
-					t,
-					"5004417fdcf8e9f5669f6226c4113602104585da1368db8bb64a82c2129d36b5",
 					sum,
 				)
 			},

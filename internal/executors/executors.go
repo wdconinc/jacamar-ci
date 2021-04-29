@@ -86,7 +86,7 @@ func (a *AbstractExecutor) Run(e Executor) error {
 		// We use our own more detailed message, thus can ignore the GitLab generated one.
 		fmt.Println(a.printPrepareMessage())
 	} else if a.Stage == "get_sources" {
-		err = augmenter.CreateGitAskpass(a.Env)
+		err = augmenter.CreateGitAskpass(a.Env, a.Msg)
 		if err != nil {
 			return fmt.Errorf("unable to CreateGitAskpass: %w", err)
 		}
@@ -101,14 +101,7 @@ func (a *AbstractExecutor) Cleanup(e Executor) error {
 	defer a.cleanupScriptDir()
 
 	// Remove GitAskPass file if it had been created.
-	if a.Env.StatefulEnv.BuildsDir != "" {
-		file := augmenter.GitAskpassFile(a.Env)
-		if _, err := os.Stat(file); err == nil {
-			if err = os.Remove(file); err != nil {
-				a.Msg.Warn("Failed to clean up GIT_ASKPASS file: ", err.Error())
-			}
-		}
-	}
+	augmenter.CleanupGitAskpass(a.Env, a.Msg)
 
 	return e.Cleanup()
 }
@@ -182,13 +175,5 @@ func relocateJobScript(srcPath, tarPath, stage string, env envparser.ExecutorEnv
 // finalizeJobScript prepares a runner generated script for usage with any executor, ensuring the
 // script will result in the appropriate shell settings. Script is then written to target file.
 func finalizeJobScript(contents, target string) error {
-	l := strings.Split(contents, "\n")
-	if envparser.EtcProfileOnly() {
-		l = append(l, "")
-		copy(l[2:], l[1:])
-		l[1] = "source /etc/profile"
-	}
-
-	contents = strings.Join(l, "\n")
 	return ioutil.WriteFile(target, []byte(contents), usertools.FilePermissions)
 }

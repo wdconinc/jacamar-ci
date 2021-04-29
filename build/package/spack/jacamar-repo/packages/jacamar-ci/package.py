@@ -12,19 +12,18 @@ class JacamarCi(MakefilePackage):
     """HPC focused CI/CD driver for the GitLab custom executor."""
 
     homepage = "https://gitlab.com/ecp-ci/jacamar-ci"
-    url      = "https://gitlab.com/ecp-ci/jacamar-ci/-/archive/v0.3.2/jacamar-ci-v0.3.2.tar.gz"
+    url      = "https://gitlab.com/ecp-ci/jacamar-ci/-/archive/v0.5.0/jacamar-ci-v0.5.0.tar.gz"
     git      = "https://gitlab.com/ecp-ci/jacamar-ci.git"
 
     maintainers = ['paulbry']
     executables = ['jacamar', 'jacamar-auth']
 
     version('develop', branch='develop')
-    version('0.4.2', sha256='206cb28a9c9f289e64fb5691f3795d4434c4901bb0c88a6f3e9dbef531701e3e')
-    version('0.4.1', sha256='f2f6a34ce49d141bb6a7855d5e5ba7886f7e4bff393a17204c1479b650d6fa31')
-    version('0.4.0', sha256='df73480db56c99e0ca998dda91d8513289a3daef561fb9c64f270cac667b3023')
-    version('0.3.2', sha256='882585b3a8a43d2dcc02e39e1e389a64c4857496250a4c5e66800dbbae85684e')
+    version('0.5.0', sha256='b274fda04199b1258edad25323370b0b4cd62a9eed52490f9e550447b0c92af5')
 
     depends_on('go@1.16:', type=('build'))
+    depends_on('pkgconfig',type=('build'))
+    depends_on('libseccomp@2.3.3', type=('run'))
     depends_on('gitlab-runner+jacamar', type=('run'))
     
     conflicts('platform=darwin', msg='Jacamar CI does not support MacOS')

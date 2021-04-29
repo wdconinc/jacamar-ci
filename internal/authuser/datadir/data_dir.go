@@ -1,36 +1,38 @@
-package authuser
+package datadir
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
-// IdentifyDirectories updates the appropriate directories in the UserContext (Basedir,
+// IdentifyDirectories updates the appropriate directories in the UserContext (BaseDir,
 // BuildsDir, CacheDir), returning an error if encountered in the process. A fully
 // validated user's context is required before invoking this method. No directories
 // are created as part of this process and variables (with the exclusion of $HOME)
 // will not be resolved.
-func (u *UserContext) identifyDirectories(
-	gen configure.General,
-	req envparser.RequiredEnv,
-	jwtClaims gitlabjwt.Claims,
-) error {
-	if u.homeDir == "" || u.username == "" {
+func IdentifyDirectories(u *authuser.UserContext, opt configure.Options, req envparser.RequiredEnv) error {
+	if u.HomeDir == "" || u.Username == "" {
 		return fmt.Errorf(
 			"incomplete user context detected, aborting build directory identification",
 		)
 	}
 
-	if gen.DataDir == "$HOME" {
-		u.baseDir = u.homeDir + "/.jacamar-ci"
-	} else if gen.DataDir != "" {
-		u.baseDir = strings.TrimSpace(gen.DataDir) + "/" + u.username
+	if opt.General.DataDir == "$HOME" {
+		u.BaseDir = u.HomeDir + "/.jacamar-ci"
+	} else if opt.General.DataDir != "" {
+		if strings.Contains(opt.General.DataDir, "$") && opt.Auth.RootDirCreation {
+			return errors.New("unsupported configuration, root_dir_creation cannot be used with variable builds")
+		}
+
+		u.BaseDir = filepath.Clean(strings.TrimSpace(opt.General.DataDir) + "/" + u.Username)
 	} else {
 		// Missing upstream context for the defined (config.toml) build/cache directory.
 		return fmt.Errorf(
@@ -38,12 +40,16 @@ func (u *UserContext) identifyDirectories(
 		)
 	}
 
-	u.buildsDir = buildDir(u.baseDir, req)
-	u.cacheDir = cacheDir(u.baseDir)
-	u.scriptDir = scriptDir(u.baseDir, req, jwtClaims)
+	u.BuildsDir = buildDir(u.BaseDir, req)
+	u.CacheDir = cacheDir(u.BaseDir)
+	u.ScriptDir = scriptDir(u.BaseDir, req, u.JWT)
 
-	if gen.CustomBuildDir {
-		u.customBuildsDir(req)
+	if opt.General.CustomBuildDir {
+		// Root directory creation + custom directory not supported.
+		if opt.Auth.RootDirCreation {
+			return errors.New("unsupported configuration, root_dir_creation cannot be used with custom builds")
+		}
+		customBuildsDir(u, req)
 	}
 
 	return nil
@@ -52,13 +58,10 @@ func (u *UserContext) identifyDirectories(
 // buildDir returns target for CI job's DefaultBuildDir:
 // <base_dir>/builds/<runner-short>/<concurrent-id>.
 func buildDir(base string, req envparser.RequiredEnv) string {
-	cID := req.ConcurrentID
-	for len(cID) < 3 {
-		cID = "0" + cID
-	}
 	return strings.Join([]string{base,
 		"/builds/", req.RunnerShort,
-		"/", cID}, "")
+		"/", zeroPadConcurrent(req),
+	}, "")
 }
 
 // cacheDir returns target for CI job's DefaultCacheDir:
@@ -72,17 +75,26 @@ func cacheDir(base string) string {
 func scriptDir(base string, req envparser.RequiredEnv, jwtClaims gitlabjwt.Claims) string {
 	return strings.Join([]string{base,
 		"/scripts/", req.RunnerShort,
-		"/", req.ConcurrentID,
+		"/", zeroPadConcurrent(req),
 		"/", jwtClaims.ProjectPath,
-		"/", req.JobID}, "")
+		"/", req.JobID,
+	}, "")
 }
 
-// customBuildsDir updates the buildsDir if appropriate environmental variable identified.
-func (u *UserContext) customBuildsDir(req envparser.RequiredEnv) {
+// customBuildsDir updates the BuildsDir if appropriate environmental variable identified.
+func customBuildsDir(u *authuser.UserContext, req envparser.RequiredEnv) {
 	dir, ok := os.LookupEnv(envparser.UserEnvPrefix + "CUSTOM_CI_BUILDS_DIR")
 	if !ok {
 		return
 	}
 	base := filepath.Clean(strings.TrimSpace(dir))
-	u.buildsDir = buildDir(strings.Join([]string{base, "/", u.username}, ""), req)
+	u.BuildsDir = buildDir(strings.Join([]string{base, "/", u.Username}, ""), req)
+}
+
+func zeroPadConcurrent(req envparser.RequiredEnv) string {
+	cID := req.ConcurrentID
+	for len(cID) < 3 {
+		cID = "0" + cID
+	}
+	return cID
 }

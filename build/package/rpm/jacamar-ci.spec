@@ -56,4 +56,3 @@ install -m 755 binaries/jacamar %{buildroot}%{_bindir}
 
 %attr(0700, root, root) %{jac}
 %{_bindir}/jacamar
-

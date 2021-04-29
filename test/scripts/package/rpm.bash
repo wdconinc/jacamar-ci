@@ -39,6 +39,20 @@ build() {
   popd
 }
 
+docker-run() {
+  ci_dir="/builds/ecp-ci/jacamar-ci"
+
+  echo "Running RPM Build in Docker..."
+  docker run \
+    -v ${CI_PROJECT_DIR}:${ci_dir} \
+    -e "CI_PROJECT_DIR=${ci_dir}" \
+    -w ${ci_dir} \
+    -t ${BUILD_IMG} \
+    bash -c "make release"
+
+  rm -rf rpmbuild/
+}
+
 release() {
   mkdir -p ${CI_PROJECT_DIR}/rpms
 
@@ -61,12 +75,15 @@ case "${1}" in
     lint
     build
     ;;
+  docker)
+    docker-run
+    ;;
   release)
     build
     release
     ;;
   *)
-    echo "Invalid argument: ${0} (ci|release)"
+    echo "Invalid argument: ${0} (ci|docker|release)"
     exit 1
     ;;
 esac

@@ -44,6 +44,9 @@ gotest:
   # Manually enforced on appropriate MRs to avoid spending
   # additional CI minutes.
   allow_failure: true
+  # We still have some fine tuning to do with series, in
+  # the meantime retry once before reporting a failure.
+  retry: 1
 
 jacamar-tests:
   <<: *pavilion-tests
@@ -60,10 +63,10 @@ slurm-tests:
   script:
     - make pav-docker-slurm
 
-sudo-tests:
+su-tests:
   <<: *pavilion-tests
   script:
-    - make pav-docker-sudo
+    - make pav-docker-su
 
 capabilities-test:
   <<: *pavilion-tests

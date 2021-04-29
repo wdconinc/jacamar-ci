@@ -4,7 +4,10 @@
 
 set -eo pipefail
 set -o xtrace 
- 
+
+# Libseccomp installed through apt. Spack package gitlab-runner finds it through this env var
+export PKG_CONFIG_PATH=$PKG_CONFIG_PATH:/usr/lib/x86_64-linux-gnu/pkgconfig/
+
 git clone https://github.com/spack/spack --branch develop --single-branch spack
 
 pushd spack

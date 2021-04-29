@@ -7,6 +7,7 @@ package mock_command
 import (
 	context "context"
 	gomock "github.com/golang/mock/gomock"
+	exec "os/exec"
 	reflect "reflect"
 )
 
@@ -112,4 +113,35 @@ func (m *MockCommander) AppendEnv(arg0 []string) {
 func (mr *MockCommanderMockRecorder) AppendEnv(arg0 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AppendEnv", reflect.TypeOf((*MockCommander)(nil).AppendEnv), arg0)
+}
+
+// CopiedCmd mocks base method
+func (m *MockCommander) CopiedCmd() *exec.Cmd {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CopiedCmd")
+	ret0, _ := ret[0].(*exec.Cmd)
+	return ret0
+}
+
+// CopiedCmd indicates an expected call of CopiedCmd
+func (mr *MockCommanderMockRecorder) CopiedCmd() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CopiedCmd", reflect.TypeOf((*MockCommander)(nil).CopiedCmd))
+}
+
+// ModifyCmd mocks base method
+func (m *MockCommander) ModifyCmd(name string, arg ...string) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{name}
+	for _, a := range arg {
+		varargs = append(varargs, a)
+	}
+	m.ctrl.Call(m, "ModifyCmd", varargs...)
+}
+
+// ModifyCmd indicates an expected call of ModifyCmd
+func (mr *MockCommanderMockRecorder) ModifyCmd(name interface{}, arg ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{name}, arg...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ModifyCmd", reflect.TypeOf((*MockCommander)(nil).ModifyCmd), varargs...)
 }

@@ -1,17 +1,22 @@
 package command
 
 import (
+	"bytes"
 	"context"
 	"os/exec"
+	"path/filepath"
 	"reflect"
-	"sync"
+	"strings"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 const (
+	defaultShell = "/usr/bin/bash"
+	jacamarApp   = "jacamar"
 	killDuration = 30 // backup duration
 )
 
@@ -19,7 +24,7 @@ const (
 // Jacamar for influencing how commands/stdin is executed on the underlying or target
 // system. Idly it should be interacted with via a Runner interface built on top of.
 type Commander interface {
-	// WithOutput executes the provided stdin. All output from the command is piped
+	// PipeOutput executes the provided stdin. All output from the command is piped
 	// directly to stdout/stderr. Bypasses the runner command and instead rely solely
 	// on the its underlying base/environment layer to avoid execution on such resources.
 	PipeOutput(stdin string) error
@@ -36,13 +41,16 @@ type Commander interface {
 	RequestContext() context.Context
 	// AppendEnv appends the provided slice to the command's environment.
 	AppendEnv([]string)
+	// CopiedCmd returns a copy of the underlying raw command.
+	CopiedCmd() *exec.Cmd
+	// ModifyCmd updates the underlying execute the named program with the given arguments.
+	ModifyCmd(name string, arg ...string)
 }
 
 // AbstractCommander organizes configurations for all Runner interface. Each can
 // implement support for configuration in their own way with no strict enforcement
 // on how they are observed.
 type AbstractCommander struct {
-	Mutex        sync.Mutex
 	KillTimeout  time.Duration
 	NotifyTerm   bool // Send SIGTERM to sub-processes
 	TermCaptured bool // Identify is SIGTERM has been capture and shutdown in process
@@ -52,9 +60,6 @@ type AbstractCommander struct {
 }
 
 func (a *AbstractCommander) SigtermReceived() bool {
-	a.Mutex.Lock()
-	defer a.Mutex.Unlock()
-
 	return a.TermCaptured
 }
 
@@ -64,17 +69,12 @@ func (a *AbstractCommander) SignalContext() context.Context {
 
 // EnableNotifyTerm safely enables the use of SIGKILL.
 func (a *AbstractCommander) EnableNotifyTerm() {
-	a.Mutex.Lock()
 	a.NotifyTerm = true
-	a.Mutex.Unlock()
 }
 
 // CloneCmd clones all values from the source exec.Cmd struct to the
 // provided destination.
 func (a *AbstractCommander) CloneCmd(src, dest *exec.Cmd) {
-	a.Mutex.Lock()
-	defer a.Mutex.Unlock()
-
 	if src == nil || dest == nil {
 		// Lets avoid a panic.
 		return
@@ -90,25 +90,84 @@ func (a *AbstractCommander) CloneCmd(src, dest *exec.Cmd) {
 	}
 }
 
+// NoOutputCmd executes the provided command/args who's output, both for
+// success as well as error, will be ignored.
+func NoOutputCmd(command string, arg ...string) {
+	/* #nosec */
+	// Arguments identified and ran as same user.
+	cmd := exec.Command(command, arg...)
+	err := cmd.Start()
+	if err != nil {
+		_ = cmd.Wait()
+	}
+}
+
 // RunCmd runs the provided exec.Cmd and integrates monitoring for SIGTERM into waiting for
 // any spawned processes to complete.
 func (a *AbstractCommander) RunCmd(cmd *exec.Cmd) (err error) {
-	cmdErr := make(chan error)
-	defer close(cmdErr)
-
 	err = cmd.Start()
 	if err != nil {
 		return err
 	}
 
+	cmdErr := make(chan error, 1)
+	defer close(cmdErr)
+
 	go a.MonitorTermination(cmd, cmdErr)
-	go func() {
-		err = cmd.Wait()
-		cmdErr <- err
-	}()
-	err = <-cmdErr
+
+	err = cmd.Wait()
+	cmdErr <- err
 
 	return
+}
+
+func IdentifyShell(gen configure.General) string {
+	if gen.Shell != "" {
+		return gen.Shell
+	}
+
+	path, err := exec.LookPath("bash")
+	if err != nil || path == "" {
+		// This should be exceedingly rare as Bash is a requirement for deployment
+		// but revert to default in case encountered.
+		path = defaultShell
+	}
+	return path
+}
+
+// JacamarCmd builds a valid stdin to invoke Jacamar via a defined run mechanism.
+func JacamarCmd(auth configure.Auth, c arguments.ConcreteArgs) (string, []string) {
+	var cmd bytes.Buffer
+
+	if auth.JacamarPath != "" {
+		cmd.WriteString(filepath.Clean(strings.TrimSpace(auth.JacamarPath)))
+		if !strings.HasSuffix(cmd.String(), "jacamar") {
+			if !strings.HasSuffix(auth.JacamarPath, "/") {
+				cmd.WriteString("/")
+			}
+			cmd.WriteString(jacamarApp)
+		}
+	} else {
+		path, err := exec.LookPath(jacamarApp)
+		if err != nil {
+			// When nothing is found default to /usr/bin as JacamarPath
+			cmd.WriteString("/usr/bin/")
+			cmd.WriteString(jacamarApp)
+		}
+		cmd.WriteString(path)
+	}
+
+	var args []string
+	switch {
+	case c.Prepare != nil:
+		args = []string{"--no-auth", "prepare"}
+	case c.Run != nil:
+		args = []string{"--no-auth", "run", "env-script", c.Run.Stage}
+	case c.Cleanup != nil:
+		args = []string{"--no-auth", "cleanup", "--configuration", c.Cleanup.Configuration}
+	}
+
+	return cmd.String(), args
 }
 
 // NewAbsCmdr generate a valid AbstractCommander structure with application defaults

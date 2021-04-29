@@ -1,4 +1,4 @@
-package authuser
+package fullauth
 
 import (
 	"fmt"

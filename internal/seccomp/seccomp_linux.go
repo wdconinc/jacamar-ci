@@ -14,7 +14,7 @@ import (
 // Enable establishes and loads appropriate filters based upon a set of Rules.
 // Errors generated during this should be observed and result in a system failure.
 func (r Rules) Enable() error {
-	if r.disabled {
+	if r.disabled || len(r.blocked) == 0 {
 		return nil
 	}
 

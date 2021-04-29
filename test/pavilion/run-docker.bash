@@ -42,7 +42,7 @@ clean() {
 auth() {
   permissions
 
-  echo "Testing Jacamar-Auth..."
+  echo "Testing Jacamar Authorization..."
   docker run \
     -v "${ROOT_DIR}:${ci_dir}" \
     -v "${ROOT_DIR}/binaries:/usr/local/sbin" \
@@ -76,10 +76,10 @@ jacamar() {
             && pav status --limit 1000 | if grep -q FAIL; then exit 1; fi"
 }
 
-sudo() {
+su_test() {
   permissions
 
-  echo "Testing Jacamar-Auth + Sudo Downscoping..."
+  echo "Testing Jacamar Authorization + Su Downscoping..."
   docker run \
     -v "${ROOT_DIR}:${ci_dir}" \
     -v "${ROOT_DIR}/binaries:/usr/local/sbin" \
@@ -88,7 +88,7 @@ sudo() {
     bash -c "nohup python -u ${ci_dir}/tools/mock-gl-api/gl-api.py \
               > ${ci_dir}/test/pavilion/docker/working_dir/mock_api & \
             cd ${ci_dir}/test/pavilion/docker \
-            && pav series test-sudo \
+            && pav series test-su \
             && sleep 5 \
             && pav wait \
             && pav status --limit 1000 | if grep -q FAIL; then exit 1; fi"
@@ -103,17 +103,7 @@ capabilities() {
     -v "${ROOT_DIR}/binaries:/usr/local/sbin" \
     -e "CI_PROJECT_DIR=${ci_dir}" \
     -t ${PAVILION_IMG} \
-    bash -c "mkdir -p /opt/jacamar/bin \
-            && cp /usr/local/sbin/jacamar-auth /opt/jacamar/bin/ \
-            && chmod 700 -R /opt \
-            && chown jacamar:jacamar -R /opt \
-            && mkdir /ecp \
-            && chown jacamar:jacamar /ecp \
-            && chmod 701 /ecp \
-            && mkdir /ecp/user \
-            && chown user:user /ecp/user \
-            && chmod 700 /ecp/user \
-            && setcap cap_setuid,cap_setgid+ep /opt/jacamar/bin/jacamar-auth \
+    bash -c "bash ${ci_dir}/test/pavilion/shared/cap-prep.bash \
             && su - jacamar -c 'ROOT_DIR=${ci_dir} ${ci_dir}/test/pavilion/run-docker.bash capabilities_user'"
 }
 
@@ -188,8 +178,8 @@ case "${1}" in
   slurm_user)
     slurm_user
     ;;
-  sudo)
-    sudo
+  su)
+    su_test
     ;;
   *)
     echo "Invalid argument: ${0}"
