@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"os"
 
 	"github.com/alexflint/go-arg"
 
@@ -48,4 +49,6 @@ func main() {
 		// to a lack of downscoping.
 		log.Fatal("Jacamar requires --no-auth in order to support execution requirements.")
 	}
+
+	os.Exit(0)
 }
