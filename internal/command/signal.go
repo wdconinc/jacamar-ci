@@ -16,10 +16,8 @@ func (a *AbstractCommander) MonitorSignal() {
 
 	<-sig
 
-	a.Mutex.Lock()
 	a.TermCaptured = true
 	a.cancelCtx()
-	a.Mutex.Unlock()
 }
 
 // MonitorTermination associates a command with the process of awaiting an identified

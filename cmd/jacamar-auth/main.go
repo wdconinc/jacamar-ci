@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+
 	"github.com/alexflint/go-arg"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
@@ -34,4 +36,6 @@ func main() {
 		Cleanup:           op.Cleanup,
 		UnobfuscatedError: op.UnobfuscatedError,
 	})
+
+	os.Exit(0)
 }
