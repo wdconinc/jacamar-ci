@@ -18,11 +18,11 @@ build() {
   tmpdir=$(dirname $(mktemp -u))
 
   tar \
-    --transform="s,jacamar-ci/,jacamar-ci-v${VERSION}/," \
+    --transform="s,${CI_PROJECT_NAME}/,jacamar-ci-v${VERSION}/," \
     -C "${CI_PROJECT_DIR}/.." \
     -czf \
     ${tmpdir}/jacamar-ci-v${VERSION}.tar.gz \
-    jacamar-ci
+    ${CI_PROJECT_NAME}
 
   mv \
     ${tmpdir}/jacamar-ci-v${VERSION}.tar.gz \

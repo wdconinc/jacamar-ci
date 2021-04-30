@@ -11,7 +11,7 @@
       - rpmbuild/SPECS
       - rpmbuild/RPMS
       - rpmbuild/SRPMS
-    expire_in: 2 hrs
+    expire_in: 1 day
 
 rpm-jacamar-x86_64:
   <<: *pkg-stage
