@@ -1,0 +1,88 @@
+#####################################
+# GitLab CI for code.ornl resources #
+#####################################
+
+stages:
+  - lint
+  - test
+  - build
+  - pavilion
+  - package
+
+include:
+  - local: '/build/ci/gitlab/test.gitlab-ci.yml'
+  - local: '/build/ci/gitlab/build.gitlab-ci.yml'
+  - local: '/build/ci/gitlab/package.gitlab-ci.yml'
+  - local: '/build/ci/gitlab/containers.gitlab-ci.yml'
+  - local: '/build/ci/shared/report.gitlab-ci.yml'
+
+variables:
+  SPACK_COMMIT: 823ab32c10612b3bc52589bbf5d02b7404f6f6a2
+
+default:
+  interruptible: true
+  tags:
+    - docker
+    - docker-in-docker
+
+##############################
+# Rules / Workflows / Anchors #
+##############################
+
+.if-schedule-code: &if-schedule-code
+  if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_SERVER_HOST == "code.ornl.gov"'
+
+.if-web-code: &if-web-code
+  if: '$CI_PIPELINE_SOURCE == "web" && $CI_SERVER_HOST == "code.ornl.gov"'
+
+.merge-main-dev:
+  rules:
+    - <<: *if-web-code
+    - <<: *if-schedule-code
+    - when: never
+
+.merge-main-dev-auto:
+  rules:
+    - <<: *if-web-code
+    - <<: *if-schedule-code
+    - when: never
+
+.merge-only:
+  rules:
+    - <<: *if-web-code
+    - <<: *if-schedule-code
+    - when: never
+
+####################
+# Reporting Status #
+####################
+
+.report-status:
+  variables:
+    BUILDSTATUS_PROJECT: "13829536"
+    BUILDSTATUS_JOB: "nightly"
+    BUILDSTATUS_APIURL: "https://gitlab.com/api/v4"
+  image: python:3
+  before_script:
+    - pip install requests
+  script:
+    - python ${CI_PROJECT_DIR}/test/scripts/build_status.py
+  dependencies: []
+
+pending:
+  extends:
+    - .report-status
+  stage: .pre
+
+success:
+  extends:
+    - .report-status
+  stage: .post
+
+failed:
+  extends:
+    - .report-status
+  stage: .post
+  when: on_failure
+
+

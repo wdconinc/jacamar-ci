@@ -58,8 +58,6 @@ spack:
       buildable: true
       version: []
       providers: {}
-  repos:
-  - /builds/ecp-ci/jacamar-ci/build/package/spack/jacamar-repo
 ###############################################################################
   specs: [jacamar-ci ^gitlab-runner+jacamar]
 ###############################################################################
