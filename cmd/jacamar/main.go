@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/alexflint/go-arg"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/utils"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/jacamar"
@@ -20,6 +21,7 @@ type args struct {
 
 	// Additionally supported sub-commands
 	Translate *arguments.TranslateCmd `arg:"subcommand:translate" help:"Translate a configuration TOML file previously used with the Runner fork to that of a supported Jacamar configuration."`
+	Env       *arguments.EnvCmd       `arg:"subcommand:env" help:"Programmatic support for retrieving and resolving variables in a user's remote environment (for use with --no-auth only)."`
 
 	// Argument flags
 	NoAuth bool `arg:"-n, --no-auth" help:"Skip all authorization level functionality (controlled via the [auth] table in configuration). This is only advised if either downscoping has already occurred or jobs are meant to execute under the runner user."`
@@ -39,7 +41,13 @@ func main() {
 		Run:       op.Run,
 		Cleanup:   op.Cleanup,
 		Translate: op.Translate,
+		EnvCmd:    op.Env,
 		NoAuth:    op.NoAuth,
+	}
+
+	if op.Translate != nil || op.Env != nil {
+		utils.Run(concrete)
+		os.Exit(0)
 	}
 
 	if op.NoAuth {

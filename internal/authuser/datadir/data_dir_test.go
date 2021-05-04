@@ -10,6 +10,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
+	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type dirTest struct {
@@ -42,69 +43,6 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	cfgEmpty := configure.Options{
-		General: configure.General{},
-		Auth:    configure.Auth{},
-	}
-
-	cfgHome := configure.Options{
-		General: configure.General{
-			DataDir: "$HOME",
-		},
-		Auth: configure.Auth{},
-	}
-
-	cfgHomeCustom := configure.Options{
-		General: configure.General{
-			DataDir:        "$HOME",
-			CustomBuildDir: true,
-		},
-		Auth: configure.Auth{},
-	}
-
-	dirCI := configure.Options{
-		General: configure.General{
-			DataDir: "/ci",
-		},
-		Auth: configure.Auth{
-			RootDirCreation: true,
-		},
-	}
-
-	dirCICustom := configure.Options{
-		General: configure.General{
-			DataDir:        "/ci",
-			CustomBuildDir: true,
-		},
-		Auth: configure.Auth{},
-	}
-
-	dirCICustomRoot := configure.Options{
-		General: configure.General{
-			DataDir:        "/ci",
-			CustomBuildDir: true,
-		},
-		Auth: configure.Auth{
-			RootDirCreation: true,
-		},
-	}
-
-	dirVar := configure.Options{
-		General: configure.General{
-			DataDir: "$TEST/something",
-		},
-		Auth: configure.Auth{},
-	}
-
-	dirVarRoot := configure.Options{
-		General: configure.General{
-			DataDir: "$TEST/something",
-		},
-		Auth: configure.Auth{
-			RootDirCreation: true,
-		},
-	}
-
 	testContext := &authuser.UserContext{
 		Username: "user",
 		HomeDir:  "/home/user",
@@ -133,8 +71,12 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			},
 		},
 		"DataDir defined for user's home, no custom builds": {
-			user:   testContext,
-			cfg:    cfgHome,
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir: "$HOME",
+				},
+			},
 			req:    testRedEnv,
 			claims: testRedClaims,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
@@ -157,8 +99,13 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			},
 		},
 		"DataDir defined for user's home, custom builds": {
-			user:     testContext,
-			cfg:      cfgHomeCustom,
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:        "$HOME",
+					CustomBuildDir: true,
+				},
+			},
 			req:      testRedEnv,
 			claims:   testRedClaims,
 			buildEnv: "/custom/dir",
@@ -170,8 +117,15 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			},
 		},
 		"DataDir defined for target directory, no custom builds": {
-			user:   testContext,
-			cfg:    dirCI,
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir: "/ci",
+				},
+				Auth: configure.Auth{
+					RootDirCreation: true,
+				},
+			},
 			req:    testRedEnv,
 			claims: testRedClaims,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
@@ -192,8 +146,13 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			},
 		},
 		"DataDir defined for target directory, custom builds": {
-			user:     testContext,
-			cfg:      dirCICustom,
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:        "/ci",
+					CustomBuildDir: true,
+				},
+			},
 			req:      testRedEnv,
 			claims:   testRedClaims,
 			buildEnv: "/custom/dir",
@@ -205,7 +164,10 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 		},
 		"DataDir not defined in configuration": {
 			user: testContext,
-			cfg:  cfgEmpty,
+			cfg: configure.Options{
+				General: configure.General{},
+				Auth:    configure.Auth{},
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
@@ -215,7 +177,12 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 		},
 		"Custom build directory enabled but not used": {
 			user: testContext,
-			cfg:  dirCICustom,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:        "/ci",
+					CustomBuildDir: true,
+				},
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -229,8 +196,15 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			},
 		},
 		"Shared cache directory enabled and dataDir correctly defined": {
-			user:   testContext,
-			cfg:    dirCI,
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir: "/ci",
+				},
+				Auth: configure.Auth{
+					RootDirCreation: true,
+				},
+			},
 			req:    testRedEnv,
 			claims: testRedClaims,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
@@ -253,8 +227,14 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			},
 		},
 		"variable data directory found": {
-			user:   testContext,
-			cfg:    dirVar,
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:         "$TEST/something",
+					VariableDataDir: true,
+				},
+				Auth: configure.Auth{},
+			},
 			req:    testRedEnv,
 			claims: testRedClaims,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
@@ -263,19 +243,48 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					"UserContext - baseDir",
 				)
 			},
+			assertError: tst.AssertNoError,
 		},
 		"variable data directory found with root creation": {
-			user:   testContext,
-			cfg:    dirVarRoot,
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir: "$TEST/something",
+				},
+				Auth: configure.Auth{
+					RootDirCreation: true,
+				},
+			},
 			req:    testRedEnv,
 			claims: testRedClaims,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "unsupported configuration, root_dir_creation cannot be used with variable builds")
 			},
 		},
+		"variable data directory found without enabling": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir: "$TEST/something",
+				},
+			},
+			req:    testRedEnv,
+			claims: testRedClaims,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unsupported configuration, variable_data_dir must be enabled for variable builds")
+			},
+		},
 		"custom build directory with root creation": {
-			user:   testContext,
-			cfg:    dirCICustomRoot,
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:        "/ci",
+					CustomBuildDir: true,
+				},
+				Auth: configure.Auth{
+					RootDirCreation: true,
+				},
+			},
 			req:    testRedEnv,
 			claims: testRedClaims,
 			assertError: func(t *testing.T, err error) {

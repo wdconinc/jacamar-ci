@@ -37,6 +37,22 @@ series:
     tests:
       - capabilities.cleanup-blocklist-user
 
+  capabilities-scope-verify:
+    depends_on: ['capabilities-cleanup-exec']
+    depends_pass: False
+    tests:
+      - capabilities.scope-preapre
+      - capabilities.scope-run-prepare_script
+      - capabilities.scope-run-get_sources
+      - capabilities.scope-run-restore_cache
+      - capabilities.scope-run-download_artifacts
+      - capabilities.scope-run-step_script
+      - capabilities.scope-run-after_script
+      - capabilities.scope-run-archive_cache
+      - capabilities.scope-run-upload_artifacts_on_success
+      - capabilities.scope-run-cleanup_file_variables
+      - capabilities.scope-cleanup
+
 ordered: True
 simultaneous: 2
 restart: False

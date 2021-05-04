@@ -1,0 +1,8 @@
+[general]
+executor = "shell"
+retain_logs = true
+data_dir = "$MY_GPFS_DIR/.ci"
+variable_data_dir = true
+
+[auth]
+downscope = "setuid"

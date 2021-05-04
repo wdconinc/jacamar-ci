@@ -28,8 +28,11 @@ type TranslateCmd struct {
 	Target string `arg:"positional" help:"Optional target file for the newly generated Jacamar configuration file, default to current working directory when not provided."`
 }
 
-// RegisterCmd define arguments for the interactive Jacamar + GitLab-Runner registration process.
-type RegisterCmd struct{}
+// EnvCmd define arguments for userspace Jacamar to assist in environment variable resolution
+// and identification. Should only be observed with --no-auth.
+type EnvCmd struct {
+	Input string `arg:"positional" help:"String containing variable(s) that is the target for expansion in a working (login) environment. Result will be returned to stdout."`
+}
 
 // ConcreteArgs organizes all supported subcommands.
 type ConcreteArgs struct {
@@ -38,7 +41,7 @@ type ConcreteArgs struct {
 	Run       *RunCmd
 	Cleanup   *CleanupCmd
 	Translate *TranslateCmd
-	Register  *RegisterCmd
+	EnvCmd    *EnvCmd
 	// UnobfuscatedError removes the default obfuscation from all authorization level errors.
 	UnobfuscatedError bool
 	// NoAuth skip all authorization level functionality (controlled via the [auth] table in

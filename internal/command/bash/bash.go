@@ -12,7 +12,6 @@ import (
 	"syscall"
 	"time"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
@@ -101,7 +100,7 @@ type Factory struct {
 // Upon successful creation a command ($ env -i HOME=? bash ?) will be defined for future
 // runs, via stdin. Runs are always presented with a completely clean bash login shell.
 // It is expected that this is invoked as part of the Jacamar application.
-func (f Factory) CreateBaseShell(au authuser.Authorized) *shell {
+func (f Factory) CreateBaseShell(auHome string) *shell {
 	s := &shell{
 		abs: f.AbsCmdr,
 		cmd: nil,
@@ -113,7 +112,7 @@ func (f Factory) CreateBaseShell(au authuser.Authorized) *shell {
 	s.build(
 		"/usr/bin/env",
 		"-i",
-		fmt.Sprintf("HOME=%s", au.HomeDir()),
+		fmt.Sprintf("HOME=%s", auHome),
 		command.IdentifyShell(f.Cfg.General()),
 		"--login",
 	)

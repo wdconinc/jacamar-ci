@@ -9,6 +9,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
@@ -31,6 +32,8 @@ type prepTests struct {
 	targetEnv map[string]string
 
 	msg logging.Messenger
+
+	mockEnvCmdr func(*testing.T)
 
 	assertAbstract  func(*testing.T, *executors.AbstractExecutor)
 	assertCommander func(*testing.T, command.Commander)
@@ -379,6 +382,7 @@ func Test_NewCommander(t *testing.T) {
 	sudo.EXPECT().General().Return(configure.General{
 		KillTimeout: "5s",
 	}).AnyTimes()
+
 	setgid := mock_configure.NewMockConfigurer(ctrl)
 	setgid.EXPECT().Auth().Return(
 		configure.Auth{
@@ -388,6 +392,7 @@ func Test_NewCommander(t *testing.T) {
 	setgid.EXPECT().General().Return(configure.General{
 		KillTimeout: "5s",
 	}).AnyTimes()
+
 	setuid := mock_configure.NewMockConfigurer(ctrl)
 	setuid.EXPECT().Auth().Return(
 		configure.Auth{
@@ -496,6 +501,91 @@ func Test_NewCommander(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			cmd, err := NewCommander(tt.ae, cancelCtx, tt.c)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+			if tt.assertCommander != nil {
+				tt.assertCommander(t, cmd)
+			}
+		})
+	}
+}
+
+func Test_buildEnvCmdr(t *testing.T) {
+	ctx := context.Background()
+	cancelCtx, cancelFun := context.WithCancel(ctx)
+	defer cancelFun()
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	// Mock messaging
+	msg := mock_logging.NewMockMessenger(ctrl)
+
+	//  Mock configurations
+	missing := mock_configure.NewMockConfigurer(ctrl)
+	missing.EXPECT().Auth().Return(
+		configure.Auth{},
+	).AnyTimes()
+	missing.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	setuid := mock_configure.NewMockConfigurer(ctrl)
+	setuid.EXPECT().Auth().Return(
+		configure.Auth{
+			Downscope: "setuid",
+		},
+	).AnyTimes()
+	setuid.EXPECT().General().Return(configure.General{
+		KillTimeout: "5s",
+	}).AnyTimes()
+
+	// Mock authorizations
+	pass := mock_authuser.NewMockAuthorized(ctrl)
+	pass.EXPECT().Username().Return("user").AnyTimes()
+	pass.EXPECT().HomeDir().Return("/home/user").AnyTimes()
+	pass.EXPECT().BuildsDir().Return("/home/user/builds").AnyTimes()
+	pass.EXPECT().CacheDir().Return("/home/user/cache").AnyTimes()
+	pass.EXPECT().IntegerID().Return(1000, 1000).AnyTimes()
+	pass.EXPECT().Groups().Return([]uint32{1000}).AnyTimes()
+
+	runner := mock_runmechanisms.NewMockRunner(ctrl)
+	runner.EXPECT().RequestContext().Return(cancelCtx).AnyTimes()
+
+	tests := map[string]prepTests{
+		"no configuration during authorization": {
+			ae: &executors.AbstractExecutor{
+				Cfg:    missing,
+				Msg:    msg,
+				Runner: runner,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
+			},
+		},
+		"configuration, setuid run mechanism": {
+			ae: &executors.AbstractExecutor{
+				Cfg:    setuid,
+				Auth:   pass,
+				Msg:    msg,
+				Runner: runner,
+			},
+			message:     "$TEST",
+			assertError: jacamartst.AssertNoError,
+			assertCommander: func(t *testing.T, cmd command.Commander) {
+				copied := cmd.CopiedCmd()
+				assert.Equal(t, "/usr/bin/jacamar", copied.Path)
+				assert.Contains(t, copied.Args, "env")
+				assert.Contains(t, copied.Args, "'$TEST'")
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			cmd, err := buildEnvCmdr(tt.ae, tt.message)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
