@@ -189,6 +189,18 @@ func TestJacamarCmd(t *testing.T) {
 			name: tmpPath + "/bin/jacamar",
 			args: []string{"--no-auth", "prepare"},
 		},
+		"jacamar path defined, env": {
+			auth: configure.Auth{
+				JacamarPath: "/bin",
+			},
+			c: arguments.ConcreteArgs{
+				EnvCmd: &arguments.EnvCmd{
+					Input: "/test/$SOMETHING/.ci",
+				},
+			},
+			name: "/bin/jacamar",
+			args: []string{"--no-auth", "env", "'/test/$SOMETHING/.ci'"},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

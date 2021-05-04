@@ -149,6 +149,9 @@ type General struct {
 	// Shell path/application to be used for all command execution by Jacamar and Jacamar-Auth
 	// only. Please note that only Bash is supported at this time.
 	Shell string `toml:"shell_path"`
+	// VariableDataDir indicate that variables defined by the admin within the DataDir are
+	// acceptable and will be resolved by the user in a downscoped process.
+	VariableDataDir bool `toml:"variable_data_dir"`
 }
 
 // Options represent all defined aspects of a potential job that are

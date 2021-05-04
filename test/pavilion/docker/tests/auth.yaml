@@ -350,6 +350,46 @@ config-failed-jwt:
   result_evaluate:
     result: 'error_msg and return_value == 2'
 
+config-variable-dir:
+  inherits_from: _cfg-env
+  summary: Configure and expand a variable data_dir defined in /etc/profile.
+  run:
+    cmds:
+      - 'echo "export MY_GPFS_DIR=/jacamar-ci" >> /etc/profile'
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/var_dir_setuid.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+        action: store_true
+      base_dir:
+        regex: '"JACAMAR_CI_BASE_DIR":"/jacamar-ci/.ci/user"'
+        action: store_true
+      builds_dir:
+        regex: '"builds_dir":"/jacamar-ci/.ci/user/builds/token123/000"'
+        action: store_true
+      cache_dir:
+        regex: '"cache_dir":"/jacamar-ci/.ci/user/cache"'
+        action: store_true
+  result_evaluate:
+    result: 'username and base_dir and builds_dir and cache_dir'
+
+config-variable-invalid:
+  inherits_from: _cfg-env
+  summary: Configure and expand a variable data_dir overriden by user.
+  run:
+    cmds:
+      - 'echo "export TEST_GPFS_DIR=/jacamar-ci" >> /etc/profile'
+      - 'echo "export TEST_GPFS_DIR=example" >> /home/user/.profile'
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/var_dir_override.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'error encountered expanding data_dir'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
 ###############################################################################
 # prepare_exec tests
 ###############################################################################
@@ -490,7 +530,7 @@ run-root-creation:
   summary: Verify root directory creation permission structure.
   run:
     cmds:
-      -  'cp {{scripts}}/job-pass.bash /tmp/root-pass.bash'
+      - 'cp {{scripts}}/job-pass.bash /tmp/root-pass.bash'
       - 'jacamar-auth run /tmp/root-pass.bash after_script'
   result_parse:
     regex:
@@ -776,3 +816,203 @@ cleanup-failed-jwt:
         action: store_true
   result_evaluate:
     result: 'error_msg'
+
+###############################################################################
+# scope basic sanity checks
+###############################################################################
+
+scope-preapre:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification prepare_exec.
+  run:
+    cmds:
+      - 'jacamar-auth prepare'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-prepare_script:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + prepare_script.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-prepare_script.bash'
+      - 'jacamar-auth run /tmp/scope-run-prepare_script.bash prepare_script'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-get_sources:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + get_sources.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-get_sources.bash'
+      - 'jacamar-auth run /tmp/scope-run-get_sources.bash get_sources'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-restore_cache:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + restore_cache.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-restore_cache.bash'
+      - 'jacamar-auth run /tmp/scope-run-restore_cache.bash restore_cache'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-download_artifacts:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + download_artifacts.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-download_artifacts.bash'
+      - 'jacamar-auth run /tmp/scope-run-download_artifacts.bash download_artifacts'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-step_script:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + step_script.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-step_script.bash'
+      - 'jacamar-auth run /tmp/scope-run-step_script.bash step_script'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-after_script:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + after_script.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-after_script.bash'
+      - 'jacamar-auth run /tmp/scope-run-after_script.bash after_script'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-archive_cache:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + archive_cache.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-archive_cache.bash'
+      - 'jacamar-auth run /tmp/scope-run-archive_cache.bash archive_cache'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-upload_artifacts_on_success:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + upload_artifacts_on_success.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-upload_artifacts_on_success.bash'
+      - 'jacamar-auth run /tmp/scope-run-upload_artifacts_on_success.bash upload_artifacts_on_success'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-cleanup_file_variables:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + cleanup_file_variables.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-cleanup_file_variables.bash'
+      - 'jacamar-auth run /tmp/scope-run-cleanup_file_variables.bash cleanup_file_variables'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-cleanup:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification prepare_exec.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'

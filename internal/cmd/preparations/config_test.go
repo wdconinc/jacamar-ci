@@ -1,12 +1,17 @@
 package preparations
 
 import (
+	"errors"
 	"io/ioutil"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_command"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -20,16 +25,24 @@ func TestConfigExec(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
+	cfgNoVar := mock_configure.NewMockConfigurer(ctrl)
+	cfgNoVar.EXPECT().General().Return(configure.General{
+		VariableDataDir: false,
+	}).AnyTimes()
+
 	runner := mock_runmechanisms.NewMockRunner(ctrl)
-	runner.EXPECT().BuildsDir().Return("/builds").Times(1)
-	runner.EXPECT().CacheDir().Return("/cache").Times(1)
+	runner.EXPECT().BuildsDir().Return("/builds").AnyTimes()
+	runner.EXPECT().CacheDir().Return("/cache").AnyTimes()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Stderr(gomock.Any(), gomock.Eq("error encountered expanding data_dir: encountered during command execution: error message"))
+	msg.EXPECT().Stderr(gomock.Any(), gomock.Eq("error encountered expanding data_dir: unexpanded variable detected"))
+	msg.EXPECT().Stderr(gomock.Any(), gomock.Eq("error encountered expanding data_dir: Key: 'Dir' Error:Field validation for 'Dir' failed on the 'directory' tag"))
 	// We have other more comprehensive tests that verify stateful
 	// variables are properly formatted in the workflow. In this case
 	// we need to just ensure that stdout is generated upon success.
-	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).Times(2)
-	msg.EXPECT().Stderr(gomock.Any(), gomock.Any()).Times(1)
+	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
+	msg.EXPECT().Stderr(gomock.Any(), gomock.Any()).AnyTimes()
 
 	ll := logrus.New()
 	ll.Out = ioutil.Discard
@@ -43,10 +56,33 @@ func TestConfigExec(t *testing.T) {
 		ScriptDir:   "/script",
 		Username:    "user",
 		ProjectPath: "group/project",
-	}).Times(1)
+	}).AnyTimes()
+	auth.EXPECT().BuildsDir().Return("/builds").AnyTimes()
 
 	failAuth := mock_authuser.NewMockAuthorized(ctrl)
-	failAuth.EXPECT().BuildState().Return(envparser.StatefulEnv{}).Times(1)
+	failAuth.EXPECT().BuildState().Return(envparser.StatefulEnv{}).AnyTimes()
+	failAuth.EXPECT().BuildsDir().Return("/builds").AnyTimes()
+
+	cfgVar := mock_configure.NewMockConfigurer(ctrl)
+	cfgVar.EXPECT().General().Return(configure.General{
+		DataDir:         "$GPFS_TEST_DIR/.jacamar",
+		VariableDataDir: true,
+	}).AnyTimes()
+
+	authVar := mock_authuser.NewMockAuthorized(ctrl)
+	authVar.EXPECT().BuildState().Return(envparser.StatefulEnv{
+		BaseDir:     "$GPFS_TEST_DIR/.jacamar/user",
+		BuildsDir:   "$GPFS_TEST_DIR/.jacamar/user/builds",
+		CacheDir:    "$GPFS_TEST_DIR/.jacamar/user/cache",
+		ScriptDir:   "$GPFS_TEST_DIR/.jacamar/user/script",
+		Username:    "user",
+		ProjectPath: "group/project",
+	}).AnyTimes()
+	authVar.EXPECT().BaseDir().Return("$GPFS_TEST_DIR/.jacamar/user").AnyTimes()
+
+	runnerVar := mock_runmechanisms.NewMockRunner(ctrl)
+	runnerVar.EXPECT().BuildsDir().Return("$GPFS_TEST_DIR/.jacamar/user/builds").AnyTimes()
+	runnerVar.EXPECT().CacheDir().Return("$GPFS_TEST_DIR/.jacamar/user/cache").AnyTimes()
 
 	tests := map[string]prepTests{
 		"configuration prep success": {
@@ -55,6 +91,7 @@ func TestConfigExec(t *testing.T) {
 			},
 			ae: &executors.AbstractExecutor{
 				Auth:   auth,
+				Cfg:    cfgNoVar,
 				Msg:    msg,
 				Runner: runner,
 				SysLog: sysLog,
@@ -66,14 +103,95 @@ func TestConfigExec(t *testing.T) {
 			},
 			ae: &executors.AbstractExecutor{
 				Auth:   failAuth,
+				Cfg:    cfgNoVar,
 				Msg:    msg,
 				SysLog: sysLog,
+			},
+		},
+		"successfully expand data_dir": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			ae: &executors.AbstractExecutor{
+				Auth:   authVar,
+				Cfg:    cfgVar,
+				Msg:    msg,
+				Runner: runner,
+				SysLog: sysLog,
+			},
+			mockEnvCmdr: func(t *testing.T) {
+				envCmdr = func(executor *executors.AbstractExecutor, s string) (command.Commander, error) {
+					passCmdr := mock_command.NewMockCommander(ctrl)
+					passCmdr.EXPECT().ReturnOutput(gomock.Eq("")).Return("/ci-test", nil)
+					return passCmdr, nil
+				}
+			},
+		},
+		"error encountered expanding data_dir": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			ae: &executors.AbstractExecutor{
+				Auth:   authVar,
+				Cfg:    cfgVar,
+				Msg:    msg,
+				Runner: runner,
+				SysLog: sysLog,
+			},
+			mockEnvCmdr: func(t *testing.T) {
+				envCmdr = func(executor *executors.AbstractExecutor, s string) (command.Commander, error) {
+					failCmdr := mock_command.NewMockCommander(ctrl)
+					failCmdr.EXPECT().ReturnOutput(gomock.Eq("")).Return("", errors.New("error message"))
+					return failCmdr, nil
+				}
+			},
+		},
+		"unresolved data directory": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			ae: &executors.AbstractExecutor{
+				Auth:   authVar,
+				Cfg:    cfgVar,
+				Msg:    msg,
+				Runner: runner,
+				SysLog: sysLog,
+			},
+			mockEnvCmdr: func(t *testing.T) {
+				envCmdr = func(executor *executors.AbstractExecutor, s string) (command.Commander, error) {
+					missCmdr := mock_command.NewMockCommander(ctrl)
+					missCmdr.EXPECT().ReturnOutput(gomock.Eq("")).Return("/.jacamar", nil)
+					return missCmdr, nil
+				}
+			},
+		},
+		"invalid characters in expanded directory": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			ae: &executors.AbstractExecutor{
+				Auth:   authVar,
+				Cfg:    cfgVar,
+				Msg:    msg,
+				Runner: runner,
+				SysLog: sysLog,
+			},
+			mockEnvCmdr: func(t *testing.T) {
+				envCmdr = func(executor *executors.AbstractExecutor, s string) (command.Commander, error) {
+					invalidCmdr := mock_command.NewMockCommander(ctrl)
+					invalidCmdr.EXPECT().ReturnOutput(gomock.Eq("")).Return("$(example)/ci", nil)
+					return invalidCmdr, nil
+				}
 			},
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			if tt.mockEnvCmdr != nil {
+				tt.mockEnvCmdr(t)
+			}
+
 			ConfigExec(tt.ae, tt.c, func() {})
 		})
 	}
