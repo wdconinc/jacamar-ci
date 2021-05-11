@@ -128,16 +128,16 @@ func Test_job_Parse(t *testing.T) {
 		Body: &ClosingBuffer{
 			bytes.NewBufferString(`{"error":"400 Bad Request"}`),
 		},
-	}, nil).Times(1)
-	m.EXPECT().Get(gomock.Eq("test.error/-/jwks")).Return(nil, errors.New("error msg")).Times(1)
+	}, nil).AnyTimes()
+	m.EXPECT().Get(gomock.Eq("test.error/-/jwks")).Return(nil, errors.New("error msg")).AnyTimes()
 	// Return test key with malformed field (int as opposed to string)
 	m.EXPECT().Get(gomock.Eq("test.decoder/-/jwks")).Return(&http.Response{
 		Status:     "200 Success",
 		StatusCode: http.StatusOK,
 		Body: &ClosingBuffer{
-			bytes.NewBufferString(`{"keys":[{"kty":123,"kid":"decoder","e":"?","n":"?","use":"sig","alg":"RS256"}]}`),
+			bytes.NewBufferString(`{"keys":[{"kty":"123","kid":"decoder","e":"?","n":"?","use":"sig","alg":256}]}`),
 		}},
-		nil).Times(1)
+		nil).AnyTimes()
 	// Return two test keys with the kid = test
 	m.EXPECT().Get(gomock.Eq("test.keys/-/jwks")).Return(&http.Response{
 		Status:     "200 Success",
@@ -145,22 +145,44 @@ func Test_job_Parse(t *testing.T) {
 		Body: &ClosingBuffer{bytes.NewBufferString(
 			`{"keys":[{"kty":"RSA","kid":"test","e":"ab","n":"ab","use":"sig","alg":"RS256"},{"kty":"RSA","kid":"test","e":"ab","n":"ab","use":"sig","alg":"RS256"}]}`),
 		}},
-		nil).Times(1)
+		nil).AnyTimes()
 	// Return test key with alg = rs512
 	m.EXPECT().Get(gomock.Eq("test.alg/-/jwks")).Return(&http.Response{
 		Status:     "200 Success",
 		StatusCode: http.StatusOK,
 		Body: &ClosingBuffer{bytes.NewBufferString(
-			`{"keys":[{"kty":"RSA","kid":"test","e":"ab","n":"ab","use":"sig","alg":"RS512"}]}`),
+			`{"keys":[{"kty":"RSA","kid":"test","e":"AQAB","n":"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mw","use":"sig","alg":"RS512"}]}`),
 		}},
-		nil).Times(1)
+		nil).AnyTimes()
 	m.EXPECT().Get(gomock.Eq("test.pass/-/jwks")).Return(&http.Response{
 		Status:     "200 Success",
 		StatusCode: http.StatusOK,
 		Body: &ClosingBuffer{bytes.NewBufferString(
 			`{"keys":[{"kty":"RSA","kid":"test","e":"AQAB","n":"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mw", "use":"sig","alg":"RS256"}]}`),
 		}},
-		nil).Times(1)
+		nil).AnyTimes()
+	m.EXPECT().Get(gomock.Eq("test.no-exponent/-/jwks")).Return(&http.Response{
+		Status:     "200 Success",
+		StatusCode: http.StatusOK,
+		Body: &ClosingBuffer{bytes.NewBufferString(
+			`{"keys":[{"kty":"RSA","kid":"test","n":"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mw", "use":"sig","alg":"RS256"}]}`),
+		}},
+		nil).AnyTimes()
+	m.EXPECT().Get(gomock.Eq("test.no-modulus/-/jwks")).Return(&http.Response{
+		Status:     "200 Success",
+		StatusCode: http.StatusOK,
+		Body: &ClosingBuffer{bytes.NewBufferString(
+			`{"keys":[{"kty":"RSA","kid":"test","e":"AQAB","use":"sig","alg":"RS256"}]}`),
+		}},
+		nil).AnyTimes()
+	m.EXPECT().Get(gomock.Eq("test.bad-modulus/-/jwks")).Return(&http.Response{
+		Status:     "200 Success",
+		StatusCode: http.StatusOK,
+		Body: &ClosingBuffer{bytes.NewBufferString(
+			`{"keys":[{"kty":"RSA","kid":"test","e":"AQAB","n":"@T3ST_-",use":"sig","alg":"RS256"}]}`),
+		}},
+		nil).AnyTimes()
+
 	tests := map[string]jwtTest{
 		"invalid base64 encoded jwt provided": {
 			encoded: "eyJ:)y.eyJoZWx.sm0r7FO",
@@ -236,21 +258,7 @@ func Test_job_Parse(t *testing.T) {
 			serverURL: "test.decoder/-/jwks",
 			client:    m,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t, err,
-					"unable to retrieve key from JWKS endpoint: failed decode, json: cannot unmarshal number into Go value of type string",
-				)
-			},
-		},
-		"multiple keys returned with same kid": {
-			encoded:   testingJWT,
-			serverURL: "test.keys/-/jwks",
-			client:    m,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t, err,
-					"unable to retrieve key from JWKS endpoint: no matching entry for kid test found",
-				)
+				assert.Error(t, err)
 			},
 		},
 		"kid identified but incorrect alg specified": {
@@ -262,6 +270,33 @@ func Test_job_Parse(t *testing.T) {
 					t, err,
 					"unable to retrieve key from JWKS endpoint: algorithm expected by JWKS (RS512) does not match JWT (RS256)",
 				)
+			},
+		},
+		"no E (exponent) found in keys": {
+			encoded:   workingJWT,
+			serverURL: "test.no-exponent/-/jwks",
+			jobID:     "123",
+			client:    m,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unable to retrieve key from JWKS endpoint: failed to identify public key, verify JWKS algorithm type")
+			},
+		},
+		"no N (modulus) found in keys": {
+			encoded:   workingJWT,
+			serverURL: "test.no-modulus/-/jwks",
+			jobID:     "123",
+			client:    m,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unable to retrieve key from JWKS endpoint: failed to identify public key, verify JWKS algorithm type")
+			},
+		},
+		"bad N (modulus) found in keys": {
+			encoded:   workingJWT,
+			serverURL: "test.bad-modulus/-/jwks",
+			jobID:     "123",
+			client:    m,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unable to retrieve key from JWKS endpoint: failed decode, invalid character 'u' looking for beginning of object key string")
 			},
 		},
 		"successfully parse jwt and claims": {
