@@ -30,6 +30,8 @@ func Start(c arguments.ConcreteArgs) {
 	ctx := context.Background()
 	msg := logging.NewMessenger()
 
+	defer exitPanic(c, msg)
+
 	if c.Cleanup != nil {
 		// Only fail cleanup during explicit cleanup errors, not
 		// due to a repeat of an error from config.
@@ -188,6 +190,14 @@ func rootDirManagement(auth authuser.Authorized) error {
 	uid, gid := auth.IntegerID()
 
 	return os.Chown(dir, uid, gid)
+}
+
+func exitPanic(c arguments.ConcreteArgs, msg logging.Messenger) {
+	if r := recover(); r != nil {
+		err := fmt.Errorf("panic encountered: %v", r)
+		errorhandling.MessageError(c, msg, errorhandling.NewPanicError(err))
+		sysExit()
+	}
 }
 
 func init() {

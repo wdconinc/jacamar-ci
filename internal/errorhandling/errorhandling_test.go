@@ -23,6 +23,7 @@ func TestMessageErr(t *testing.T) {
 	m.EXPECT().Stderr(gomock.Eq(stderrPrefix), gomock.Eq("job context error")).Times(1)
 	m.EXPECT().Stderr(gomock.Eq(stderrPrefix), gomock.Eq("auth error II")).Times(1)
 	m.EXPECT().Warn(gomock.Eq(stderrPrefix), gomock.Eq(usrSeccomp+usrPostfix)).Times(1)
+	m.EXPECT().Warn(gomock.Eq(stderrPrefix), gomock.Eq(usrPanic+usrPostfix)).Times(1)
 
 	tests := map[string]struct {
 		c    arguments.ConcreteArgs
@@ -71,6 +72,12 @@ func TestMessageErr(t *testing.T) {
 				Run: &arguments.RunCmd{},
 			},
 			e: NewSeccompError(errors.New("seccomp error")),
+		},
+		"obfuscated panic error run stage": {
+			c: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{},
+			},
+			e: NewPanicError(errors.New("panic error")),
 		},
 	}
 	for name, tt := range tests {
