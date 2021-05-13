@@ -3,6 +3,7 @@ package jacamar
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 
@@ -29,6 +30,8 @@ var (
 func Start(c arguments.ConcreteArgs) {
 	ctx := context.Background()
 	msg := logging.NewMessenger()
+
+	defer exitPanic(msg)
 
 	if c.Cleanup != nil {
 		sysExit = func() { os.Exit(0) }
@@ -140,6 +143,13 @@ func NewExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
 		return slurm.NewExecutor(ae), nil
 	default:
 		return nil, errors.New("unrecognized executor type defined in configuration")
+	}
+}
+
+func exitPanic(msg logging.Messenger) {
+	if r := recover(); r != nil {
+		msg.Error(fmt.Sprintf("Unexpected error encountered: %v", r))
+		sysExit()
 	}
 }
 
