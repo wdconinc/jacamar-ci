@@ -11,19 +11,29 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
 )
 
+var (
+	allowAct libseccomp.ScmpAction
+	blockAct libseccomp.ScmpAction
+)
+
+func init() {
+	allowAct = libseccomp.ActAllow
+	blockAct = libseccomp.ActErrno.SetReturnCode(int16(syscall.EPERM))
+}
+
 // Enable establishes and loads appropriate filters based upon a set of Rules.
 // Errors generated during this should be observed and result in a system failure.
 func (r Rules) Enable() error {
-	if r.disabled || len(r.blocked) == 0 {
+	if r.disabled {
 		return nil
 	}
 
-	filter, err := libseccomp.NewFilter(libseccomp.ActAllow)
+	filter, err := r.sysFilter()
 	if err != nil {
 		return errorhandling.NewSeccompError(err)
 	}
 
-	if err = r.block(filter); err != nil {
+	if err = r.applyRules(filter); err != nil {
 		return errorhandling.NewSeccompError(err)
 	}
 
@@ -34,18 +44,33 @@ func (r Rules) Enable() error {
 	return nil
 }
 
-func (r Rules) block(filter *libseccomp.ScmpFilter) (err error) {
+func (r Rules) applyRules(filter *libseccomp.ScmpFilter) (err error) {
 	var syscallID libseccomp.ScmpSyscall
+	rule := r.sysRule()
 
-	for _, element := range r.blocked {
+	for _, element := range r.list {
 		syscallID, err = libseccomp.GetSyscallFromName(element)
 		if err == nil {
-			err = filter.AddRule(syscallID, libseccomp.ActErrno.SetReturnCode(int16(syscall.EPERM)))
+			err = filter.AddRule(syscallID, rule)
 		}
 		if err != nil {
-			return err
+			return
 		}
 	}
 
-	return err
+	return
+}
+
+func (r Rules) sysFilter() (*libseccomp.ScmpFilter, error) {
+	if r.blockAll {
+		return libseccomp.NewFilter(blockAct)
+	}
+	return libseccomp.NewFilter(allowAct)
+}
+
+func (r Rules) sysRule() libseccomp.ScmpAction {
+	if r.blockAll {
+		return allowAct
+	}
+	return blockAct
 }

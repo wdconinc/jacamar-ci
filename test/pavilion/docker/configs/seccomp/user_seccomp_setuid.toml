@@ -1,0 +1,10 @@
+[general]
+executor = "shell"
+data_dir = "/tmp"
+
+[auth]
+downscope = "setuid"
+max_env_chars = 10000
+
+[auth.seccomp]
+block_calls = ["mkdir"]

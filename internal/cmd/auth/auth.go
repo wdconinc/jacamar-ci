@@ -47,8 +47,7 @@ func Start(c arguments.ConcreteArgs) {
 		return
 	}
 
-	rules := seccomp.Establish(c, ae.Cfg)
-	if err = rules.Enable(); err != nil {
+	if err = (seccomp.Establish(c, ae.Cfg.Options())).Enable(); err != nil {
 		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
 	}
 
