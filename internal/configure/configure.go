@@ -45,6 +45,8 @@ type RunAs struct {
 type Logging struct {
 	// Enabled allows for system logging of key results from the jacamar-auth application.
 	Enabled bool `toml:"enabled"`
+	// Level denotes the default level of message saved by logrus.
+	Level string `toml:"log_level"`
 }
 
 // Broker organizes configurations relating to the token broker service.

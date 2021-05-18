@@ -41,6 +41,7 @@ func TestEstablishLogger(t *testing.T) {
 	def.EXPECT().Auth().Return(configure.Auth{
 		Logging: configure.Logging{
 			Enabled: true,
+			Level: "Debug",
 		},
 	})
 	def.EXPECT().General().Return(configure.General{
