@@ -8,8 +8,8 @@ Jacamar CI is the HPC focused CI/CD driver for GitLab’s
 [custom executor](https://docs.gitlab.com/runner/executors/custom.html).
 The core goal of this project is to establish a maintainable, yet extensively configurable
 tool that will allow for the use of [GitLab’s](https://gitlab.com) robust testing model
-on unique HPC test resources. Thus allowing code teams to integrate
-targeted builds and scaling tests into more traditional pipelines.
+on unique HPC test resources. Allowing code teams to integrate potentially existing
+pipelines on powerful scientific development environments.
 
 ![Jacamar CI Logo](build/images/jacamar_ci_logo_md.png)
 
