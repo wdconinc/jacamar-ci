@@ -3,65 +3,18 @@ package seccomp
 import (
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 )
 
 var runC, cfgC arguments.ConcreteArgs
 
 func TestEstablish(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	stdSetuid := mock_configure.NewMockConfigurer(ctrl)
-	stdSetuid.EXPECT().Auth().Return(configure.Auth{
-		Downscope: "setuid",
-	}).AnyTimes()
-	stdSetuid.EXPECT().General().Return(configure.General{}).AnyTimes()
-
-	stdSudo := mock_configure.NewMockConfigurer(ctrl)
-	stdSudo.EXPECT().Auth().Return(configure.Auth{
-		Downscope: "sudo",
-	}).AnyTimes()
-	stdSudo.EXPECT().General().Return(configure.General{}).AnyTimes()
-
-	seccompDisabled := mock_configure.NewMockConfigurer(ctrl)
-	seccompDisabled.EXPECT().Auth().Return(configure.Auth{
-		Downscope: "setuid",
-		Seccomp: configure.Seccomp{
-			Disabled: true,
-		},
-	}).AnyTimes()
-	seccompDisabled.EXPECT().General().Return(configure.General{}).AnyTimes()
-
-	blockList := mock_configure.NewMockConfigurer(ctrl)
-	blockList.EXPECT().Auth().Return(configure.Auth{
-		Downscope: "setuid",
-		Seccomp: configure.Seccomp{
-			BlockCalls: []string{
-				"ioctl",
-				"sethostname",
-				"sendfile",
-			},
-		},
-	}).AnyTimes()
-	blockList.EXPECT().General().Return(configure.General{}).AnyTimes()
-
-	cobaltExec := mock_configure.NewMockConfigurer(ctrl)
-	cobaltExec.EXPECT().Auth().Return(configure.Auth{
-		Downscope: "setuid",
-	}).AnyTimes()
-	cobaltExec.EXPECT().General().Return(configure.General{
-		Executor: "cobalt",
-	}).AnyTimes()
-
 	type args struct {
 		c   arguments.ConcreteArgs
-		cfg configure.Configurer
+		opt configure.Options
 	}
 	tests := map[string]struct {
 		args  args
@@ -69,27 +22,42 @@ func TestEstablish(t *testing.T) {
 	}{
 		"standard rules enforced for setuid": {
 			args: args{
-				c:   runC,
-				cfg: stdSetuid,
+				c: runC,
+				opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "setuid",
+					},
+				},
 			},
 			wantR: Rules{
 				disabled: false,
-				blocked: []string{
+				list: []string{
 					"ioctl",
 				},
 			},
 		},
 		"standard rules enforces for sudo": {
 			args: args{
-				c:   cfgC,
-				cfg: stdSudo,
+				c: cfgC,
+				opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "sudo",
+					},
+				},
 			},
 			wantR: Rules{},
 		},
 		"global disabled identified": {
 			args: args{
-				c:   cfgC,
-				cfg: seccompDisabled,
+				c: cfgC,
+				opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "setuid",
+						Seccomp: configure.Seccomp{
+							Disabled: true,
+						},
+					},
+				},
 			},
 			wantR: Rules{
 				disabled: true,
@@ -97,11 +65,22 @@ func TestEstablish(t *testing.T) {
 		},
 		"duplicate blocked syscalls removed": {
 			args: args{
-				c:   cfgC,
-				cfg: blockList,
+				c: cfgC,
+				opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "setuid",
+						Seccomp: configure.Seccomp{
+							BlockCalls: []string{
+								"ioctl",
+								"sethostname",
+								"sendfile",
+							},
+						},
+					},
+				},
 			},
 			wantR: Rules{
-				blocked: []string{
+				list: []string{
 					"ioctl",
 					"sethostname",
 					"sendfile",
@@ -110,15 +89,69 @@ func TestEstablish(t *testing.T) {
 		},
 		"cobalt executor with setuid": {
 			args: args{
-				c:   runC,
-				cfg: cobaltExec,
+				c: runC,
+				opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "setuid",
+					},
+					General: configure.General{
+						Executor: "cobalt",
+					},
+				},
 			},
 			wantR: Rules{},
+		},
+		"block all and allow list": {
+			args: args{
+				c: runC,
+				opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "setuid",
+						Seccomp: configure.Seccomp{
+							BlockAll: true,
+							AllowCalls: []string{
+								"sethostname",
+								"sendfile",
+							},
+						},
+					},
+				},
+			},
+			wantR: Rules{
+				blockAll: true,
+				list: []string{
+					"sethostname",
+					"sendfile",
+				},
+			},
+		},
+		"allow system blocked": {
+			args: args{
+				c: runC,
+				opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "setuid",
+						Seccomp: configure.Seccomp{
+							BlockCalls: []string{
+								"sethostname",
+							},
+							AllowCalls: []string{
+								"ioctl",
+							},
+						},
+					},
+				},
+			},
+			wantR: Rules{
+				list: []string{
+					"sethostname",
+				},
+			},
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			gotR := Establish(tt.args.c, tt.args.cfg)
+			gotR := Establish(tt.args.c, tt.args.opt)
 
 			assert.Equal(t, tt.wantR, gotR)
 		})
@@ -126,22 +159,9 @@ func TestEstablish(t *testing.T) {
 }
 
 func Test_cobaltSetuidException(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	shellExec := mock_configure.NewMockConfigurer(ctrl)
-	shellExec.EXPECT().General().Return(configure.General{
-		Executor: "shell",
-	}).Times(1)
-
-	cobaltExec := mock_configure.NewMockConfigurer(ctrl)
-	cobaltExec.EXPECT().General().Return(configure.General{
-		Executor: "cobalt",
-	}).Times(2)
-
 	type args struct {
 		c   arguments.ConcreteArgs
-		cfg configure.Configurer
+		opt configure.Options
 	}
 	tests := map[string]struct {
 		args args
@@ -149,29 +169,41 @@ func Test_cobaltSetuidException(t *testing.T) {
 	}{
 		"shell executor": {
 			args: args{
-				c:   runC,
-				cfg: shellExec,
+				c: runC,
+				opt: configure.Options{
+					General: configure.General{
+						Executor: "shell",
+					},
+				},
 			},
 			want: false,
 		},
 		"cobalt executor step_script": {
 			args: args{
-				c:   runC,
-				cfg: cobaltExec,
+				c: runC,
+				opt: configure.Options{
+					General: configure.General{
+						Executor: "cobalt",
+					},
+				},
 			},
 			want: true,
 		},
 		"cobalt executor config stage": {
 			args: args{
-				c:   cfgC,
-				cfg: cobaltExec,
+				c: cfgC,
+				opt: configure.Options{
+					General: configure.General{
+						Executor: "cobalt",
+					},
+				},
 			},
 			want: false,
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			if got := cobaltSetuidException(tt.args.c, tt.args.cfg); got != tt.want {
+			if got := cobaltSetuidException(tt.args.c, tt.args.opt); got != tt.want {
 				t.Errorf("cobaltSetuidException() = %v, want %v", got, tt.want)
 			}
 		})

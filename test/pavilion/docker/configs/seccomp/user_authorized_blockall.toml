@@ -1,0 +1,9 @@
+[general]
+executor = "shell"
+data_dir = "$HOME"
+
+[auth]
+downscope = "setuid"
+
+[auth.seccomp]
+block_all = true

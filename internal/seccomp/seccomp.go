@@ -9,36 +9,42 @@ import (
 
 type Rules struct {
 	disabled bool
-	blocked  []string
+	blockAll bool
+	list     []string
 }
 
 // Establish create rules for establishment of seccomp filters based upon the administratively
 // controlled Jacamar configuration.
-func Establish(c arguments.ConcreteArgs, cfg configure.Configurer) (r Rules) {
-	auth := cfg.Auth()
-
-	if auth.Seccomp.Disabled {
+func Establish(c arguments.ConcreteArgs, opt configure.Options) (r Rules) {
+	if opt.Auth.Seccomp.Disabled {
 		r.disabled = true
 		return
 	}
 
-	setuid(&r, c, cfg)
-
-	r.blocked = removeDuplicate(append(r.blocked, auth.Seccomp.BlockCalls...))
+	r.blockAll = opt.Auth.Seccomp.BlockAll
+	if !r.blockAll {
+		setuid(&r, c, opt)
+		r.list = removeDuplicate(append(r.list, opt.Auth.Seccomp.BlockCalls...))
+		if len(opt.Auth.Seccomp.AllowCalls) > 0 {
+			r.list = removeDoubles(append(r.list, opt.Auth.Seccomp.AllowCalls...))
+		}
+	} else {
+		r.list = removeDuplicate(opt.Auth.Seccomp.AllowCalls)
+	}
 
 	return
 }
 
-func setuid(r *Rules, c arguments.ConcreteArgs, cfg configure.Configurer) {
-	if cfg.Auth().Downscope == "setuid" && !cobaltSetuidException(c, cfg) {
-		r.blocked = append(r.blocked, "ioctl")
+func setuid(r *Rules, c arguments.ConcreteArgs, opt configure.Options) {
+	if opt.Auth.Downscope == "setuid" && !cobaltSetuidException(c, opt) {
+		r.list = append(r.list, "ioctl")
 	}
 }
 
 // cobaltSetuidException implement a cobalt only exception for ioctl to be observed in a limited
 // fashion only when the job script is known to be submitted to the scheduler.
-func cobaltSetuidException(c arguments.ConcreteArgs, cfg configure.Configurer) bool {
-	tar := strings.TrimSpace(strings.ToLower(cfg.General().Executor))
+func cobaltSetuidException(c arguments.ConcreteArgs, opt configure.Options) bool {
+	tar := strings.TrimSpace(strings.ToLower(opt.General.Executor))
 	if tar != "cobalt" && tar != "qsub" {
 		return false
 	}
@@ -57,4 +63,20 @@ func removeDuplicate(source []string) (target []string) {
 	}
 
 	return target
+}
+
+func removeDoubles(source []string) (target []string) {
+	num := make(map[string]int)
+
+	for _, val := range source {
+		num[val] += 1
+	}
+
+	for i, val := range num {
+		if val == 1 {
+			target = append(target, i)
+		}
+	}
+
+	return
 }

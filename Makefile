@@ -162,6 +162,10 @@ pav-docker-slurm:
 pav-docker-su:
 	@bash ./test/pavilion/run-docker.bash su
 
+.PHONY: pav-docker-seccomp
+pav-docker-seccomp:
+	@bash ./test/pavilion/run-docker.bash seccomp
+
 .PHONY: pav-docker-clean
 pav-docker-clean:
 	@bash ./test/pavilion/run-docker.bash clean

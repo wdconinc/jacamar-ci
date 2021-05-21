@@ -57,9 +57,15 @@ type Broker struct {
 type Seccomp struct {
 	// Disabled globally turns off all rules.
 	Disabled bool `toml:"disabled"`
+	// BlockAll globally blocks all system calls from being used, this means reliance on
+	// a manually defined list of AllowCalls.
+	BlockAll bool `toml:"block_all"`
 	// BlockCalls list of system calls that will be prevented and result in error
 	// when encountered.
 	BlockCalls []string `toml:"block_calls"`
+	// AllowCalls list of system call that will be allowed, this take precedence over
+	// any manually or system defined blocked calls.
+	AllowCalls []string `toml:"allow_calls"`
 }
 
 // Auth represents authorization process configuration for establishing a local
