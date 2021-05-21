@@ -3,7 +3,6 @@
 # Test and build RPM file from CI jobs.
 
 set -eo pipefail
-set -o xtrace
 
 [ -z "$CI_PROJECT_DIR" ] && export CI_PROJECT_DIR=$(pwd)
 

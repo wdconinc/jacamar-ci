@@ -1,4 +1,5 @@
-%{!?_version: %define _version 13.10.0 }
+%{!?_version: %define _version 13.12.0 }
+%{!?_ref: %define _ref 7a6612da06043f908b740629bbe3f0d9c59a5dad }
 %undefine _missing_build_ids_terminate_build
 
 Name:           gitlab-runner-ecp
@@ -11,7 +12,6 @@ Packager:       ECP CI Infrastructure <ecp-ci-infrastructure@elist.ornl.gov>
 # License details: https://gitlab.com/gitlab-org/gitlab-runner/-/blob/master/LICENSE
 License:        MIT
 URL:            https://gitlab.com/gitlab-org/gitlab-runner
-Source0:        https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v%{version}/gitlab-runner-v%{version}.tar.gz
 Patch0:         runner_trusted.patch
 
 # Go is required for build but a newer version (see go.mod)
@@ -33,8 +33,9 @@ Conflicts:      gitlab-ci-multi-runner-beta
 Provides:       gitlab-ci-multi-runner = %{version}-1
 Provides:       gitlab-runner = %{version}-1
 
-%global glib %{_libdir}/gitlab-runner
-%global getc /etc/gitlab-runner
+%global glib    %{_libdir}/gitlab-runner
+%global getc    /etc/gitlab-runner
+%define  gitDir  %{name}-%{version}
 
 %description
 The GitLab Runner is used in conjunctions with a GitLab server to
@@ -43,15 +44,17 @@ contains ECP focused patches that enable support for the custom
 executor driver Jacamar CI.
 
 %prep
-%if %{defined _sha256sum}
-echo "%{_sha256sum}  %SOURCE0" | sha256sum -c -
-%endif
-%setup -q -n gitlab-runner-v%{version}
+
+rm -rf %{gitDir}
+git clone %{url}.git %{gitDir}
+cd %{gitDir}
+git checkout %{_ref} -b v%{version}
 
 %patch0 -p1
 
 %build
 
+cd %{gitDir}
 make runner-bin-host VERSION=%{version}.ecp
 
 %install
@@ -60,6 +63,7 @@ mkdir -p %{buildroot}%{getc}
 mkdir -p %{buildroot}%{glib}
 mkdir -p %{buildroot}%{_bindir}
 
+cd %{gitDir}
 install -m 755 out/binaries/gitlab-runner %{buildroot}%{glib}/gitlab-runner
 
 ln -sf %{glib}/gitlab-runner %{buildroot}%{_bindir}/gitlab-ci-multi-runner

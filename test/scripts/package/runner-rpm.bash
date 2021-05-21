@@ -3,12 +3,11 @@
 # Test and build RPM file from CI jobs.
 
 set -eo pipefail
-set -o xtrace
 
 [ -z "$CI_PROJECT_DIR" ] && export CI_PROJECT_DIR=$(pwd)
 
-RUNNER_VERSION=13.11.0
-RUNNER_SHA=7bc15d89f7b0551c4dd236d3ef846cf7840175fa1638fa58d0ccd12f3c04a56b
+RUNNER_VERSION=13.12.0
+RUNNER_REF=7a6612da06043f908b740629bbe3f0d9c59a5dad
 
 lint() {
   rpmlint ${CI_PROJECT_DIR}/build/package/rpm/gitlab-runner-ecp.spec
@@ -30,8 +29,7 @@ build() {
     rpmbuild -ba SPECS/gitlab-runner-ecp.spec \
       --define "_topdir `pwd`" \
       --define "_version ${RUNNER_VERSION}" \
-      --define "_sha256sum ${RUNNER_SHA}" \
-      --undefine="_disable_source_fetch"
+      --define "_ref ${RUNNER_REF}"
   popd
 
   # relocate RPMs
