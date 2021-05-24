@@ -13,7 +13,7 @@ binaries-x86_64:
   artifacts:
     paths:
       - binaries/
-    expire_in: 1 hrs
+    expire_in: 1 day
   timeout: 5m
 
 spack-x86_64:
