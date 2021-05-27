@@ -1,4 +1,4 @@
-%{!?_version: %define _version 0.4.0 }
+%{!?_version: %define _version 0.7.0 }
 
 Name:           jacamar-ci
 Version:        %{_version}
@@ -24,6 +24,9 @@ Requires:       bash
 Requires:       gitlab-runner-ecp
 
 %global jac /opt/jacamar
+
+Prefix: %{_exec_prefix}
+Prefix: /opt
 
 %description
 Jacamar CI is an open source project designed to provide a bridge

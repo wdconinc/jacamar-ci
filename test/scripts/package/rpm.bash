@@ -4,6 +4,7 @@
 
 set -eo pipefail
 
+[ -z "$CI_PROJECT_NAME" ] && export CI_PROJECT_NAME="jacamar-ci"
 [ -z "$CI_PROJECT_DIR" ] && export CI_PROJECT_DIR=$(pwd)
 
 lint() {
