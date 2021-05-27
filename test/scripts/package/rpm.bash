@@ -3,8 +3,8 @@
 # Test and build RPM file from CI jobs.
 
 set -eo pipefail
-set -o xtrace
 
+[ -z "$CI_PROJECT_NAME" ] && export CI_PROJECT_NAME="jacamar-ci"
 [ -z "$CI_PROJECT_DIR" ] && export CI_PROJECT_DIR=$(pwd)
 
 lint() {
@@ -18,11 +18,11 @@ build() {
   tmpdir=$(dirname $(mktemp -u))
 
   tar \
-    --transform="s,jacamar-ci/,jacamar-ci-v${VERSION}/," \
+    --transform="s,${CI_PROJECT_NAME}/,jacamar-ci-v${VERSION}/," \
     -C "${CI_PROJECT_DIR}/.." \
     -czf \
     ${tmpdir}/jacamar-ci-v${VERSION}.tar.gz \
-    jacamar-ci
+    ${CI_PROJECT_NAME}
 
   mv \
     ${tmpdir}/jacamar-ci-v${VERSION}.tar.gz \

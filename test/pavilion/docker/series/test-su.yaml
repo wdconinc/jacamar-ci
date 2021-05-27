@@ -2,6 +2,8 @@ series:
   su-config-exec:
     tests:
       - su.config-setuid-valid
+      - su.config-variable-dir
+      - su.config-variable-invalid
 
   su-prepare-exec:
     depends_on: ['su-config-exec']
@@ -22,6 +24,22 @@ series:
     depends_pass: False
     tests:
       - su.cleanup-setuid-valid
+
+  su-scope-verify:
+    depends_on: ['su-cleanup-exec']
+    depends_pass: False
+    tests:
+      - su.scope-preapre
+      - su.scope-run-prepare_script
+      - su.scope-run-get_sources
+      - su.scope-run-restore_cache
+      - su.scope-run-download_artifacts
+      - su.scope-run-step_script
+      - su.scope-run-after_script
+      - su.scope-run-archive_cache
+      - su.scope-run-upload_artifacts_on_success
+      - su.scope-run-cleanup_file_variables
+      - su.scope-cleanup
 
 ordered: True
 simultaneous: 2

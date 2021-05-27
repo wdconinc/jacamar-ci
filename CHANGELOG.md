@@ -1,3 +1,34 @@
+## v0.7.0 (May 26, 2021)
+
+### Admin Changes
+
+* Support for variable data_dir expanded in downscoped user's
+  environment ([!168](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/168)).
+* `jacamar-auth` ProcessID captured during logging
+  ([!173](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/173)).
+* Jacamar CI RPM is now relocatable
+  ([!184](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/184)).
+
+### Bug & Development Fixes
+
+* Added Jacamar CI logo
+  ([!179](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/179)).
+* Interactions with GitLab's JWKS (JSON Web Key Set) now correctly handled
+  directly by the `gitlabjwt` package
+  ([!172](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/172)).
+* Added support for runner release *13.12*
+  ([!180](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/180)).
+* Extend seccomp functionality to support testing a block-all by default model
+  ([!175](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/175)).
+* Basic high-level panic recovery
+  ([!171](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/171)).
+* Support quick Go test of specific packages within Docker
+  ([!176](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/176)).
+* Extended CI build artifact duration to 1 day
+  ([!181](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/181)).
+* Updated runner generated test data scripts
+  ([!182](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/182)).
+
 ## v0.6.0 (April 29, 2021)
 
 ### Admin Changes

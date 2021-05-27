@@ -371,3 +371,50 @@ func TestJWT(t *testing.T) {
 		})
 	}
 }
+
+func TestDirectory(t *testing.T) {
+	validate := validator.New()
+	_ = validate.RegisterValidation("directory", rules.CheckDirectory)
+
+	type myTest struct {
+		File string `validate:"directory"`
+	}
+
+	tests := map[string]struct {
+		file    string
+		wantErr bool
+	}{
+		"empty": {
+			file:    "",
+			wantErr: true,
+		},
+		"simple filepath + script": {
+			file:    "/dir/test/file.bash",
+			wantErr: false,
+		},
+		"filepath ony": {
+			file:    "/dir/test/some.dir/test_123/new-example/",
+			wantErr: false,
+		},
+		"unexpanded variable": {
+			file:    "/dir/$TEST/",
+			wantErr: true,
+		},
+		"bash command": {
+			file:    "$(env)",
+			wantErr: true,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			v := myTest{
+				File: tt.file,
+			}
+
+			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+				t.Errorf("CheckDirectory() return = %v, want %v", err, tt.wantErr)
+			}
+		})
+	}
+}

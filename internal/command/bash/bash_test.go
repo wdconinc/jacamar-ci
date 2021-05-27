@@ -53,12 +53,13 @@ func Test_shell_PipeOutput(t *testing.T) {
 
 	m := mock_logging.NewMockMessenger(ctrl)
 	cfg := mockGenConfig(ctrl)
-	auth, _ := mockAuthCurrent(ctrl)
+
+	cur, _ := user.Current()
 
 	bash := (Factory{
 		AbsCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 		Cfg:     cfg,
-	}).CreateBaseShell(auth)
+	}).CreateBaseShell(cur.HomeDir)
 
 	tests := map[string]bashTests{
 		"exit 0 command, successfully executed": {
@@ -104,12 +105,13 @@ func Test_shell_ReturnOutput(t *testing.T) {
 
 	m := mock_logging.NewMockMessenger(ctrl)
 	cfg := mockGenConfig(ctrl)
-	auth, _ := mockAuthCurrent(ctrl)
+
+	cur, _ := user.Current()
 
 	bash := (Factory{
 		AbsCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 		Cfg:     cfg,
-	}).CreateBaseShell(auth)
+	}).CreateBaseShell(cur.HomeDir)
 
 	tests := map[string]bashTests{
 		"exit 0 command, successfully executed": {
@@ -162,12 +164,8 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 	}).AnyTimes()
 	cfg.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
 
-	auth := mock_authuser.NewMockAuthorized(ctrl)
-	auth.EXPECT().HomeDir().Return("/home/user").Times(3)
-
 	tests := map[string]bashTests{
 		"valid base bash command generated": {
-			auth:    auth,
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
@@ -179,7 +177,6 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 			targetEnv: map[string]string{
 				envparser.UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE": "true",
 			},
-			auth:    auth,
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
@@ -193,7 +190,6 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 			targetEnv: map[string]string{
 				envparser.UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY": "true",
 			},
-			auth:    auth,
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
@@ -214,7 +210,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 				AbsCmdr: tt.absCmdr,
 				Cfg:     cfg,
 			}
-			s := f.CreateBaseShell(tt.auth)
+			s := f.CreateBaseShell("/home/user")
 
 			if tt.assertShell != nil {
 				tt.assertShell(t, s)

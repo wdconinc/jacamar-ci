@@ -72,3 +72,8 @@ capabilities-test:
   <<: *pavilion-tests
   script:
     - make pav-docker-capabilities
+
+seccomp-test:
+  <<: *pavilion-tests
+  script:
+    - make pav-docker-seccomp

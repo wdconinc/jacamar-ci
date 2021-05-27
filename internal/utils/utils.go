@@ -28,10 +28,10 @@ func Run(c arguments.ConcreteArgs) {
 		if err := translateConfiguration(*c.Translate); err != nil {
 			failure(err.Error())
 		}
-	case c.Register != nil:
-		// Will reintroduce in next commit, just want to get the general
-		// structure in place now.
-		failure("registration support not available at this time")
+	case c.EnvCmd != nil:
+		if err := envIdentifications(*c.EnvCmd, msg); err != nil {
+			failure(err.Error())
+		}
 	default:
 		failure("unsupported subcommand detected")
 	}

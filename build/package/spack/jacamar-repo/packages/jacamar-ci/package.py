@@ -15,10 +15,11 @@ class JacamarCi(MakefilePackage):
     url      = "https://gitlab.com/ecp-ci/jacamar-ci/-/archive/v0.5.0/jacamar-ci-v0.5.0.tar.gz"
     git      = "https://gitlab.com/ecp-ci/jacamar-ci.git"
 
-    maintainers = ['paulbry']
+    maintainers = ['paulbry', 'akavalur']
     executables = ['jacamar', 'jacamar-auth']
 
     version('develop', branch='develop')
+    version('0.6.0', sha256='73094517048c8171cb6a1c55cba40ab64223ccd36133930ca9f15a26301075f3')
     version('0.5.0', sha256='b274fda04199b1258edad25323370b0b4cd62a9eed52490f9e550447b0c92af5')
 
     depends_on('go@1.16:', type=('build'))

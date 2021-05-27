@@ -22,7 +22,6 @@ package rules
 
 import (
 	"fmt"
-	"log"
 	"reflect"
 	"regexp"
 	"strings"
@@ -71,7 +70,6 @@ func CheckKID(v validator.FieldLevel) bool {
 // implements validator.Func.
 func CheckSubject(v validator.FieldLevel) bool {
 	if v.Parent().Kind() != reflect.Struct {
-		log.Fatal(v.Parent().Kind())
 		return false
 	}
 
@@ -105,5 +103,16 @@ func CheckJWT(v validator.FieldLevel) bool {
 		`^[A-Za-z0-9-_]*\.[A-Za-z0-9-_]*\.[A-Za-z0-9-_]*$`,
 		v.Field().String(),
 	)
+	return matched
+}
+
+// CheckDirectory verifies the validity of an expected Unix path without checking for
+// it's existence on the system.
+func CheckDirectory(v validator.FieldLevel) bool {
+	str := v.Field().String()
+	if len(str) == 0 || len([]byte(str)) > 4096 {
+		return false
+	}
+	matched, _ := regexp.MatchString(`^(/[\w\-.^ ]+)+/?$`, str)
 	return matched
 }

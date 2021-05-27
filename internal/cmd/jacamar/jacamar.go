@@ -3,6 +3,7 @@ package jacamar
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 
@@ -17,7 +18,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/utils"
 )
 
 var (
@@ -28,10 +28,10 @@ var (
 // Start initializes the jacamar-ci application process, requires valid command arguments and
 // custom executor provided environmental variables to be present.
 func Start(c arguments.ConcreteArgs) {
-	utilsSupport(c)
-
 	ctx := context.Background()
 	msg := logging.NewMessenger()
+
+	defer exitPanic(msg)
 
 	if c.Cleanup != nil {
 		sysExit = func() { os.Exit(0) }
@@ -146,10 +146,10 @@ func NewExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
 	}
 }
 
-// utilsSupport hand off command process if utils focused subcommand invoked.
-func utilsSupport(c arguments.ConcreteArgs) {
-	if c.Translate != nil || c.Register != nil {
-		utils.Run(c)
+func exitPanic(msg logging.Messenger) {
+	if r := recover(); r != nil {
+		msg.Error(fmt.Sprintf("Unexpected error encountered: %v", r))
+		sysExit()
 	}
 }
 

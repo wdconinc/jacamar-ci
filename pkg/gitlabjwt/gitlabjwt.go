@@ -17,18 +17,20 @@
 package gitlabjwt
 
 import (
+	"crypto/rsa"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/big"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/dgrijalva/jwt-go"
 	"github.com/go-playground/validator/v10"
-	"github.com/square/go-jose"
-
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
 )
 
@@ -74,6 +76,17 @@ type Header struct {
 	Alg string `json:"alg" validate:"startswith=RS,len=5,alphanum"`
 	Kid string `json:"kid" validate:"kid"`
 	Typ string `json:"typ" validate:"eq=JWT"`
+}
+
+type WebKey struct {
+	Alg string    `json:"alg"`
+	Kid string    `json:"kid"`
+	E   *exponent `json:"e"`
+	N   *modulus  `json:"n"`
+}
+
+type WebKeySet struct {
+	Keys []WebKey `json:"keys"`
 }
 
 type job struct {
@@ -146,23 +159,24 @@ func (j job) fetchKey(kid, alg string) (interface{}, error) {
 	}
 
 	defer resp.Body.Close()
-	jwks := new(jose.JSONWebKeySet)
+	jwks := new(WebKeySet)
 	if err = json.NewDecoder(resp.Body).Decode(jwks); err != nil {
 		return nil, fmt.Errorf("failed decode, %w", err)
 	}
-	keys := jwks.Key(kid)
+	key := jwks.findFirstKey(kid)
 
-	if len(keys) != 1 {
+	if key == (WebKey{}) {
 		return nil, fmt.Errorf("no matching entry for kid %s found", kid)
 	}
-	if (keys[0]).Algorithm != alg {
+	if key.Alg != alg {
 		return nil, fmt.Errorf(
 			"algorithm expected by JWKS (%s) does not match JWT (%s)",
-			(keys[0]).Algorithm, alg,
+			key.Alg,
+			alg,
 		)
 	}
 
-	return (keys[0]).Key, nil
+	return key.establishRSA()
 }
 
 func (j job) parseClaims(key interface{}) (jc Claims, err error) {
@@ -199,6 +213,86 @@ func checkHeader(encoded string) (Header, error) {
 	err = v.Struct(h)
 
 	return h, err
+}
+
+func (wks WebKeySet) findFirstKey(kid string) WebKey {
+	for _, k := range wks.Keys {
+		if k.Kid == kid {
+			return k
+		}
+	}
+	return WebKey{}
+}
+
+func decodeBase64(encoded string) ([]byte, error) {
+	return base64.RawURLEncoding.DecodeString(encoded)
+}
+
+type modulus struct {
+	data *big.Int
+}
+
+func (m *modulus) UnmarshalJSON(data []byte) error {
+	var s string
+	if err := json.Unmarshal(data, &s); err != nil {
+		return err
+	}
+
+	buf, err := decodeBase64(s)
+	if err != nil {
+		return err
+	} else if buf == nil {
+		return nil
+	}
+	m.data = new(big.Int).SetBytes(buf)
+
+	return nil
+}
+
+type exponent struct {
+	data int
+}
+
+func (e *exponent) UnmarshalJSON(data []byte) error {
+	var v interface{}
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+
+	s, err := convertStr(v)
+	if err != nil {
+		return errors.New("failed to convert JWKS provided e (exponent)")
+	}
+
+	buf, err := decodeBase64(s)
+	if err != nil {
+		return err
+	}
+	e.data = int(new(big.Int).SetBytes(buf).Int64())
+
+	return nil
+}
+
+func convertStr(v interface{}) (string, error) {
+	switch v := v.(type) {
+	case int:
+		return strconv.Itoa(v), nil
+	case string:
+		return v, nil
+	default:
+		return "", fmt.Errorf("conversion to string from %T not supported", v)
+	}
+}
+
+func (wk WebKey) establishRSA() (*rsa.PublicKey, error) {
+	if wk.N == nil || wk.E == nil {
+		return nil, errors.New("failed to identify public key, verify JWKS algorithm type")
+	}
+
+	return &rsa.PublicKey{
+		N: wk.N.data,
+		E: wk.E.data,
+	}, nil
 }
 
 func init() {

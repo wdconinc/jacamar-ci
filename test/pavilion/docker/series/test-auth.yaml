@@ -22,6 +22,8 @@ series:
       - auth.config-valid-federation
       - auth.config-multi-echo-runas
       - auth.config-failed-jwt
+      - auth.config-variable-dir
+      - auth.config-variable-invalid
 
   auth-prepare-exec:
     depends_on: ['auth-config-exec']
@@ -62,6 +64,22 @@ series:
       - auth.cleanup-bad-runas-checksum
       - auth.cleanup-valid-federation
       - auth.cleanup-failed-jwt
+
+  auth-scope-verify:
+    depends_on: ['auth-cleanup-exec']
+    depends_pass: False
+    tests:
+      - auth.scope-preapre
+      - auth.scope-run-prepare_script
+      - auth.scope-run-get_sources
+      - auth.scope-run-restore_cache
+      - auth.scope-run-download_artifacts
+      - auth.scope-run-step_script
+      - auth.scope-run-after_script
+      - auth.scope-run-archive_cache
+      - auth.scope-run-upload_artifacts_on_success
+      - auth.scope-run-cleanup_file_variables
+      - auth.scope-cleanup
 
 ordered: True
 simultaneous: 2

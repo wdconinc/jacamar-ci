@@ -94,6 +94,24 @@ su_test() {
             && pav status --limit 1000 | if grep -q FAIL; then exit 1; fi"
 }
 
+seccomp() {
+  permissions
+
+  echo "Testing Jacamar Seccomp..."
+  docker run \
+    -v "${ROOT_DIR}:${ci_dir}" \
+    -v "${ROOT_DIR}/binaries:/usr/local/sbin" \
+    -e "CI_PROJECT_DIR=${ci_dir}" \
+    -t  ${PAVILION_IMG} \
+    bash -c "nohup python -u ${ci_dir}/tools/mock-gl-api/gl-api.py \
+              > ${ci_dir}/test/pavilion/docker/working_dir/mock_api & \
+            cd ${ci_dir}/test/pavilion/docker \
+            && pav series test-seccomp \
+            && sleep 5 \
+            && pav wait \
+            && pav status --limit 1000 | if grep -q FAIL; then exit 1; fi"
+}
+
 capabilities() {
   permissions
 
@@ -180,6 +198,9 @@ case "${1}" in
     ;;
   su)
     su_test
+    ;;
+  seccomp)
+    seccomp
     ;;
   *)
     echo "Invalid argument: ${0}"

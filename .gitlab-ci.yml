@@ -13,39 +13,13 @@ include:
   - local: '/build/ci/gitlab/test.gitlab-ci.yml'
   - local: '/build/ci/gitlab/build.gitlab-ci.yml'
   - local: '/build/ci/gitlab/package.gitlab-ci.yml'
+  - local: '/build/ci/gitlab/containers.gitlab-ci.yml'
 
 variables:
   SPACK_COMMIT: 823ab32c10612b3bc52589bbf5d02b7404f6f6a2
 
 default:
   interruptible: true
-
-##############
-# Containers #
-##############
-
-.dind:
-  services:
-    - name: docker:19.03.11-dind
-  image: docker:19.03.11
-  variables:
-    DOCKER_DRIVER: overlay2
-    DOCKER_HOST: tcp://docker:2376
-    DOCKER_TLS_VERIFY: 1
-    DOCKER_TLS_CERTDIR: "/certs"
-    DOCKER_CERT_PATH: "/certs/client"
-
-.debian-go:
-  image: golang:1.16
-  variables:
-    GOLANGCI_VERSION: "1.39.0"
-    GOSEC_VERSION: "2.6.1"
-  before_script:
-      - apt-get update
-      - apt-get install -y glibc-source libseccomp-dev
-
-.centos7-go:
-  image: registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16
 
 ##############################
 # Rules / Workflows / Anchors #

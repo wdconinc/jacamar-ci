@@ -57,9 +57,15 @@ type Broker struct {
 type Seccomp struct {
 	// Disabled globally turns off all rules.
 	Disabled bool `toml:"disabled"`
+	// BlockAll globally blocks all system calls from being used, this means reliance on
+	// a manually defined list of AllowCalls.
+	BlockAll bool `toml:"block_all"`
 	// BlockCalls list of system calls that will be prevented and result in error
 	// when encountered.
 	BlockCalls []string `toml:"block_calls"`
+	// AllowCalls list of system call that will be allowed, this take precedence over
+	// any manually or system defined blocked calls.
+	AllowCalls []string `toml:"allow_calls"`
 }
 
 // Auth represents authorization process configuration for establishing a local
@@ -149,6 +155,9 @@ type General struct {
 	// Shell path/application to be used for all command execution by Jacamar and Jacamar-Auth
 	// only. Please note that only Bash is supported at this time.
 	Shell string `toml:"shell_path"`
+	// VariableDataDir indicate that variables defined by the admin within the DataDir are
+	// acceptable and will be resolved by the user in a downscoped process.
+	VariableDataDir bool `toml:"variable_data_dir"`
 }
 
 // Options represent all defined aspects of a potential job that are

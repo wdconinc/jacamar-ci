@@ -28,8 +28,8 @@ func IdentifyDirectories(u *authuser.UserContext, opt configure.Options, req env
 	if opt.General.DataDir == "$HOME" {
 		u.BaseDir = u.HomeDir + "/.jacamar-ci"
 	} else if opt.General.DataDir != "" {
-		if strings.Contains(opt.General.DataDir, "$") && opt.Auth.RootDirCreation {
-			return errors.New("unsupported configuration, root_dir_creation cannot be used with variable builds")
+		if err := variableDirRules(opt); err != nil {
+			return err
 		}
 
 		u.BaseDir = filepath.Clean(strings.TrimSpace(opt.General.DataDir) + "/" + u.Username)
@@ -97,4 +97,21 @@ func zeroPadConcurrent(req envparser.RequiredEnv) string {
 		cID = "0" + cID
 	}
 	return cID
+}
+
+func variableDirRules(opt configure.Options) error {
+	if strings.Contains(opt.General.DataDir, "$") {
+		if opt.Auth.RootDirCreation {
+			return errors.New(
+				"unsupported configuration, root_dir_creation cannot be used with variable builds",
+			)
+		}
+		if !opt.General.VariableDataDir {
+			return errors.New(
+				"unsupported configuration, variable_data_dir must be enabled for variable builds",
+			)
+		}
+	}
+
+	return nil
 }

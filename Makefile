@@ -19,7 +19,7 @@ INSTALL_PREFIX := $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
 export BUILD_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16
 export PAVILION_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:60d5528
 export SLURM_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/slurm-tester:20.11.3
-export GO_IMG=golang:1.16
+export GO_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/go-tester:1.16
 
 # Version variables.
 GITCOMMIT := $(shell ./test/scripts/gitcommit.bash)
@@ -110,9 +110,13 @@ test:
 	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -tags netgo -timeout 2m -v ./... \
 		&& ${GOCMD} tool cover -func=${COVER_REPORT}
 
+.PHONY: test-package
+test-package:
+	${GOCMD} test -p 1 -tags netgo -timeout 2m -v ./${PACKAGE}
+
 .PHONY: test-docker
 test-docker:
-	@bash ./test/scripts/test_docker.bash test
+	@bash ./test/scripts/test_docker.bash test ${PACKAGE}
 
 .PHONY: test-quality
 test-quality: 
@@ -157,6 +161,10 @@ pav-docker-slurm:
 .PHONY: pav-docker-su
 pav-docker-su:
 	@bash ./test/pavilion/run-docker.bash su
+
+.PHONY: pav-docker-seccomp
+pav-docker-seccomp:
+	@bash ./test/pavilion/run-docker.bash seccomp
 
 .PHONY: pav-docker-clean
 pav-docker-clean:
