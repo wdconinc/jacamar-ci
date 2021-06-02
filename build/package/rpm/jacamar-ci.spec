@@ -1,5 +1,11 @@
 %{!?_version: %define _version 0.7.0 }
 
+# https://github.com/rpm-software-management/rpm/blob/master/macros.in
+# build_id links are generated only when the __debug_package
+# global is defined.
+%define _build_id_links alldebug
+%undefine _missing_build_ids_terminate_build
+
 Name:           jacamar-ci
 Version:        %{_version}
 Release:        1%{?dist}
