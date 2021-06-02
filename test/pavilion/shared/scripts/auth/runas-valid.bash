@@ -15,7 +15,7 @@ if [ "$#" -eq 1 ]; then
 		exit 0
 	elif [ "$user" == "norunas" ] ; then
 		exit 0
-	fi
+  fi
 elif [ "$#" -eq 2 ]; then
 	user="$2"
 	service_account="$1"
@@ -25,6 +25,10 @@ fi
 
 if [ "$service_account" == "passtest" ] ; then
 	exit 0
+elif [ "$service_account" == "datadir" ] ; then
+  echo '{"username": "newuser", "data_dir": "/runas/example"}'
+  exit 0
+fi
 fi
 
 exit 1

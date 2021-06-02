@@ -25,14 +25,20 @@ func IdentifyDirectories(u *authuser.UserContext, opt configure.Options, req env
 		)
 	}
 
-	if opt.General.DataDir == "$HOME" {
+	dataDir := opt.General.DataDir
+	if u.DataDirOverride != "" {
+		// Observe override value if supplied by admin earlier in process.
+		dataDir = u.DataDirOverride
+	}
+
+	if dataDir == "$HOME" {
 		u.BaseDir = u.HomeDir + "/.jacamar-ci"
-	} else if opt.General.DataDir != "" {
-		if err := variableDirRules(opt); err != nil {
+	} else if dataDir != "" {
+		if err := variableDirRules(opt, dataDir); err != nil {
 			return err
 		}
 
-		u.BaseDir = filepath.Clean(strings.TrimSpace(opt.General.DataDir) + "/" + u.Username)
+		u.BaseDir = filepath.Clean(strings.TrimSpace(dataDir) + "/" + u.Username)
 	} else {
 		// Missing upstream context for the defined (config.toml) build/cache directory.
 		return fmt.Errorf(
@@ -99,8 +105,8 @@ func zeroPadConcurrent(req envparser.RequiredEnv) string {
 	return cID
 }
 
-func variableDirRules(opt configure.Options) error {
-	if strings.Contains(opt.General.DataDir, "$") {
+func variableDirRules(opt configure.Options, dataDir string) error {
+	if strings.Contains(dataDir, "$") {
 		if opt.Auth.RootDirCreation {
 			return errors.New(
 				"unsupported configuration, root_dir_creation cannot be used with variable builds",

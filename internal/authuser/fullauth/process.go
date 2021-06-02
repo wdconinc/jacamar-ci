@@ -115,6 +115,7 @@ func processRunAs(u *authuser.UserContext, vra validation.RunAsValidator) error 
 
 	u.Username = override.Username
 	u.GitlabAccount = override.GitLabAccount
+	u.DataDirOverride = override.DataDir
 
 	return nil
 }

@@ -9,6 +9,6 @@ jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/docker/scripts"
 
 [auth.runas]
 validation_script = "/builds/ecp-ci/jacamar-ci/test/pavilion/shared/scripts/auth/runas-valid.bash"
-sha256 = "78c8ff12254aff6c99b80aa0f8a50b702a753f8c386baf0ae794aebffdb9b72a"
+sha256 = "bba081fecc9339e91c1b5ae634a1daa8c956eff29bff33dc84f0bf68c958536f"
 user_variable = "CUSTOM_ENV_RUNAS_TARGET"
 federated = false
