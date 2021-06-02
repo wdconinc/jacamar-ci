@@ -20,3 +20,6 @@
 
 .centos7-go:
   image: registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16
+
+.fedora-go:
+  image: registry.gitlab.com/ecp-ci/jacamar-ci/fedora-builder:1.16
