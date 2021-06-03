@@ -102,7 +102,8 @@ func EstablishLogger(
 	cfg configure.Configurer,
 	req envparser.RequiredEnv,
 ) (*logrus.Entry, error) {
-	if !cfg.Auth().Logging.Enabled {
+	AuthConfig := cfg.Auth()
+	if !AuthConfig.Logging.Enabled {
 		ll := logrus.New()
 		ll.Out = ioutil.Discard
 		return logrus.NewEntry(ll), nil
@@ -123,7 +124,11 @@ func EstablishLogger(
 		"processID":    os.Getpid(),
 	})
 
-	logrus.SetLevel(logrus.DebugLevel)
+	defaultLogLevel, error := logrus.ParseLevel(AuthConfig.Logging.Level)
+	if error != nil {
+		defaultLogLevel = logrus.DebugLevel
+	}
+	logrus.SetLevel(defaultLogLevel)
 	logrus.SetFormatter(&logrus.JSONFormatter{
 		DisableTimestamp: true,
 	})
