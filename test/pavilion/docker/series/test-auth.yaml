@@ -24,6 +24,7 @@ series:
       - auth.config-failed-jwt
       - auth.config-variable-dir
       - auth.config-variable-invalid
+      - auth.config-runas-datadir
 
   auth-prepare-exec:
     depends_on: ['auth-config-exec']

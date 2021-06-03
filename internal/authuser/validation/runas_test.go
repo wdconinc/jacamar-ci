@@ -277,6 +277,38 @@ func Test_finalizeOverride(t *testing.T) {
 				GitLabAccount: "over",
 			},
 		},
+		"valid data_dir override provided": {
+			args: args{
+				initializer: RunAsInit{
+					CurrentUser: "current",
+					JobJWT: gitlabjwt.Claims{
+						UserLogin: "login",
+					},
+				},
+				over: RunAsOverride{
+					DataDir: "/example/dir",
+				},
+			},
+			want: RunAsOverride{
+				Username:      "current",
+				GitLabAccount: "login",
+				DataDir:       "/example/dir",
+			},
+		},
+		"invalid data_dir override provided": {
+			args: args{
+				initializer: RunAsInit{
+					CurrentUser: "current",
+					JobJWT: gitlabjwt.Claims{
+						UserLogin: "login",
+					},
+				},
+				over: RunAsOverride{
+					DataDir: "\\invalid",
+				},
+			},
+			wantErr: true,
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

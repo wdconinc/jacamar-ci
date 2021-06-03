@@ -167,5 +167,15 @@ func invokeRunAsScript(script string, initializer RunAsInit) (bool, []byte) {
 func (ro RunAsOverride) validator() error {
 	v := validator.New()
 	_ = v.RegisterValidation("username", rules.CheckUsername)
+
+	// We only need to validate if a DataDir override is proposed.
+	if ro.DataDir != "" {
+		_ = v.RegisterValidation("directory", rules.CheckDirectory)
+	} else {
+		_ = v.RegisterValidation("directory", func(fl validator.FieldLevel) bool {
+			return true
+		})
+	}
+
 	return v.Struct(ro)
 }

@@ -29,6 +29,8 @@ type RunAsOverride struct {
 	// GitLabAccount target server account login for usage with service user in conjunction
 	// with the broker service.
 	GitLabAccount string `json:"gitlab_account" validate:"username"`
+	// DataDir overrides the target data_dir configured by the admin with a new target.
+	DataDir string `json:"data_dir" validate:"directory"`
 }
 
 // RunAsValidator implements an interface for interacting with validation scripts.
