@@ -9,6 +9,8 @@ const (
 	defMaxEnvChars = 10000
 	defNFSTimeout  = "30s"
 	defKillTimeout = "30s"
+	defLogLevel    = "debug"
+	defLogLocation = "syslog"
 )
 
 // Configurer implements an interface for loading and interacting with the the executor's
@@ -40,13 +42,20 @@ type RunAs struct {
 	Federated bool
 }
 
-// Logging represents configuration of how the jacamar-auth application
-// will log relevant job level information.
+// Logging represents configuration of how the jacamar-auth application will log relevant information.
 type Logging struct {
 	// Enabled allows for system logging of key results from the jacamar-auth application.
 	Enabled bool `toml:"enabled"`
-	// Level denotes the default level of message saved by logrus.
+	// Level denotes the logging level of messages saved (default: debug).
 	Level string `toml:"log_level"`
+	// Location identifies where logs will be saved, this can be a distinct file or syslog (default).
+	// In the case of syslog, we will connect to the appropriate log daemon, targeting the
+	// syslog server if related values are not specified.
+	Location string `toml:"location"`
+	// Network specified (e.g., tcp) used for remote log daemon connections.
+	Network string `toml:"network"`
+	// Address specified (e.g., localhost:1234) used for remote log daemon connections.
+	Address string `toml:"address"`
 }
 
 // Broker organizes configurations relating to the token broker service.

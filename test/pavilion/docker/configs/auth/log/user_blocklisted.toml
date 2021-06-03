@@ -1,0 +1,12 @@
+[general]
+executor = "shell"
+retain_logs = true
+data_dir = "/logging/tests"
+
+[auth]
+downscope = "setuid"
+user_blocklist = ["user"]
+
+[auth.logging]
+enabled = true
+location = "/logging/file.log"

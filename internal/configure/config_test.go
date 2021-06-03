@@ -43,44 +43,6 @@ func TestNewConfig(t *testing.T) {
 	})
 }
 
-func init() {
-	fullOptions = Options{
-		General: General{
-			Name:        "Complete config",
-			Executor:    "batch",
-			RetainLogs:  true,
-			DataDir:     "/ecp",
-			KillTimeout: "30s",
-		},
-		Auth: Auth{
-			Downscope:          "setuid",
-			MaxEnvChars:        10000,
-			UserAllowlist:      []string{"u1"},
-			UserBlocklist:      []string{"g1", "g2"},
-			GroupAllowlist:     []string{"u2"},
-			GroupBlocklist:     []string{"g3"},
-			ShellAllowlist:     []string{"/bin/bash"},
-			ListsPreValidation: true,
-			RootDirCreation:    true,
-			RunAs: RunAs{
-				ValidationScript: "valid.bash",
-				RunAsVariable:    "RUNAS",
-			},
-		},
-		Batch: Batch{
-			ArgumentsVariable: []string{"FOO", "BAR"},
-			CommandDelay:      "30s",
-			NFSTimeout:        "1m",
-		},
-	}
-
-	prepOptions = Options{
-		General: fullOptions.General,
-		Batch:   fullOptions.Batch,
-		Auth:    Auth{},
-	}
-}
-
 func Test_loadContents(t *testing.T) {
 	type args struct {
 		contents string
@@ -139,4 +101,47 @@ func Test_encode(t *testing.T) {
 		_, err := encode(opt)
 		assert.Nil(t, err)
 	})
+}
+
+func init() {
+	fullOptions = Options{
+		General: General{
+			Name:        "Complete config",
+			Executor:    "batch",
+			RetainLogs:  true,
+			DataDir:     "/ecp",
+			KillTimeout: "30s",
+		},
+		Auth: Auth{
+			Downscope:          "setuid",
+			MaxEnvChars:        10000,
+			UserAllowlist:      []string{"u1"},
+			UserBlocklist:      []string{"g1", "g2"},
+			GroupAllowlist:     []string{"u2"},
+			GroupBlocklist:     []string{"g3"},
+			ShellAllowlist:     []string{"/bin/bash"},
+			ListsPreValidation: true,
+			RootDirCreation:    true,
+			RunAs: RunAs{
+				ValidationScript: "valid.bash",
+				RunAsVariable:    "RUNAS",
+			},
+			Logging: Logging{
+				Enabled:  true,
+				Level:    "debug",
+				Location: "syslog",
+			},
+		},
+		Batch: Batch{
+			ArgumentsVariable: []string{"FOO", "BAR"},
+			CommandDelay:      "30s",
+			NFSTimeout:        "1m",
+		},
+	}
+
+	prepOptions = Options{
+		General: fullOptions.General,
+		Batch:   fullOptions.Batch,
+		Auth:    Auth{},
+	}
 }

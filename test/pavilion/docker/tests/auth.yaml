@@ -118,6 +118,15 @@ auth-version:
       - jacamar --help
       - jacamar --version
 
+auth-log-prepare:
+  inherits_from: _cfg-env
+  summary: Prepare scripts and environment for logger tests.
+  run:
+    cmds:
+      - 'rsyslogd'
+      - 'cat /var/log/syslog'
+      - 'mkdir -p /logging/tests && chmod -R 777 /logging/tests'
+
 ###############################################################################
 # config_exec tests
 ###############################################################################
@@ -1016,3 +1025,43 @@ scope-cleanup:
         action: store_true
   result_evaluate:
     result: 'uid and gid and return_value == 0'
+
+###############################################################################
+# logging tests
+###############################################################################
+
+log-setuid-syslog:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism, logged to syslog.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/log/user_authorized_setuid.toml'
+      - 'cat /var/log/syslog | grep jacamar-auth'
+  result_parse:
+    regex:
+      auth:
+        regex: 'User user authorized for CI job execution.'
+        action: store_true
+      payload:
+        regex: 'Configuration payload established'
+        action: store_true
+  result_evaluate:
+    result: 'auth and payload and return_value == 0'
+
+log-blocklist-file:
+  inherits_from: _cfg-env
+  summary: CI user blocklisted by configuration, logged to file.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/log/user_blocklisted.toml || echo "Result ${?}"'
+      - 'cat /logging/file.log'
+  result_parse:
+    regex:
+      value:
+        regex: 'Result 2'
+        action: store_true
+      message:
+        regex: 'user, is not in the user allowlist and is in the user blocklist'
+        action: store_true
+  result_evaluate:
+    result: 'value and message'
