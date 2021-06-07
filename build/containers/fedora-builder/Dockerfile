@@ -13,9 +13,9 @@ RUN dnf update -y \
     && dnf clean all
 
 # https://golang.org/dl/
-ARG GO_VERSION="1.16"
+ARG GO_VERSION="1.16.5"
 ARG GO_ARCH="amd64"
-ARG GO_SHA="013a489ebb3e24ef3d915abe5b94c3286c070dfe0818d5bca8108f1d6e8440d2"
+ARG GO_SHA="b12c23023b68de22f74c0524f10b753e7b08b1504cb7e417eccebdd3fae49061"
 ARG GO_URL="https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz"
 
 ENV GOPATH /go
