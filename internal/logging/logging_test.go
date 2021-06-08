@@ -5,13 +5,11 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 )
 
 func Test_Messengers(t *testing.T) {
@@ -34,26 +32,11 @@ func TestEstablishLogger(t *testing.T) {
 		t.Skip("tests only for Linux")
 	}
 
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	def := mock_configure.NewMockConfigurer(ctrl)
-	def.EXPECT().Auth().Return(configure.Auth{
-		Logging: configure.Logging{
-			Enabled: true,
-			Level: "Debug",
-		},
-	})
-	def.EXPECT().General().Return(configure.General{
-		Name: "test",
-	})
-
-	none := mock_configure.NewMockConfigurer(ctrl)
-	none.EXPECT().Auth().Return(configure.Auth{})
+	location := t.TempDir() + "/test.log"
 
 	type args struct {
 		stage string
-		cfg   configure.Configurer
+		opts  configure.Options
 		req   envparser.RequiredEnv
 	}
 	tests := map[string]struct {
@@ -64,7 +47,17 @@ func TestEstablishLogger(t *testing.T) {
 		"default logging enabled but underlying syslog error": {
 			args: args{
 				stage: "cleanup",
-				cfg:   def,
+				opts: configure.Options{
+					Auth: configure.Auth{
+						Logging: configure.Logging{
+							Enabled: true,
+							Level:   "Debug",
+						},
+					},
+					General: configure.General{
+						Name: "test",
+					},
+				},
 				req: envparser.RequiredEnv{
 					JobID:       "123",
 					RunnerShort: "short",
@@ -78,7 +71,7 @@ func TestEstablishLogger(t *testing.T) {
 		},
 		"logging disabled, empty entry returned": {
 			args: args{
-				cfg: none,
+				opts: configure.Options{},
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -87,11 +80,40 @@ func TestEstablishLogger(t *testing.T) {
 				assert.Equal(t, ioutil.Discard, l.Logger.Out)
 			},
 		},
+		"logging to file with different levels": {
+			args: args{
+				stage: "cleanup",
+				opts: configure.Options{
+					Auth: configure.Auth{
+						Logging: configure.Logging{
+							Enabled:  true,
+							Level:    "warn",
+							Location: location,
+						},
+					},
+				},
+				req: envparser.RequiredEnv{
+					JobID:       "123",
+					RunnerShort: "short",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertLogrus: func(t *testing.T, l *logrus.Entry) {
+				l.Warn("ci test warning")
+				l.Debug("ci test debug")
+				f, err := ioutil.ReadFile(location)
+				assert.NoError(t, err, "error locating logging file")
+				assert.Contains(t, string(f), "ci test warning")
+				assert.NotContains(t, string(f), "ci test debug")
+			},
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, err := EstablishLogger(tt.args.stage, tt.args.cfg, tt.args.req)
+			got, err := EstablishLogger(tt.args.stage, tt.args.opts, tt.args.req)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

@@ -60,7 +60,7 @@ func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecu
 	stageConfig(ae, c)
 	execOptions(ae, c, exit)
 
-	sysLog, err := logging.EstablishLogger(ae.Stage, ae.Cfg, ae.Env.RequiredEnv)
+	sysLog, err := logging.EstablishLogger(ae.Stage, ae.Cfg.Options(), ae.Env.RequiredEnv)
 	ae.SysLog = sysLog
 
 	return ae, err
