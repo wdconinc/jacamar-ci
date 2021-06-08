@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: (Apache-2.0 OR MIT)
 
 import os
+import platform
 import re
 from spack import *
 
@@ -54,7 +55,10 @@ class GitlabRunner(MakefilePackage):
     def build(self, spec, prefix):
         env['GOPATH'] = '{0}/go-path'.format(self.stage.source_path)
         mkdir(env['GOPATH'])
-        make('runner-bin-host', 'VERSION={0}'.format(spec.version))
+        if platform.machine() == 'aarch64':
+            make('runner-bin-host', 'VERSION={0}'.format(spec.version), 'ARCH=arm64')
+        else:
+            make('runner-bin-host', 'VERSION={0}'.format(spec.version))
     
     def install(self, spec, prefix):
         mkdirp(prefix.bin)
