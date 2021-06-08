@@ -1,10 +1,12 @@
 package validation
 
 import (
+	"io/ioutil"
 	"path/filepath"
 	"reflect"
 	"testing"
 
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -83,6 +85,11 @@ func Test_runasScript_Execute(t *testing.T) {
 	}
 	tst.SetEnv(testEnv)
 	defer tst.UnsetEnv(testEnv)
+
+	// Test logging using Pavilion2
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
 
 	tests := map[string]runasTests{
 		"passing, valid script user + target": {
@@ -206,7 +213,7 @@ func Test_runasScript_Execute(t *testing.T) {
 			rs, err := NewRunAs(tt.auth)
 			assert.NoError(t, err)
 
-			got, err := rs.Execute(tt.jwtClaims, tt.curUsername)
+			got, err := rs.Execute(tt.jwtClaims, tt.curUsername, sysLog)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

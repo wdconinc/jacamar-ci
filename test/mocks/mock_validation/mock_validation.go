@@ -6,6 +6,7 @@ package mock_validation
 
 import (
 	gomock "github.com/golang/mock/gomock"
+	logrus "github.com/sirupsen/logrus"
 	validation "gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	gitlabjwt "gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	reflect "reflect"
@@ -35,16 +36,16 @@ func (m *MockRunAsValidator) EXPECT() *MockRunAsValidatorMockRecorder {
 }
 
 // Execute mocks base method
-func (m *MockRunAsValidator) Execute(pay gitlabjwt.Claims, username string) (validation.RunAsOverride, error) {
+func (m *MockRunAsValidator) Execute(pay gitlabjwt.Claims, username string, sysLog *logrus.Entry) (validation.RunAsOverride, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Execute", pay, username)
+	ret := m.ctrl.Call(m, "Execute", pay, username, sysLog)
 	ret0, _ := ret[0].(validation.RunAsOverride)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Execute indicates an expected call of Execute
-func (mr *MockRunAsValidatorMockRecorder) Execute(pay, username interface{}) *gomock.Call {
+func (mr *MockRunAsValidatorMockRecorder) Execute(pay, username, sysLog interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Execute", reflect.TypeOf((*MockRunAsValidator)(nil).Execute), pay, username)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Execute", reflect.TypeOf((*MockRunAsValidator)(nil).Execute), pay, username, sysLog)
 }

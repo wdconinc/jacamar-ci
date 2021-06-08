@@ -29,6 +29,6 @@ elif [ "$service_account" == "datadir" ] ; then
   echo '{"username": "newuser", "data_dir": "/runas/example"}'
   exit 0
 fi
-fi
 
+echo "Failed RunAs Validation" >&2
 exit 1

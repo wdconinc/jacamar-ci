@@ -89,6 +89,8 @@ series:
     tests:
       - auth.log-setuid-syslog
       - auth.log-blocklist-file
+      - auth.log-valid-runas
+      - auth.log-invalid-runas
 
 ordered: True
 simultaneous: 2
