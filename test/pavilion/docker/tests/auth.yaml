@@ -1090,3 +1090,48 @@ log-blocklist-file:
         action: store_true
   result_evaluate:
     result: 'value and message'
+
+log-valid-runas:
+  inherits_from: _cfg-env
+  summary: Validate runas user against script, logged to file
+  run:
+    env:
+      TRUSTED_CI_RUNNER_SHORT_TOKEN: runasvalid
+      CUSTOM_ENV_RUNAS_TARGET: passtest
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/log/runas_enabled.toml'
+      - 'cat /logging/runas.log | grep runasvalid'
+  result_parse:
+    regex:
+      message:
+        regex: 'RunAs \(.*\) parsed successfully'
+        action: store_true
+      username:
+        regex: 'Username:passtest'
+        action: store_true
+  result_evaluate:
+    result: 'message and username and return_value == 0'
+
+log-invalid-runas:
+  inherits_from: _cfg-env
+  summary: Invalid runas user against script, logged to file
+  run:
+    env:
+      TRUSTED_CI_RUNNER_SHORT_TOKEN: runasinvalid
+      CUSTOM_ENV_RUNAS_TARGET: failtest
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/log/runas_enabled.toml || echo "Result ${?}"'
+      - 'cat /logging/runas.log | grep runasinvalid'
+  result_parse:
+    regex:
+      value:
+        regex: 'Result 2'
+        action: store_true
+      message:
+        regex: 'RunAs script raw output: Failed RunAs Validation'
+        action: store_true
+      output:
+        regex: 'runas validation script failed: Failed RunAs Validation'
+        action: store_true
+  result_evaluate:
+    result: 'value and message and output'
