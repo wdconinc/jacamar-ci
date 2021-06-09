@@ -1,3 +1,26 @@
+## v0.7.1 (June 10, 2021)
+
+### Admin Changes
+
+* Logging enhancements and correctly dial local syslog
+  ([!188](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/188),
+  [!178](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/178)).
+* Support overriding data directory within RunAs workflow
+  ([!187](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/187)).
+  
+### Bug & Development Fixes
+
+* Correct RPMs builds on RHEL 8/CentOS 8/Fedora
+  ([!186](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/186)).
+* Upgrade to Go version to *1.16.5*
+  ([!189](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/189)).
+* Target `arm64` if platform `aarch64` in Spack package
+  ([!190](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/190)).
+* Log JWT verification step
+  ([!174](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/174)).
+* Gather and log all RunAs validation script output
+  ([!191](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/191)).
+
 ## v0.7.0 (May 26, 2021)
 
 ### Admin Changes
