@@ -2,6 +2,7 @@ series:
   auth-basic-tests:
     tests:
       - auth.auth-version
+      - auth.auth-log-prepare
 
   auth-config-exec:
     depends_on: ['auth-basic-tests']
@@ -24,6 +25,7 @@ series:
       - auth.config-failed-jwt
       - auth.config-variable-dir
       - auth.config-variable-invalid
+      - auth.config-runas-datadir
 
   auth-prepare-exec:
     depends_on: ['auth-config-exec']
@@ -80,6 +82,15 @@ series:
       - auth.scope-run-upload_artifacts_on_success
       - auth.scope-run-cleanup_file_variables
       - auth.scope-cleanup
+
+  auth-logger-verify:
+    depends_on: ['auth-scope-verify']
+    depends_pass: False
+    tests:
+      - auth.log-setuid-syslog
+      - auth.log-blocklist-file
+      - auth.log-valid-runas
+      - auth.log-invalid-runas
 
 ordered: True
 simultaneous: 2

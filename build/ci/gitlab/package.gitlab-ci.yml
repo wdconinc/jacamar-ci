@@ -1,7 +1,6 @@
-.package-stage: &pkg-stage
+.package-stage:
   stage: package
   extends:
-    - .centos7-go
     - .merge-only
   dependencies: []
   timeout: 10m
@@ -13,12 +12,23 @@
       - rpmbuild/SRPMS
     expire_in: 1 day
 
-rpm-jacamar-x86_64:
-  <<: *pkg-stage
+centos7-jacamar-x86_64:
+  extends:
+    - .package-stage
+    - .centos7-go
+  script:
+    - make rpm-ci
+
+fedora-jacamar-x86_64:
+  extends:
+    - .package-stage
+    - .fedora-go
   script:
     - make rpm-ci
 
 rpm-runner-x86_64:
-  <<: *pkg-stage
+  extends:
+    - .package-stage
+    - .centos7-go
   script:
     - make runner-rpm-ci

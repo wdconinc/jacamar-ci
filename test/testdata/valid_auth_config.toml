@@ -18,6 +18,9 @@ root_dir_creation = true
     validation_script = "valid.bash"
     user_variable = "RUNAS"
 
+    [auth.logging]
+    enabled = true
+
 [batch]
 arguments_variable = ["FOO", "BAR"]
 accounting_logs = "/logs"

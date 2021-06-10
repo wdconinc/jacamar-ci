@@ -8,7 +8,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/datadir"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
@@ -94,7 +93,7 @@ func (f Factory) validateUser(u *authuser.UserContext) error {
 	}
 
 	if f.Valid.RunAs != nil {
-		if err := processRunAs(u, f.Valid.RunAs); err != nil {
+		if err := f.processRunAs(u); err != nil {
 			return fmt.Errorf("RunAs validation: %w", err)
 		}
 	}
@@ -107,14 +106,18 @@ func (f Factory) validateUser(u *authuser.UserContext) error {
 	return establishGroups(u)
 }
 
-func processRunAs(u *authuser.UserContext, vra validation.RunAsValidator) error {
-	override, err := vra.Execute(u.JWT, u.Username)
+func (f Factory) processRunAs(u *authuser.UserContext) error {
+	override, err := f.Valid.RunAs.Execute(u.JWT, u.Username, f.SysLog)
 	if err != nil {
 		return err
 	}
 
+	f.SysLog.Info(fmt.Sprintf("RunAs (%s) parsed successfully", f.Opt.Auth.RunAs.ValidationScript))
+	f.SysLog.Debug(fmt.Sprintf("RunAs potential override values: %+v", override))
+
 	u.Username = override.Username
 	u.GitlabAccount = override.GitLabAccount
+	u.DataDirOverride = override.DataDir
 
 	return nil
 }

@@ -82,7 +82,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 	}, nil).AnyTimes()
 
 	runasErr := mock_validation.NewMockRunAsValidator(ctrl)
-	runasErr.EXPECT().Execute(gomock.Any(), gomock.Any()).Return(validation.RunAsOverride{}, errors.New("error message"))
+	runasErr.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any()).Return(validation.RunAsOverride{}, errors.New("error message"))
 
 	tests := map[string]authTests{
 		"invalid stateful username": {

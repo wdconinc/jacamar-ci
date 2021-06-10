@@ -60,7 +60,7 @@ func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecu
 	stageConfig(ae, c)
 	execOptions(ae, c, exit)
 
-	sysLog, err := logging.EstablishLogger(ae.Stage, ae.Cfg, ae.Env.RequiredEnv)
+	sysLog, err := logging.EstablishLogger(ae.Stage, ae.Cfg.Options(), ae.Env.RequiredEnv)
 	ae.SysLog = sysLog
 
 	return ae, err
@@ -234,8 +234,5 @@ func init() {
 	// Establish default function used for building 'jacamar env ...' command. Flexibility will
 	// be required in the future to support alternative workflows.
 	envCmdr = buildEnvCmdr
-}
-
-func init() {
 	estValid = authuser.EstablishValidators
 }

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/go-playground/validator/v10"
+	"github.com/sirupsen/logrus"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
@@ -46,6 +47,7 @@ type RunAsInit struct {
 func (rs runAsScript) Execute(
 	pay gitlabjwt.Claims,
 	username string,
+	sysLog *logrus.Entry,
 ) (over RunAsOverride, err error) {
 	initializer, err := rs.runAsCfg.runAsPrep(pay, username)
 	if err != nil {
@@ -53,6 +55,7 @@ func (rs runAsScript) Execute(
 	}
 
 	ok, output := invokeRunAsScript(rs.file, initializer)
+	sysLog.Debug(fmt.Sprintf("RunAs script raw output: %s", output))
 	if !ok {
 		return over, fmt.Errorf("runas validation script failed: %s", output)
 	}
@@ -167,5 +170,15 @@ func invokeRunAsScript(script string, initializer RunAsInit) (bool, []byte) {
 func (ro RunAsOverride) validator() error {
 	v := validator.New()
 	_ = v.RegisterValidation("username", rules.CheckUsername)
+
+	// We only need to validate if a DataDir override is proposed.
+	if ro.DataDir != "" {
+		_ = v.RegisterValidation("directory", rules.CheckDirectory)
+	} else {
+		_ = v.RegisterValidation("directory", func(fl validator.FieldLevel) bool {
+			return true
+		})
+	}
+
 	return v.Struct(ro)
 }

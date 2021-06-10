@@ -13,8 +13,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
-	"syscall"
 
+	"github.com/sirupsen/logrus"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
@@ -29,6 +29,8 @@ type RunAsOverride struct {
 	// GitLabAccount target server account login for usage with service user in conjunction
 	// with the broker service.
 	GitLabAccount string `json:"gitlab_account" validate:"username"`
+	// DataDir overrides the target data_dir configured by the admin with a new target.
+	DataDir string `json:"data_dir" validate:"directory"`
 }
 
 // RunAsValidator implements an interface for interacting with validation scripts.
@@ -36,7 +38,7 @@ type RunAsValidator interface {
 	// Execute leverages an admin defined script in conjunction with the currently
 	// identified job context to provide a complete set of verified override values. All
 	// override values returned must be observed, barring any error encountered.
-	Execute(pay gitlabjwt.Claims, username string) (RunAsOverride, error)
+	Execute(pay gitlabjwt.Claims, username string, sysLog *logrus.Entry) (RunAsOverride, error)
 }
 
 // NewRunAs establishing a RunAs Validator based upon job context and admin configuration.
@@ -113,15 +115,9 @@ func checksum(f *os.File, sha string) error {
 // runCommand runs the supplied command, captures the output returning and a boolean,
 // false if exit status != 0 in addition to any output ([]byte).
 func runCommand(cmd *exec.Cmd) (bool, []byte) {
-	ret, err := cmd.Output()
+	ret, err := cmd.CombinedOutput()
 	if err != nil {
-		var exit *exec.ExitError
-		if ok := errors.As(err, &exit); ok {
-			if _, ok := exit.Sys().(syscall.WaitStatus); ok {
-				return false, ret
-			}
-		}
-		return false, []byte{}
+		return false, ret
 	}
 	return true, ret
 }

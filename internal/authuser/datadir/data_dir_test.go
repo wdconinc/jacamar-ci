@@ -291,6 +291,41 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				assert.EqualError(t, err, "unsupported configuration, root_dir_creation cannot be used with custom builds")
 			},
 		},
+		"DataDir overridden in RunAs, no custom builds": {
+			user: &authuser.UserContext{
+				Username:        "user",
+				HomeDir:         "/home/user",
+				DataDirOverride: "/runas",
+			},
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir: "$HOME",
+				},
+			},
+			req:    testRedEnv,
+			claims: testRedClaims,
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+				assert.Equal(
+					t, "/runas/user", u.BaseDir,
+					"UserContext - baseDir",
+				)
+				assert.Equal(
+					t, "/runas/user/builds/short/000", u.BuildsDir,
+					"UserContext - buildsDir",
+				)
+				assert.Equal(
+					t, "/runas/user/cache", u.CacheDir,
+					"UserContext - cacheDir",
+				)
+				assert.Equal(
+					t, "/runas/user/scripts/short/000/group/project/123", u.ScriptDir,
+					"UserContext - scriptDir",
+				)
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
 	}
 
 	for name, tt := range tests {

@@ -94,6 +94,7 @@ func (f Factory) EstablishUser() (authuser.Authorized, error) {
 	if err := u.VerifySetJWT(f.Valid.JobJWT); err != nil {
 		return nil, fmt.Errorf("unable to parse supplied CI_JOB_JWT: %w", err)
 	}
+	f.SysLog.Info("JWT Verified")
 
 	if f.Env.StatefulEnv.Username != "" {
 		if err := f.processFromState(u); err != nil {

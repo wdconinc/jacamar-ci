@@ -51,17 +51,18 @@ type Authorized interface {
 
 // UserContext contains validated user details for the current CI job.
 type UserContext struct {
-	Username      string
-	HomeDir       string
-	UID           int
-	GID           int
-	Groups        []uint32
-	BaseDir       string // Base directory for CI job and command interactions.
-	BuildsDir     string // Working directory where the job will be created.
-	CacheDir      string // Directory where local cache will be stored.
-	ScriptDir     string // Location for script generation and command execution.
-	GitlabAccount string // Target GitLab account for usage with service user + broker
-	JWT           gitlabjwt.Claims
+	Username        string
+	HomeDir         string
+	UID             int
+	GID             int
+	Groups          []uint32
+	BaseDir         string // Base directory for CI job and command interactions.
+	BuildsDir       string // Working directory where the job will be created.
+	CacheDir        string // Directory where local cache will be stored.
+	ScriptDir       string // Location for script generation and command execution.
+	GitlabAccount   string // Target GitLab account for usage with service user + broker
+	DataDirOverride string // Proposed override for configured data_dir
+	JWT             gitlabjwt.Claims
 }
 
 // CurrentUser returns the current user.

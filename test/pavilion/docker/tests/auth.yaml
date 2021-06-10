@@ -118,6 +118,15 @@ auth-version:
       - jacamar --help
       - jacamar --version
 
+auth-log-prepare:
+  inherits_from: _cfg-env
+  summary: Prepare scripts and environment for logger tests.
+  run:
+    cmds:
+      - 'rsyslogd'
+      - 'cat /var/log/syslog'
+      - 'mkdir -p /logging/tests && chmod -R 777 /logging/tests'
+
 ###############################################################################
 # config_exec tests
 ###############################################################################
@@ -389,6 +398,31 @@ config-variable-invalid:
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
+
+config-runas-datadir:
+  inherits_from: _cfg-env
+  summary: Validate runas user against script, override data_dir.
+  run:
+    env:
+      CUSTOM_ENV_RUNAS_TARGET: datadir
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/runas_enabled.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"newuser"'
+        action: store_true
+      base_dir:
+        regex: '"JACAMAR_CI_BASE_DIR":"/runas/example/newuser"'
+        action: store_true
+      builds_dir:
+        regex: '"builds_dir":"/runas/example/newuser/builds/token123/000"'
+        action: store_true
+      cache_dir:
+        regex: '"cache_dir":"/runas/example/newuser/cache"'
+        action: store_true
+  result_evaluate:
+    result: 'username and base_dir and builds_dir and cache_dir and return_value == 0'
 
 ###############################################################################
 # prepare_exec tests
@@ -1016,3 +1050,88 @@ scope-cleanup:
         action: store_true
   result_evaluate:
     result: 'uid and gid and return_value == 0'
+
+###############################################################################
+# logging tests
+###############################################################################
+
+log-setuid-syslog:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism, logged to syslog.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/log/user_authorized_setuid.toml'
+      - 'cat /var/log/syslog | grep jacamar-auth'
+  result_parse:
+    regex:
+      auth:
+        regex: 'User user authorized for CI job execution.'
+        action: store_true
+      payload:
+        regex: 'Configuration payload established'
+        action: store_true
+  result_evaluate:
+    result: 'auth and payload and return_value == 0'
+
+log-blocklist-file:
+  inherits_from: _cfg-env
+  summary: CI user blocklisted by configuration, logged to file.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/log/user_blocklisted.toml || echo "Result ${?}"'
+      - 'cat /logging/file.log'
+  result_parse:
+    regex:
+      value:
+        regex: 'Result 2'
+        action: store_true
+      message:
+        regex: 'user, is not in the user allowlist and is in the user blocklist'
+        action: store_true
+  result_evaluate:
+    result: 'value and message'
+
+log-valid-runas:
+  inherits_from: _cfg-env
+  summary: Validate runas user against script, logged to file
+  run:
+    env:
+      TRUSTED_CI_RUNNER_SHORT_TOKEN: runasvalid
+      CUSTOM_ENV_RUNAS_TARGET: passtest
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/log/runas_enabled.toml'
+      - 'cat /logging/runas.log | grep runasvalid'
+  result_parse:
+    regex:
+      message:
+        regex: 'RunAs \(.*\) parsed successfully'
+        action: store_true
+      username:
+        regex: 'Username:passtest'
+        action: store_true
+  result_evaluate:
+    result: 'message and username and return_value == 0'
+
+log-invalid-runas:
+  inherits_from: _cfg-env
+  summary: Invalid runas user against script, logged to file
+  run:
+    env:
+      TRUSTED_CI_RUNNER_SHORT_TOKEN: runasinvalid
+      CUSTOM_ENV_RUNAS_TARGET: failtest
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/log/runas_enabled.toml || echo "Result ${?}"'
+      - 'cat /logging/runas.log | grep runasinvalid'
+  result_parse:
+    regex:
+      value:
+        regex: 'Result 2'
+        action: store_true
+      message:
+        regex: 'RunAs script raw output: Failed RunAs Validation'
+        action: store_true
+      output:
+        regex: 'runas validation script failed: Failed RunAs Validation'
+        action: store_true
+  result_evaluate:
+    result: 'value and message and output'

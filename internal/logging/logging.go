@@ -8,10 +8,14 @@ package logging
 import (
 	"fmt"
 	"io/ioutil"
+	"log"
 	"log/syslog"
 	"os"
+	"path/filepath"
 
 	"github.com/sirupsen/logrus"
+	lSyslog "github.com/sirupsen/logrus/hooks/syslog"
+	lWriter "github.com/sirupsen/logrus/hooks/writer"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -19,10 +23,11 @@ import (
 
 // Using the same codes as upstream GitLab.
 const (
-	ANSIBoldRed   = "\033[31;1m" // Error
-	ANSIBoldGreen = "\033[32;1m" // Notify
-	ANSIYellow    = "\033[0;33m" // Warning
-	ANSIReset     = "\033[0;m"
+	ANSIBoldRed    = "\033[31;1m" // Error
+	ANSIBoldGreen  = "\033[32;1m" // Notify
+	ANSIYellow     = "\033[0;33m" // Warning
+	ANSIReset      = "\033[0;m"
+	logPermissions = 0600
 )
 
 // Messenger is the interface to conveying key user information to the
@@ -95,44 +100,98 @@ func printStderr(msg ...interface{}) {
 	_, _ = fmt.Fprintln(os.Stderr, msg...)
 }
 
+type LogFile struct {
+	file string
+}
+
+func (l LogFile) Write(p []byte) (n int, err error) {
+	f, err := os.OpenFile(l.file, os.O_APPEND|os.O_CREATE|os.O_WRONLY, logPermissions)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = f.Close() }()
+
+	return f.Write(p)
+}
+
 // EstablishLogger uses a combination of known/trusted environmental context coupled with
 // administrator configuration to establish rules for Logrus.
 func EstablishLogger(
 	stage string,
-	cfg configure.Configurer,
+	opts configure.Options,
 	req envparser.RequiredEnv,
 ) (*logrus.Entry, error) {
-	if !cfg.Auth().Logging.Enabled {
-		ll := logrus.New()
-		ll.Out = ioutil.Discard
-		return logrus.NewEntry(ll), nil
+	if !opts.Auth.Logging.Enabled {
+		logger := logrus.New()
+		logger.Out = ioutil.Discard
+		return logrus.NewEntry(logger), nil
 	}
 
+	hook, err := loggingHook(opts.Auth.Logging)
+	if err != nil {
+		return nil, err
+	}
+
+	logger := &logrus.Logger{
+		Out: ioutil.Discard,
+		Formatter: &logrus.JSONFormatter{
+			DisableTimestamp: false,
+		},
+		Hooks: make(logrus.LevelHooks),
+		Level: loggingLevel(opts.Auth.Logging),
+	}
+	logger.AddHook(hook)
+
+	loggerEntry := logger.WithFields(logrus.Fields{
+		"jobID":        req.JobID,
+		"runner-short": req.RunnerShort,
+		"jacamar-name": opts.General.Name,
+		"ci-stage":     stage,
+		"hostname":     hostname(),
+		"processID":    os.Getpid(),
+	})
+
+	return loggerEntry, nil
+}
+
+func loggingHook(logOpts configure.Logging) (logrus.Hook, error) {
+	if logOpts.Location == "syslog" || logOpts.Location == "" {
+		// Level from Logrus Entry observed, set to lowest supported level.
+		return lSyslog.NewSyslogHook(
+			logOpts.Network,
+			logOpts.Address,
+			syslog.LOG_DEBUG,
+			"jacamar-auth",
+		)
+	}
+
+	filePath := filepath.Clean(logOpts.Location)
+	hook := &lWriter.Hook{
+		Writer: LogFile{
+			file: filePath,
+		},
+		LogLevels: logrus.AllLevels,
+	}
+
+	return hook, nil
+}
+
+func loggingLevel(logOpts configure.Logging) logrus.Level {
+	level, err := logrus.ParseLevel(logOpts.Level)
+	if err != nil {
+		log.Println("invalid logging level defined, defaulting to debug")
+		level = logrus.DebugLevel
+	}
+
+	return level
+}
+
+func hostname() string {
 	host, err := os.Hostname()
 	if err != nil {
 		// Failure to identify hostname should not result in a job failure.
 		host = "unknown"
 	}
 
-	ll := logrus.WithFields(logrus.Fields{
-		"jobID":        req.JobID,
-		"runner-short": req.RunnerShort,
-		"jacamar-name": cfg.General().Name,
-		"ci-stage":     stage,
-		"hostname":     host,
-		"processID":    os.Getpid(),
-	})
-
-	logrus.SetLevel(logrus.DebugLevel)
-	logrus.SetFormatter(&logrus.JSONFormatter{
-		DisableTimestamp: true,
-	})
-
-	writer, err := syslog.New(syslog.LOG_DEBUG, "jacamar-auth")
-	if err != nil {
-		return nil, err
-	}
-	logrus.SetOutput(writer)
-
-	return ll, nil
+	return host
 }

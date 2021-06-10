@@ -35,7 +35,8 @@ build() {
   pushd ${CI_PROJECT_DIR}/rpmbuild
     rpmbuild -ba SPECS/jacamar-ci.spec \
       --define "_topdir `pwd`" \
-      --define "_version ${VERSION}"
+      --define "_version ${VERSION}" \
+      --define "debug_package %{nil}"
   popd
 }
 

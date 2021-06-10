@@ -75,6 +75,10 @@ func defaults() Options {
 	return Options{
 		Auth: Auth{
 			MaxEnvChars: defMaxEnvChars,
+			Logging: Logging{
+				Level:    defLogLevel,
+				Location: defLogLocation,
+			},
 		},
 		Batch: Batch{
 			NFSTimeout: defNFSTimeout,
