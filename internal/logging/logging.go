@@ -141,15 +141,7 @@ func EstablishLogger(
 		Level: loggingLevel(opts.Auth.Logging),
 	}
 	logger.AddHook(hook)
-
-	loggerEntry := logger.WithFields(logrus.Fields{
-		"jobID":        req.JobID,
-		"runner-short": req.RunnerShort,
-		"jacamar-name": opts.General.Name,
-		"ci-stage":     stage,
-		"hostname":     hostname(),
-		"processID":    os.Getpid(),
-	})
+	loggerEntry := logger.WithFields(fields(stage, opts, req))
 
 	return loggerEntry, nil
 }
@@ -186,12 +178,26 @@ func loggingLevel(logOpts configure.Logging) logrus.Level {
 	return level
 }
 
-func hostname() string {
-	host, err := os.Hostname()
-	if err != nil {
-		// Failure to identify hostname should not result in a job failure.
-		host = "unknown"
+func fields(stage string,
+	opts configure.Options,
+	req envparser.RequiredEnv,
+) logrus.Fields {
+	f := logrus.Fields{
+		"jobID":        req.JobID,
+		"runner-short": req.RunnerShort,
+		"ci-stage":     stage,
+		"processID":    os.Getpid(),
 	}
 
-	return host
+	if opts.General.Name != "" {
+		f["jacamar-name"] = opts.General.Name
+	}
+
+	host, err := os.Hostname()
+	if err == nil {
+		// Failure to identify hostname should not result in a job failure.
+		f["hostname"] = host
+	}
+
+	return f
 }
