@@ -26,6 +26,7 @@ series:
       - seccomp.run-no-seccomp
       - seccomp.run-seccomp-setuid
       - seccomp.run-seccomp-su
+      - seccomp.run-setuid-defaults
 
 ordered: True
 simultaneous: 2

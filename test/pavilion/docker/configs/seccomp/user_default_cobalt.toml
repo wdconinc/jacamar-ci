@@ -1,0 +1,7 @@
+[general]
+executor = "cobalt"
+data_dir = "$HOME"
+
+[auth]
+downscope = "setuid"
+max_env_chars = 10000

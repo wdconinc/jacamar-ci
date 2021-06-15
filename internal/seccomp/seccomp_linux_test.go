@@ -2,61 +2,91 @@ package seccomp
 
 import (
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
-func TestRules_Enable(t *testing.T) {
+func TestEstablish(t *testing.T) {
+	type args struct {
+		opt configure.Options
+	}
 	tests := map[string]struct {
-		rules   Rules
-		wantErr bool
+		args    args
+		wantErr func(*testing.T, error)
 	}{
 		"block default": {
-			rules: Rules{
-				blockAll: false,
-			},
-			wantErr: false,
-		},
-		"rules disabled": {
-			rules: Rules{
-				disabled: true,
-			},
-			wantErr: false,
-		},
-		"rules enabled none defined": {
-			wantErr: false,
-		},
-		"incorrect block target declared": {
-			rules: Rules{
-				list: []string{
-					"notasyscall",
+			args: args{
+				opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "setuid",
+					},
 				},
 			},
-			wantErr: true,
+			wantErr: tst.AssertNoError,
 		},
-		"getpgid blocked": {
-			rules: Rules{
-				list: []string{
-					"getpgid",
+		"cobalt exclusion during build ioctl manually blocked": {
+			args: args{
+				opt: configure.Options{
+					General: configure.General{
+						Executor: "cobalt",
+					},
+					Auth: configure.Auth{
+						Downscope: "setuid",
+						Seccomp: configure.Seccomp{
+							BlockCalls: []string{
+								"ioctl",
+							},
+						},
+					},
 				},
 			},
-			wantErr: false,
+			wantErr: tst.AssertNoError,
 		},
-		"incorrect allow target declared": {
-			rules: Rules{
-				blockAll: true,
-				list: []string{
-					"notasyscall",
+		"invalid rule blocked": {
+			args: args{
+				opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "setuid",
+						Seccomp: configure.Seccomp{
+							BlockCalls: []string{
+								"invalid-call",
+							},
+						},
+					},
 				},
 			},
-			wantErr: true,
+			wantErr: func(t *testing.T, err error) {
+				assert.EqualError(t, err, `could not resolve name to syscall: "invalid-call"`)
+			},
+		},
+		"assorted allow/block rules": {
+			args: args{
+				opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "setuid",
+						Seccomp: configure.Seccomp{
+							BlockCalls: []string{
+								"socket",
+								"getpid",
+							},
+							AllowCalls: []string{
+								"mmap",
+								"lseek",
+							},
+						},
+					},
+				},
+			},
+			wantErr: tst.AssertNoError,
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			if err := tt.rules.Enable(); (err != nil) != tt.wantErr {
-				t.Errorf("Enable() error = %v, wantErr %v", err, tt.wantErr)
-			}
-			// Functionality beyond simply ensuring the rules are applied accomplished
-			// with Pavilion testing.
+			err := Establish(tt.args.opt)
+
+			tt.wantErr(t, err)
 		})
 	}
 }
