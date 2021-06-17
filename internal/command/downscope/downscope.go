@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/sirupsen/logrus"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
@@ -113,6 +114,7 @@ func (f Factory) identifyWorkDir() string {
 // Factory is used to defined requirements and interface to all related methods.
 type Factory struct {
 	AbsCmdr  *command.AbstractCommander
+	SysLog   *logrus.Entry
 	Cfg      configure.Configurer
 	AuthUser authuser.Authorized
 	Concrete arguments.ConcreteArgs

@@ -106,6 +106,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			f := Factory{
 				AbsCmdr:  tt.absCmdr,
+				SysLog:   testSysLog,
 				Cfg:      tt.cfg,
 				AuthUser: tt.auth,
 			}

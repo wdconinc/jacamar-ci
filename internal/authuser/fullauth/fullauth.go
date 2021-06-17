@@ -94,7 +94,7 @@ func (f Factory) EstablishUser() (authuser.Authorized, error) {
 	if err := u.VerifySetJWT(f.Valid.JobJWT); err != nil {
 		return nil, fmt.Errorf("unable to parse supplied CI_JOB_JWT: %w", err)
 	}
-	f.SysLog.Info("JWT Verified")
+	f.SysLog.Info(fmt.Sprintf("JWT verified (GitLab login: %s)", u.JWT.UserLogin))
 
 	if f.Env.StatefulEnv.Username != "" {
 		if err := f.processFromState(u); err != nil {
@@ -105,13 +105,15 @@ func (f Factory) EstablishUser() (authuser.Authorized, error) {
 			))
 			return nil, err
 		}
-		f.SysLog.Info(fmt.Sprintf("user context %s processed from job state", u.Username))
+		f.SysLog.Info(fmt.Sprintf("local account (%s) processed from job state", u.Username))
 	} else {
+		f.SysLog.Debug(fmt.Sprintf("key JWT claims: %+v", u.JWT))
+
 		if err := f.processFlow(u); err != nil {
 			f.SysLog.Error(fmt.Sprintf("failed to authorize user for CI job: %s", err.Error()))
 			return nil, err
 		}
-		f.SysLog.Info(fmt.Sprintf("User %s authorized for CI job execution.", u.Username))
+		f.SysLog.Info(fmt.Sprintf("local account (%s) authorized for CI job execution", u.Username))
 	}
 
 	if err := checkUserContext(u, f.Opt.Auth); err != nil {

@@ -31,6 +31,7 @@ func TestFactory_CreateSu_Sudo(t *testing.T) {
 
 	f := Factory{
 		AbsCmdr:  command.NewAbsCmdr(ctx, cfg.General(), m),
+		SysLog:   testSysLog,
 		Cfg:      cfg,
 		AuthUser: mockAuthWorkingID(ctrl),
 		Concrete: arguments.ConcreteArgs{

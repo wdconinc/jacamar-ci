@@ -1055,23 +1055,41 @@ scope-cleanup:
 # logging tests
 ###############################################################################
 
+_log-dir-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /logging/tests/user
+      JACAMAR_CI_BUILDS_DIR: /logging/tests/user/builds/setuidlog/000
+      JACAMAR_CI_CACHE_DIR: /logging/tests/user/cache
+      JACAMAR_CI_SCRIPT_DIR: /logging/tests/user/scripts/setuidlog/000/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
+      # test/pavilion/docker/configs/auth/log/user_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2xvZ2dpbmcvdGVzdHMiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIjMwcyIKICBzaGVsbF9wYXRoID0gIiIKICB2YXJpYWJsZV9kYXRhX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiMzBzIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL2RvY2tlci9zY3JpcHRzIgogIGRvd25zY29wZV9jbWRfZGlyID0gIiIKICBtYXhfZW52X2NoYXJzID0gMTAwMDAKICBsaXN0c19wcmVfdmFsaWRhdGlvbiA9IGZhbHNlCiAgcm9vdF9kaXJfY3JlYXRpb24gPSBmYWxzZQogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdmFsaWRhdGlvbl9wbHVnaW4gPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogICAgRmVkZXJhdGVkID0gZmFsc2UKICBbYXV0aC5icm9rZXJdCiAgICB1cmwgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gdHJ1ZQogICAgbG9nX2xldmVsID0gImRlYnVnIgogICAgbG9jYXRpb24gPSAic3lzbG9nIgogICAgbmV0d29yayA9ICIiCiAgICBhZGRyZXNzID0gIiIKICBbYXV0aC5zZWNjb21wXQogICAgZGlzYWJsZWQgPSBmYWxzZQogICAgYmxvY2tfYWxsID0gZmFsc2UK
+
 log-setuid-syslog:
   inherits_from: _cfg-env
   summary: Load a basic valid configuration with a setuid run mechanism, logged to syslog.
   run:
+    env:
+      TRUSTED_CI_RUNNER_SHORT_TOKEN: setuidlog
     cmds:
       - 'jacamar-auth config --configuration {{configs}}/auth/log/user_authorized_setuid.toml'
-      - 'cat /var/log/syslog | grep jacamar-auth'
+      - 'cat /var/log/syslog | grep setuidlog'
   result_parse:
     regex:
       auth:
-        regex: 'User user authorized for CI job execution.'
+        regex: 'local account \(user\) authorized for CI job execution'
         action: store_true
       payload:
-        regex: 'Configuration payload established'
+        regex: 'configuration payload established'
+        action: store_true
+      setuid:
+        regex: 'setuid command target account: user'
         action: store_true
   result_evaluate:
-    result: 'auth and payload and return_value == 0'
+    result: 'auth and payload and setuid and return_value == 0'
 
 log-blocklist-file:
   inherits_from: _cfg-env
@@ -1135,3 +1153,23 @@ log-invalid-runas:
         action: store_true
   result_evaluate:
     result: 'value and message and output'
+
+log-preapre-syslog:
+  inherits_from: _log-dir-env
+  summary: Verify basic logging during prepare stage
+  run:
+    env:
+      TRUSTED_CI_RUNNER_SHORT_TOKEN: preparelog
+    cmds:
+      - 'jacamar-auth prepare'
+      - 'cat /var/log/syslog | grep preparelog'
+  result_parse:
+    regex:
+      auth:
+        regex: 'local account \(user\mak) processed from job state'
+        action: store_true
+      cmd:
+        regex: 'downscope command generated: /builds/ecp-ci/jacamar-ci/test/pavilion/docker/scripts/jacamar --no-auth prepare'
+        action: store_true
+  result_evaluate:
+    result: 'auth and cmd and return_value == 0'
