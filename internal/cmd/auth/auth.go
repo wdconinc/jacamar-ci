@@ -47,7 +47,8 @@ func Start(c arguments.ConcreteArgs) {
 		return
 	}
 
-	if err = (seccomp.Establish(c, ae.Cfg.Options())).Enable(); err != nil {
+	if err = seccomp.Establish(ae.Cfg.Options()); err != nil {
+		ae.SysLog.Error("unable to establish seccomp filter: ", err.Error())
 		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
 	}
 

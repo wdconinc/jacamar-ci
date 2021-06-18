@@ -4,6 +4,7 @@ _cfg-env:
     scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
     plugins: $CI_PROJECT_DIR/test/pavilion/shared/plugins
     id_root: /usr/bin/id-root
+    io_test: /usr/bin/ioctl-test
     # "job_id": "123"
     # "namespace_id": "1001"
     # "pipeline_id": "456"
@@ -90,6 +91,10 @@ seccomp-prep:
       - 'cp /usr/bin/id {{id_root}}'
       - 'chmod 755 {{id_root}} && chmod g+s {{id_root}}'
       - 'su - user -c "mkdir /var/tmp/test-dir"'
+      - 'go build -o {{io_test}} {{scripts}}/seccomp/ioctl.go'
+      - 'chmod 755 {{io_test}}'
+      # Verify functionality so future failure trusted.
+      - '{{io_test}}'
 
 ###############################################################################
 # config_exec tests
@@ -229,3 +234,21 @@ run-seccomp-su:
         action: store_true
   result_evaluate:
     result: 'username and error_msg and return_value == 1'
+
+run-setuid-defaults:
+  inherits_from: _user-seccomp-setuid
+  summary: Seccomp defaults rules enforced for setuid.
+  variables:
+    script: /tmp/seccomp-ioctl.bash
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-env.bash {{script}}'
+      - 'echo {{io_test}} >> {{script}}'
+      - 'jacamar-auth -u run {{script}} download_artifacts'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'operation not permitted'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 1'
