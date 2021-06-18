@@ -1,3 +1,13 @@
+## v0.7.2 (June 18, 2021)
+
+### Bug & Development Fixes
+
+* Improved conditional seccomp filters used with `setuid` downscoping
+  ([!198](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/196)).
+* Iterative expansion of info/debug logs to better step through key
+  actions of the `jacamar-auth` application
+  ([!195](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/195)).
+
 ## v0.7.1 (June 10, 2021)
 
 ### Admin Changes
