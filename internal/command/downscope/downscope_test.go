@@ -2,10 +2,12 @@ package downscope
 
 import (
 	"context"
+	"io/ioutil"
 	"os/user"
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
@@ -29,6 +31,15 @@ type downTests struct {
 	assertError  func(*testing.T, error)
 	assertShell  func(*testing.T, *shell)
 	assertString func(*testing.T, string)
+}
+
+// testSysLog is an empty logger, syslog tested via Pavilion2 primarily.
+var testSysLog *logrus.Entry
+
+func init() {
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	testSysLog = logrus.NewEntry(ll)
 }
 
 func mockGenConfig(ctrl *gomock.Controller) *mock_configure.MockConfigurer {

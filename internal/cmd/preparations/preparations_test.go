@@ -41,6 +41,15 @@ type prepTests struct {
 	assertMap       func(*testing.T, map[string]string)
 }
 
+// testSysLog is an empty logger, syslog tested via Pavilion2 primarily.
+var testSysLog *logrus.Entry
+
+func init() {
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	testSysLog = logrus.NewEntry(ll)
+}
+
 func TestStdError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -174,10 +183,6 @@ func TestNewAuthorizedUser(t *testing.T) {
 	_ = os.Setenv("CUSTOM_ENV_RUNAS", "$(bad)")
 	defer os.Unsetenv("CUSTOM_ENV_RUNAS")
 
-	ll := logrus.New()
-	ll.Out = ioutil.Discard
-	sysLog := logrus.NewEntry(ll)
-
 	tests := map[string]prepTests{
 		"process authorized user from available state": {
 			ae: &executors.AbstractExecutor{
@@ -187,7 +192,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 						Username: curUser.Username,
 					},
 				},
-				SysLog: sysLog,
+				SysLog: testSysLog,
 			},
 			c: arguments.ConcreteArgs{
 				NoAuth: true,
@@ -208,7 +213,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 						Username: "1-invalid-user",
 					},
 				},
-				SysLog: sysLog,
+				SysLog: testSysLog,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
@@ -500,6 +505,8 @@ func Test_NewCommander(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			tt.ae.SysLog = testSysLog
+
 			cmd, err := NewCommander(tt.ae, cancelCtx, tt.c)
 
 			if tt.assertError != nil {
@@ -560,6 +567,7 @@ func Test_buildEnvCmdr(t *testing.T) {
 				Cfg:    missing,
 				Msg:    msg,
 				Runner: runner,
+				SysLog: testSysLog,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
@@ -571,6 +579,7 @@ func Test_buildEnvCmdr(t *testing.T) {
 				Auth:   pass,
 				Msg:    msg,
 				Runner: runner,
+				SysLog: testSysLog,
 			},
 			message:     "$TEST",
 			assertError: jacamartst.AssertNoError,

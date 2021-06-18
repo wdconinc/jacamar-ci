@@ -30,6 +30,9 @@ func (f Factory) CreateSetuidShell(state envparser.StatefulEnv) *shell {
 	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth(), state.BrokerToken)
 	s.CommandDir(f.identifyWorkDir())
 
+	defer f.SysLog.Info("setuid command target account: ", f.AuthUser.Username())
+	defer f.SysLog.Debug("downscope command generated: ", strings.Join(s.cmd.Args, " "))
+
 	return s
 }
 

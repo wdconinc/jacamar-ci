@@ -49,7 +49,7 @@ func ConfigExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit f
 	}
 
 	ae.Msg.Stdout(js) // Print configuration.
-	ae.SysLog.Debug("Configuration payload established.")
+	ae.SysLog.Debug(fmt.Sprintf("configuration payload established: '%s'", js))
 }
 
 // configJson encodes the included proj struct as json and returns it as a string for stdout.

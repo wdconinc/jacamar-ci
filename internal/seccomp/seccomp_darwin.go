@@ -6,9 +6,11 @@ package seccomp
 
 import (
 	"errors"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
-// Enable will fail on Darwin.
-func (r Rules) Enable() error {
+// Establish will fail on Darwin.
+func Establish(opt configure.Options) error {
 	return errors.New("seccomp not supported on MacOS")
 }

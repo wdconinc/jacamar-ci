@@ -2,11 +2,9 @@ package preparations
 
 import (
 	"errors"
-	"io/ioutil"
 	"testing"
 
 	"github.com/golang/mock/gomock"
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -43,10 +41,6 @@ func TestConfigExec(t *testing.T) {
 	// we need to just ensure that stdout is generated upon success.
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
 	msg.EXPECT().Stderr(gomock.Any(), gomock.Any()).AnyTimes()
-
-	ll := logrus.New()
-	ll.Out = ioutil.Discard
-	sysLog := logrus.NewEntry(ll)
 
 	auth := mock_authuser.NewMockAuthorized(ctrl)
 	auth.EXPECT().BuildState().Return(envparser.StatefulEnv{
@@ -94,7 +88,7 @@ func TestConfigExec(t *testing.T) {
 				Cfg:    cfgNoVar,
 				Msg:    msg,
 				Runner: runner,
-				SysLog: sysLog,
+				SysLog: testSysLog,
 			},
 		},
 		"missing stateful variables during build": {
@@ -105,7 +99,7 @@ func TestConfigExec(t *testing.T) {
 				Auth:   failAuth,
 				Cfg:    cfgNoVar,
 				Msg:    msg,
-				SysLog: sysLog,
+				SysLog: testSysLog,
 			},
 		},
 		"successfully expand data_dir": {
@@ -117,7 +111,7 @@ func TestConfigExec(t *testing.T) {
 				Cfg:    cfgVar,
 				Msg:    msg,
 				Runner: runner,
-				SysLog: sysLog,
+				SysLog: testSysLog,
 			},
 			mockEnvCmdr: func(t *testing.T) {
 				envCmdr = func(executor *executors.AbstractExecutor, s string) (command.Commander, error) {
@@ -136,7 +130,7 @@ func TestConfigExec(t *testing.T) {
 				Cfg:    cfgVar,
 				Msg:    msg,
 				Runner: runner,
-				SysLog: sysLog,
+				SysLog: testSysLog,
 			},
 			mockEnvCmdr: func(t *testing.T) {
 				envCmdr = func(executor *executors.AbstractExecutor, s string) (command.Commander, error) {
@@ -155,7 +149,7 @@ func TestConfigExec(t *testing.T) {
 				Cfg:    cfgVar,
 				Msg:    msg,
 				Runner: runner,
-				SysLog: sysLog,
+				SysLog: testSysLog,
 			},
 			mockEnvCmdr: func(t *testing.T) {
 				envCmdr = func(executor *executors.AbstractExecutor, s string) (command.Commander, error) {
@@ -174,7 +168,7 @@ func TestConfigExec(t *testing.T) {
 				Cfg:    cfgVar,
 				Msg:    msg,
 				Runner: runner,
-				SysLog: sysLog,
+				SysLog: testSysLog,
 			},
 			mockEnvCmdr: func(t *testing.T) {
 				envCmdr = func(executor *executors.AbstractExecutor, s string) (command.Commander, error) {

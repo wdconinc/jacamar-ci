@@ -63,6 +63,11 @@ func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecu
 	sysLog, err := logging.EstablishLogger(ae.Stage, ae.Cfg.Options(), ae.Env.RequiredEnv)
 	ae.SysLog = sysLog
 
+	if c.Config != nil && sysLog != nil {
+		sysLog.Info(fmt.Sprintf("configuration file (%s) opened", c.Config.Configuration))
+		sysLog.Debug(fmt.Sprintf("configuration contents: %+v", cfg.Options()))
+	}
+
 	return ae, err
 }
 
@@ -188,6 +193,7 @@ func authorizationLevel(
 
 	factory := downscope.Factory{
 		AbsCmdr:  absCmdr,
+		SysLog:   ae.SysLog,
 		Cfg:      ae.Cfg,
 		AuthUser: ae.Auth,
 		Concrete: c,
