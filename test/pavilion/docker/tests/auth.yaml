@@ -1154,7 +1154,7 @@ log-invalid-runas:
   result_evaluate:
     result: 'value and message and output'
 
-log-preapre-syslog:
+log-prepare-syslog:
   inherits_from: _log-dir-env
   summary: Verify basic logging during prepare stage
   run:
@@ -1166,7 +1166,7 @@ log-preapre-syslog:
   result_parse:
     regex:
       auth:
-        regex: 'local account \(user\mak) processed from job state'
+        regex: 'local account \(user\) processed from job state'
         action: store_true
       cmd:
         regex: 'downscope command generated: /builds/ecp-ci/jacamar-ci/test/pavilion/docker/scripts/jacamar --no-auth prepare'

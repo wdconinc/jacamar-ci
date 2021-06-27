@@ -91,7 +91,7 @@ series:
       - auth.log-blocklist-file
       - auth.log-valid-runas
       - auth.log-invalid-runas
-      - auth.log-preapre-syslog
+      - auth.log-prepare-syslog
 
 ordered: True
 simultaneous: 2
