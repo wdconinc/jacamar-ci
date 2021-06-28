@@ -49,14 +49,14 @@ LDFLAGS = -X ${INTERNAL_PKG}/version.version=${VERSION} \
 
 .PHONY: all
 all: #B Build and install all applications locally.
-	@make build
-	@make install
+	$(MAKE) build
+	$(MAKE) install
 
 .PHONY: build
 build: #B  Build all applications locally in project builds directory.
-	@make build-dir
-	@make build-jacamar
-	@make build-auth
+	$(MAKE) build-dir
+	$(MAKE) build-jacamar
+	$(MAKE) build-auth
 
 .PHONY: build-jacamar
 build-jacamar: #B Build jacamar application only.
@@ -100,7 +100,7 @@ rpm-docker: #P Generate RPM directory/tar via Docker container.
 
 .PHONY: release
 release: #P Generate release RPM directory/tar locally.
-	@make clean
+	$(MAKE) clean
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash release
 
 .PHONY: runner-rpm-ci
@@ -113,7 +113,7 @@ runner-docker: #P Generate RPM directory/tar for GitLab-Runner via Docker contai
 
 .PHONY: runner-release
 runner-release: #P Generate release RPM for GitLab-Runner directory/tar locally.
-	@make clean
+	$(MAKE) clean
 	bash ./test/scripts/package/runner-rpm.bash release
 
 ###########
