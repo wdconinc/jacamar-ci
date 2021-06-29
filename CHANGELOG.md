@@ -1,3 +1,16 @@
+## v0.7.3 (June 30, 2021)
+
+### Admin Changes
+
+* Remove unnecessary preparation checks causing failed jobs during the
+  `prepare_exec` for scheduler with strict environment requirements
+  ([!204](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/204)).
+
+### Bug & Development Fixes
+
+* Updates to correct `Makefile` builds and improve readability with `make help`
+  ([!198](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/198)).
+
 ## v0.7.2 (June 18, 2021)
 
 ### Bug & Development Fixes
