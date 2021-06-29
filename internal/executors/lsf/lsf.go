@@ -1,9 +1,7 @@
 package lsf
 
 import (
-	"errors"
 	"fmt"
-	"os/exec"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
@@ -12,17 +10,6 @@ import (
 type executor struct {
 	absExec *executors.AbstractExecutor
 	mng     batch.Manager
-}
-
-func (e *executor) Prepare() error {
-	_, err := exec.LookPath(
-		batch.PrefixSchedulerPath("bsub", e.absExec.Cfg.Batch().SchedulerBin),
-	)
-	if err != nil {
-		return errors.New("unable to locate LSF (bsub) in the CI environment")
-	}
-
-	return nil
 }
 
 func (e *executor) Run() error {
@@ -37,10 +24,6 @@ func (e *executor) Run() error {
 	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
 
 	return err
-}
-
-func (e *executor) Cleanup() error {
-	return nil
 }
 
 // NewExecutor generates a valid LSF executor that fulfills the executors.Executor interface.

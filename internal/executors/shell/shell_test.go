@@ -2,7 +2,6 @@ package shell
 
 import (
 	"errors"
-	"os"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -19,37 +18,6 @@ type shellTests struct {
 	run *mock_runmechanisms.MockRunner
 
 	assertError func(t *testing.T, err error)
-}
-
-func Test_executor_Prepare(t *testing.T) {
-	tests := map[string]shellTests{
-		"bash identified": {
-			targetPath: os.Getenv("PATH"),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"bash not found": {
-			targetPath: "",
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to located Bash in the CI environment")
-			},
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			_ = os.Setenv("PATH", tt.targetPath)
-
-			e := &executor{
-				absExec: &executors.AbstractExecutor{},
-			}
-			err := e.Prepare()
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
 }
 
 func Test_executor_Run(t *testing.T) {
@@ -89,10 +57,4 @@ func Test_executor_Run(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestExecutor_Cleanup(t *testing.T) {
-	e := NewExecutor(&executors.AbstractExecutor{})
-	err := e.Cleanup()
-	assert.Nil(t, err, "Cleanup successfully skipped")
 }
