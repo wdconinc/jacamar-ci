@@ -1,9 +1,7 @@
 package cobalt
 
 import (
-	"errors"
 	"fmt"
-	"os/exec"
 	"sync"
 	"time"
 
@@ -28,17 +26,6 @@ type executor struct {
 	sleepTime time.Duration // Sleep between scheduler integrations.
 }
 
-func (e *executor) Prepare() error {
-	_, err := exec.LookPath(
-		batch.PrefixSchedulerPath("qsub", e.absExec.Cfg.Batch().SchedulerBin),
-	)
-	if err != nil {
-		return errors.New("unable to locate Cobalt (qsub) in the CI environment")
-	}
-
-	return nil
-}
-
 func (e *executor) Run() error {
 	if !(e.absExec.Stage == "step_script" || e.absExec.Stage == "build_script") {
 		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
@@ -52,11 +39,6 @@ func (e *executor) Run() error {
 	}
 
 	return e.runCobalt()
-}
-
-func (e *executor) Cleanup() error {
-	// No cobalt specific cleanup required.
-	return nil
 }
 
 func (e *executor) runCobalt() error {

@@ -22,22 +22,14 @@ import (
 )
 
 // Executor manages the runnable operations associated with the GitLab Runner's custom-executor.
-// Realization of this interfaces requires execution of the implemented stages, further documented
-// online (https://docs.gitlab.com/runner/executors/custom.html). Each stage will be called
-// at least once, with the Run occurring multiple time for each generated script.
+// Realization of this interfaces requires execution of the implemented stage, further documented
+// online (https://docs.gitlab.com/runner/executors/custom.html). The Run stage will be called
+// multiple time for each generated script.
 type Executor interface {
-	// Prepare implements the runner's associated stage (prepare_exec). This should focus on
-	// preparing  the system(s) for running scripts that will be provided in subsequent stages.
-	// Some executors will not preform any actions and instead rely on the global preparations.
-	Prepare() error
 	// Run implements the runner's associated stage (run_exec). It is invoked multiple times, once
 	// for  each sub-stage. The sub-stage name and target script for execution can be provided in
 	// the executor.JobConfig structure.
 	Run() error
-	// Cleanup implements the runner's associated stage (cleanup_exec). It will be the final stage
-	// executed even if one of the previous stages failed. Some executors will not preform any
-	// actions and instead rely on the global cleanup.
-	Cleanup() error
 }
 
 // AbstractExecutor organizes all aspects of job execution regardless of the target executor
@@ -60,13 +52,9 @@ type AbstractExecutor struct {
 	SysLog *logrus.Entry
 }
 
-// Prepare realizes generic aspects of the prepare_exec custom executor stage prior
-// to calling the associated Executor interface.
-func (a *AbstractExecutor) Prepare(e Executor) error {
-	if err := usertools.CreateDirectories(a.Auth); err != nil {
-		return err
-	}
-	return e.Prepare()
+// Prepare realizes generic aspects of the prepare_exec custom executor stage.
+func (a *AbstractExecutor) Prepare() error {
+	return usertools.CreateDirectories(a.Auth)
 }
 
 // Run realizes generic aspects of the run_exec custom executor stage prior to calling the
@@ -95,15 +83,13 @@ func (a *AbstractExecutor) Run(e Executor) error {
 	return e.Run()
 }
 
-// Cleanup realizes generic aspects of the cleanup_exec custom executor stage prior to
-// calling the provided Executor.
-func (a *AbstractExecutor) Cleanup(e Executor) error {
+// Cleanup realizes generic aspects of the cleanup_exec custom executor stage and will log
+// related errors to stderr or handle silently.
+func (a *AbstractExecutor) Cleanup() {
 	defer a.cleanupScriptDir()
 
 	// Remove GitAskPass file if it had been created.
 	augmenter.CleanupGitAskpass(a.Env, a.Msg)
-
-	return e.Cleanup()
 }
 
 func (a *AbstractExecutor) printPrepareMessage() string {

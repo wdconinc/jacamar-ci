@@ -1,9 +1,7 @@
 package slurm
 
 import (
-	"errors"
 	"fmt"
-	"os/exec"
 	"path/filepath"
 	"sync"
 	"time"
@@ -21,17 +19,6 @@ type executor struct {
 	mng     batch.Manager
 	jobName string
 	outFile string
-}
-
-func (e *executor) Prepare() error {
-	_, err := exec.LookPath(
-		batch.PrefixSchedulerPath("sbatch", e.absExec.Cfg.Batch().SchedulerBin),
-	)
-	if err != nil {
-		return errors.New("unable to locate Slurm (sbatch) in the CI environment")
-	}
-
-	return nil
 }
 
 func (e *executor) Run() error {
