@@ -2,7 +2,6 @@ package slurm
 
 import (
 	"errors"
-	"path/filepath"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -23,53 +22,6 @@ import (
 // We should mainly rely on Pavilion + Facility/Docker to realize more comprehensive
 // testing against Slurm. Use these tests to ensure we properly handle errors, goroutines,
 // and channel communications where possible.
-
-func Test_executor_Prepare(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	miss := mock_configure.NewMockConfigurer(ctrl)
-	miss.EXPECT().Batch().Return(configure.Batch{})
-
-	path, _ := filepath.Abs("../../../test/scripts/schedulers")
-	found := mock_configure.NewMockConfigurer(ctrl)
-	found.EXPECT().Batch().Return(configure.Batch{
-		SchedulerBin: path,
-	})
-
-	tests := map[string]struct {
-		cfg         configure.Configurer
-		assertError func(*testing.T, error)
-	}{
-		"sbatch identified": {
-			cfg: found,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"sbatch not found": {
-			cfg: miss,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to locate Slurm (sbatch) in the CI environment")
-			},
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			e := &executor{
-				absExec: &executors.AbstractExecutor{
-					Cfg:   tt.cfg,
-					Stage: "prepare_exec",
-				},
-			}
-			err := e.Prepare()
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
-}
 
 func Test_executor_Run(t *testing.T) {
 	ctrl := gomock.NewController(t)
@@ -131,11 +83,6 @@ func Test_executor_Run(t *testing.T) {
 			}
 		})
 	}
-}
-
-func Test_executor_Cleanup(t *testing.T) {
-	err := (&executor{}).Cleanup()
-	assert.Nil(t, err, "Cleanup successfully skipped")
 }
 
 func TestNewExecutor(t *testing.T) {

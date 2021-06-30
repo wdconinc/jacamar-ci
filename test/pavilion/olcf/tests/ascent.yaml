@@ -45,7 +45,6 @@ _job-dir-env:
       # test/pavilion/olcf/configs/dir_basic_lsf.toml
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAibHNmIgogIGRhdGFfZGlyID0gIi9ncGZzL3dvbGYvZ2VuMDE0L3Byb2otc2hhcmVkL2VjcC1jaS9kYXRhIgogIHJldGFpbl9sb2dzID0gdHJ1ZQogIGN1c3RvbV9idWlsZF9kaXIgPSBmYWxzZQoKW2JhdGNoXQogIGFyZ3VtZW50c192YXJpYWJsZSA9IFsiVEVTVF9MU0ZfUEFSQU1TIl0KICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICI2MHMiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAiIgogIGphY2FtYXJfcGF0aCA9ICIiCiAgc291cmNlX3NjcmlwdCA9ICIiCiAgbWF4X2Vudl9jaGFycyA9IDAKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICBbYXV0aC5mZWRlcmF0aW9uXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5icm9rZXJdCiAgICB1cmwgPSAiIgo=
 
-
 ###############################################################################
 #  misc/basic tests (1-19)
 ###############################################################################
@@ -71,10 +70,7 @@ config-ci-jwt_100:
       - '[ -z "${CI_JOB_JWT}" ] && echo "No CI_JOB_JWT, skip test" && exit 0'
       - 'export CUSTOM_ENV_CI_JOB_JWT=${CI_JOB_JWT}'
       - 'export TRUSTED_CI_JOB_ID=${CI_JOB_ID}'
-      - 'jacamar config --configuration {{configs}}/dir_basic_lsf.toml'
-  results:
-    evaluate:
-      result: 'return_value == 0'
+      - 'jacamar --no-auth config --configuration {{configs}}/dir_basic_lsf.toml'
 
 ###############################################################################
 # prepare_exec tests (200-299)
@@ -85,7 +81,7 @@ prepare-data-dir_200:
   summary: Admin defined data directory prepared for job.
   run:
     cmds:
-      - 'jacamar prepare'
+      - 'jacamar --no-auth prepare'
       - 'namei -l $JACAMAR_CI_BASE_DIR'
       - 'namei -l $JACAMAR_CI_BUILDS_DIR'
       - 'namei -l $JACAMAR_CI_CACHE_DIR'
@@ -102,6 +98,23 @@ prepare-data-dir_200:
 ###############################################################################
 # run_exec tests (300-399)
 ###############################################################################
+
+run-passing-job_300:
+  inherits_from: _job-dir-env
+  summary: Run a passing job against LSF.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash $CI_PROJECT_DIR/step_script.bash'
+      - 'export CUSTOM_ENV_SCHEDULER_PARAMETERS=$PASS_SCHEDULER_PARAMETERS'
+      - 'jacamar --no-auth run $CI_PROJECT_DIR/step_script.bash step_script'
+  results:
+    parse:
+      regex:
+        - key: lsf
+          regex: 'Job.*is submitted to default queue'
+          action: store_true
+    evaluate:
+      result: 'lsf and return_value == 0'
 
 ###############################################################################
 # cleanup_exec tests (400-499)

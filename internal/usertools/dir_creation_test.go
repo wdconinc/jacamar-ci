@@ -110,17 +110,9 @@ func Test_verifyBasePermissions(t *testing.T) {
 	badPerm, _ := ioutil.TempDir(t.TempDir(), "bad-permissions")
 	_ = os.Chmod(badPerm, 0706) // Bypass syscall to umask
 
-	usr, _ := user.Current()
-
 	tests := map[string]dirTests{
 		"correct directory permissions found": {
 			dir: goodDir,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"home directory specified": {
-			dir: usr.HomeDir,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -168,6 +160,17 @@ func Test_verifyBasePermissions(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
+	}
+
+	// Configuration issue currently experienced with OpenShift testing deployment.
+	usr, _ := user.Current()
+	if usr.HomeDir != "/tmp" {
+		tests["home directory specified"] = dirTests{
+			dir: usr.HomeDir,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		}
 	}
 
 	for name, tt := range tests {

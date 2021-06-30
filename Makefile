@@ -43,30 +43,45 @@ LDFLAGS = -X ${INTERNAL_PKG}/version.version=${VERSION} \
 		  -s \
 		  -w
 
-.PHONY: all
-all:
-	$(MAKE) build
-	$(MAKE) install
-
 ###################
 # Build & Install #
 ###################
 
-.PHONY: build
-build:
-	mkdir -p ${BUILDDIR}
-	${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -tags netgo -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
-	CGO_ENABLED=0 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -tags netgo,osusergo,getent -o ${BUILDDIR}jacamar cmd/jacamar/main.go
+.PHONY: all
+all: #B Build and install all applications locally.
+	$(MAKE) build
+	$(MAKE) install
 
-# build-static should only be used to testing purposes
-.PHONY: build-static
-build-static:
+.PHONY: build
+build: #B  Build all applications locally in project builds directory.
+	$(MAKE) build-dir
+	$(MAKE) build-jacamar
+	$(MAKE) build-auth
+
+.PHONY: build-jacamar
+build-jacamar: #B Build jacamar application only.
+	CGO_ENABLED=0 ${GOCMD} build \
+		-trimpath \
+		-ldflags "${LDFLAGS}" \
+		-tags netgo,osusergo,getent \
+		-o ${BUILDDIR}jacamar \
+		cmd/jacamar/main.go
+
+.PHONY: build-auth
+build-auth: #B Build jacamar-auth application only.
+	${GOCMD} build \
+		-trimpath \
+		-ldflags '${LDFLAGS}' \
+		-tags netgo \
+		-o ${BUILDDIR}jacamar-auth \
+		cmd/jacamar-auth/main.go
+
+.PHONY: build-dir
+build-dir: #B Create target build directory if not present.
 	mkdir -p ${BUILDDIR}
-	${GOCMD} build -trimpath -ldflags "${LDFLAGS} -linkmode external -extldflags -static" -tags netgo,getent -o ${BUILDDIR}jacamar-auth cmd/jacamar-auth/main.go
-	CGO_ENABLED=0 ${GOCMD} build -trimpath -ldflags "${LDFLAGS}" -tags netgo,osusergo,getent -o ${BUILDDIR}jacamar cmd/jacamar/main.go
 
 .PHONY: install
-install:
+install: #B Install all applications locally at PREFIX.
 	install -d $(INSTALL_PREFIX)/bin
 	install -m 755 ${BUILDDIR}jacamar $(INSTALL_PREFIX)/bin
 	install -m 755 ${BUILDDIR}jacamar-auth $(INSTALL_PREFIX)/bin
@@ -76,28 +91,28 @@ install:
 #############
 
 .PHONY: rpm-ci
-rpm-ci:
+rpm-ci: #P Generate RPM directory/tar during CI workflow only.
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash ci
 
 .PHONY: rpm-docker
-rpm-docker:
+rpm-docker: #P Generate RPM directory/tar via Docker container.
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash docker
 
 .PHONY: release
-release:
+release: #P Generate release RPM directory/tar locally.
 	$(MAKE) clean
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash release
 
 .PHONY: runner-rpm-ci
-runner-rpm-ci:
+runner-rpm-ci: #P Generate RPM directory/tar for GitLab-Runner during CI workflow.
 	bash ./test/scripts/package/runner-rpm.bash ci
 
 .PHONY: runner-docker
-runner-docker:
+runner-docker: #P Generate RPM directory/tar for GitLab-Runner via Docker container.
 	bash ./test/scripts/package/runner-rpm.bash docker
 
 .PHONY: runner-release
-runner-release:
+runner-release: #P Generate release RPM for GitLab-Runner directory/tar locally.
 	$(MAKE) clean
 	bash ./test/scripts/package/runner-rpm.bash release
 
@@ -106,99 +121,104 @@ runner-release:
 ###########
 
 .PHONY: test 
-test:
+test: #T Run entire Go test suite locally, coverage report generated.
 	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -tags netgo -timeout 2m -v ./... \
 		&& ${GOCMD} tool cover -func=${COVER_REPORT}
 
 .PHONY: test-package
-test-package:
+test-package: #T Run Go test targeting specific package (e.g., 'test-package PKG=internal/configure')
 	${GOCMD} test -p 1 -tags netgo -timeout 2m -v ./${PACKAGE}
 
 .PHONY: test-docker
-test-docker:
+test-docker: #T Run entire Go test suite using Docker container.
 	@bash ./test/scripts/test_docker.bash test ${PACKAGE}
 
 .PHONY: test-quality
-test-quality: 
-	# https://github.com/golangci/golangci-lint
+test-quality: #T Go static linting (requires: https://github.com/golangci/golangci-lint).
 	golangci-lint --version
 	golangci-lint run
 
 .PHONY: test-security
-test-security:
-	# https://github.com/securego/gosec
+test-security: #T Go security check (requires: https://github.com/securego/gosec).
 	gosec --version
 	gosec -exclude-dir=tools -exclude-dir=test  -exclude-dir=build ./...
 
-.PHONY: coverage
-coverage:
-	${GOCMD} tool cover -func=${COVER_REPORT}
-
-####################
-# Pavilion Testing #
-####################
-
 .PHONY: pav-docker-auth
-pav-docker-auth:
+pav-docker-auth: #T Test jacamar-auth functionality using Pavilion2 via a Docker container.
 	@bash ./test/pavilion/run-docker.bash auth
 
 .PHONY: pav-docker-build
-pav-docker-build:
+pav-docker-build: #T Test build application for targeted Pavilion2 testing via a Docker container.
 	@bash ./test/pavilion/run-docker.bash build
 
 .PHONY: pav-docker-capabilities
-pav-docker-capabilities:
+pav-docker-capabilities: #T Test jacamar-auth with Linux capabilities using Pavilion2 via a Docker container.
 	@bash ./test/pavilion/run-docker.bash capabilities
 
 .PHONY: pav-docker-jacamar
-pav-docker-jacamar:
+pav-docker-jacamar: #T Test jacamar application using Pavilion2 via a Docker container.
 	@bash ./test/pavilion/run-docker.bash jacamar
 
 .PHONY: pav-docker-slurm
-pav-docker-slurm:
+pav-docker-slurm: #T Testing Slurm executor using Pavilion2 via a Docker container.
 	@bash ./test/pavilion/run-docker.bash slurm
 
 .PHONY: pav-docker-su
-pav-docker-su:
+pav-docker-su: #T Test jacamar-auth with Linux su(1) using Pavilion2 via a Docker container.
 	@bash ./test/pavilion/run-docker.bash su
 
 .PHONY: pav-docker-seccomp
-pav-docker-seccomp:
+pav-docker-seccomp: #T Test seccomp filters using Pavilion2 via a Docker container.
 	@bash ./test/pavilion/run-docker.bash seccomp
 
 .PHONY: pav-docker-clean
-pav-docker-clean:
+pav-docker-clean: #T Clean up all working directories from general testing.
 	@bash ./test/pavilion/run-docker.bash clean
 
 # OLCF Testing
 .PHONY: pav-olcf-ascent
-pav-olcf-ascent:
+pav-olcf-ascent: #T Ascent machine specific testing using Pavilion2 locally.
 	@bash ./test/pavilion/run-olcf.bash ascent
 
 .PHONY: pav-ascent-clean
-pav-olcf-clean:
+pav-olcf-clean: #T Clean up all working directories from OLCF specific testing.
 	@bash ./test/pavilion/run-olcf.bash clean
 
-#########
-# Misc. #
-#########
+#################
+# Miscellaneous #
+#################
 
 .PHONY: clean
-clean:
+clean: #M Remove all temporary build, packaging, and testing objects.
 	${GOCMD} clean
 	rm -rf $(BUILDDIR) rpmbuild/ rpms/
 	rm -f ${COVER_REPORT}
 	rm -rf jacamar-ci-v*.tar.xz gitlab-runner-ecp-v*.tar.xz
 
 .PHONY: version
-version:
+version: #M Display current version and Git details.
 	@echo Version: ${VERSION}
 	@echo Git Commit: ${GITCOMMIT}
 	@echo Git Branch: ${GITBRANCH}
 	@echo Go Version: ${GOVERSION}
 	@echo Built: ${BUILDDATE}
 
-# Rebuild all mocks (https://github.com/golang/mock)
 .PHONY: mocks
-mocks:
+mocks: #M Rebuild all mock interfaces (requires: https://github.com/golang/mock).
 	bash ./test/scripts/mocks.bash
+
+.PHONY: coverage
+coverage: #M Analyze Go coverage profile
+	${GOCMD} tool cover -func=${COVER_REPORT}
+
+.PHONY: help
+help:
+	@echo "Usage: make [target] ..."
+	@printf "\nBuild & Install:\n"
+	@sed -ne '/@sed/!s/#B //p' $(MAKEFILE_LIST)
+	@printf "\nTest:\n"
+	@sed -ne '/@sed/!s/#T //p' $(MAKEFILE_LIST)
+	@printf "\nPackage:\n"
+	@sed -ne '/@sed/!s/#P //p' $(MAKEFILE_LIST)
+	@printf "\nMiscellaneous:\n"
+	@sed -ne '/@sed/!s/#M //p' $(MAKEFILE_LIST)

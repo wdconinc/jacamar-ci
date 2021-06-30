@@ -2,6 +2,75 @@
 # GitLab CI for code.ornl resources #
 #####################################
 
+include:
+  - local: '/build/ci/gitlab/test.gitlab-ci.yml'
+  - local: '/build/ci/gitlab/build.gitlab-ci.yml'
+  - local: '/build/ci/gitlab/package.gitlab-ci.yml'
+  - local: '/build/ci/gitlab/containers.gitlab-ci.yml'
+  - local: '/build/ci/shared/report.gitlab-ci.yml'
+  - local: '/build/ci/gitlab/pav.gitlab-ci.yml'
+
+variables:
+  SPACK_COMMIT: 823ab32c10612b3bc52589bbf5d02b7404f6f6a2
+  GOLANGCI_VERSION: "1.39.0"
+  GOSEC_VERSION: "2.6.1"
+
+default:
+  interruptible: true
+  tags:
+    - docker
+    - docker-in-docker
+  timeout: 30m
+
+##############################
+# Rules / Workflows / Anchors #
+##############################
+
+.if-schedule-code: &if-source-push
+  if: '$CI_PIPELINE_SOURCE == "push"'
+
+.if-web-code: &if-source-web
+  if: '$CI_PIPELINE_SOURCE == "web"'
+
+.if-webide-code: &if-source-webide
+  if: '$CI_PIPELINE_SOURCE == "webide"'
+
+.if-main-branch: &if-main-branch
+  if: '$CI_COMMIT_BRANCH == "main"'
+
+.if-default-branch: &if-default-branch
+  if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+workflow:
+  rules:
+    - <<: *if-default-branch
+      when: never
+    - <<: *if-main-branch
+      when: never
+    - <<: *if-source-push
+    - <<: *if-source-web
+    - <<: *if-source-webide
+    - when: never
+
+.openshift-runner:
+  tags:
+    - container
+    - openshift
+
+.docker-runner:
+  tags:
+    - docker
+    - docker-in-docker
+
+.jacamar-shell-runner:
+  tags:
+    - jacamar
+    - ce-testing
+
+##########
+# Stages #
+##########
+
 stages:
   - lint
   - test
@@ -9,49 +78,29 @@ stages:
   - pavilion
   - package
 
-include:
-  - local: '/build/ci/gitlab/test.gitlab-ci.yml'
-  - local: '/build/ci/gitlab/build.gitlab-ci.yml'
-  - local: '/build/ci/gitlab/package.gitlab-ci.yml'
-  - local: '/build/ci/gitlab/containers.gitlab-ci.yml'
-  - local: '/build/ci/shared/report.gitlab-ci.yml'
+.build-stage:
+  stage: build
+  extends:
+    - .openshift-runner
+  needs: []
 
-variables:
-  SPACK_COMMIT: 823ab32c10612b3bc52589bbf5d02b7404f6f6a2
+.package-stage:
+  stage: package
+  timeout: 10m
+  needs:
+    - gotest
 
-default:
-  interruptible: true
-  tags:
-    - docker
-    - docker-in-docker
+.pavilion-stage:
+  stage: pavilion
+  timeout: 7m
 
-##############################
-# Rules / Workflows / Anchors #
-##############################
-
-.if-schedule-code: &if-schedule-code
-  if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_SERVER_HOST == "code.ornl.gov"'
-
-.if-web-code: &if-web-code
-  if: '$CI_PIPELINE_SOURCE == "web" && $CI_SERVER_HOST == "code.ornl.gov"'
-
-.merge-main-dev:
-  rules:
-    - <<: *if-web-code
-    - <<: *if-schedule-code
-    - when: never
-
-.merge-main-dev-auto:
-  rules:
-    - <<: *if-web-code
-    - <<: *if-schedule-code
-    - when: never
-
-.merge-only:
-  rules:
-    - <<: *if-web-code
-    - <<: *if-schedule-code
-    - when: never
+.test-stage:
+  stage: test
+  extends:
+    - .go-tester
+    - .openshift-runner
+  timeout: 5m
+  needs: []
 
 ####################
 # Reporting Status #
@@ -60,7 +109,7 @@ default:
 .report-status:
   variables:
     BUILDSTATUS_PROJECT: "13829536"
-    BUILDSTATUS_JOB: "nightly"
+    BUILDSTATUS_JOB: "code"
     BUILDSTATUS_APIURL: "https://gitlab.com/api/v4"
   image: python:3
   before_script:
@@ -68,6 +117,8 @@ default:
   script:
     - python ${CI_PROJECT_DIR}/test/scripts/build_status.py
   dependencies: []
+  extends:
+    - .openshift-runner
 
 pending:
   extends:
@@ -84,5 +135,3 @@ failed:
     - .report-status
   stage: .post
   when: on_failure
-
-

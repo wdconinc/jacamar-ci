@@ -3,7 +3,6 @@ package lsf
 import (
 	"errors"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -18,62 +17,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
-
-func Test_executor_Prepare1(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	miss := mock_configure.NewMockConfigurer(ctrl)
-	miss.EXPECT().Batch().Return(configure.Batch{})
-
-	path, _ := filepath.Abs("../../../test/scripts/schedulers")
-	found := mock_configure.NewMockConfigurer(ctrl)
-	found.EXPECT().Batch().Return(configure.Batch{
-		SchedulerBin: path,
-	})
-
-	tests := map[string]struct {
-		cfg         configure.Configurer
-		assertError func(*testing.T, error)
-	}{
-		"bsub identified": {
-			cfg: found,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"bsub not found": {
-			cfg: miss,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to locate LSF (bsub) in the CI environment")
-			},
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			e := &executor{
-				absExec: &executors.AbstractExecutor{
-					Cfg:   tt.cfg,
-					Stage: "prepare_exec",
-				},
-			}
-			err := e.Prepare()
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
-}
-
-func Test_executor_Cleanup(t *testing.T) {
-	// If a cleanup phase is added this will needed updated.
-	t.Run("verify default cleanup skipped", func(t *testing.T) {
-		e := NewExecutor(&executors.AbstractExecutor{})
-		err := e.Cleanup()
-		assert.Nil(t, err, "cleanup successfully skipped")
-	})
-}
 
 func Test_executor_Run(t *testing.T) {
 	script := "/some/job/script.bash"

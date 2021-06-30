@@ -44,19 +44,19 @@ func Start(c arguments.ConcreteArgs) {
 		return
 	}
 
-	exec, err := NewExecutor(ae)
-	if err != nil {
-		preparations.StdError(c, err.Error(), msg, sysExit)
-	}
-
 	switch {
 	case c.Prepare != nil:
-		prepareExec(ae, exec, c)
+		prepareExec(ae, c)
 	case c.Run != nil:
+		exec, err := NewExecutor(ae)
+		if err != nil {
+			preparations.StdError(c, err.Error(), msg, sysExit)
+		}
+
 		ae.Runner.CommandDir(ae.Auth.ScriptDir())
 		runExec(ae, exec, c)
 	case c.Cleanup != nil:
-		cleanupExec(ae, exec, c)
+		cleanupExec(ae, c)
 	default:
 		preparations.StdError(c, "Invalid subcommand - See $ jacamar --help", ae.Msg, sysExit)
 	}
@@ -93,10 +93,9 @@ func establishAbstract(
 
 func prepareExec(
 	ae *executors.AbstractExecutor,
-	exec executors.Executor,
 	c arguments.ConcreteArgs,
 ) {
-	if err := ae.Prepare(exec); err != nil {
+	if err := ae.Prepare(); err != nil {
 		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
 	}
 }
@@ -113,20 +112,13 @@ func runExec(
 
 func cleanupExec(
 	ae *executors.AbstractExecutor,
-	exec executors.Executor,
 	c arguments.ConcreteArgs,
 ) {
 	if err := usertools.PreCleanupVerification(ae.Auth); err != nil {
 		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
 	}
 
-	if err := ae.Cleanup(exec); err != nil {
-		// Cleanup only fails when the executor's specific cleanup phase fail, any other
-		// job failure that is inadvertently caught by this stage has already been correctly
-		// reported.
-		ae.Msg.Stderr("Job cleanup error: %s", err.Error())
-		sysExit()
-	}
+	ae.Cleanup()
 }
 
 // NewExecutor generates and returns a valid interface for job level CI execution.

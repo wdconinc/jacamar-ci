@@ -2,21 +2,17 @@
 # GitLab CI for .com resources #
 ################################
 
-stages:
-  - lint
-  - test
-  - build
-  - pavilion
-  - package
-
 include:
   - local: '/build/ci/gitlab/test.gitlab-ci.yml'
   - local: '/build/ci/gitlab/build.gitlab-ci.yml'
   - local: '/build/ci/gitlab/package.gitlab-ci.yml'
   - local: '/build/ci/gitlab/containers.gitlab-ci.yml'
+  - local: '/build/ci/gitlab/pav.gitlab-ci.yml'
 
 variables:
   SPACK_COMMIT: 823ab32c10612b3bc52589bbf5d02b7404f6f6a2
+  GOLANGCI_VERSION: "1.39.0"
+  GOSEC_VERSION: "2.6.1"
 
 default:
   interruptible: true
@@ -57,3 +53,40 @@ default:
     - <<: *if-mr-main
     - <<: *if-mr-event
       when: manual
+
+##########
+# Stages #
+##########
+
+stages:
+  - lint
+  - test
+  - build
+  - pavilion
+  - package
+
+.build-stage:
+  stage: build
+  extends:
+    - .merge-main-dev-auto
+  dependencies: []
+
+.package-stage:
+  stage: package
+  extends:
+    - .merge-only
+  dependencies: []
+  timeout: 10m
+
+.pavilion-stage:
+  stage: pavilion
+  extends:
+    - .merge-only
+  timeout: 7m
+
+.test-stage:
+  stage: test
+  extends:
+    - .debian-go
+    - .merge-main-dev-auto
+  timeout: 5m
