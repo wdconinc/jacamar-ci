@@ -22,6 +22,7 @@ type runAsCfg struct {
 	// targetUser is a user proposed login (e.g. service account)
 	targetUser string
 	federated  bool
+	env        []string
 }
 
 type runAsScript struct {
@@ -54,7 +55,7 @@ func (rs runAsScript) Execute(
 		return over, err
 	}
 
-	ok, output := invokeRunAsScript(rs.file, initializer)
+	ok, output := rs.runAsCfg.invokeRunAsScript(rs.file, initializer)
 	sysLog.Debug(fmt.Sprintf("RunAs script raw output: %s", output))
 	if !ok {
 		return over, fmt.Errorf("runas validation script failed: %s", output)
@@ -144,7 +145,7 @@ func runasEnv(initializer RunAsInit) []string {
 // invokeRunAsScript executes the provided script passing it the verifier and username
 // as arguments ($ script verifier username), returning if true (exit status = 0)
 // and  false (!=0) along with any stdout.
-func invokeRunAsScript(script string, initializer RunAsInit) (bool, []byte) {
+func (rc runAsCfg) invokeRunAsScript(script string, initializer RunAsInit) (bool, []byte) {
 	var cmd *exec.Cmd
 	/* #nosec */
 	// launching subprocess with variables required
@@ -154,9 +155,10 @@ func invokeRunAsScript(script string, initializer RunAsInit) (bool, []byte) {
 		cmd = exec.Command(script, initializer.CurrentUser)
 	}
 
-	// We want to avoid passing potential tokens to more process than necessary.
-	tarEnv := runasEnv(initializer)
+	tarEnv := rc.env
+	tarEnv = append(tarEnv, runasEnv(initializer)...)
 	for _, val := range os.Environ() {
+		// We want to avoid passing potential tokens to more process than necessary.
 		if !envparser.SupportedPrefix(val) {
 			tarEnv = append(tarEnv, val)
 		}
