@@ -143,6 +143,10 @@ func checkLists(u *authuser.UserContext, target *user.User, auth configure.Auth)
 		return err
 	}
 
+	if err = validatePipelineSource(auth.PipelineSourceAllowlist, u.JWT.PipelineSource); err != nil {
+		return err
+	}
+
 	if err = validateABLists(auth, target, groups); err != nil {
 		return err
 	}

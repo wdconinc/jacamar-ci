@@ -418,3 +418,46 @@ func TestDirectory(t *testing.T) {
 		})
 	}
 }
+
+func TestPipelineSource(t *testing.T) {
+	validate := validator.New()
+	_ = validate.RegisterValidation("pipelineSource", rules.CheckPipelineSource)
+
+	type myTest struct {
+		Source string `validate:"pipelineSource"`
+	}
+
+	tests := map[string]struct {
+		source  string
+		wantErr bool
+	}{
+		"empty": {
+			source:  "",
+			wantErr: false,
+		},
+		"invalid, alphanumeric": {
+			source:  "EArXoCj8gmiAa8eZzPiR",
+			wantErr: true,
+		},
+		"invalid, uppercase encountered": {
+			source:  "PG_buQjszuoCoxxayMZG",
+			wantErr: true,
+		},
+		"valid, lowercase and underscore encountered": {
+			source:  "pg_buqjszuocoxxaymzg",
+			wantErr: false,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			v := myTest{
+				Source: tt.source,
+			}
+
+			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+				t.Errorf("CheckPipelineSource() return = %v, want %v", err, tt.wantErr)
+			}
+		})
+	}
+}

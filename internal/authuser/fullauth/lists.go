@@ -28,6 +28,21 @@ func validateShell(shells []string, uid, username string) error {
 	return nil
 }
 
+// validatePipelineSource returns an error if the user's source is not
+// found in the admin defined allowlist. If the list is empty no error is returned.
+func validatePipelineSource(sources []string, source string) error {
+	if len(sources) != 0 {
+		for _, val := range sources {
+			if val == source {
+				return nil
+			}
+		}
+		return fmt.Errorf("invalid pipeline trigger source (%s) detected", source)
+	}
+
+	return nil
+}
+
 // validateABLists manage the allowlist/blocklist implementation. All lists are established in
 // the job configuration:
 // 	- user_allowlist: An authoritative list of users who can execute CI jobs.

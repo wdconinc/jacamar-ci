@@ -116,3 +116,11 @@ func CheckDirectory(v validator.FieldLevel) bool {
 	matched, _ := regexp.MatchString(`^(/[\w\-.^ ]+)+/?$`, str)
 	return matched
 }
+
+func CheckPipelineSource(v validator.FieldLevel) bool {
+	matched, _ := regexp.MatchString(
+		`^[a-z_]*$`,
+		v.Field().String(),
+	)
+	return matched
+}

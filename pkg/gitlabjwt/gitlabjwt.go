@@ -54,6 +54,8 @@ type Claims struct {
 	NamespaceID string `json:"namespace_id" validate:"required,numeric" env:"JWT_NAMESPACE_ID"`
 	// PipelineID is the GitLab numerical CI pipeline ID.
 	PipelineID string `json:"pipeline_id" validate:"required,numeric" env:"JWT_PIPELINE_ID"`
+	// PipelineSource is the GitLab CI pipeline source.
+	PipelineSource string `json:"pipeline_source" validate:"pipelineSource" env:"JWT_PIPELINE_SOURCE"`
 	// ProjectID is the GitLab numerical project ID.
 	ProjectID string `json:"project_id" validate:"required,numeric" env:"JWT_PROJECT_ID"`
 	// ProjectPath is the GitLab project path (e.g. group/project)
@@ -304,4 +306,5 @@ func init() {
 	_ = v.RegisterValidation("projectPath", rules.CheckProjectPath)
 	_ = v.RegisterValidation("sub", rules.CheckSubject)
 	_ = v.RegisterValidation("authToken", rules.CheckAuthToken)
+	_ = v.RegisterValidation("pipelineSource", rules.CheckPipelineSource)
 }

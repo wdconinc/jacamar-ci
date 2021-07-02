@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -131,6 +132,19 @@ func TestUserContext_checkLists(t *testing.T) {
 			Username: currentUsr.Username,
 		}
 		opt.Auth.ShellAllowlist = []string{"/example/shell"}
+
+		err := checkLists(u, currentUsr, opt.Auth)
+		assert.Error(t, err)
+	})
+
+	t.Run("list error encountered", func(t *testing.T) {
+		u := &authuser.UserContext{
+			Username: currentUsr.Username,
+			JWT: gitlabjwt.Claims{
+				PipelineSource: "unexpected",
+			},
+		}
+		opt.Auth.PipelineSourceAllowlist = []string{"web", "push"}
 
 		err := checkLists(u, currentUsr, opt.Auth)
 		assert.Error(t, err)
