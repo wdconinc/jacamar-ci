@@ -15,6 +15,7 @@ series:
       - auth.config-user-blocklist
       - auth.config-group-blocklist
       - auth.config-federation-username
+      - auth.config-pipeline-source-allowlist
       - auth.config-blocklist-unobfuscated
       - auth.config-miss-downscope
       - auth.config-user-root

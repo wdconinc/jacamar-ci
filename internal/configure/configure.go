@@ -96,6 +96,8 @@ type Auth struct {
 	// ShellAllowlist is an authoritative list of acceptable shells that are defined in the
 	// user database.
 	ShellAllowlist []string `toml:"shell_allowlist"`
+	// PipelineSourceAllowlist is an authoritative list of acceptable CI pipeline sources.
+	PipelineSourceAllowlist []string `toml:"pipeline_source_allowlist"`
 
 	// Downscope target mechanism for execution of all CI scripts and generated
 	// commands through the auth mechanisms (e.g. setuid).
