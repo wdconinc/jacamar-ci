@@ -8,6 +8,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -147,7 +148,7 @@ func TestMechanism_targetValidUser(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			tt.s.targetValidUser(tt.auth)
+			tt.s.targetValidUser(tt.auth.CIUser())
 
 			if tt.assertShell != nil {
 				tt.assertShell(t, tt.s)
@@ -161,8 +162,10 @@ func Test_safeEnv(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().Username().Return("user").AnyTimes()
-	m.EXPECT().HomeDir().Return("/home/user").AnyTimes()
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		Username: "user",
+		HomeDir:  "/home/user",
+	}).AnyTimes()
 
 	tests := map[string]struct {
 		cfg       configure.Auth

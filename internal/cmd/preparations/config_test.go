@@ -6,6 +6,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_command"
@@ -35,12 +36,12 @@ func TestConfigExec(t *testing.T) {
 	msg := mock_logging.NewMockMessenger(ctrl)
 	msg.EXPECT().Stderr(gomock.Any(), gomock.Eq("error encountered expanding data_dir: encountered during command execution: error message"))
 	msg.EXPECT().Stderr(gomock.Any(), gomock.Eq("error encountered expanding data_dir: unexpanded variable detected"))
-	msg.EXPECT().Stderr(gomock.Any(), gomock.Eq("error encountered expanding data_dir: Key: 'Dir' Error:Field validation for 'Dir' failed on the 'directory' tag"))
+	msg.EXPECT().Stderr(gomock.Any(), gomock.Eq("error encountered expanding data_dir: invalid directory provided"))
+	msg.EXPECT().Stderr(gomock.Any(), gomock.Eq("unable to construct job configuration payload: unable to identify required stateful variable JACAMAR_CI_BASE_DIR"))
 	// We have other more comprehensive tests that verify stateful
 	// variables are properly formatted in the workflow. In this case
 	// we need to just ensure that stdout is generated upon success.
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
-	msg.EXPECT().Stderr(gomock.Any(), gomock.Any()).AnyTimes()
 
 	auth := mock_authuser.NewMockAuthorized(ctrl)
 	auth.EXPECT().BuildState().Return(envparser.StatefulEnv{
@@ -51,11 +52,23 @@ func TestConfigExec(t *testing.T) {
 		Username:    "user",
 		ProjectPath: "group/project",
 	}).AnyTimes()
-	auth.EXPECT().BuildsDir().Return("/builds").AnyTimes()
+	auth.EXPECT().CIUser().Return(authuser.UserContext{
+		Username:  "user",
+		BaseDir:   "/base",
+		BuildsDir: "/builds",
+		CacheDir:  "/cache",
+		ScriptDir: "/script",
+	}).AnyTimes()
 
 	failAuth := mock_authuser.NewMockAuthorized(ctrl)
 	failAuth.EXPECT().BuildState().Return(envparser.StatefulEnv{}).AnyTimes()
-	failAuth.EXPECT().BuildsDir().Return("/builds").AnyTimes()
+	failAuth.EXPECT().CIUser().Return(authuser.UserContext{
+		Username:  "user",
+		BaseDir:   "/base",
+		BuildsDir: "/builds",
+		CacheDir:  "/cache",
+		ScriptDir: "/script",
+	}).AnyTimes()
 
 	cfgVar := mock_configure.NewMockConfigurer(ctrl)
 	cfgVar.EXPECT().General().Return(configure.General{
@@ -72,7 +85,13 @@ func TestConfigExec(t *testing.T) {
 		Username:    "user",
 		ProjectPath: "group/project",
 	}).AnyTimes()
-	authVar.EXPECT().BaseDir().Return("$GPFS_TEST_DIR/.jacamar/user").AnyTimes()
+	authVar.EXPECT().CIUser().Return(authuser.UserContext{
+		Username:  "user",
+		BaseDir:   "$GPFS_TEST_DIR/.jacamar/user",
+		BuildsDir: "$GPFS_TEST_DIR/.jacamar/user/builds",
+		CacheDir:  "$GPFS_TEST_DIR/.jacamar/user/cache",
+		ScriptDir: "$GPFS_TEST_DIR/.jacamar/user/script",
+	}).AnyTimes()
 
 	runnerVar := mock_runmechanisms.NewMockRunner(ctrl)
 	runnerVar.EXPECT().BuildsDir().Return("$GPFS_TEST_DIR/.jacamar/user/builds").AnyTimes()

@@ -23,9 +23,9 @@ func (f Factory) CreateSudoShell(state envparser.StatefulEnv) *shell {
 	// -s (shell): Target shell based upon configuration or default
 	// --pty: Create a pseudo-terminal for the session
 	// -c: Pass a command into the sessions, specific command set during execution
-	args := append([]string{"-E", "su"}, suArguments(f.Cfg.General(), f.AuthUser.Username())...)
+	args := append([]string{"-E", "su"}, suArguments(f.Cfg.General(), f.AuthUser.CIUser().Username)...)
 
-	defer f.SysLog.Info("sudo su command target account: ", f.AuthUser.Username())
+	f.SysLog.Info("sudo su command target account: ", f.AuthUser.CIUser().Username)
 
 	return f.buildSu(state, "sudo", args)
 }
@@ -34,9 +34,9 @@ func (f Factory) CreateSudoShell(state envparser.StatefulEnv) *shell {
 // su. This shares the same functionality as 'CreateSudoShell' only with the use
 // of the sudo application.
 func (f Factory) CreateSuShell(state envparser.StatefulEnv) *shell {
-	defer f.SysLog.Info("su command target account: ", f.AuthUser.Username())
+	f.SysLog.Info("su command target account: ", f.AuthUser.CIUser().Username)
 
-	return f.buildSu(state, "su", suArguments(f.Cfg.General(), f.AuthUser.Username()))
+	return f.buildSu(state, "su", suArguments(f.Cfg.General(), f.AuthUser.CIUser().Username))
 }
 
 func (f Factory) buildSu(
@@ -58,7 +58,7 @@ func (f Factory) buildSu(
 	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth(), state.BrokerToken)
 	s.CommandDir(f.identifyWorkDir())
 
-	defer f.SysLog.Debug("downscope command generated: ", strings.Join(s.cmd.Args, " "))
+	f.SysLog.Debug("downscope command generated: ", strings.Join(s.cmd.Args, " "))
 
 	return s
 }

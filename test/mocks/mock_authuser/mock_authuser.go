@@ -6,6 +6,7 @@ package mock_authuser
 
 import (
 	gomock "github.com/golang/mock/gomock"
+	authuser "gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	envparser "gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	gitlabjwt "gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	reflect "reflect"
@@ -34,117 +35,18 @@ func (m *MockAuthorized) EXPECT() *MockAuthorizedMockRecorder {
 	return m.recorder
 }
 
-// Username mocks base method
-func (m *MockAuthorized) Username() string {
+// CIUser mocks base method
+func (m *MockAuthorized) CIUser() authuser.UserContext {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Username")
-	ret0, _ := ret[0].(string)
+	ret := m.ctrl.Call(m, "CIUser")
+	ret0, _ := ret[0].(authuser.UserContext)
 	return ret0
 }
 
-// Username indicates an expected call of Username
-func (mr *MockAuthorizedMockRecorder) Username() *gomock.Call {
+// CIUser indicates an expected call of CIUser
+func (mr *MockAuthorizedMockRecorder) CIUser() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Username", reflect.TypeOf((*MockAuthorized)(nil).Username))
-}
-
-// HomeDir mocks base method
-func (m *MockAuthorized) HomeDir() string {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "HomeDir")
-	ret0, _ := ret[0].(string)
-	return ret0
-}
-
-// HomeDir indicates an expected call of HomeDir
-func (mr *MockAuthorizedMockRecorder) HomeDir() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HomeDir", reflect.TypeOf((*MockAuthorized)(nil).HomeDir))
-}
-
-// IntegerID mocks base method
-func (m *MockAuthorized) IntegerID() (int, int) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "IntegerID")
-	ret0, _ := ret[0].(int)
-	ret1, _ := ret[1].(int)
-	return ret0, ret1
-}
-
-// IntegerID indicates an expected call of IntegerID
-func (mr *MockAuthorizedMockRecorder) IntegerID() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IntegerID", reflect.TypeOf((*MockAuthorized)(nil).IntegerID))
-}
-
-// Groups mocks base method
-func (m *MockAuthorized) Groups() []uint32 {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Groups")
-	ret0, _ := ret[0].([]uint32)
-	return ret0
-}
-
-// Groups indicates an expected call of Groups
-func (mr *MockAuthorizedMockRecorder) Groups() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Groups", reflect.TypeOf((*MockAuthorized)(nil).Groups))
-}
-
-// BaseDir mocks base method
-func (m *MockAuthorized) BaseDir() string {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BaseDir")
-	ret0, _ := ret[0].(string)
-	return ret0
-}
-
-// BaseDir indicates an expected call of BaseDir
-func (mr *MockAuthorizedMockRecorder) BaseDir() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BaseDir", reflect.TypeOf((*MockAuthorized)(nil).BaseDir))
-}
-
-// BuildsDir mocks base method
-func (m *MockAuthorized) BuildsDir() string {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BuildsDir")
-	ret0, _ := ret[0].(string)
-	return ret0
-}
-
-// BuildsDir indicates an expected call of BuildsDir
-func (mr *MockAuthorizedMockRecorder) BuildsDir() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BuildsDir", reflect.TypeOf((*MockAuthorized)(nil).BuildsDir))
-}
-
-// CacheDir mocks base method
-func (m *MockAuthorized) CacheDir() string {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CacheDir")
-	ret0, _ := ret[0].(string)
-	return ret0
-}
-
-// CacheDir indicates an expected call of CacheDir
-func (mr *MockAuthorizedMockRecorder) CacheDir() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CacheDir", reflect.TypeOf((*MockAuthorized)(nil).CacheDir))
-}
-
-// ScriptDir mocks base method
-func (m *MockAuthorized) ScriptDir() string {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ScriptDir")
-	ret0, _ := ret[0].(string)
-	return ret0
-}
-
-// ScriptDir indicates an expected call of ScriptDir
-func (mr *MockAuthorizedMockRecorder) ScriptDir() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ScriptDir", reflect.TypeOf((*MockAuthorized)(nil).ScriptDir))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CIUser", reflect.TypeOf((*MockAuthorized)(nil).CIUser))
 }
 
 // BuildState mocks base method
@@ -173,20 +75,6 @@ func (m *MockAuthorized) PrepareNotification() string {
 func (mr *MockAuthorizedMockRecorder) PrepareNotification() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrepareNotification", reflect.TypeOf((*MockAuthorized)(nil).PrepareNotification))
-}
-
-// GitLabAccount mocks base method
-func (m *MockAuthorized) GitLabAccount() string {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GitLabAccount")
-	ret0, _ := ret[0].(string)
-	return ret0
-}
-
-// GitLabAccount indicates an expected call of GitLabAccount
-func (mr *MockAuthorizedMockRecorder) GitLabAccount() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GitLabAccount", reflect.TypeOf((*MockAuthorized)(nil).GitLabAccount))
 }
 
 // JobJWT mocks base method

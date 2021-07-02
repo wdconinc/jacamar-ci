@@ -108,7 +108,7 @@ func (f Factory) identifyWorkDir() string {
 		return filepath.Clean(tar)
 	}
 
-	return f.AuthUser.HomeDir()
+	return f.AuthUser.CIUser().HomeDir
 }
 
 // Factory is used to defined requirements and interface to all related methods.

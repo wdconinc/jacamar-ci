@@ -82,7 +82,14 @@ func TestFactory_EstablishUser(t *testing.T) {
 	}, nil).AnyTimes()
 
 	runasErr := mock_validation.NewMockRunAsValidator(ctrl)
-	runasErr.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any()).Return(validation.RunAsOverride{}, errors.New("error message"))
+	runasErr.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any()).Return(validation.RunAsOverride{}, errors.New("error message")).AnyTimes()
+
+	runasOverride := mock_validation.NewMockRunAsValidator(ctrl)
+	runasOverride.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any()).Return(validation.RunAsOverride{
+		Username:      currentUsr.Username,
+		GitLabAccount: "example",
+		DataDir:       "/override/dir",
+	}, nil)
 
 	tests := map[string]authTests{
 		"invalid stateful username": {
@@ -98,7 +105,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "user: unknown user invalid-user")
+				assert.EqualError(t, err, "failed to process state for invalid-user: user: unknown user invalid-user")
 			},
 		},
 		"invalid jwt": {
@@ -106,6 +113,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				Valid: authuser.Validators{
 					JobJWT: jwtError,
 				},
+				SysLog: sysLog,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "unable to parse supplied CI_JOB_JWT: unable to parse supplied CI_JOB_JWT: error message")
@@ -178,7 +186,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 			},
 			assertError: tst.AssertNoError,
 			assertAuthorized: func(t *testing.T, auth authuser.Authorized) {
-				assert.Equal(t, currentUsr.Username, auth.Username())
+				assert.Equal(t, currentUsr.Username, auth.CIUser().Username)
 			},
 		},
 		"processes from jwt, invalid directory configurations": {
@@ -263,7 +271,27 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid authorization target user: RunAs validation: error message")
+				assert.EqualError(t, err, "failed to authorize user for CI job: invalid authorization target user: RunAs validation: error message")
+			},
+		},
+		"processes from jwt, runas override": {
+			factory: Factory{
+				Opt: configure.Options{
+					General: configure.General{
+						DataDir: "/ci",
+					},
+				},
+				SysLog: sysLog,
+				Valid: authuser.Validators{
+					RunAs:  runasOverride,
+					JobJWT: jwtSuccess,
+				},
+			},
+			assertError: tst.AssertNoError,
+			assertAuthorized: func(t *testing.T, authorized authuser.Authorized) {
+				ctx := authorized.CIUser()
+				assert.Equal(t, "example", ctx.GitlabAccount)
+				assert.Equal(t, "/override/dir", ctx.DataDirOverride)
 			},
 		},
 	}
@@ -294,26 +322,15 @@ func Test_Authorized_Interface(t *testing.T) {
 			CacheDir:      "/cache",
 			ScriptDir:     "/script",
 			GitlabAccount: "gitlab-user",
-			JWT: gitlabjwt.Claims{
-				JobID: "123",
-			},
+		},
+		jwt: gitlabjwt.Claims{
+			JobID: "123",
 		},
 	}
 
 	t.Run("verify basic interface functionality implemented", func(tt *testing.T) {
-		assert.Equal(tt, "username", working.Username())
-		assert.Equal(tt, "/home/username", working.HomeDir())
-		uid, gid := working.IntegerID()
-		assert.Equal(tt, 1000, uid)
-		assert.Equal(tt, 2000, gid)
-		assert.Equal(tt, []uint32{1, 2, 3}, working.Groups())
-		assert.Equal(tt, "/base", working.BaseDir())
-		assert.Equal(tt, "/builds", working.BuildsDir())
-		assert.Equal(tt, "/cache", working.CacheDir())
-		assert.Equal(tt, "/script", working.ScriptDir())
-		assert.Equal(tt, "username", working.BuildState().Username)
+		working.BuildState()
 		assert.Equal(tt, "Running as username UID: 1000 GID: 2000\n", working.PrepareNotification())
-		assert.Equal(tt, "gitlab-user", working.GitLabAccount())
 		assert.Equal(tt, gitlabjwt.Claims{
 			JobID: "123",
 		}, working.JobJWT())
@@ -321,5 +338,6 @@ func Test_Authorized_Interface(t *testing.T) {
 }
 
 func init() {
+	// Test involving user accounts must target a valid local account.
 	currentUsr, _ = user.Current()
 }

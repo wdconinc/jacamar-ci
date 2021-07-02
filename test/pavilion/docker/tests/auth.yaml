@@ -103,7 +103,7 @@ _root-dir-creation:
       JACAMAR_CI_BASE_DIR: /dir/test/user
       JACAMAR_CI_BUILDS_DIR: /dir/test/user/builds
       JACAMAR_CI_CACHE_DIR: /dir/test/user/cache
-      JACAMAR_CI_SCRIPT_DIR: /dir/test/user/scripts/slug/test/123
+      JACAMAR_CI_SCRIPT_DIR: /dir/test/user/scripts/token123/000/slug/test/123
       JACAMAR_CI_AUTH_USERNAME: user
       JACAMAR_CI_PROJECT_PATH: slug/test
       # test/pavilion/docker/configs/auth/root_dir_creation.toml
@@ -416,6 +416,13 @@ config-variable-invalid:
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
+
+config-root-dir-creation:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism and root directory creation.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/root_dir_creation.toml'
 
 config-runas-datadir:
   inherits_from: _cfg-env

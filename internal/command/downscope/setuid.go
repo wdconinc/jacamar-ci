@@ -26,23 +26,23 @@ func (f Factory) CreateSetuidShell(state envparser.StatefulEnv) *shell {
 	name, args := command.JacamarCmd(f.Cfg.Auth(), f.Concrete)
 	s.build(name, args...)
 
-	s.targetValidUser(f.AuthUser)
+	usrCtx := f.AuthUser.CIUser()
+
+	s.targetValidUser(usrCtx)
 	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth(), state.BrokerToken)
 	s.CommandDir(f.identifyWorkDir())
 
-	defer f.SysLog.Info("setuid command target account: ", f.AuthUser.Username())
-	defer f.SysLog.Debug("downscope command generated: ", strings.Join(s.cmd.Args, " "))
+	f.SysLog.Info("setuid command target account: ", f.AuthUser.CIUser().Username)
+	f.SysLog.Debug("downscope command generated: ", strings.Join(s.cmd.Args, " "))
 
 	return s
 }
 
-func (s *shell) targetValidUser(au authuser.Authorized) {
-	uid, gid := au.IntegerID()
-
+func (s *shell) targetValidUser(usrCtx authuser.UserContext) {
 	s.cmd.SysProcAttr.Credential = &syscall.Credential{
-		Uid:         uint32(uid),
-		Gid:         uint32(gid),
-		Groups:      au.Groups(),
+		Uid:         uint32(usrCtx.UID),
+		Gid:         uint32(usrCtx.GID),
+		Groups:      usrCtx.Groups,
 		NoSetGroups: false,
 	}
 }
@@ -64,7 +64,7 @@ func safeEnv(au authuser.Authorized, cfg configure.Auth, brokerToken string) []s
 		}
 	}
 
-	name := au.Username()
+	name := au.CIUser().Username
 	sys, build := envparser.ExitCodes()
 
 	safe = append(safe, []string{
@@ -72,7 +72,7 @@ func safeEnv(au authuser.Authorized, cfg configure.Auth, brokerToken string) []s
 		fmt.Sprintf("%s=%d", envparser.BuildCodePrefix, build),
 		fmt.Sprintf("USER=%s", name),
 		fmt.Sprintf("LOGNAME=%s", name),
-		fmt.Sprintf("HOME=%s", au.HomeDir()),
+		fmt.Sprintf("HOME=%s", au.CIUser().HomeDir),
 		"PATH=/usr/bin:/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin",
 	}...)
 

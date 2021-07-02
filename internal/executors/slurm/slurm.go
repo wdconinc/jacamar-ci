@@ -34,11 +34,6 @@ func (e *executor) Run() error {
 	return e.runSlurm()
 }
 
-func (e *executor) Cleanup() error {
-	// No slurm specific cleanup required.
-	return nil
-}
-
 func (e *executor) runSlurm() error {
 	// Pre-create output file to avoid issues with jobs stuck in queue.
 	batch.CreateFiles([]string{e.outFile}, e.absExec.Msg)
@@ -138,7 +133,7 @@ func NewExecutor(ae *executors.AbstractExecutor) *executor {
 		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
 		e.outFile = filepath.Clean(fmt.Sprintf(
 			"%s/slurm-ci-%s.out",
-			ae.Auth.ScriptDir(),
+			ae.Auth.CIUser().ScriptDir,
 			ae.Env.RequiredEnv.JobID,
 		))
 	}

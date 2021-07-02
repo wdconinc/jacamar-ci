@@ -14,11 +14,12 @@ import (
 // CreateDirectories manages the CI directory creation process for a validated user
 // and target directory structures.
 func CreateDirectories(au authuser.Authorized) error {
+	usrCtx := au.CIUser()
 	directories := []string{
-		au.BaseDir(),
-		au.BuildsDir(),
-		au.CacheDir(),
-		au.ScriptDir(),
+		usrCtx.BaseDir,
+		usrCtx.BuildsDir,
+		usrCtx.CacheDir,
+		usrCtx.ScriptDir,
 	}
 
 	for _, dir := range directories {

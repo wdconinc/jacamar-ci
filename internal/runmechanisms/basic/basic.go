@@ -155,7 +155,7 @@ func brokerRules(
 func NewMechanism(cmdr command.Commander, auth authuser.Authorized) *mechanism {
 	return &mechanism{
 		cmdr:      cmdr,
-		buildsDir: auth.BuildsDir(),
-		cacheDir:  auth.CacheDir(),
+		buildsDir: auth.CIUser().BuildsDir,
+		cacheDir:  auth.CIUser().CacheDir,
 	}
 }

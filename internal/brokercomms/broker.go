@@ -68,7 +68,7 @@ func NewJob(cfg configure.Broker, req envparser.RequiredEnv, auth authuser.Autho
 		cur: JobData{
 			JWT:         req.CIJobJWT,
 			Token:       req.JobToken,
-			ServiceUser: auth.GitLabAccount(),
+			ServiceUser: auth.CIUser().GitlabAccount,
 		},
 	}
 }

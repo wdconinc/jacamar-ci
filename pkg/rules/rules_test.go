@@ -257,6 +257,19 @@ func TestSubject(t *testing.T) {
 		err := validate.Struct(v)
 		assert.Error(t, err)
 	})
+
+	t.Run("non-string struct provided", func(t *testing.T) {
+		type secTest struct {
+			Sub int `validate:"sub"`
+		}
+
+		v := secTest{
+			Sub: 42,
+		}
+
+		err := validate.Struct(v)
+		assert.Error(t, err)
+	})
 }
 
 func TestGitLabToken(t *testing.T) {

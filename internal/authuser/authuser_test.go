@@ -25,10 +25,9 @@ func TestUserContext_ProcessFromState(t *testing.T) {
 		u                 *authuser.UserContext
 		args              args
 		assertError       func(*testing.T, error)
-		assertUserContext func(*testing.T, *authuser.UserContext)
+		assertUserContext func(*testing.T, authuser.UserContext)
 	}{
 		"error encountered setting interface UID": {
-			u: &authuser.UserContext{},
 			args: args{
 				usr: &user.User{
 					Uid: "uid",
@@ -40,7 +39,6 @@ func TestUserContext_ProcessFromState(t *testing.T) {
 			},
 		},
 		"error encountered setting interface GID": {
-			u: &authuser.UserContext{},
 			args: args{
 				usr: &user.User{
 					Uid: "1000",
@@ -52,7 +50,6 @@ func TestUserContext_ProcessFromState(t *testing.T) {
 			},
 		},
 		"update context from established state": {
-			u: &authuser.UserContext{},
 			args: args{
 				usr: usr,
 				s: envparser.StatefulEnv{
@@ -64,7 +61,7 @@ func TestUserContext_ProcessFromState(t *testing.T) {
 				},
 			},
 			assertError: tst.AssertNoError,
-			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+			assertUserContext: func(t *testing.T, u authuser.UserContext) {
 				assert.NotNil(t, u)
 				assert.Equal(t, usr.Username, u.Username)
 				assert.Equal(t, "/base", u.BaseDir)
@@ -74,13 +71,13 @@ func TestUserContext_ProcessFromState(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := tt.u.ProcessFromState(tt.args.usr, tt.args.s)
+			u, err := authuser.ProcessFromState(tt.args.usr, tt.args.s)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
 			if tt.assertUserContext != nil {
-				tt.assertUserContext(t, tt.u)
+				tt.assertUserContext(t, u)
 			}
 		})
 	}

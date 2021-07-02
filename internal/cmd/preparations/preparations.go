@@ -86,6 +86,7 @@ func NewAuthorizedUser(ae *executors.AbstractExecutor, c arguments.ConcreteArgs)
 			Env:   ae.Env,
 			Opt:   ae.Cfg.Options(),
 			Valid: valid,
+			Msg:   ae.Msg,
 		}.EstablishUser()
 	} else {
 		auth, err = fullauth.Factory{
@@ -93,6 +94,7 @@ func NewAuthorizedUser(ae *executors.AbstractExecutor, c arguments.ConcreteArgs)
 			Env:    ae.Env,
 			Opt:    ae.Cfg.Options(),
 			Valid:  valid,
+			Msg:    ae.Msg,
 		}.EstablishUser()
 	}
 
@@ -222,7 +224,7 @@ func nonAuthLevel(absCmdr *command.AbstractCommander, ae *executors.AbstractExec
 		Cfg:     ae.Cfg,
 	}
 
-	return factory.CreateBaseShell(ae.Auth.HomeDir())
+	return factory.CreateBaseShell(ae.Auth.CIUser().HomeDir)
 }
 
 func buildEnvCmdr(ae *executors.AbstractExecutor, dir string) (command.Commander, error) {
