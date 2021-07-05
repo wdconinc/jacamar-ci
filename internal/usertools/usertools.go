@@ -19,9 +19,16 @@ const (
 // PreCleanupVerification is targeted to support ensuring the minimum possible user
 // directories and CI environment is available before any executor/configuration
 // specific cleanup actions can be taken.
-func PreCleanupVerification(a authuser.Authorized) error {
-	dirs := []string{a.BaseDir(), a.ScriptDir(), a.BuildsDir(), a.CacheDir()}
-	for _, d := range dirs {
+func PreCleanupVerification(au authuser.Authorized) error {
+	usrCtx := au.CIUser()
+	directories := []string{
+		usrCtx.BaseDir,
+		usrCtx.BuildsDir,
+		usrCtx.CacheDir,
+		usrCtx.ScriptDir,
+	}
+
+	for _, d := range directories {
 		if err := verifyBasePermissions(d); err != nil {
 			return err
 		}

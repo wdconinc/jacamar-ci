@@ -1,5 +1,6 @@
-// Package auth realizes the core of the jacamar-auth application by ensuring the realization
-// of the process of authorizing the already authenticated  user provided by the GitLab server.
+// Package auth realizes the core of the jacamar-auth application by ensuring the strict
+// adherence to the authorization flow validity of the subsequent user context used to
+// execute any configured downscope mechanism.
 package auth
 
 import (
@@ -166,8 +167,8 @@ func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 // rootDirManagement creates/manages the root directory for an authorization user during
 // the privileged authorization process.
 func rootDirManagement(auth authuser.Authorized) error {
-	dir := auth.BaseDir()
-	info, err := os.Stat(dir)
+	usrCtx := auth.CIUser()
+	info, err := os.Stat(usrCtx.BaseDir)
 	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
@@ -175,21 +176,23 @@ func rootDirManagement(auth authuser.Authorized) error {
 	if os.IsNotExist(err) {
 		/* #nosec */
 		// directory 700 permissions required
-		if err = os.Mkdir(dir, 0700); err != nil {
+		if err = os.Mkdir(usrCtx.BaseDir, 0700); err != nil {
 			return err
 		}
 	} else if info.Mode().String() != "drwx------" {
 		/* #nosec */
 		// directory 700 permissions required
-		if err = os.Chmod(dir, 0700); err != nil {
+		if err = os.Chmod(usrCtx.BaseDir, 0700); err != nil {
 			return err
 		}
 	}
 
 	// enforce permissions
-	uid, gid := auth.IntegerID()
-
-	return os.Chown(dir, uid, gid)
+	return os.Chown(
+		usrCtx.BaseDir,
+		usrCtx.UID,
+		usrCtx.GID,
+	)
 }
 
 func exitPanic(c arguments.ConcreteArgs, msg logging.Messenger) {

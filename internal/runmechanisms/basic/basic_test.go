@@ -7,6 +7,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -53,8 +54,10 @@ func TestNewMechanism(t *testing.T) {
 	mCmdr.EXPECT().ModifyCmd("/bin/bash", []string{"--noprofile"}).Times(1)
 
 	mAuth := mock_authuser.NewMockAuthorized(ctrl)
-	mAuth.EXPECT().BuildsDir().Return("/builds/dir").Times(2)
-	mAuth.EXPECT().CacheDir().Return("/cache/dir").Times(2)
+	mAuth.EXPECT().CIUser().Return(authuser.UserContext{
+		BuildsDir: "/builds/dir",
+		CacheDir:  "/cache/dir",
+	}).AnyTimes()
 
 	t.Run("verify no alterations made by basic implementation of runner interface", func(t *testing.T) {
 		r := NewMechanism(mCmdr, mAuth)

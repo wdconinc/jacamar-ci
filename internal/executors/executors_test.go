@@ -11,6 +11,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -49,8 +50,10 @@ func validAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 		CacheDir:  "/cache",
 		ScriptDir: "/script",
 	}).AnyTimes()
-	m.EXPECT().BuildsDir().Return("/builds").AnyTimes()
-	m.EXPECT().CacheDir().Return("/cache").AnyTimes()
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		BuildsDir: "/builds",
+		CacheDir:  "/cache",
+	}).AnyTimes()
 	m.EXPECT().PrepareNotification().Return("Running as ...\n").AnyTimes()
 	return m
 }

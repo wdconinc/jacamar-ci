@@ -27,28 +27,34 @@ type dirTests struct {
 
 func mocksFunctional(ctrl *gomock.Controller, dir string) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BaseDir().Return(dir).AnyTimes()
-	m.EXPECT().BuildsDir().Return(dir + "/builds").AnyTimes()
-	m.EXPECT().CacheDir().Return(dir + "/cache").AnyTimes()
-	m.EXPECT().ScriptDir().Return(dir + "/script").AnyTimes()
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		BaseDir:   dir,
+		BuildsDir: dir + "/builds",
+		CacheDir:  dir + "/cache",
+		ScriptDir: dir + "/script",
+	}).AnyTimes()
 	return m
 }
 
 func mocksEmptyBase(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BaseDir().Return("").MaxTimes(1)
-	m.EXPECT().BuildsDir().Return("/var/tmp/ci/builds").MaxTimes(1)
-	m.EXPECT().CacheDir().Return("/var/tmp/ci/cache").MaxTimes(1)
-	m.EXPECT().ScriptDir().Return("/var/tmp/ci/script").MaxTimes(1)
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		BaseDir:   "",
+		BuildsDir: "/var/tmp/ci/builds",
+		CacheDir:  "/var/tmp/ci/cache",
+		ScriptDir: "/var/tmp/ci/script",
+	}).AnyTimes()
 	return m
 }
 
 func mocksInvalidBuilds(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BaseDir().Return("/var/tmp/ci").AnyTimes()
-	m.EXPECT().BuildsDir().Return("/var/tmp").AnyTimes()
-	m.EXPECT().CacheDir().Return("/var/tmp/ci/cache").AnyTimes()
-	m.EXPECT().ScriptDir().Return("/var/tmp/ci/script").AnyTimes()
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		BaseDir:   "/var/tmp/ci",
+		BuildsDir: "/var/tmp",
+		CacheDir:  "/var/tmp/ci/cache",
+		ScriptDir: "/var/tmp/ci/script",
+	}).AnyTimes()
 	return m
 }
 
@@ -93,11 +99,12 @@ func TestCreateDirectories(t *testing.T) {
 				tt.assertError(t, err)
 			}
 			if tt.assertCreation != nil {
+				usrCtx := tt.au.CIUser()
 				dirs := []string{
-					tt.au.BaseDir(),
-					tt.au.BuildsDir(),
-					tt.au.CacheDir(),
-					tt.au.ScriptDir(),
+					usrCtx.BaseDir,
+					usrCtx.BuildsDir,
+					usrCtx.CacheDir,
+					usrCtx.ScriptDir,
 				}
 				tt.assertCreation(t, dirs)
 			}

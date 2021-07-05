@@ -202,7 +202,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 			},
 			assertAbstract: func(t *testing.T, ae *executors.AbstractExecutor) {
 				assert.NotNil(t, ae)
-				assert.Equal(t, curUser.Username, ae.Auth.Username())
+				assert.Equal(t, curUser.Username, ae.Auth.CIUser().Username)
 			},
 		},
 		"failed to process authorized user, invalid state": {
@@ -410,12 +410,15 @@ func Test_NewCommander(t *testing.T) {
 
 	// Mock authorizations
 	pass := mock_authuser.NewMockAuthorized(ctrl)
-	pass.EXPECT().Username().Return("user").AnyTimes()
-	pass.EXPECT().HomeDir().Return("/home/user").AnyTimes()
-	pass.EXPECT().BuildsDir().Return("/home/user/builds").AnyTimes()
-	pass.EXPECT().CacheDir().Return("/home/user/cache").AnyTimes()
-	pass.EXPECT().IntegerID().Return(1000, 1000).AnyTimes()
-	pass.EXPECT().Groups().Return([]uint32{1000}).AnyTimes()
+	pass.EXPECT().CIUser().Return(authuser.UserContext{
+		Username:  "user",
+		HomeDir:   "/home/user",
+		BuildsDir: "/home/user/builds",
+		CacheDir:  "/home/user/cache",
+		UID:       1000,
+		GID:       2000,
+		Groups:    []uint32{1000},
+	}).AnyTimes()
 
 	// Mock concrete arguments
 	authPrepare := arguments.ConcreteArgs{
@@ -551,12 +554,15 @@ func Test_buildEnvCmdr(t *testing.T) {
 
 	// Mock authorizations
 	pass := mock_authuser.NewMockAuthorized(ctrl)
-	pass.EXPECT().Username().Return("user").AnyTimes()
-	pass.EXPECT().HomeDir().Return("/home/user").AnyTimes()
-	pass.EXPECT().BuildsDir().Return("/home/user/builds").AnyTimes()
-	pass.EXPECT().CacheDir().Return("/home/user/cache").AnyTimes()
-	pass.EXPECT().IntegerID().Return(1000, 1000).AnyTimes()
-	pass.EXPECT().Groups().Return([]uint32{1000}).AnyTimes()
+	pass.EXPECT().CIUser().Return(authuser.UserContext{
+		Username:  "user",
+		HomeDir:   "/home/user",
+		BuildsDir: "/home/user/builds",
+		CacheDir:  "/home/user/cache",
+		UID:       1000,
+		GID:       1000,
+		Groups:    []uint32{1000},
+	}).AnyTimes()
 
 	runner := mock_runmechanisms.NewMockRunner(ctrl)
 	runner.EXPECT().RequestContext().Return(cancelCtx).AnyTimes()

@@ -6,6 +6,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -100,7 +101,9 @@ func TestNewExecutor(t *testing.T) {
 	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS")
 
 	auth := mock_authuser.NewMockAuthorized(ctrl)
-	auth.EXPECT().ScriptDir().Return(tempDir)
+	auth.EXPECT().CIUser().Return(authuser.UserContext{
+		ScriptDir: tempDir,
+	}).AnyTimes()
 
 	tests := map[string]struct {
 		ae             *executors.AbstractExecutor

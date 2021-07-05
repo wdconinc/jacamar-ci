@@ -26,6 +26,7 @@ series:
       - auth.config-failed-jwt
       - auth.config-variable-dir
       - auth.config-variable-invalid
+      - auth.config-root-dir-creation
       - auth.config-runas-datadir
 
   auth-prepare-exec:

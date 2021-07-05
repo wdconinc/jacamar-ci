@@ -68,16 +68,15 @@ func CheckKID(v validator.FieldLevel) bool {
 
 // CheckSubject ensures the subject (sub) of a GitLab job jwt is valid,
 // implements validator.Func.
-func CheckSubject(v validator.FieldLevel) bool {
-	if v.Parent().Kind() != reflect.Struct {
-		return false
+func CheckSubject(v validator.FieldLevel) (result bool) {
+	if v.Parent().Kind() == reflect.Struct {
+		id := v.Parent().FieldByName("JobID").String()
+		if id == "" {
+			return false
+		}
+		result = v.Field().String() == fmt.Sprintf("job_%s", id)
 	}
-
-	id := v.Parent().FieldByName("JobID").String()
-	if id == "" {
-		return false
-	}
-	return v.Field().String() == fmt.Sprintf("job_%s", id)
+	return
 }
 
 // CheckGitLabToken ensures a valid GitLab job/personal/deploy token, implements

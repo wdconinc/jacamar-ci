@@ -53,7 +53,7 @@ func Start(c arguments.ConcreteArgs) {
 			preparations.StdError(c, err.Error(), msg, sysExit)
 		}
 
-		ae.Runner.CommandDir(ae.Auth.ScriptDir())
+		ae.Runner.CommandDir(ae.Auth.CIUser().ScriptDir)
 		runExec(ae, exec, c)
 	case c.Cleanup != nil:
 		cleanupExec(ae, c)
