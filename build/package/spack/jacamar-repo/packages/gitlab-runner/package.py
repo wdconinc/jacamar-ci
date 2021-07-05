@@ -19,7 +19,7 @@ class GitlabRunner(MakefilePackage):
     executables = ['gitlab-runner']
 
     # Using Git tagged releases as opposed tar going forward avoids issue found in version/revision identification.
-    version('master', branch='master')
+    version('main', branch='main')
     version('13.12.0', commit='7a6612da06043f908b740629bbe3f0d9c59a5dad')
     version('13.11.0', sha256='7bc15d89f7b0551c4dd236d3ef846cf7840175fa1638fa58d0ccd12f3c04a56b')
     version('13.10.0', sha256='f179d6c51867c2a7dcda4a537d152214b25734f78dcfb7bb05fe07b67c1a9b17')
