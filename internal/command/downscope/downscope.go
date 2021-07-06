@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 
 	"github.com/sirupsen/logrus"
@@ -19,14 +20,14 @@ import (
 )
 
 type shell struct {
-	abs *command.AbstractCommander
-	cmd *exec.Cmd
-	pty bool
+	abs   *command.AbstractCommander
+	cmd   *exec.Cmd
+	pty   bool
+	mutex sync.Mutex
 }
 
 func (s *shell) PipeOutput(stdin string) error {
-	cmd := &exec.Cmd{}
-	s.abs.CloneCmd(s.cmd, cmd)
+	cmd := s.CopiedCmd()
 
 	var stdoutBuf, stderrBuf bytes.Buffer
 	cmd.Stdout = io.MultiWriter(os.Stdout, &stdoutBuf)
@@ -39,8 +40,7 @@ func (s *shell) PipeOutput(stdin string) error {
 }
 
 func (s *shell) ReturnOutput(stdin string) (string, error) {
-	cmd := &exec.Cmd{}
-	s.abs.CloneCmd(s.cmd, cmd)
+	cmd := s.CopiedCmd()
 
 	var b bytes.Buffer
 	cmd.Stdout = &b
@@ -58,6 +58,9 @@ func (s *shell) ReturnOutput(stdin string) (string, error) {
 }
 
 func (s *shell) CommandDir(dir string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
 	s.cmd.Dir = dir
 }
 
@@ -70,12 +73,19 @@ func (s *shell) SigtermReceived() bool {
 }
 
 func (s *shell) AppendEnv(e []string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
 	s.cmd.Env = append(s.cmd.Env, e...)
 }
 
 func (s *shell) CopiedCmd() *exec.Cmd {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
 	cmd := &exec.Cmd{}
 	s.abs.CloneCmd(s.cmd, cmd)
+
 	return cmd
 }
 
