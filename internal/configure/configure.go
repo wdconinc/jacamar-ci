@@ -40,6 +40,11 @@ type RunAs struct {
 	// Federated enables the any validation script/plugin to be provided additional
 	// federated context.
 	Federated bool
+	// ValidationEnv manages a list of "key=value" strings that an administrator can use
+	// to dictate additional context to the validation script. These will take lowest
+	// priority so avoid using the key for any existing RunAs or system environment
+	// variables.
+	ValidationEnv []string `toml:"validation_env"`
 }
 
 // Logging represents configuration of how the jacamar-auth application will log relevant information.
