@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -17,8 +18,9 @@ import (
 )
 
 type shell struct {
-	abs *command.AbstractCommander
-	cmd *exec.Cmd
+	abs   *command.AbstractCommander
+	cmd   *exec.Cmd
+	mutex sync.Mutex
 }
 
 func (s *shell) PipeOutput(stdin string) error {
@@ -51,6 +53,9 @@ func (s *shell) ReturnOutput(stdin string) (string, error) {
 }
 
 func (s *shell) CommandDir(dir string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
 	s.cmd.Dir = dir
 }
 
@@ -63,16 +68,26 @@ func (s *shell) SigtermReceived() bool {
 }
 
 func (s *shell) AppendEnv(e []string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
 	s.cmd.Env = append(s.cmd.Env, e...)
 }
 
 func (s *shell) CopiedCmd() *exec.Cmd {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
 	cmd := &exec.Cmd{}
 	s.abs.CloneCmd(s.cmd, cmd)
+
 	return cmd
 }
 
 func (s *shell) ModifyCmd(name string, arg ...string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
 	s.cmd.Path = name
 	s.cmd.Args = append([]string{name}, arg...)
 	if filepath.Base(name) == name {
