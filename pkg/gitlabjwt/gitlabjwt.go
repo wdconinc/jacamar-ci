@@ -49,15 +49,15 @@ type Claims struct {
 	FedUserName string `json:"federated_username" validate:"username"`
 	// JobID is the CI job ID provided by the associated GitLab server.
 	// Compared against `ci_job_id` in the broker jwt.
-	JobID string `json:"job_id" validate:"required,numeric" env:"JWT_JOB_ID"`
+	JobID string `json:"job_id" validate:"required,number" env:"JWT_JOB_ID"`
 	// NamespaceID is the GitLab numerical CI namespace (e.g. group/sub-group) ID.
-	NamespaceID string `json:"namespace_id" validate:"required,numeric" env:"JWT_NAMESPACE_ID"`
+	NamespaceID string `json:"namespace_id" validate:"required,number" env:"JWT_NAMESPACE_ID"`
 	// PipelineID is the GitLab numerical CI pipeline ID.
-	PipelineID string `json:"pipeline_id" validate:"required,numeric" env:"JWT_PIPELINE_ID"`
+	PipelineID string `json:"pipeline_id" validate:"required,number" env:"JWT_PIPELINE_ID"`
 	// PipelineSource is the GitLab CI pipeline source.
 	PipelineSource string `json:"pipeline_source" validate:"pipelineSource" env:"JWT_PIPELINE_SOURCE"`
 	// ProjectID is the GitLab numerical project ID.
-	ProjectID string `json:"project_id" validate:"required,numeric" env:"JWT_PROJECT_ID"`
+	ProjectID string `json:"project_id" validate:"required,number" env:"JWT_PROJECT_ID"`
 	// ProjectPath is the GitLab project path (e.g. group/project)
 	ProjectPath string `json:"project_path" validate:"projectPath" env:"JWT_PROJECT_PATH"`
 	// Subject (sub) identifies the primary purpose of the jwt.
@@ -67,7 +67,7 @@ type Claims struct {
 	// UserLogin is the GitLab username of the user who triggered the job.
 	UserLogin string `json:"user_login" validate:"required,username" env:"JWT_USER_LOGIN"`
 	// UserID is the GitLab numerical user ID.
-	UserID string `json:"user_id" validate:"required,numeric" env:"JWT_USER_ID"`
+	UserID string `json:"user_id" validate:"required,number" env:"JWT_USER_ID"`
 
 	// StandardClaims - https://tools.ietf.org/html/rfc7519#section-4.1
 	jwt.StandardClaims
