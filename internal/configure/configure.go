@@ -176,6 +176,9 @@ type General struct {
 	// VariableDataDir indicate that variables defined by the admin within the DataDir are
 	// acceptable and will be resolved by the user in a downscoped process.
 	VariableDataDir bool `toml:"variable_data_dir"`
+	// JobMessage is custom message that will be conveyed at the start of every prepare_exec
+	// stage to the user. It will appear in the CI job log.
+	JobMessage string `toml:"job_message"`
 }
 
 // Options represent all defined aspects of a potential job that are
