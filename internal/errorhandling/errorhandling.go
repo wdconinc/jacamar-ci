@@ -26,6 +26,8 @@ const (
 	usrBroker        = "failed to establish support for the broker service"
 	usrSeccomp       = "unexpected error establishing seccomp filters"
 	usrPanic         = "unexpected fatal error"
+	cleanCtx         = "\nPotentially caused by missing/incomplete job context, " +
+		"review errors in previous stage(s) to identify accurate cause."
 )
 
 // ObfuscatedErr implements an error interface for messages that may
@@ -33,11 +35,13 @@ const (
 type ObfuscatedErr interface {
 	error
 	obfuscate()
+	cleanupContext(arguments.ConcreteArgs)
 }
 
 type auth struct {
-	s      string
-	hidden string
+	s        string
+	hidden   string
+	cleanCtx bool
 }
 
 func (a *auth) Error() string {
@@ -48,8 +52,14 @@ func (a *auth) obfuscate() {
 	a.s = a.hidden
 }
 
+func (a *auth) cleanupContext(c arguments.ConcreteArgs) {
+	if (c.Cleanup != nil) && a.cleanCtx {
+		a.s += cleanCtx
+	}
+}
+
 func requireObfuscation(c arguments.ConcreteArgs) bool {
-	return c.Cleanup == nil
+	return !c.UnobfuscatedError && (c.Cleanup == nil)
 }
 
 // NewJobCtxError wraps an existing error generated during while identifying
@@ -57,8 +67,9 @@ func requireObfuscation(c arguments.ConcreteArgs) bool {
 // of obfuscating information from the CI user.
 func NewJobCtxError(e error) ObfuscatedErr {
 	return &auth{
-		s:      e.Error(),
-		hidden: usrJobCtx + usrPostfix,
+		s:        e.Error(),
+		hidden:   usrJobCtx + usrPostfix,
+		cleanCtx: true,
 	}
 }
 
@@ -66,8 +77,9 @@ func NewJobCtxError(e error) ObfuscatedErr {
 // process with the goal of obfuscating information from the CI user.
 func NewAuthError(e error) ObfuscatedErr {
 	return &auth{
-		s:      e.Error(),
-		hidden: usrAuthorization + usrPostfix,
+		s:        e.Error(),
+		hidden:   usrAuthorization + usrPostfix,
+		cleanCtx: true,
 	}
 }
 
@@ -76,8 +88,9 @@ func NewAuthError(e error) ObfuscatedErr {
 // information from the CI user.
 func NewRunMechanismError(e error) ObfuscatedErr {
 	return &auth{
-		s:      e.Error(),
-		hidden: usrRunMechanism + usrPostfix,
+		s:        e.Error(),
+		hidden:   usrRunMechanism + usrPostfix,
+		cleanCtx: false,
 	}
 }
 
@@ -86,15 +99,17 @@ func NewRunMechanismError(e error) ObfuscatedErr {
 // from the CI user.
 func NewBrokerError(e error) ObfuscatedErr {
 	return &auth{
-		s:      e.Error(),
-		hidden: usrBroker + usrPostfix,
+		s:        e.Error(),
+		hidden:   usrBroker + usrPostfix,
+		cleanCtx: false,
 	}
 }
 
 func NewSeccompError(e error) ObfuscatedErr {
 	return &auth{
-		s:      e.Error(),
-		hidden: usrSeccomp + usrPostfix,
+		s:        e.Error(),
+		hidden:   usrSeccomp + usrPostfix,
+		cleanCtx: false,
 	}
 }
 
@@ -102,8 +117,9 @@ func NewSeccompError(e error) ObfuscatedErr {
 // from a panicking routine.
 func NewPanicError(e error) ObfuscatedErr {
 	return &auth{
-		s:      e.Error(),
-		hidden: usrPanic + usrPostfix,
+		s:        e.Error(),
+		hidden:   usrPanic + usrPostfix,
+		cleanCtx: false,
 	}
 }
 
@@ -114,12 +130,16 @@ func MessageError(
 	msg logging.Messenger,
 	e error,
 ) {
-	if requireObfuscation(c) {
-		var tmpErr ObfuscatedErr
-		if !c.UnobfuscatedError && IsObfuscatedErr(e, &tmpErr) {
+	var tmpErr ObfuscatedErr
+
+	if IsObfuscatedErr(e, &tmpErr) {
+		if requireObfuscation(c) {
 			tmpErr.obfuscate()
 		}
+
+		tmpErr.cleanupContext(c)
 	}
+
 	stdErr(c, e.Error(), msg)
 }
 
