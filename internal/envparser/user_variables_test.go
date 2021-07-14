@@ -11,8 +11,8 @@ import (
 
 func TestTrustJobToken(t *testing.T) {
 	t.Run("verify CI_JOB_TOKEN retrieved", func(t *testing.T) {
-		os.Setenv("TRUSTED_CI_JOB_TOKEN", "T0k3n")
-		defer os.Unsetenv("TRUSTED_CI_JOB_TOKEN")
+		_ = os.Setenv("TRUSTED_CI_JOB_TOKEN", "T0k3n")
+		defer func() { _ = os.Unsetenv("TRUSTED_CI_JOB_TOKEN") }()
 
 		got := TrustJobToken()
 		assert.Equal(t, "T0k3n", got)

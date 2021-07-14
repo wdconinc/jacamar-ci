@@ -3,6 +3,7 @@ _cfg-env:
     configs: $CI_PROJECT_DIR/test/pavilion/docker/configs
     scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
     plugins: $CI_PROJECT_DIR/test/pavilion/shared/plugins
+    responses: $CI_PROJECT_DIR/test/pavilion/docker/responses
     # "job_id": "123"
     # "namespace_id": "1001"
     # "pipeline_id": "456"
@@ -42,14 +43,15 @@ _cfg-env:
     jwt_hs256: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImV4cCI6MzI0OTE4MjAxNjB9.xRgKn057sCnCxh08IebH_DwIr3aremsvzITKayUzKdg
   run:
     env:
-      TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
-      TRUSTED_CI_JOB_ID: 123
-      TRUSTED_CI_JOB_TOKEN: T0k3n4Job
-      TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
-      TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 123
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
+      CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_default}}'
       SYSTEM_FAILURE_EXIT_CODE: 2
       BUILD_FAILURE_EXIT_CODE: 1
+      JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
 
 _user-home-dir:
   inherits_from: _cfg-env
@@ -448,6 +450,23 @@ config-runas-datadir:
         action: store_true
   result_evaluate:
     result: 'username and base_dir and builds_dir and cache_dir and return_value == 0'
+
+config-server-response-invalid:
+  inherits_from: _cfg-env
+  summary: Invalid server url encountered in environment
+  run:
+    env:
+      CUSTOM_ENV_CI_SERVER_URL: https://gitlab.example.pizza
+      JOB_RESPONSE_FILE: '{{responses}}/invalid_url.json'
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'invalid ServerURL detected, do not attempt to influence CI_SERVER_URL'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
 
 ###############################################################################
 # prepare_exec tests
@@ -876,6 +895,23 @@ cleanup-failed-jwt:
   result_evaluate:
     result: 'error_msg'
 
+cleanup-server-response-invalid:
+  inherits_from: _cfg-env
+  summary: Invalid server url encountered in environment.
+  run:
+    env:
+      CUSTOM_ENV_CI_SERVER_URL: https://gitlab.example.pizza
+      JOB_RESPONSE_FILE: '{{responses}}/invalid_url.json'
+    cmds:
+      - 'jacamar-auth -u cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'invalid ServerURL detected, do not attempt to influence CI_SERVER_URL'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg'
+
 ###############################################################################
 # scope basic sanity checks
 ###############################################################################
@@ -1098,10 +1134,10 @@ log-setuid-syslog:
   summary: Load a basic valid configuration with a setuid run mechanism, logged to syslog.
   run:
     env:
-      TRUSTED_CI_RUNNER_SHORT_TOKEN: setuidlog
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: setuidlg
     cmds:
       - 'jacamar-auth config --configuration {{configs}}/auth/log/user_authorized_setuid.toml'
-      - 'cat /var/log/syslog | grep setuidlog'
+      - 'cat /var/log/syslog | grep setuidlg'
   result_parse:
     regex:
       auth:
@@ -1139,11 +1175,11 @@ log-valid-runas:
   summary: Validate runas user against script, logged to file
   run:
     env:
-      TRUSTED_CI_RUNNER_SHORT_TOKEN: runasvalid
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: runasval
       CUSTOM_ENV_RUNAS_TARGET: passtest
     cmds:
       - 'jacamar-auth -u config --configuration {{configs}}/auth/log/runas_enabled.toml'
-      - 'cat /logging/runas.log | grep runasvalid'
+      - 'cat /logging/runas.log | grep runasval'
   result_parse:
     regex:
       message:
@@ -1160,11 +1196,11 @@ log-invalid-runas:
   summary: Invalid runas user against script, logged to file
   run:
     env:
-      TRUSTED_CI_RUNNER_SHORT_TOKEN: runasinvalid
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: runasinv
       CUSTOM_ENV_RUNAS_TARGET: failtest
     cmds:
       - 'jacamar-auth -u config --configuration {{configs}}/auth/log/runas_enabled.toml || echo "Result ${?}"'
-      - 'cat /logging/runas.log | grep runasinvalid'
+      - 'cat /logging/runas.log | grep runasinv'
   result_parse:
     regex:
       value:
@@ -1184,10 +1220,10 @@ log-prepare-syslog:
   summary: Verify basic logging during prepare stage
   run:
     env:
-      TRUSTED_CI_RUNNER_SHORT_TOKEN: preparelog
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: preplogs
     cmds:
       - 'jacamar-auth prepare'
-      - 'cat /var/log/syslog | grep preparelog'
+      - 'cat /var/log/syslog | grep preplogs'
   result_parse:
     regex:
       auth:

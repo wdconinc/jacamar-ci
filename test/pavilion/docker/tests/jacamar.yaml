@@ -2,6 +2,7 @@ _cfg-env:
   variables:
     configs: $CI_PROJECT_DIR/test/pavilion/docker/configs
     scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
+    responses: $CI_PROJECT_DIR/test/pavilion/docker/responses
     # "job_id": "123",
     # "namespace_id": "1001",
     # "pipeline_id": "456",
@@ -14,14 +15,15 @@ _cfg-env:
     jwt_default: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJqb2JfaWQiOiIxMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwidXNlcl9pZCI6Ijc4OSIsInVzZXJfbG9naW4iOiJ1c2VyIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.HKtnPbwfhz9lO3Dq9QniKo5ovoc48hdUQVzf992UI2HIDeKnUG0LINextcJA_CP7ZAhpvmgihpeUUz9L1v-G6kbrVPvTYaJA4aWYt5OKgYn6n8BZubLdfZeDjUIR-bsV2kIuUDwJ_ejJGZ5Bjyb0Y73RbcxKfAsGRdGCwnM0XJTdl07C-zHoHIIgXVyelP8CSJuPM_OgJB_OnQCL3k-X_HILkkms_jSZlSZZmH7lYcrmIdAbzFCcy9tykq8_bxvzTrZMiZCaguTHCxk4MV8J0DAcX2EsAKsA7jusPLmlGSxSKNoCWZ5-DGdnoh1t-jTp7cob4OwcFOhJRLke84OQxg
   run:
     env:
-      TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
-      TRUSTED_CI_JOB_ID: 123
-      TRUSTED_CI_JOB_TOKEN: T0k3n4Job
-      TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
-      TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 123
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
+      CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_default}}'
       SYSTEM_FAILURE_EXIT_CODE: 2
       BUILD_FAILURE_EXIT_CODE: 1
+      JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
 
 _job-home-env:
   inherits_from: _cfg-env
@@ -62,9 +64,9 @@ _job_tmp_none:
   inherits_from: _cfg-env
   run:
     env:
-      TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
-      TRUSTED_CI_JOB_ID: 444
-      TRUSTED_CI_JOB_TOKEN: T0k3n4Job
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 444
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
       JACAMAR_CI_BASE_DIR: /var/tmp/user
       JACAMAR_CI_BUILDS_DIR: /var/tmp/user/builds
       JACAMAR_CI_CACHE_DIR: /var/tmp/user/cache
@@ -214,7 +216,7 @@ run-clean-env:
   summary: Existing environment variables should be cleansed before execution.
   run:
     env:
-      TRUSTED_CI_JOB_ID: 123
+      CUSTOM_ENV_CI_JOB_ID: 123
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
       FOO: "BAR"
     cmds:
@@ -228,7 +230,7 @@ run-pass-script:
   summary: Run passing job script.
   run:
     env:
-      TRUSTED_CI_JOB_ID: 456
+      CUSTOM_ENV_CI_JOB_ID: 456
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/456
     cmds:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
@@ -240,7 +242,7 @@ run-fail-script:
   summary: Run failing job script.
   run:
     env:
-      TRUSTED_CI_JOB_ID: 789
+      CUSTOM_ENV_CI_JOB_ID: 789
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/789
     cmds:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
@@ -254,7 +256,7 @@ run-background-script:
   summary: Run passing job that background sleep process.
   run:
     env:
-      TRUSTED_CI_JOB_ID: 1011
+      CUSTOM_ENV_CI_JOB_ID: 1011
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1011
     cmds:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
@@ -279,7 +281,7 @@ run-none-downscope:
     jwt_default: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJqb2JfaWQiOiIxMjEzIiwibmFtZXNwYWNlX2lkIjoiMTAwMSIsInBpcGVsaW5lX2lkIjoiNDU2IiwicHJvamVjdF9pZCI6IjIwMDIiLCJwcm9qZWN0X3BhdGgiOiJzbHVnL3Rlc3QiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2xvZ2luIjoidXNlciIsInN1YiI6ImpvYl8xMjEzIiwiZXhwIjozMjQ5MTgyMDE2MH0.mr8HuzdobVbsnT2keUlFyxMqow-q0HENGxVgw9PwpKfHYC0_eNgSFuXzEARwolB0nRu1prKY42o9qPna_lHS12O-MyXkmN4zT8Qhl-njr3uMefNi0NvxdR2OjDY2eDUhXF8jnRhlwmdQp98dJreqgLfxt3P-drga5BQRDLkNl0jW9X9515iIgldlfH2g99BWKnlFJedkHo_Zf20k2ynbg32dVLzruTHLXSU-_nB4BWi81rLYIIOqODtSVt4yVZYpH-GZmS58yfsGXI6cFOrlYz6hMFMKwZzYrukIpjIVExCji8QQATaeMZVJJ99PZwzIL20kEA_zAFq3lEK4DgVkLg
   run:
     env:
-      TRUSTED_CI_JOB_ID: 1213
+      CUSTOM_ENV_CI_JOB_ID: 1213
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1213
     cmds:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'

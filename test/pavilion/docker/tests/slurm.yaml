@@ -2,21 +2,23 @@ _cfg-env:
   variables:
     configs: $CI_PROJECT_DIR/test/pavilion/docker/configs
     scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
+    responses: $CI_PROJECT_DIR/test/pavilion/docker/responses
     # "user_login": "user"
     # "project_path": "slug/test"
     # "job_id": "123"
     # "sub": "job_123"
-    default_jwt: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJleHAiOjMyNDkxODIwMTYwfQ.KqGqfLxTTud_tZxZQcnPN110Ia7RpA7hNDnUBckhW2dsPV8saPDdyej2hMJ-28AonU9Z832rLhGAnKkaJb3ef5kniBVWSx2mudU1XiS6c5G7wnxFl691dyvY3ZdSp503EoBFZnXWl5lVnXuYW7y7GC4bPhrovI_yNwCUgxqsxV5XD2B-6uxyFDqJSd3I8JhWBovjuaqX_nCQZc2DFeWZvgig975N1f6UA2U8IBHwHIXh-owIOrwI4UBr0LxdvUMr9qOlzCvC3E18Fz2a9X15qSQjMN29U4NGB7RsiPDOB_Kg5OLiyvKm-yJOwli4gyLBMeAywSfPs2wUTTG74XzDzQ
+    jwt_default: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJleHAiOjMyNDkxODIwMTYwfQ.KqGqfLxTTud_tZxZQcnPN110Ia7RpA7hNDnUBckhW2dsPV8saPDdyej2hMJ-28AonU9Z832rLhGAnKkaJb3ef5kniBVWSx2mudU1XiS6c5G7wnxFl691dyvY3ZdSp503EoBFZnXWl5lVnXuYW7y7GC4bPhrovI_yNwCUgxqsxV5XD2B-6uxyFDqJSd3I8JhWBovjuaqX_nCQZc2DFeWZvgig975N1f6UA2U8IBHwHIXh-owIOrwI4UBr0LxdvUMr9qOlzCvC3E18Fz2a9X15qSQjMN29U4NGB7RsiPDOB_Kg5OLiyvKm-yJOwli4gyLBMeAywSfPs2wUTTG74XzDzQ
   run:
     env:
-      TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
-      TRUSTED_CI_JOB_ID: 123
-      TRUSTED_CI_JOB_TOKEN: T0k3n4Job
-      TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
-      TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
-      CUSTOM_ENV_CI_JOB_JWT: '{{default_jwt}}'
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 123
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
+      CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_default}}'
       SYSTEM_FAILURE_EXIT_CODE: 2
       BUILD_FAILURE_EXIT_CODE: 1
+      JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
 
 _job-home-env:
   inherits_from: _cfg-env
@@ -113,7 +115,7 @@ run-valid-short-submission:
   summary: Execute short run successful job.
   run:
     env:
-      TRUSTED_CI_JOB_ID: 456
+      CUSTOM_ENV_CI_JOB_ID: 456
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/456
       CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
     cmds:
@@ -134,7 +136,7 @@ run-valid-minute-submission:
   summary: Execute minute long successful job with custom env parameters.
   run:
     env:
-      TRUSTED_CI_JOB_ID: 789
+      CUSTOM_ENV_CI_JOB_ID: 789
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/789
       CUSTOM_ENV_SLURM_CI_PARAMETERS: "-N2"
     cmds:
@@ -155,7 +157,7 @@ run-failing-short-submission:
   summary: Execute minute long successful job.
   run:
     env:
-      TRUSTED_CI_JOB_ID: 1011
+      CUSTOM_ENV_CI_JOB_ID: 1011
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1011
       CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N2"
     cmds:
@@ -171,7 +173,7 @@ run-compute-login-env:
   summary: Verify new login environment provided for compute.
   run:
     env:
-      TRUSTED_CI_JOB_ID: 1213
+      CUSTOM_ENV_CI_JOB_ID: 1213
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1213
       CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
       SOME_TEST_VALUE: 42
@@ -192,7 +194,7 @@ run-precreate-output:
   summary: Precreate job output.
   run:
     env:
-      TRUSTED_CI_JOB_ID: 1415
+      CUSTOM_ENV_CI_JOB_ID: 1415
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1415
       CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
     cmds:
@@ -210,7 +212,7 @@ run-invalid-nfs:
   summary: Invalid NFS caught and defaults used.
   run:
     env:
-      TRUSTED_CI_JOB_ID: 1617
+      CUSTOM_ENV_CI_JOB_ID: 1617
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1617
       CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
     cmds:
@@ -230,7 +232,7 @@ run-nfs-timeout-stdout:
   summary: Verify NFS timeout observed after job completed.
   run:
     env:
-      TRUSTED_CI_JOB_ID: 1819
+      CUSTOM_ENV_CI_JOB_ID: 1819
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1819
       CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N2"
     cmds:

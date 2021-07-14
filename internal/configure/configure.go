@@ -179,6 +179,9 @@ type General struct {
 	// JobMessage is custom message that will be conveyed at the start of every prepare_exec
 	// stage to the user. It will appear in the CI job log.
 	JobMessage string `toml:"job_message"`
+	// GitLabServer trusted URL for GitLab server used in all web interactions, takes
+	// priority over any values identified in the job response.
+	GitLabServer string `toml:"gitlab_server"`
 }
 
 // Options represent all defined aspects of a potential job that are
