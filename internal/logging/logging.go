@@ -183,10 +183,10 @@ func fields(stage string,
 	req envparser.RequiredEnv,
 ) logrus.Fields {
 	f := logrus.Fields{
-		"jobID":        req.JobID,
-		"runner-short": req.RunnerShort,
-		"ci-stage":     stage,
-		"processID":    os.Getpid(),
+		"job":       req.JobID,
+		"runner":    req.RunnerShort,
+		"stage":     stage,
+		"processID": os.Getpid(),
 	}
 
 	if opts.General.Name != "" {
