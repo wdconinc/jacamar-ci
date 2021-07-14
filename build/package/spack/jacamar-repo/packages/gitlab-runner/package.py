@@ -6,25 +6,30 @@
 import os
 import platform
 import re
+
 from spack import *
 
-class GitlabRunner(MakefilePackage):
-    """GitLab Runner is the open source project that is used to run your CI/CD jobs and send the results back to GitLab."""
 
-    homepage = "https://gitlab.com/gitlab-org/gitlab-runner"
-    url      = "https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v13.2.1/gitlab-runner-v13.2.1.tar.gz"
-    git      = "https://gitlab.com/gitlab-org/gitlab-runner.git"
+class GitlabRunner(MakefilePackage):
+    """GitLab Runner is the open source project that is used to run your CI/CD jobs
+    and send the results back to GitLab."""
+
+    homepage = 'https://gitlab.com/gitlab-org/gitlab-runner'
+    url = 'https://gitlab.com/gitlab-org/gitlab-runner/-/archive/v14.1.0/gitlab-runner-v14.1.0.tar.gz'
+    git = 'https://gitlab.com/gitlab-org/gitlab-runner.git'
 
     maintainers = ['paulbry']
     executables = ['gitlab-runner']
 
+    # Using Git tagged releases as opposed tar going forward avoids issue found in version/revision identification.
     version('main', branch='main')
+    version('14.1.0-rc1', sha256='9e11ce97a483dd6203883589a45ad6c30bd06a7993dafaa92eddd6db16ebd1e3')
 
-    depends_on('go@1.16:', type=('build'))
-    depends_on('go-gox', type=('build'))
-    depends_on('git', type=('run'))
-    depends_on('tar', type=('run'))
-    
+    depends_on('go@1.15:', type='build')
+    depends_on('go-gox', type='build')
+    depends_on('git', type='run')
+    depends_on('tar', type='run')
+
     @classmethod
     def determine_spec_details(cls, prefix, exes_in_prefix):
         exe_to_path = dict(

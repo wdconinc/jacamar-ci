@@ -4,11 +4,8 @@
 
 set -eo pipefail
 
-[ -z "$CI_PROJECT_NAME" ] && export CI_PROJECT_NAME="jacamar-ci"
-[ -z "$CI_PROJECT_DIR" ] && export CI_PROJECT_DIR=$(pwd)
-
 lint() {
-  rpmlint ${CI_PROJECT_DIR}/build/package/rpm/jacamar-ci.spec
+  rpmlint ${CI_PROJECT_DIR}/${JACAMAR_CI_RPM_SPEC}
 }
 
 build() {
@@ -29,7 +26,7 @@ build() {
     ${CI_PROJECT_DIR}/rpmbuild/SOURCES/jacamar-ci-v${VERSION}.tar.gz
 
   cp \
-    ${CI_PROJECT_DIR}/build/package/rpm/jacamar-ci.spec \
+    ${CI_PROJECT_DIR}/${JACAMAR_CI_RPM_SPEC} \
     ${CI_PROJECT_DIR}/rpmbuild/SPECS/jacamar-ci.spec
 
   pushd ${CI_PROJECT_DIR}/rpmbuild
@@ -47,6 +44,8 @@ docker-run() {
   docker run \
     -v ${CI_PROJECT_DIR}:${ci_dir} \
     -e "CI_PROJECT_DIR=${ci_dir}" \
+    -e "CI_PROJECT_NAME=${CI_PROJECT_NAME}" \
+    -e "JACAMAR_CI_RPM_SPEC=${JACAMAR_CI_RPM_SPEC}" \
     -w ${ci_dir} \
     -t ${BUILD_IMG} \
     bash -c "make release"
