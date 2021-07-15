@@ -65,7 +65,6 @@ func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecu
 
 	if c.Config != nil && sysLog != nil {
 		sysLog.Info(fmt.Sprintf("configuration file (%s) opened", c.Config.Configuration))
-		sysLog.Debug(fmt.Sprintf("configuration contents: %+v", cfg.Options()))
 	}
 
 	return ae, err

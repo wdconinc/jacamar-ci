@@ -1,6 +1,6 @@
 // Package auth realizes the core of the jacamar-auth application by ensuring the strict
-// adherence to the authorization flow validity of the subsequent user context used to
-// execute any configured downscope mechanism.
+// adherence to the authorization flow and the validity of the subsequent user context used
+// ultimately to execute the configured downscope mechanism.
 package auth
 
 import (
@@ -26,7 +26,7 @@ var (
 )
 
 // Start initializes the jacamar-auth application process, requires valid command arguments and
-// custom executor provided environmental variables.
+// custom executor provided environment variables.
 func Start(c arguments.ConcreteArgs) {
 	ctx := context.Background()
 	msg := logging.NewMessenger()
@@ -35,7 +35,7 @@ func Start(c arguments.ConcreteArgs) {
 
 	if c.Cleanup != nil {
 		// Only fail cleanup during explicit cleanup errors, not
-		// due to a repeat of an error from config.
+		// due to a repeat of an error from config_exec.
 		sysExit = func() { os.Exit(0) }
 	}
 
@@ -63,6 +63,8 @@ func Start(c arguments.ConcreteArgs) {
 	case c.Cleanup != nil:
 		cleanupExec(ae, c)
 	default:
+		// Catch all in case additional subcommands are ever supported for jacamar-auth.
+		ae.SysLog.Error("invalid jacamar-auth subcommand encountered: ", c)
 		preparations.StdError(c, "Invalid subcommand - See $ jacamar-auth --help", ae.Msg, sysExit)
 	}
 }
@@ -74,6 +76,8 @@ func establishAbstract(
 ) (ae *executors.AbstractExecutor, err error) {
 	ae, err = preparations.JobContext(c, sysExit)
 	if err != nil {
+		// Jacamar system logger likely not available at this point, we will need to
+		// rely on runner's built in logging.
 		return nil, errorhandling.NewJobCtxError(err)
 	}
 
@@ -81,18 +85,21 @@ func establishAbstract(
 
 	err = preparations.NewAuthorizedUser(ae, c)
 	if err != nil {
+		// Logging managed by authuser package.
 		return nil, errorhandling.NewAuthError(err)
 	}
 
 	if ae.Cfg.Auth().Broker.URL != "" {
 		err = brokerService(ae, c)
 		if err != nil {
+			ae.SysLog.Error("unable to establish token broker service: ", err.Error())
 			return nil, errorhandling.NewBrokerError(err)
 		}
 	}
 
 	cmdr, err := preparations.NewCommander(ae, ctx, c)
 	if err != nil {
+		ae.SysLog.Error("unable to build runner/commander interface: ", err.Error())
 		return nil, errorhandling.NewRunMechanismError(err)
 	}
 	ae.Runner = basic.NewMechanism(cmdr, ae.Auth)
@@ -108,7 +115,6 @@ func brokerService(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) err
 
 		if err := reg.PostJob(); err != nil {
 			err = fmt.Errorf("failed to establish NewJob for broker service: %w", err)
-			ae.SysLog.Error(err)
 			return err
 		}
 
@@ -126,6 +132,7 @@ func prepareExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	if (ae.Cfg.Auth()).RootDirCreation {
 		if err := rootDirManagement(ae.Auth); err != nil {
 			err = errorhandling.NewAuthError(fmt.Errorf("error managaing base directory: %w", err))
+			ae.SysLog.Error(err)
 			errorhandling.MessageError(c, ae.Msg, err)
 			sysExit()
 		}
@@ -133,7 +140,7 @@ func prepareExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 
 	if err := ae.Runner.PipeOutput(""); err != nil {
 		errMsg := fmt.Sprintf("Error executing prepare_exec: %s", err.Error())
-		ae.SysLog.Debug(errMsg)
+		ae.SysLog.Error(errMsg)
 		preparations.StdError(c, errMsg, ae.Msg, buildExit)
 		sysExit()
 	}
