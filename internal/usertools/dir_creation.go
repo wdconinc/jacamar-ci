@@ -65,7 +65,17 @@ func verifyBasePermissions(dir string) error {
 		)
 	}
 
-	if info.Mode().String() != "drwx------" {
+	// check that this is definitely a directory
+	if !info.IsDir() {
+		return fmt.Errorf(
+			"%s is not a directory, this must be manually addressed",
+			dir,
+		)
+	}
+
+	// check the lower 6 bits and fail if any are set
+	// the lower 6 bits represent group/world permissions (see https://pkg.go.dev/io/fs#FileMode)
+	if info.Mode() & 0077 != 0 {
 		return fmt.Errorf(
 			"invalid permissions detected on directory %s (%s), this must be manually addressed",
 			dir,
