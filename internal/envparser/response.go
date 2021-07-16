@@ -63,7 +63,7 @@ func responseFlow(req RequiredEnv, c arguments.ConcreteArgs, opts configure.Opti
 		// In cases of failures attempted user influence implied, error should be conveyed to user
 		// during the config_exec stage, repetition of error message will only clutter system logging.
 		log.Println(fmt.Sprintf(
-			"Please correct you CI job before proceeding: %s",
+			"Please correct your CI job before proceeding: %s",
 			err.Error(),
 		))
 	}
