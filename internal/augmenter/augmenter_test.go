@@ -43,7 +43,7 @@ func TestRules_JobScript(t *testing.T) {
 			},
 		},
 		"existing prepare_script, ensure no changes are made currently": {
-			filepath: "../../test/testdata/job-scripts/ci/prepare_script",
+			filepath: "../../test/testdata/job-scripts/prepare_script",
 			stage:    "prepare_script",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -59,7 +59,7 @@ exit 0
 			},
 		},
 		"identify and remove target redacted environment variables only": {
-			filepath: "../../test/testdata/job-scripts/ci/redactedenvvar_test",
+			filepath: "../../test/testdata/job-scripts/redactedenvvar_test",
 			stage:    "after_script",
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -88,7 +88,7 @@ exit 0
 			},
 		},
 		"verify GIT_ASKPASS variable set for job script": {
-			filepath: "../../test/testdata/job-scripts/ci/askpass_test",
+			filepath: "../../test/testdata/job-scripts/askpass_test",
 			stage:    "build_script",
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -119,7 +119,7 @@ exit 0
 			},
 		},
 		"modify get_sources scripts to remove token from URLs": {
-			filepath: "../../test/testdata/job-scripts/13.0.0/get_sources",
+			filepath: "../../test/testdata/job-scripts/get_sources",
 			stage:    "get_sources",
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -146,7 +146,7 @@ exit 0
 			},
 		},
 		"ensure that --token has been removed from artifact command": {
-			filepath: "../../test/testdata/job-scripts/13.0.0/get_sources",
+			filepath: "../../test/testdata/job-scripts/get_sources",
 			stage:    "download_artifacts",
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -166,7 +166,7 @@ exit 0
 			},
 		},
 		"verify GIT_ASKPASS variable set for job step_script": {
-			filepath: "../../test/testdata/job-scripts/ci/askpass_test",
+			filepath: "../../test/testdata/job-scripts/askpass_test",
 			stage:    "step_script",
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -220,7 +220,7 @@ func Test_openScript(t *testing.T) {
 			},
 		},
 		"simple, existing prepare_script": {
-			filepath: "../../test/testdata/job-scripts/13.0.0/prepare_script",
+			filepath: "../../test/testdata/job-scripts/prepare_script",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -434,7 +434,7 @@ func TestLoginShellScript(t *testing.T) {
 			},
 		},
 		"update simple example script": {
-			file: "../../test/testdata/job-scripts/ci/prepare_script",
+			file: "../../test/testdata/job-scripts/prepare_script",
 			prepFile: func(t *testing.T, s string) string {
 				newFile := t.TempDir() + "/job.bash"
 				cmd := exec.Command("cp", s, newFile)

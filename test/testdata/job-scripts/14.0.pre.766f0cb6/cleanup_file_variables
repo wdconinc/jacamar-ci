@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-
-set -eo pipefail
-set +o noclobber
-: | eval $'$\'rm\' "-f" "/tmp/user/runner-scratch.tmp/CI_SERVER_TLS_CA_FILE"\n'
-exit 0
