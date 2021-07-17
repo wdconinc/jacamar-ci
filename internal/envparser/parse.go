@@ -51,7 +51,7 @@ var v *validator.Validate
 // be trusted during subsequent stages/processes.
 type RequiredEnv struct {
 	JobID        string `key:"CUSTOM_ENV_CI_JOB_ID"  validate:"number"`
-	JobToken     string `key:"CUSTOM_ENV_CI_JOB_TOKEN"  validate:"gitlabToken"`
+	JobToken     string `key:"CUSTOM_ENV_CI_JOB_TOKEN"  validate:"authToken,max=64"`
 	ConcurrentID string `key:"CUSTOM_ENV_CI_CONCURRENT_ID"  validate:"number,max=5"`
 	RunnerShort  string `key:"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN"  validate:"authToken,len=8"`
 	ServerURL    string `key:"CUSTOM_ENV_CI_SERVER_URL" validate:"url"`

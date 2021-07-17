@@ -75,7 +75,7 @@ func verifyBasePermissions(dir string) error {
 
 	// check the lower 6 bits and fail if any are set
 	// the lower 6 bits represent group/world permissions (see https://pkg.go.dev/io/fs#FileMode)
-	if info.Mode() & 0077 != 0 {
+	if info.Mode()&0077 != 0 {
 		return fmt.Errorf(
 			"invalid permissions detected on directory %s (%s), this must be manually addressed",
 			dir,
