@@ -47,7 +47,7 @@ func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecu
 		return nil, fmt.Errorf("unable to establish Configurer: %w", err)
 	}
 
-	env, err := newExecutorEnv(stateReq(c))
+	env, err := newExecutorEnv(stateReq(c), c, cfg.Options())
 	if err != nil {
 		return nil, fmt.Errorf("unable to identify ExecutorEnv: %w", err)
 	}
@@ -111,8 +111,12 @@ func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
 	return configure.NewConfig(configure.EnvVariable)
 }
 
-func newExecutorEnv(stateful bool) (env envparser.ExecutorEnv, err error) {
-	env, err = envparser.Fetcher(stateful)
+func newExecutorEnv(
+	stateful bool,
+	c arguments.ConcreteArgs,
+	opt configure.Options,
+) (env envparser.ExecutorEnv, err error) {
+	env, err = envparser.Fetcher(stateful, c, opt)
 	if err != nil {
 		return envparser.ExecutorEnv{}, fmt.Errorf(
 			"unable to parse runner environment: %w", err,

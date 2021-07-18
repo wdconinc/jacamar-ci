@@ -28,6 +28,7 @@ series:
       - auth.config-variable-invalid
       - auth.config-root-dir-creation
       - auth.config-runas-datadir
+      - auth.config-server-response-invalid
 
   auth-prepare-exec:
     depends_on: ['auth-config-exec']
@@ -68,6 +69,7 @@ series:
       - auth.cleanup-bad-runas-checksum
       - auth.cleanup-valid-federation
       - auth.cleanup-failed-jwt
+      - auth.cleanup-server-response-invalid
 
   auth-scope-verify:
     depends_on: ['auth-cleanup-exec']

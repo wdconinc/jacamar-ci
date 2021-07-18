@@ -1,5 +1,10 @@
 # Jacamar CI
 
+**IMPORTANT** Development branch is currently in active development in order
+to function with upstream official release `14.1+`. To test desired functionality
+you will be required to either build from source or install the official
+[nightly build](https://docs.gitlab.com/runner/install/bleeding-edge.html).
+
 [![pipeline status](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/pipeline.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop)
 [![coverage report](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/coverage.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop)
 [![Go Report Card](https://goreportcard.com/badge/gitlab.com/ecp-ci/jacamar-ci)](https://goreportcard.com/report/gitlab.com/ecp-ci/jacamar-ci)
@@ -25,7 +30,7 @@ If new to Jacamar CI we recommend viewing the
 before continuing. This hands-on tutorial will only take ~15 minutes. It will
 provide you with a basic introduction to deployment, configuration of the
 custom executor, and provide an easy to manage process to testing the majority
-of functionality safely with a container/virtual environment.
+of functionality safely with a container/virtual-environment.
 
 ### Installation
 
@@ -47,27 +52,11 @@ make build
 make install PREFIX=/usr/local
 ```
 
-The official GitLab Runner supports the custom executor with their releases;
-however, there is a [minor patch](https://gitlab.com/ecp-ci/jacamar-ci/-/blob/develop/build/package/rpm/patches/runner_trusted.patch)
-required in order to establish a minimal set of trusted (cannot
-be influenced by the user) job variables. As such you will also need to build
-and install a patched version of the runner. To best support this temporary
-process we provided a runner RPM and have also created a local
-[Spack](https://spack.io/) repository:
-
-```Console
-spack repo add $(pwd)/build/package/Spack/jacamar-repo
-spack install gitlab-runner+jacamar
-```
-
-Following the above commands will create a `gitlab-runner` package you can use
-for testing. Remember in our case the version of the runner only matters
-with regard to the `gitlab-runner run` command (though there will need to
-be a runner available on the user's `PATH` for pipelines involving
-artifacts/caching).
-
-Please note that once this project is ready for production we aim to completely
-remove  all modifications to the runner and simply conform to an upstream release.
+Though the custom executor has been officially supported through the GitLab
+Runner for several major releases, due to required functionality Jacamar CI
+necessitates the use of upstream runner version `14.1+`. Please see the
+[official releases](https://packages.gitlab.com/runner/gitlab-runner) to
+obtain your required version.
 
 ### Configuration
 

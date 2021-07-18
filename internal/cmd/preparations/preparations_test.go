@@ -4,6 +4,7 @@ import (
 	"context"
 	"io/ioutil"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -99,15 +100,18 @@ func TestStdError(t *testing.T) {
 }
 
 func TestJobContext(t *testing.T) {
+	respFile := filepath.Clean("../../../test/testdata/valid_job_response.json")
+
 	workingContext := map[string]string{
-		"TRUSTED_CI_CONCURRENT_PROJECT_ID":     "1",
-		"TRUSTED_CI_JOB_ID":                    "123",
-		"TRUSTED_CI_JOB_TOKEN":                 "JoBt0k3n",
-		"TRUSTED_CI_RUNNER_SHORT_TOKEN":        "abc",
-		"TRUSTED_CI_BUILDS_DIR":                "/gitlab/builds",
-		"TRUSTED_CI_CACHE_DIR":                 "/gitlab/cache",
-		envparser.UserEnvPrefix + "CI_JOB_JWT": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
-		"TRUSTED_CI_SERVER_URL":                "gitlab.url",
+		envparser.UserEnvPrefix + "CI_CONCURRENT_ID":      "1",
+		envparser.UserEnvPrefix + "CI_JOB_ID":             "123",
+		envparser.UserEnvPrefix + "CI_JOB_TOKEN":          "abc123efg456hij789kl",
+		envparser.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": "abcd1234",
+		envparser.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  "user/ci-json-example",
+		envparser.UserEnvPrefix + "GITLAB_USER_LOGIN":     "user",
+		envparser.UserEnvPrefix + "CI_SERVER_URL":         "https://gitlab.example.com",
+		envparser.UserEnvPrefix + "CI_JOB_JWT":            "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwiam9iX2lkIjoiMTIzIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZF91c2VyIiwiYXV0aF90b2tlbiI6InRvazNuIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.WHWvWckMj-ZaK6tolpKCs4XJtlVwmSdnmyTk5F3Aqw4hHK-tzk9JrfLf1MeWtXpU1H2ZTUTCKjD57wYBZsLoy5sHySd5cny_ao_MwJMbsE7s9pKEilr_4o4S57aL9-2pD56jt4w1lezgic9gQXxjCXuiPVNpCZqixUPimZ2lD3Vm1Hy2PTc8lTlHozKtdq8pttvBA1TlgiDOMxmn0DaPdFs59iBhvaGCeWhB3ZMcARDtOQxtwhBHo0Th9gquGxXxDCYoxI6c_lNhWoAlSeD3fbWp_oT8XjEb5V5se7-plxOHaJSWaWPkw6Kx17T1VyvH9ddY17HBEW7crGIYiYrGHw",
+		"JOB_RESPONSE_FILE":                               respFile,
 	}
 
 	tests := map[string]prepTests{

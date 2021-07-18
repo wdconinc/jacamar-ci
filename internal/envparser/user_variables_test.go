@@ -11,8 +11,8 @@ import (
 
 func TestTrustJobToken(t *testing.T) {
 	t.Run("verify CI_JOB_TOKEN retrieved", func(t *testing.T) {
-		os.Setenv("TRUSTED_CI_JOB_TOKEN", "T0k3n")
-		defer os.Unsetenv("TRUSTED_CI_JOB_TOKEN")
+		_ = os.Setenv("TRUSTED_CI_JOB_TOKEN", "T0k3n")
+		defer func() { _ = os.Unsetenv("TRUSTED_CI_JOB_TOKEN") }()
 
 		got := TrustJobToken()
 		assert.Equal(t, "T0k3n", got)
@@ -92,6 +92,51 @@ func TestGitTrace(t *testing.T) {
 
 			if tt.assertBoolean != nil {
 				tt.assertBoolean(t, got)
+			}
+		})
+	}
+}
+
+func Test_verifyJWTFormat(t *testing.T) {
+	tests := map[string]envTests{
+		// a present but blank CI_JOB_JWT should fail
+		"Blank CI_JOB_JWT": {
+			targetEnv: map[string]string{
+				UserEnvPrefix + "CI_JOB_JWT": "",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "non-standard CI_JOB_JWT detected in environment, do not change this variable")
+			},
+		},
+		// see https://datatracker.ietf.org/doc/html/rfc7519#appendix-A.1 for valid encrypted JWT format
+		// gitlab jwts should be encoded and include header, payload, signature
+		"Valid CI_JOB_JWT": {
+			targetEnv: map[string]string{
+				UserEnvPrefix + "CI_JOB_JWT": validJWT,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"Invalid CI_JOB_JWT": {
+			targetEnv: map[string]string{
+				UserEnvPrefix + "CI_JOB_JWT": "{\"jti\": \"c82eeb0c-5c6f-4a33-abf5-4c474b92b558\"}",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "non-standard CI_JOB_JWT detected in environment, do not change this variable")
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			jacamartst.SetEnv(tt.targetEnv)
+			defer jacamartst.UnsetEnv(tt.targetEnv)
+
+			_, err := verifyJWTFormat()
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
 			}
 		})
 	}

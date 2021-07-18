@@ -1,0 +1,709 @@
+{
+  "id": 123,
+  "token": "abc123efg456hij789kl",
+  "allow_git_fetch": true,
+  "job_info": {
+    "name": "test-job",
+    "stage": "test",
+    "project_id": 2002,
+    "project_name": "CI JSON Example"
+  },
+  "git_info": {
+    "repo_url": "https://gitlab-ci-token:abc123efg456hij789kl@gitlab.example.com/user/ci-json-example.git",
+    "ref": "test",
+    "sha": "afb1f408e8d72a8379edb213ae067c2f08e4d221",
+    "before_sha": "0000000000000000000000000000000000000000",
+    "ref_type": "branch",
+    "refspecs": [
+      "+afb1f408e8d72a8379edb213ae067c2f08e4d221:refs/pipelines/456",
+      "+refs/heads/test:refs/remotes/origin/test"
+    ],
+    "depth": 50
+  },
+  "runner_info": {
+    "timeout": 3600
+  },
+  "variables": [
+    {
+      "key": "CI_PIPELINE_ID",
+      "value": "82078",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PIPELINE_URL",
+      "value": "https://gitlab.example.com/user/ci-json-example/-/pipelines/82078",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_JOB_ID",
+      "value": "123",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_JOB_URL",
+      "value": "https://gitlab.example.com/user/ci-json-example/-/jobs/123",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_JOB_TOKEN",
+      "value": "abc123efg456hij789kl",
+      "public": false,
+      "file": false,
+      "masked": true,
+      "raw": false
+    },
+    {
+      "key": "CI_JOB_STARTED_AT",
+      "value": "2021-07-06T14:25:16-04:00",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_BUILD_ID",
+      "value": "123",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_BUILD_TOKEN",
+      "value": "abc123efg456hij789kl",
+      "public": false,
+      "file": false,
+      "masked": true,
+      "raw": false
+    },
+    {
+      "key": "CI_REGISTRY_USER",
+      "value": "gitlab-ci-token",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_REGISTRY_PASSWORD",
+      "value": "abc123efg456hij789kl",
+      "public": false,
+      "file": false,
+      "masked": true,
+      "raw": false
+    },
+    {
+      "key": "CI_REPOSITORY_URL",
+      "value": "https://gitlab-ci-token:abc123efg456hij789kl@gitlab.example.com/user/ci-json-example.git",
+      "public": false,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_DEPENDENCY_PROXY_USER",
+      "value": "gitlab-ci-token",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_DEPENDENCY_PROXY_PASSWORD",
+      "value": "abc123efg456hij789kl",
+      "public": false,
+      "file": false,
+      "masked": true,
+      "raw": false
+    },
+    {
+      "key": "CI_JOB_JWT",
+      "value": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwiam9iX2lkIjoiMTIzIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZF91c2VyIiwiYXV0aF90b2tlbiI6InRvazNuIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.WHWvWckMj-ZaK6tolpKCs4XJtlVwmSdnmyTk5F3Aqw4hHK-tzk9JrfLf1MeWtXpU1H2ZTUTCKjD57wYBZsLoy5sHySd5cny_ao_MwJMbsE7s9pKEilr_4o4S57aL9-2pD56jt4w1lezgic9gQXxjCXuiPVNpCZqixUPimZ2lD3Vm1Hy2PTc8lTlHozKtdq8pttvBA1TlgiDOMxmn0DaPdFs59iBhvaGCeWhB3ZMcARDtOQxtwhBHo0Th9gquGxXxDCYoxI6c_lNhWoAlSeD3fbWp_oT8XjEb5V5se7-plxOHaJSWaWPkw6Kx17T1VyvH9ddY17HBEW7crGIYiYrGHw",
+      "public": false,
+      "file": false,
+      "masked": true,
+      "raw": false
+    },
+    {
+      "key": "CI_JOB_NAME",
+      "value": "test-job",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_JOB_STAGE",
+      "value": "test",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_NODE_TOTAL",
+      "value": "1",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_BUILD_NAME",
+      "value": "test-job",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_BUILD_STAGE",
+      "value": "test",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI",
+      "value": "true",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "GITLAB_CI",
+      "value": "true",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_SERVER_URL",
+      "value": "https://gitlab.example.com",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_SERVER_HOST",
+      "value": "gitlab.example.com",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_SERVER_PORT",
+      "value": "443",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_SERVER_PROTOCOL",
+      "value": "https",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_SERVER_NAME",
+      "value": "GitLab",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_SERVER_VERSION",
+      "value": "13.10.0-ee",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_SERVER_VERSION_MAJOR",
+      "value": "13",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_SERVER_VERSION_MINOR",
+      "value": "10",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_SERVER_VERSION_PATCH",
+      "value": "0",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_SERVER_REVISION",
+      "value": "0d2d9558dba",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "GITLAB_FEATURES",
+      "value": "audit_events,blocked_issues,board_iteration_lists,code_owners,code_review_analytics,contribution_analytics,description_diffs,elastic_search,full_codequality_report,group_activity_analytics,group_bulk_edit,group_webhooks,group_level_devops_adoption,instance_level_devops_adoption,issuable_default_templates,issue_weights,iterations,ldap_group_sync,member_lock,merge_request_approvers,milestone_charts,multiple_issue_assignees,multiple_ldap_servers,multiple_merge_request_assignees,multiple_merge_request_reviewers,project_merge_request_analytics,protected_refs_for_users,push_rules,repository_mirrors,repository_size_limit,resource_access_token,seat_link,send_emails_from_admin_area,scoped_issue_board,usage_quotas,visual_review_app,wip_limits",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PROJECT_ID",
+      "value": "2002",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PROJECT_NAME",
+      "value": "ci-json-example",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PROJECT_TITLE",
+      "value": "CI JSON Example",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PROJECT_PATH",
+      "value": "user/ci-json-example",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PROJECT_PATH_SLUG",
+      "value": "user-ci-json-example",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PROJECT_NAMESPACE",
+      "value": "user",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PROJECT_ROOT_NAMESPACE",
+      "value": "user",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PROJECT_URL",
+      "value": "https://gitlab.example.com/user/ci-json-example",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PROJECT_VISIBILITY",
+      "value": "private",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PROJECT_REPOSITORY_LANGUAGES",
+      "value": "c,makefile",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_DEFAULT_BRANCH",
+      "value": "master",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PROJECT_CONFIG_PATH",
+      "value": ".gitlab-ci.yml",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_CONFIG_PATH",
+      "value": ".gitlab-ci.yml",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PAGES_DOMAIN",
+      "value": "example.com",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PAGES_URL",
+      "value": "http://user.example.com/ci-json-example",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_DEPENDENCY_PROXY_SERVER",
+      "value": "gitlab.example.com:443",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX",
+      "value": "gitlab.example.com:443/user/dependency_proxy/containers",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_API_V4_URL",
+      "value": "https://gitlab.example.com/api/v4",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PIPELINE_IID",
+      "value": "148",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PIPELINE_SOURCE",
+      "value": "web",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_PIPELINE_CREATED_AT",
+      "value": "2021-06-30T07:37:26-04:00",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_COMMIT_SHA",
+      "value": "afb1f408e8d72a8379edb213ae067c2f08e4d221",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_COMMIT_SHORT_SHA",
+      "value": "afb1f408",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_COMMIT_BEFORE_SHA",
+      "value": "0000000000000000000000000000000000000000",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_COMMIT_REF_NAME",
+      "value": "test",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_COMMIT_REF_SLUG",
+      "value": "test",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_COMMIT_BRANCH",
+      "value": "test",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_COMMIT_MESSAGE",
+      "value": "Update .gitlab-ci.yml",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_COMMIT_TITLE",
+      "value": "Update .gitlab-ci.yml",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_COMMIT_DESCRIPTION",
+      "value": "",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_COMMIT_REF_PROTECTED",
+      "value": "false",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_COMMIT_TIMESTAMP",
+      "value": "2021-06-28T16:16:48+00:00",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_BUILD_REF",
+      "value": "afb1f408e8d72a8379edb213ae067c2f08e4d221",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_BUILD_BEFORE_SHA",
+      "value": "0000000000000000000000000000000000000000",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_BUILD_REF_NAME",
+      "value": "test",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_BUILD_REF_SLUG",
+      "value": "test",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_RUNNER_ID",
+      "value": "5686",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_RUNNER_DESCRIPTION",
+      "value": "CE Shell Test",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "CI_RUNNER_TAGS",
+      "value": "ce-test, shell",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "GIT_SUBMODULE_STRATEGY",
+      "value": "recursive",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "GIT_TRACE",
+      "value": "0",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "GITLAB_USER_ID",
+      "value": "334",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "GITLAB_USER_EMAIL",
+      "value": "user@example.com",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "GITLAB_USER_LOGIN",
+      "value": "user",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    },
+    {
+      "key": "GITLAB_USER_NAME",
+      "value": "User Name",
+      "public": true,
+      "file": false,
+      "masked": false,
+      "raw": false
+    }
+  ],
+  "steps": [
+    {
+      "name": "script",
+      "script": [
+        "date",
+        "sleep 60"
+      ],
+      "timeout": 3600,
+      "when": "on_success",
+      "allow_failure": false
+    },
+    {
+      "name": "after_script",
+      "script": [
+        "hostname"
+      ],
+      "timeout": 3600,
+      "when": "always",
+      "allow_failure": true
+    }
+  ],
+  "image": {
+    "name": ""
+  },
+  "services": [],
+  "artifacts": null,
+  "cache": [],
+  "credentials": [
+    {
+      "type": "registry",
+      "url": "gitlab.example.com:443",
+      "username": "gitlab-ci-token",
+      "password": "abc123efg456hij789kl"
+    }
+  ],
+  "dependencies": [],
+  "features": {
+    "trace_sections": true,
+    "failure_reasons": [
+      "unknown_failure",
+      "script_failure",
+      "api_failure",
+      "stuck_or_timeout_failure",
+      "runner_system_failure",
+      "missing_dependency_failure",
+      "runner_unsupported",
+      "stale_schedule",
+      "job_execution_timeout",
+      "archived_failure",
+      "unmet_prerequisites",
+      "scheduler_failure",
+      "data_integrity_failure",
+      "forward_deployment_failure",
+      "insufficient_bridge_permissions",
+      "downstream_bridge_project_not_found",
+      "invalid_bridge_trigger",
+      "bridge_pipeline_is_child_pipeline",
+      "downstream_pipeline_creation_failed",
+      "secrets_provider_not_found",
+      "reached_max_descendant_pipelines_depth",
+      "protected_environment_failure",
+      "upstream_bridge_project_not_found",
+      "insufficient_upstream_permissions"
+    ]
+  }
+}

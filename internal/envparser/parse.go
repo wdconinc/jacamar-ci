@@ -2,7 +2,7 @@
 // in order to obtain context proved by the GitLab Runner's custom executor. The ideal scenario
 // involves fetching the ExecutorEnv structure as early as possible during the job's preparation
 // phase. Any missing required variables can lead to unexpected errors that should be avoided by
-// strictly observing any error raised as part of this package.
+// strictly observing any error raised here.
 package envparser
 
 import (
@@ -14,6 +14,11 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+
+	"github.com/go-playground/validator/v10"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
 )
 
 const (
@@ -35,70 +40,52 @@ const (
 	BuildCodePrefix = "BUILD_FAILURE_EXIT_CODE"
 	// ScriptContentsPrefix is the prefix for all environment variables set with encoded contents.
 	ScriptContentsPrefix = "JACAMAR_SCRIPT_CONTENTS_"
-	errSuffix            = "error encountered, verify GitLab-Runner meets Jacamar requirements"
+	errSuffix            = "verify GitLab-Runner version meets Jacamar CI requirements"
+	jobResponseKey       = "JOB_RESPONSE_FILE"
 )
 
-// RequiredEnv identifies and separate required variables from the CustomEnv
-// provided by the executor for easy retrieval.
+var v *validator.Validate
+
+// RequiredEnv identifies variables from the CustomEnv provided by the executor for easy retrieval.
+// During configuration Jacamar-Auth take additional steps to validate all variables so they can
+// be trusted during subsequent stages/processes.
 type RequiredEnv struct {
-	ConcurrentID string `key:"TRUSTED_CI_CONCURRENT_PROJECT_ID"`
-	JobID        string `key:"TRUSTED_CI_JOB_ID"`
-	JobToken     string `key:"TRUSTED_CI_JOB_TOKEN"`
-	RunnerShort  string `key:"TRUSTED_CI_RUNNER_SHORT_TOKEN"`
-	ServerURL    string `key:"TRUSTED_CI_SERVER_URL"`
-	CIJobJWT     string // CUSTOM_ENV_CI_JOB_JWT
+	JobID        string `key:"CUSTOM_ENV_CI_JOB_ID"  validate:"number"`
+	JobToken     string `key:"CUSTOM_ENV_CI_JOB_TOKEN"  validate:"gitlabToken"`
+	ConcurrentID string `key:"CUSTOM_ENV_CI_CONCURRENT_ID"  validate:"number,max=5"`
+	RunnerShort  string `key:"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN"  validate:"authToken,len=8"`
+	ServerURL    string `key:"CUSTOM_ENV_CI_SERVER_URL" validate:"url"`
+	CIJobJWT     string // Identified and validated separately.
 }
 
 // StatefulEnv maintains variables provided back to the runner during the configuration
-// that are then made available to subsequent stages.
+// that are then made available to subsequent stages. Some values are not required and may
+// only be present depending on your configuration.
 type StatefulEnv struct {
-	BaseDir     string `key:"JACAMAR_CI_BASE_DIR" required:"true"`      // ValidUser.BaseDir
-	BuildsDir   string `key:"JACAMAR_CI_BUILDS_DIR" required:"true"`    // ValidUser.BuildsDir
-	CacheDir    string `key:"JACAMAR_CI_CACHE_DIR" required:"true"`     // ValidUser.CacheDir
-	ScriptDir   string `key:"JACAMAR_CI_SCRIPT_DIR" required:"true"`    // ValidUser.ScriptDir
-	SharedGroup string `key:"JACAMAR_CI_SHARED_GROUP" required:"false"` // ValidUser.SharedGroup
-	Username    string `key:"JACAMAR_CI_AUTH_USERNAME" required:"true"` // ValidUser.UserName
-	BrokerToken string `key:"JACAMAR_CI_BROKER_TOKEN" required:"false"` // Brokercomms
-	ProjectPath string `key:"JACAMAR_CI_PROJECT_PATH" required:"false"` // jwt.project_path
+	// BaseDir UserContext.BaseDir - Required
+	BaseDir string `key:"JACAMAR_CI_BASE_DIR" required:"true"`
+	// BuildsDir UserContext.BuildsDir - Required
+	BuildsDir string `key:"JACAMAR_CI_BUILDS_DIR" required:"true"`
+	// CacheDir UserContext.CacheDir - Required
+	CacheDir string `key:"JACAMAR_CI_CACHE_DIR" required:"true"`
+	// ScriptDir UserContext.ScriptDir - Required
+	ScriptDir string `key:"JACAMAR_CI_SCRIPT_DIR" required:"true"`
+	// Username UserContext.UserName - Required
+	Username string `key:"JACAMAR_CI_AUTH_USERNAME" required:"true"`
+	// SharedGroup UserContext.SharedGroup - Optional
+	SharedGroup string `key:"JACAMAR_CI_SHARED_GROUP" required:"false"`
+	// BrokerToken Brokercomms - Optional
+	BrokerToken string `key:"JACAMAR_CI_BROKER_TOKEN" required:"false"`
+	// ProjectPath JWT.project_path - Optional
+	ProjectPath string `key:"JACAMAR_CI_PROJECT_PATH" required:"false"`
 }
 
-// ExecutorEnv maintains a view of all environment variables that are necessary for
-// the completion of a CI job. Please note that all variables provided to the driver
-// from the GitLab runner should remain available throughout the duration of the
-// process and can still be obtained using traditional means (e.g. os.Getenv()).
+// ExecutorEnv maintains a view of all environment variables that are necessary for the completion
+// of a CI job. Please note that all variables provided to the driver from the runner should
+// remain available throughout the duration of the process.
 type ExecutorEnv struct {
 	RequiredEnv
 	StatefulEnv
-}
-
-// Fetcher retrieves expected environment variables (required and stateful) and
-// returns them via the ExecutorEnv struct. If any missing variables are detected
-// an error message is returned. Both the build and system failures codes are NOT
-// fetched as part of this process.
-func Fetcher(stateReq bool) (ExecutorEnv, error) {
-	je := ExecutorEnv{
-		RequiredEnv: RequiredEnv{},
-		StatefulEnv: StatefulEnv{},
-	}
-
-	env := envMap()
-	if err := (&je.RequiredEnv).keyVarMapping(env); err != nil {
-		return je, err
-	}
-
-	encoded, err := verifyJWTFormat()
-	if err != nil {
-		return je, err
-	}
-	je.RequiredEnv.CIJobJWT = encoded
-
-	if stateReq {
-		if err := (&je.StatefulEnv).keyVarMapping(env); err != nil {
-			return je, err
-		}
-	}
-
-	return je, nil
 }
 
 // ExitCodes returns both the SYSTEM_FAILURE_EXIT_CODE (default: 2) and BUILD_FAILURE_EXIT_CODE
@@ -124,6 +111,23 @@ func ExitCodes() (sysExit, buildExit int) {
 	}
 
 	return
+}
+
+// SupportedPrefix ensures that the environment variable key provided has a supported prefix.
+// This should be used to avoid sharing or closely analyzing environment variables not associated
+// with the custom executor model. IMPORTANT: this does not guarantee security in cases where
+// administratively defined variables match the prefix of runner defined ones.
+func SupportedPrefix(s string) bool {
+	if strings.HasPrefix(s, UserEnvPrefix) ||
+		strings.HasPrefix(s, StatefulEnvPrefix) ||
+		strings.HasPrefix(s, ScriptContentsPrefix) ||
+		strings.HasPrefix(s, "TRUSTED_CI_") ||
+		strings.HasPrefix(s, SysCodePrefix) ||
+		strings.HasPrefix(s, BuildCodePrefix) {
+		return true
+	}
+
+	return false
 }
 
 // EstablishScriptEnv splits the contents of a CI job script according to the maximum environment
@@ -192,20 +196,33 @@ func RetrieveScriptEnv() (string, error) {
 	return string(decoded), nil
 }
 
-// SupportedPrefix ensures that the environment variable key provided has a supported prefix.
-// This should be used to avoid sharing or closely analyzing environment variables not associated
-// with the custom executor model. IMPORTANT: this does not guarantee security.
-func SupportedPrefix(s string) bool {
-	if strings.HasPrefix(s, UserEnvPrefix) ||
-		strings.HasPrefix(s, StatefulEnvPrefix) ||
-		strings.HasPrefix(s, ScriptContentsPrefix) ||
-		strings.HasPrefix(s, "TRUSTED_CI_") ||
-		strings.HasPrefix(s, SysCodePrefix) ||
-		strings.HasPrefix(s, BuildCodePrefix) {
-		return true
+// Fetcher retrieves expected environment variables (required and stateful) and returns them via
+// the ExecutorEnv struct. If any missing variables are detected (that are deemed required) an
+// error message is returned.
+func Fetcher(
+	stateReq bool,
+	c arguments.ConcreteArgs,
+	opt configure.Options,
+) (je ExecutorEnv, err error) {
+	env := envMap()
+
+	if err = (&je.RequiredEnv).keyVarMapping(env); err != nil {
+		return
+	}
+	if err = (&je.RequiredEnv).override(opt); err != nil {
+		return
+	}
+	if err = responseFlow(je.RequiredEnv, c, opt); err != nil {
+		return
 	}
 
-	return false
+	if stateReq {
+		if err = (&je.StatefulEnv).keyVarMapping(env); err != nil {
+			return
+		}
+	}
+
+	return
 }
 
 func envMap() map[string]string {
@@ -237,14 +254,25 @@ func (r *RequiredEnv) keyVarMapping(env map[string]string) error {
 		r.setRequiredEnv(field.Name, val)
 	}
 
-	return nil
+	return v.Struct(r)
 }
 
 func (r *RequiredEnv) setRequiredEnv(field, value string) {
-	v := reflect.ValueOf(r).Elem().FieldByName(field)
-	if v.IsValid() {
-		v.SetString(value)
+	val := reflect.ValueOf(r).Elem().FieldByName(field)
+	if val.IsValid() {
+		val.SetString(value)
 	}
+}
+
+func (r *RequiredEnv) override(opt configure.Options) error {
+	if opt.General.GitLabServer != "" {
+		r.ServerURL = opt.General.GitLabServer
+	}
+
+	encoded, err := verifyJWTFormat()
+	r.CIJobJWT = encoded
+
+	return err
 }
 
 func (s *StatefulEnv) keyVarMapping(env map[string]string) error {
@@ -271,4 +299,11 @@ func (s *StatefulEnv) setRequiredEnv(field, value string) {
 	if v.IsValid() {
 		v.SetString(value)
 	}
+}
+
+func init() {
+	v = validator.New()
+	_ = v.RegisterValidation("gitlabToken", rules.CheckGitLabToken)
+	_ = v.RegisterValidation("authToken", rules.CheckAuthToken)
+	_ = v.RegisterValidation("jwt", rules.CheckJWT)
 }

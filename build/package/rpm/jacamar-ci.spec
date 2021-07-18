@@ -27,7 +27,7 @@ BuildRequires:  libseccomp
 BuildRequires:  make
 
 Requires:       bash
-Requires:       gitlab-runner-ecp
+Requires:       gitlab-runner
 
 %global jac /opt/jacamar
 
