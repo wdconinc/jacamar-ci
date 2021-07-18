@@ -3,16 +3,14 @@ package usertools
 import (
 	"errors"
 	"fmt"
+	"github.com/golang/mock/gomock"
+	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"io/ioutil"
 	"os"
 	"os/user"
 	"testing"
-
-	"github.com/golang/mock/gomock"
-	"github.com/stretchr/testify/assert"
-
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 )
 
 type dirTests struct {
@@ -115,7 +113,18 @@ func TestCreateDirectories(t *testing.T) {
 func Test_verifyBasePermissions(t *testing.T) {
 	goodDir, _ := ioutil.TempDir(t.TempDir(), "ci-permissions")
 	badPerm, _ := ioutil.TempDir(t.TempDir(), "bad-permissions")
-	_ = os.Chmod(badPerm, 0706) // Bypass syscall to umask
+	chmodErr := os.Chmod(badPerm, 0706) // Bypass syscall to umask
+	assert.NoError(t, chmodErr)
+
+	// allow setgid
+	goodPerm, _ := ioutil.TempDir(t.TempDir(), "good-permissions")
+	chmodErr = os.Chmod(goodPerm, 0700 | os.ModeSetgid) // Bypass syscall to umask
+	assert.NoError(t, chmodErr)
+
+	// create a temporary file to make sure it fails the directory test
+	badFile, err := ioutil.TempFile("", "not-a-dir")
+	assert.NoError(t, err)
+	badFilePath := badFile.Name()
 
 	tests := map[string]dirTests{
 		"correct directory permissions found": {
@@ -163,6 +172,25 @@ func Test_verifyBasePermissions(t *testing.T) {
 		},
 		"nested directory does not exist": {
 			dir: goodDir + "/builds/test",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"file provided": {
+			dir: badFilePath,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(
+					t,
+					err,
+					fmt.Sprintf(
+						"%s is not a directory, this must be manually addressed",
+						badFilePath,
+					),
+				)
+			},
+		},
+		"allow setgid": {
+			dir: goodPerm,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
