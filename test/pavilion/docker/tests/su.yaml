@@ -22,6 +22,7 @@ _cfg-env:
       CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
       CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_default}}'
+      CUSTOM_ENV_CI_RUNNER_VERSION: '14.2.0-rc1'
       SYSTEM_FAILURE_EXIT_CODE: 2
       BUILD_FAILURE_EXIT_CODE: 1
       JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'

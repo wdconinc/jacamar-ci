@@ -29,6 +29,7 @@ series:
       - auth.config-root-dir-creation
       - auth.config-runas-datadir
       - auth.config-server-response-invalid
+      - auth.config-runner-version-error
 
   auth-prepare-exec:
     depends_on: ['auth-config-exec']

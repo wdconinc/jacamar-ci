@@ -116,6 +116,8 @@ func CheckDirectory(v validator.FieldLevel) bool {
 	return matched
 }
 
+// CheckPipelineSource verifies the structure of a CI_PIPELINE_SOURCE string and no potentially
+// illegal characters. The string itself is not checked ot ensure it is recognized as a source.
 func CheckPipelineSource(v validator.FieldLevel) bool {
 	matched, _ := regexp.MatchString(
 		`^[a-z_]*$`,
