@@ -95,8 +95,9 @@ func (a *AbstractExecutor) Cleanup() {
 func (a *AbstractExecutor) printPrepareMessage() string {
 	var sb strings.Builder
 
-	sb.WriteString("Targeting " + a.Cfg.General().Executor + " execution\n")
+	sb.WriteString(a.Cfg.PrepareNotification(a.Auth.CIUser().ScriptDir))
 	sb.WriteString(a.Auth.PrepareNotification())
+
 	stamp := time.Now().Format("2006-01-02 15:04:05")
 	sb.WriteString("Local time: " + stamp + "\n")
 

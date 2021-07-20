@@ -32,20 +32,6 @@ func (m *MockExecutor) EXPECT() *MockExecutorMockRecorder {
 	return m.recorder
 }
 
-// Prepare mocks base method
-func (m *MockExecutor) Prepare() error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Prepare")
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// Prepare indicates an expected call of Prepare
-func (mr *MockExecutorMockRecorder) Prepare() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Prepare", reflect.TypeOf((*MockExecutor)(nil).Prepare))
-}
-
 // Run mocks base method
 func (m *MockExecutor) Run() error {
 	m.ctrl.T.Helper()
@@ -58,18 +44,4 @@ func (m *MockExecutor) Run() error {
 func (mr *MockExecutorMockRecorder) Run() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Run", reflect.TypeOf((*MockExecutor)(nil).Run))
-}
-
-// Cleanup mocks base method
-func (m *MockExecutor) Cleanup() error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Cleanup")
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// Cleanup indicates an expected call of Cleanup
-func (mr *MockExecutorMockRecorder) Cleanup() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Cleanup", reflect.TypeOf((*MockExecutor)(nil).Cleanup))
 }

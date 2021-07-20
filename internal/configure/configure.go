@@ -16,11 +16,12 @@ const (
 // Configurer implements an interface for loading and interacting with the the executor's
 // configuration and subsequent Options structure.
 type Configurer interface {
-	PrepareState(bool) (string, error)
 	Options() Options
 	General() General
 	Auth() Auth
 	Batch() Batch
+	PrepareNotification(string) string
+	PrepareState(bool) (string, error)
 }
 
 // RunAs represents configuration of the RunAs (e.g. service user) to affect
