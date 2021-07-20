@@ -5,15 +5,16 @@
 
 import os
 import re
+
 from spack import *
 
 
 class JacamarCi(MakefilePackage):
     """HPC focused CI/CD driver for the GitLab custom executor."""
 
-    homepage = "https://gitlab.com/ecp-ci/jacamar-ci"
-    url      = "https://gitlab.com/ecp-ci/jacamar-ci/-/archive/v0.5.0/jacamar-ci-v0.5.0.tar.gz"
-    git      = "https://gitlab.com/ecp-ci/jacamar-ci.git"
+    homepage = 'https://gitlab.com/ecp-ci/jacamar-ci'
+    url = 'https://gitlab.com/ecp-ci/jacamar-ci/-/archive/v0.5.0/jacamar-ci-v0.5.0.tar.gz'
+    git = 'https://gitlab.com/ecp-ci/jacamar-ci.git'
 
     maintainers = ['paulbry', 'akavalur']
     executables = ['jacamar', 'jacamar-auth']
@@ -21,10 +22,10 @@ class JacamarCi(MakefilePackage):
     version('develop', branch='develop')
     version('main', branch='main')
 
-    depends_on('go@1.16:', type=('build'))
-    depends_on('pkgconfig',type=('build'))
-    depends_on('libseccomp@2.3.3', type=('run'))
-    depends_on('gitlab-runner', type=('run'))
+    depends_on('go@1.16:', type='build')
+    depends_on('pkgconfig',type='build')
+    depends_on('libseccomp@2.3.3', type='run')
+    depends_on('gitlab-runner', type='run')
     
     conflicts('platform=darwin', msg='Jacamar CI does not support MacOS')
     

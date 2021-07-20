@@ -15,11 +15,11 @@ popd
 
 source spack/share/spack/setup-env.sh
 
-pushd ${CI_PROJECT_DIR}/test/spack/gitlab
-    spack env activate .
-    spack repo add ${CI_PROJECT_DIR}/build/package/spack/jacamar-repo
-    spack external find git go tar
-    spack install --fail-fast jacamar-ci ^gitlab-runner+jacamar
-    spack test run
-    spack test results -l
-popd
+spack env create ci-test
+spack cd -e ci-test
+spack env activate .
+spack repo add ${CI_PROJECT_DIR}/build/package/spack/jacamar-repo
+spack external find git go tar
+spack install --fail-fast jacamar-ci
+spack test run
+spack test results -l

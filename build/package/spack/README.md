@@ -31,6 +31,4 @@ jacamar-ci@develop%gcc@9.3.0 arch=linux-pop20-zen2
             ^libiconv@1.16%gcc@9.3.0 arch=linux-pop20-zen2
 ```
 
-The `+jacamar` variant for the GitLab runner will apply the required patch.
-
 To remove the repository simply `spack repo remove jacamar-repo`.

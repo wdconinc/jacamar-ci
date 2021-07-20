@@ -7,7 +7,7 @@
       - rpmbuild/SRPMS
     expire_in: 1 day
 
-centos7-jacamar-x86_64:
+centos7-std-x86_64:
   <<: *packages-jobs
   extends:
     - .package-stage
@@ -15,21 +15,21 @@ centos7-jacamar-x86_64:
   script:
     - make rpm-ci
 
-fedora-jacamar-x86_64:
+centos7-caps-x86_64:
+  <<: *packages-jobs
+  extends:
+    - .package-stage
+    - .centos7-go
+  script:
+    - make rpm-caps-ci
+
+fedora-std-x86_64:
   <<: *packages-jobs
   extends:
     - .package-stage
     - .fedora-go
   script:
     - make rpm-ci
-
-rpm-runner-x86_64:
-  <<: *packages-jobs
-  extends:
-    - .package-stage
-    - .centos7-go
-  script:
-    - make runner-rpm-ci
 
 spack-x86_64:
   extends:

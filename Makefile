@@ -15,11 +15,20 @@ ifeq ($(PREFIX),)
 endif
 INSTALL_PREFIX := $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
 
-# Container images
+# CI/CD Variables used in local scripts
+ifeq ($(CI_PROJECT_DIR),)
+	export CI_PROJECT_DIR=${ROOT_DIR}
+endif
+ifeq ($(CI_PROJECT_NAME),)
+	export CI_PROJECT_NAME="jacamar-ci"
+endif
+
+# Container images and RPMs
 export BUILD_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16.5
 export PAVILION_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:1.16.5
 export SLURM_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/slurm-tester:20.11.3
 export GO_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/go-tester:1.16.5
+export JACAMAR_CI_RPM_SPEC=build/package/rpm/standard-release/jacamar-ci.spec
 
 # Version variables.
 GITCOMMIT := $(shell ./test/scripts/gitcommit.bash)
@@ -103,18 +112,21 @@ release: #P Generate release RPM directory/tar locally.
 	$(MAKE) clean
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash release
 
-.PHONY: runner-rpm-ci
-runner-rpm-ci: #P Generate RPM directory/tar for GitLab-Runner during CI workflow.
-	bash ./test/scripts/package/runner-rpm.bash ci
+.PHONY: rpm-caps-ci
+rpm-ci-alcf: #P Generate RPM directory/tar during CI workflow only for runner deployments with capabilities.
+	$(MAKE) rpm-ci JACAMAR_CI_RPM_SPEC="build/package/rpm/runner-capabilities/jacamar-ci.spec"
 
-.PHONY: runner-docker
-runner-docker: #P Generate RPM directory/tar for GitLab-Runner via Docker container.
-	bash ./test/scripts/package/runner-rpm.bash docker
+.PHONY: rpm-caps-docker
+rpm-docker-alcf: #P Generate RPM directory/tar via Docker container for runner deployments with capabilities.
+	$(MAKE) rpm-docker JACAMAR_CI_RPM_SPEC="build/package/rpm/runner-capabilities/jacamar-ci.spec"
 
-.PHONY: runner-release
-runner-release: #P Generate release RPM for GitLab-Runner directory/tar locally.
-	$(MAKE) clean
-	bash ./test/scripts/package/runner-rpm.bash release
+.PHONY: release-caps
+release-alcf: #P Generate release RPM directory/tar locally for runner deployments with capabilities.
+	$(MAKE) release JACAMAR_CI_RPM_SPEC="build/package/rpm/runner-capabilities/jacamar-ci.spec"
+
+.PHONY: spack-ci
+spack-ci: #P Test Spack packages during CI workflow only.
+	bash ./test/scripts/package/spack-ci.bash
 
 ###########
 # Testing #
