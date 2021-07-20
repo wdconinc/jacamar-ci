@@ -33,21 +33,6 @@ func (m *MockConfigurer) EXPECT() *MockConfigurerMockRecorder {
 	return m.recorder
 }
 
-// PrepareState mocks base method
-func (m *MockConfigurer) PrepareState(arg0 bool) (string, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PrepareState", arg0)
-	ret0, _ := ret[0].(string)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// PrepareState indicates an expected call of PrepareState
-func (mr *MockConfigurerMockRecorder) PrepareState(arg0 interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrepareState", reflect.TypeOf((*MockConfigurer)(nil).PrepareState), arg0)
-}
-
 // Options mocks base method
 func (m *MockConfigurer) Options() configure.Options {
 	m.ctrl.T.Helper()
@@ -102,4 +87,33 @@ func (m *MockConfigurer) Batch() configure.Batch {
 func (mr *MockConfigurerMockRecorder) Batch() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Batch", reflect.TypeOf((*MockConfigurer)(nil).Batch))
+}
+
+// PrepareNotification mocks base method
+func (m *MockConfigurer) PrepareNotification(arg0 string) string {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PrepareNotification", arg0)
+	ret0, _ := ret[0].(string)
+	return ret0
+}
+
+// PrepareNotification indicates an expected call of PrepareNotification
+func (mr *MockConfigurerMockRecorder) PrepareNotification(arg0 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrepareNotification", reflect.TypeOf((*MockConfigurer)(nil).PrepareNotification), arg0)
+}
+
+// PrepareState mocks base method
+func (m *MockConfigurer) PrepareState(arg0 bool) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PrepareState", arg0)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PrepareState indicates an expected call of PrepareState
+func (mr *MockConfigurerMockRecorder) PrepareState(arg0 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrepareState", reflect.TypeOf((*MockConfigurer)(nil).PrepareState), arg0)
 }

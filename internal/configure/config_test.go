@@ -22,7 +22,7 @@ func TestNewConfig(t *testing.T) {
 		assert.NoError(t, err, "PrepareState()")
 		assert.NotNil(t, contents, "PrepareState()")
 
-		os.Setenv(EnvVariable, contents)
+		_ = os.Setenv(EnvVariable, contents)
 	})
 
 	t.Run("Complete/valid auth config contents", func(t *testing.T) {
@@ -37,7 +37,7 @@ func TestNewConfig(t *testing.T) {
 	})
 
 	t.Run("Invalid configuration", func(t *testing.T) {
-		os.Setenv(EnvVariable, "[]")
+		_ = os.Setenv(EnvVariable, "[]")
 		_, err := NewConfig(EnvVariable)
 		assert.Error(t, err)
 	})
@@ -101,6 +101,53 @@ func Test_encode(t *testing.T) {
 		_, err := encode(opt)
 		assert.Nil(t, err)
 	})
+}
+
+func TestConfig_PrepareNotification(t *testing.T) {
+	tests := map[string]struct {
+		opt       Options
+		scriptDir string
+		want      string
+	}{
+		"minimal config notification": {
+			opt: Options{
+				General: General{
+					Executor: "shell",
+				},
+			},
+			want: `Targeting shell executor
+`,
+		},
+		"all cases for config encountered": {
+			opt: Options{
+				General: General{
+					Executor:       "slurm",
+					CustomBuildDir: true,
+					RetainLogs:     true,
+				},
+				Auth: Auth{
+					RunAs: RunAs{
+						RunAsVariable: "EXAMPLE_RUN_AS",
+					},
+				},
+			},
+			scriptDir: "/data/dir/user/scripts",
+			want: `Targeting slurm executor
+Custom builds directory enabled (set with CI_BUILDS_DIR variable)
+Job and scheduler logs retained automatically (/data/dir/user/scripts)
+RunAs service account process enabled (propose with EXAMPLE_RUN_AS variable)
+`,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			c := Config{
+				opt: tt.opt,
+			}
+			got := c.PrepareNotification(tt.scriptDir)
+			assert.Equal(t, tt.want, got)
+		})
+	}
 }
 
 func init() {
