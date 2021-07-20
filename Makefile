@@ -24,10 +24,10 @@ ifeq ($(CI_PROJECT_NAME),)
 endif
 
 # Container images and RPMs
-export BUILD_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16.5
-export PAVILION_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:1.16.5
+export BUILD_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16.6
+export PAVILION_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:1.16.6
 export SLURM_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/slurm-tester:20.11.3
-export GO_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/go-tester:1.16.5
+export GO_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/go-tester:1.16.6
 export JACAMAR_CI_RPM_SPEC=build/package/rpm/standard-release/jacamar-ci.spec
 
 # Version variables.
