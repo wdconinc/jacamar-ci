@@ -219,3 +219,67 @@ func Test_exitPanic(t *testing.T) {
 		})
 	}
 }
+
+func Test_stagePrep(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Stderr("Invalid runner version detected, minimum supported: 14.1")
+
+	tests := map[string]struct {
+		c         arguments.ConcreteArgs
+		msg       logging.Messenger
+		targetEnv map[string]string
+	}{
+		"valid runner version during config": {
+			targetEnv: map[string]string{
+				envparser.UserEnvPrefix + "CI_RUNNER_VERSION": "14.1.0",
+			},
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			msg: msg,
+		},
+		"invalid runner version during config": {
+			targetEnv: map[string]string{
+				envparser.UserEnvPrefix + "CI_RUNNER_VERSION": "13.8.0",
+			},
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			msg: msg,
+		},
+		"cleanup stage, invalid runner versions": {
+			targetEnv: map[string]string{
+				envparser.UserEnvPrefix + "CI_RUNNER_VERSION": "13.8.0",
+			},
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{},
+			},
+			msg: msg,
+		},
+		"run stage, do nothing": {
+			c: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{},
+			},
+			msg: msg,
+		},
+		"prepare stage, do nothing": {
+			c: arguments.ConcreteArgs{
+				Prepare: &arguments.PrepareCmd{},
+			},
+			msg: msg,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			jacamartst.SetEnv(tt.targetEnv)
+			defer jacamartst.UnsetEnv(tt.targetEnv)
+
+			sysExit = func() { return }
+
+			stagePrep(tt.c, tt.msg)
+		})
+	}
+}

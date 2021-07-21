@@ -20,6 +20,12 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/seccomp"
 )
 
+const (
+	// Runner version required: 14.1.
+	minMajor = 14
+	minMinor = 1
+)
+
 var (
 	// Function to facilitate associated process exit.
 	sysExit, buildExit func()
@@ -33,11 +39,7 @@ func Start(c arguments.ConcreteArgs) {
 
 	defer exitPanic(c, msg)
 
-	if c.Cleanup != nil {
-		// Only fail cleanup during explicit cleanup errors, not
-		// due to a repeat of an error from config_exec.
-		sysExit = func() { os.Exit(0) }
-	}
+	stagePrep(c, msg)
 
 	ae, err := establishAbstract(ctx, c, msg)
 	if err != nil {
@@ -66,6 +68,26 @@ func Start(c arguments.ConcreteArgs) {
 		// Catch all in case additional subcommands are ever supported for jacamar-auth.
 		ae.SysLog.Error("invalid jacamar-auth subcommand encountered: ", c)
 		preparations.StdError(c, "Invalid subcommand - See $ jacamar-auth --help", ae.Msg, sysExit)
+	}
+}
+
+func stagePrep(c arguments.ConcreteArgs, msg logging.Messenger) {
+	switch {
+	case c.Config != nil:
+		// Runner version validation may not be required longer term but offers us the
+		// ability to provided a better actionable error message that would otherwise
+		// rely upon missing environment variables.
+		if !envparser.ValidRunnerVersion(minMajor, minMinor) {
+			msg.Stderr(fmt.Sprintf(
+				"Invalid runner version detected, minimum supported: %d.%d",
+				minMajor,
+				minMinor,
+			))
+		}
+	case c.Cleanup != nil:
+		// Only fail cleanup during explicit cleanup errors, not
+		// due to a repeat of an error from config_exec.
+		sysExit = func() { os.Exit(0) }
 	}
 }
 

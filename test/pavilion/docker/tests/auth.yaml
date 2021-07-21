@@ -49,6 +49,7 @@ _cfg-env:
       CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
       CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
       CUSTOM_ENV_CI_JOB_JWT: '{{jwt_default}}'
+      CUSTOM_ENV_CI_RUNNER_VERSION: '14.2.0-rc1'
       SYSTEM_FAILURE_EXIT_CODE: 2
       BUILD_FAILURE_EXIT_CODE: 1
       JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
@@ -170,6 +171,7 @@ config-dir-valid:
     result: 'username and builds_dir'
 
 config-not-found-obfuscated:
+  inherits_from: _cfg-env
   summary: Pass an invalid configuration file. Expected obfuscated error message
   run:
     cmds:
@@ -183,6 +185,7 @@ config-not-found-obfuscated:
     result: 'error_msg and return_value == 2'
 
 config-not-found-unobfuscated:
+  inherits_from: _cfg-env
   summary: Pass an invalid configuration file. Expected unobfuscated error message.
   run:
     cmds:
@@ -467,6 +470,22 @@ config-server-response-invalid:
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
+
+config-runner-version-error:
+  inherits_from: _cfg-env
+  summary: Encounter invalid runner version and raise error but continue.
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_VERSION: '13.11.0.ecp'
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'Invalid runner version detected, minimum supported: 14.1'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 0'
 
 ###############################################################################
 # prepare_exec tests

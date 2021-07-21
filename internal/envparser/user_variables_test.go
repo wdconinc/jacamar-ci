@@ -141,3 +141,82 @@ func Test_verifyJWTFormat(t *testing.T) {
 		})
 	}
 }
+
+func TestValidRunnerVersion(t *testing.T) {
+	tests := map[string]struct {
+		targetEnv map[string]string
+		major     int
+		minor     int
+		want      bool
+	}{
+		"no environment variable found": {
+			want: false,
+		},
+		"matching versions": {
+			targetEnv: map[string]string{
+				UserEnvPrefix + "CI_RUNNER_VERSION": "14.1.0",
+			},
+			major: 14,
+			minor: 1,
+			want:  true,
+		},
+		"outdated major version": {
+			targetEnv: map[string]string{
+				UserEnvPrefix + "CI_RUNNER_VERSION": "14.1.0",
+			},
+			major: 15,
+			minor: 0,
+			want:  false,
+		},
+		"outdated minor version": {
+			targetEnv: map[string]string{
+				UserEnvPrefix + "CI_RUNNER_VERSION": "15.5.5",
+			},
+			major: 15,
+			minor: 10,
+			want:  false,
+		},
+		"updated minor version": {
+			targetEnv: map[string]string{
+				UserEnvPrefix + "CI_RUNNER_VERSION": "15.5.5",
+			},
+			major: 15,
+			minor: 1,
+			want:  true,
+		},
+		"correct with RC": {
+			targetEnv: map[string]string{
+				UserEnvPrefix + "CI_RUNNER_VERSION": "14.1.0-RC1",
+			},
+			major: 13,
+			minor: 0,
+			want:  true,
+		},
+		"text string": {
+			targetEnv: map[string]string{
+				UserEnvPrefix + "CI_RUNNER_VERSION": "some text",
+			},
+			major: 14,
+			minor: 1,
+			want:  false,
+		},
+		"correct with modified sha": {
+			targetEnv: map[string]string{
+				UserEnvPrefix + "CI_RUNNER_VERSION": "14.4.1.abcd1234&",
+			},
+			major: 14,
+			minor: 1,
+			want:  true,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			jacamartst.SetEnv(tt.targetEnv)
+			defer jacamartst.UnsetEnv(tt.targetEnv)
+
+			if got := ValidRunnerVersion(tt.major, tt.minor); got != tt.want {
+				t.Errorf("ValidRunnerVersion() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
