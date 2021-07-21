@@ -15,6 +15,14 @@ centos7-std-x86_64:
   script:
     - make rpm-ci
 
+runner-builder-x86_64:
+  <<: *packages-jobs
+  extends:
+    - .package-stage
+    - .runner-builder
+  script:
+    - make release-runner
+
 centos7-caps-x86_64:
   <<: *packages-jobs
   extends:
