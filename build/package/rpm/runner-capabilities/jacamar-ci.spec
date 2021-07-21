@@ -17,7 +17,7 @@ Vendor:         Exascale Computing Project - 2.4.4.04
 Packager:       ECP CI Infrastructure <ecp-ci-infrastructure@elist.ornl.gov>
 
 # License details: https://gitlab.com/ecp-ci/jacamar-ci/-/blob/develop/LICENSE
-License:        MIT/Apache 2.0
+License:        Apache 2.0 or MIT
 URL:            https://gitlab.com/ecp-ci/%{name}
 Source0:        https://gitlab.com/ecp-ci/%{name}/-/archive/v%{version}/%{name}-v%{version}.tar.gz
 
