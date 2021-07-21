@@ -23,7 +23,7 @@ class GitlabRunner(MakefilePackage):
 
     # Using Git tagged releases as opposed tar going forward avoids issue found in version/revision identification.
     version('main', branch='main')
-    version('14.1.0-rc1', sha256='9e11ce97a483dd6203883589a45ad6c30bd06a7993dafaa92eddd6db16ebd1e3')
+    version('14.1.0', sha256='71858b2f9a12eca02e50a975ab8b35fe3e3bcc62e48898a6e4427b993f57d760')
 
     depends_on('go@1.15:', type='build')
     depends_on('go-gox', type='build')

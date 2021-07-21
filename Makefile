@@ -113,15 +113,15 @@ release: #P Generate release RPM directory/tar locally.
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash release
 
 .PHONY: rpm-caps-ci
-rpm-ci-alcf: #P Generate RPM directory/tar during CI workflow only for runner deployments with capabilities.
+rpm-caps-ci: #P Generate RPM directory/tar during CI workflow only for runner deployments with capabilities.
 	$(MAKE) rpm-ci JACAMAR_CI_RPM_SPEC="build/package/rpm/runner-capabilities/jacamar-ci.spec"
 
 .PHONY: rpm-caps-docker
-rpm-docker-alcf: #P Generate RPM directory/tar via Docker container for runner deployments with capabilities.
+rpm-caps-docker: #P Generate RPM directory/tar via Docker container for runner deployments with capabilities.
 	$(MAKE) rpm-docker JACAMAR_CI_RPM_SPEC="build/package/rpm/runner-capabilities/jacamar-ci.spec"
 
 .PHONY: release-caps
-release-alcf: #P Generate release RPM directory/tar locally for runner deployments with capabilities.
+release-caps: #P Generate release RPM directory/tar locally for runner deployments with capabilities.
 	$(MAKE) release JACAMAR_CI_RPM_SPEC="build/package/rpm/runner-capabilities/jacamar-ci.spec"
 
 .PHONY: spack-ci
