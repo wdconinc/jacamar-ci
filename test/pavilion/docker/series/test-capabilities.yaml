@@ -11,6 +11,8 @@ series:
     tests:
       - capabilities.config-setuid-home
       - capabilities.config-setuid-dir
+      - capabilities.config-invalid-permissions
+      - capabilities.config-invalid-caps
 
   capabilities-prepare-exec:
     depends_on: ['capabilities-config-exec']

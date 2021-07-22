@@ -80,8 +80,6 @@ stages:
 
 .build-stage:
   stage: build
-  extends:
-    - .openshift-runner
   needs: []
 
 .package-stage:
@@ -98,7 +96,6 @@ stages:
   stage: test
   extends:
     - .go-tester
-    - .openshift-runner
   timeout: 5m
   needs: []
 
