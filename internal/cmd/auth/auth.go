@@ -18,6 +18,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/seccomp"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
 )
 
 const (
@@ -39,6 +40,7 @@ func Start(c arguments.ConcreteArgs) {
 
 	defer exitPanic(c, msg)
 
+	verifycaps.RestrictCapabilities(c, msg, sysExit)
 	stagePrep(c, msg)
 
 	ae, err := establishAbstract(ctx, c, msg)

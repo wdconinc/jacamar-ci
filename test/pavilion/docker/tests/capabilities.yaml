@@ -6,6 +6,9 @@ _cfg-env:
     responses: $CI_PROJECT_DIR/test/pavilion/docker/responses
     jacamar_auth: /opt/jacamar/bin/jacamar-auth
     jacamar_chown: /opt/jacamar/bin/jacamar-chown
+    jacamar_perms: /opt/jacamar/bin/jacamar-perms
+    jacamar_inheritable: /opt/jacamar/bin/jacamar-inheritable
+
     # "job_id": "123"
     # "namespace_id": "1001"
     # "pipeline_id": "456"
@@ -85,6 +88,7 @@ verify-getcap:
   run:
     cmds:
       - '{{jacamar_auth}} --version'
+      - 'ls -l /opt/jacamar/bin'
       - '/sbin/getcap {{jacamar_auth}}'
   result_parse:
     regex:
@@ -161,6 +165,34 @@ config-setuid-dir:
   result_evaluate:
     result: 'username and builds_dir'
 
+config-invalid-permissions:
+  inherits_from: _cfg-env
+  summary: Attempt to run with invalid file permissions.
+  run:
+    cmds:
+      - '{{jacamar_perms}} -u config --configuration {{configs}}/capabilities/user_dir_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'binary capabilities detected, ensure all group/world file permissions removed from Jacamar-Auth'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+config-invalid-caps:
+  inherits_from: _cfg-env
+  summary: Attempt to run with invalid file permissions.
+  run:
+    cmds:
+      - '{{jacamar_inheritable}} -u config --configuration {{configs}}/capabilities/user_dir_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'capabilities inheritable \(cap_chown,cap_setgid,cap_setuid\=eip\), only effective/permitted'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
 ###############################################################################
 # prepare_exec tests
 ###############################################################################
@@ -222,7 +254,7 @@ prepare-dir-cap-chown:
   run:
     cmds:
       - '{{jacamar_chown}} prepare'
-      # Run preapre again to make sure service account doesn't run into permission issues.
+      # Run prepare again to make sure service account doesn't run into permission issues.
       - '{{jacamar_chown}} prepare'
 
 ###############################################################################

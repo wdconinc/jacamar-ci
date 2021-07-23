@@ -14,4 +14,5 @@ require (
 	github.com/sirupsen/logrus v1.7.0
 	github.com/stretchr/testify v1.6.1
 	gopkg.in/check.v1 v1.0.0-20190902080502-41f04d3bba15 // indirect
+	kernel.org/pub/linux/libs/security/libcap/cap v1.2.51
 )
