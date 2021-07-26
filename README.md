@@ -1,10 +1,5 @@
 # Jacamar CI
 
-**IMPORTANT** Development branch is currently in active development in order
-to function with upstream official release `14.1+`. To test desired functionality
-you will be required to either build from source or install the official
-[nightly build](https://docs.gitlab.com/runner/install/bleeding-edge.html).
-
 [![pipeline status](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/pipeline.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop)
 [![coverage report](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/coverage.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop)
 [![Go Report Card](https://goreportcard.com/badge/gitlab.com/ecp-ci/jacamar-ci)](https://goreportcard.com/report/gitlab.com/ecp-ci/jacamar-ci)
@@ -40,6 +35,7 @@ require:
 
 * Bash
 * Git versions 2.9+
+* GitLab Runner 14.1+
 * Go versions 1.16+ (see [official instructions](https://golang.org/doc/install))
 * libc
 * [libseccomp](https://github.com/seccomp/libseccomp)
@@ -109,7 +105,7 @@ data_dir = "/ecp"
 [auth]
 downscope = "setuid"
 ```
-This example is simplified, demonstrating on the minimally required
+This example demonstrates the minimally required
 configuration options in order to run. We highly encourage you to explore
 our documentation for a comprehensive look at options available and
 recommended practices.

@@ -20,7 +20,7 @@ ifeq ($(CI_PROJECT_DIR),)
 	export CI_PROJECT_DIR=${ROOT_DIR}
 endif
 ifeq ($(CI_PROJECT_NAME),)
-	export CI_PROJECT_NAME="jacamar-ci"
+	export CI_PROJECT_NAME=jacamar-ci
 endif
 
 # Container images and RPMs

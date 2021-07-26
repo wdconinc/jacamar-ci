@@ -1,3 +1,55 @@
+## v0.8.0 (July 28, 2021)
+
+### Admin Changes
+
+* Function with official runner release (14.1+) via the
+  `JOB_RESPONSE_FILE` providing fully payload details
+  ([!211](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/211)).
+* Added configurable allowlist for CI pipeline sources, only valid with
+  server versions 14.0+
+  ([!208](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/208)).
+* Optional RunAs environment configuration supplied to validation script
+  ([!209](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/209)).
+*  Configurable job messaging during `prepare_exec` stage
+   ([!216](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/216)).
+* Align several logging keys in Jacamar CI with those found in the runner
+  ([!218](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/218)).
+* Check for capabilities and permissions on the `jacamar-auth` binary
+  that would be present issues if found in test environments
+  ([!229](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/229)).
+* Error printed if `jacamar-auth` launched using invalid runner version
+  ([!225](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/225)).
+* Allow setgid bits found in directory permissions
+  ([!223](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/223)).
+* Relaxed RPM permissions and new runner capabilities RPM for requesting deployments
+  ([!221](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/221)).
+* Minimally re-packaged GitLab-Runner RPM with single binary
+  ([!234](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/234)).
+
+### User Changes
+
+* Added prepare message to self-document key elements of the configuration
+  that an affect CI jobs
+  ([!226](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/226)).
+
+### Bug & Development Fixes
+
+* Added context to `clean_exec` errors to hint at likely cause of issues
+  ([!217](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/217)).
+* Added mutex locking in appropriate command packages
+  ([!210](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/210)).
+* New error logging messages added and removed config file debug
+  ([!220](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/220)).
+* Validation used in JWT results (after signature/checksum) now uses `number`
+  as opposed to `numeric`
+  ([!212](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/212)).
+* Simplified ``Authorized`` interface for the `autherusr` package
+  ([!199](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/199)).
+* Update to Go version 1.16.6
+  ([!227](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/227)).
+* Improve RPM release process for 14.1+ runners
+  ([!221](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/221)).
+
 ## v0.7.3 (June 30, 2021)
 
 ### Admin Changes

@@ -4,10 +4,11 @@ _cfg-ci:
     scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
   run:
     env:
-      TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
-      TRUSTED_CI_JOB_TOKEN: T0k3n4Job
-      TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
-      TRUSTED_CI_SERVER_URL: https://code.ornl.gov
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
+      CUSTOM_ENV_CI_SERVER_URL: https://code.ornl.gov
+      CUSTOM_ENV_CI_RUNNER_VERSION: '14.1.0'
 
 _cfg-env:
   variables:
@@ -15,9 +16,9 @@ _cfg-env:
     scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
   run:
     env:
-      TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
-      TRUSTED_CI_JOB_ID: 123
-      TRUSTED_CI_JOB_TOKEN: T0k3n4Job
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 123
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
       # "job_id": "123",
       # "namespace_id": "1001",
       # "pipeline_id": "456",
@@ -28,8 +29,9 @@ _cfg-env:
       # "user_login": "95y",
       # "sub": "job_123"
       CUSTOM_ENV_CI_JOB_JWT: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJqb2JfaWQiOiIxMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwidXNlcl9pZCI6Ijc4OSIsInVzZXJfbG9naW4iOiI5NXkiLCJzdWIiOiJqb2JfMTIzIn0.Aj7fRmhuPJHIr4fUSssTuUB6BbysAOcUE-XKDfqUzlZ6Z8ye8qExtcEFyOGnMzYSe96OlF1RtG03e4aqg8bqg_148jRAP0aConqaOu1MXrgQRWNCn1TvIDPpa09AZZkU-TH7LpjsWKoIFCDKgDWAmE2I68J3hW2VxjvT-FhwPLNvJG-ROOC7L8-hrRIxFj31rx7NBZjIu4Agf4HybIx6ad4lbXStJoHYxgsjlH0709yuQ7ZoeV-80CL5KHqxr47SphC9KQWGpsVZtN3jWDeJi4ds2Fbxk4G64LEc7OMfUbxKMBF4pS75jwiq7K-HPYxdWXhLQ8T01afs51bLviMnlA
-      TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
-      TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
+      CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_RUNNER_VERSION: '14.1.0'
 
 _job-dir-env:
   inherits_from: _cfg-env
@@ -69,7 +71,7 @@ config-ci-jwt_100:
       # Question, can we use skip conditions instead?
       - '[ -z "${CI_JOB_JWT}" ] && echo "No CI_JOB_JWT, skip test" && exit 0'
       - 'export CUSTOM_ENV_CI_JOB_JWT=${CI_JOB_JWT}'
-      - 'export TRUSTED_CI_JOB_ID=${CI_JOB_ID}'
+      - 'export CUSTOM_ENV_CI_JOB_ID=${CI_JOB_ID}'
       - 'jacamar --no-auth config --configuration {{configs}}/dir_basic_lsf.toml'
 
 ###############################################################################

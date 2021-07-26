@@ -59,16 +59,15 @@ func (c Config) PrepareNotification(scriptDir string) string {
 
 	sb.WriteString("Targeting " + c.opt.General.Executor + " executor\n")
 
-	switch {
-	case c.opt.General.CustomBuildDir:
+	if c.opt.General.CustomBuildDir {
 		sb.WriteString("Custom builds directory enabled (set with CI_BUILDS_DIR variable)\n")
-		fallthrough
-	case c.opt.General.RetainLogs:
+	}
+	if c.opt.General.RetainLogs {
 		sb.WriteString("Job and scheduler logs retained automatically (")
 		sb.WriteString(scriptDir)
 		sb.WriteString(")\n")
-		fallthrough
-	case c.opt.Auth.RunAs.RunAsVariable != "":
+	}
+	if c.opt.Auth.RunAs.RunAsVariable != "" {
 		sb.WriteString("RunAs service account process enabled (propose with ")
 		sb.WriteString(c.opt.Auth.RunAs.RunAsVariable)
 		sb.WriteString(" variable)\n")

@@ -47,18 +47,14 @@ echo "%{_sha256sum}  %SOURCE0" | sha256sum -c -
 %setup -q -n %{name}-v%{version}
 
 %build
-
 make build VERSION=%{version}
 
 %install
-
 mkdir -p %{buildroot}%{jac}/bin
 mkdir -p %{buildroot}%{_bindir}
-
 install -m 700 binaries/jacamar-auth %{buildroot}%{jac}/bin
 install -m 755 binaries/jacamar %{buildroot}%{_bindir}
 
 %files
-
 %attr(0755, root, root) %{jac}
 %{_bindir}/jacamar

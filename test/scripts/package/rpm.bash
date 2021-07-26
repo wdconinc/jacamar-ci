@@ -29,10 +29,14 @@ build() {
     ${CI_PROJECT_DIR}/${JACAMAR_CI_RPM_SPEC} \
     ${CI_PROJECT_DIR}/rpmbuild/SPECS/jacamar-ci.spec
 
+  # In order to support potentially older build environment we must
+  # also define all variables here as opposed to relying on the defaults
+  # found in the spec file.
   pushd ${CI_PROJECT_DIR}/rpmbuild
     rpmbuild -ba SPECS/jacamar-ci.spec \
       --define "_topdir `pwd`" \
       --define "_version ${VERSION}" \
+      --define "_opt_prefix /opt" \
       --define "debug_package %{nil}"
   popd
 }

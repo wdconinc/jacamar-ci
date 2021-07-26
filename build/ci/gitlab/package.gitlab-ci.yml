@@ -38,12 +38,3 @@ fedora-std-x86_64:
     - .fedora-go
   script:
     - make rpm-ci
-
-spack-x86_64:
-  extends:
-    - .package-stage
-    - .debian-go
-  script:
-    - make spack-ci
-  timeout: 10m
-  allow_failure: true

@@ -48,26 +48,21 @@ echo "%{_sha256sum}  %SOURCE0" | sha256sum -c -
 %setup -q -n %{name}-v%{version}
 
 %build
-
 make build VERSION=%{version}
 
 %pre
-
 if ! id -u "%{usr}" >/dev/null 2>/dev/null; then
   echo "GitLab user (%{usr}) not found on system, must be present for installation."
   exit 1
 fi
 
 %install
-
 mkdir -p %{buildroot}%{jac}/bin
 mkdir -p %{buildroot}%{_bindir}
-
 install -m 700 binaries/jacamar-auth %{buildroot}%{jac}/bin
 install -m 755 binaries/jacamar %{buildroot}%{_bindir}
 
 %files
-
 %attr(0700, gitlab-runner, gitlab-runner) %{jac}
 %caps(cap_setuid,cap_setgid+ep) %{jac}/bin/jacamar-auth
 %{_bindir}/jacamar
