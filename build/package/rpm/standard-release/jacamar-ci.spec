@@ -11,7 +11,7 @@
 Name:           jacamar-ci
 Version:        %{_version}
 Release:        1%{?dist}
-Summary:        HPC focused CI/CD driver for the GitLab custom executor model.
+Summary:        HPC focused CI/CD driver for the GitLab custom executor
 Vendor:         Exascale Computing Project - 2.4.4.04
 Packager:       ECP CI Infrastructure <ecp-ci-infrastructure@elist.ornl.gov>
 
@@ -30,10 +30,6 @@ BuildRequires:  make
 
 Requires:       bash
 Requires:       git
-
-%global jac /opt/jacamar
-Requires:  bash
-Requires:  git
 
 Prefix: %{_exec_prefix}
 Prefix: %{_opt_prefix}

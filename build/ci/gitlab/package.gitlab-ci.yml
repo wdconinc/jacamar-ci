@@ -43,10 +43,7 @@ spack-x86_64:
   extends:
     - .package-stage
     - .debian-go
-  before_script:
-    - apt-get update
-    - apt-get install -y glibc-source libseccomp-dev bzip2 lbzip2 patch
   script:
-    - bash ./test/scripts/package/spack-ci.bash
+    - make spack-ci
   timeout: 10m
   allow_failure: true

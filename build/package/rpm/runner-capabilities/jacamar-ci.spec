@@ -12,7 +12,7 @@
 Name:           jacamar-ci
 Version:        %{_version}
 Release:        1%{?dist}
-Summary:        HPC focused CI/CD driver for the GitLab custom executor model for use with ${usr} accoutn and capabilities.
+Summary:        HPC focused CI/CD  driver for the GitLab custom executor for use with %{usr} user and capabilities
 Vendor:         Exascale Computing Project - 2.4.4.04
 Packager:       ECP CI Infrastructure <ecp-ci-infrastructure@elist.ornl.gov>
 

@@ -136,7 +136,19 @@ release-runner: #P Generate release RPM directory/tar locally for a minimally re
 
 .PHONY: spack-ci
 spack-ci: #P Test Spack packages during CI workflow only.
-	bash ./test/scripts/package/spack-ci.bash
+	@bash ./test/scripts/package/spack-ci.bash
+
+.PHONY: spack-docker
+spack-docker: #P Test Spack packages in Docker container.
+	@echo "Running Spack builds in Docker"
+	docker run \
+		-v ${CI_PROJECT_DIR}:/builds/ecp-ci/jacamar-ci \
+		-e "CI_PROJECT_DIR=/builds/ecp-ci/jacamar-ci" \
+		-e "CI_PROJECT_NAME=${CI_PROJECT_NAME}" \
+		-e "JACAMAR_CI_RPM_SPEC=${JACAMAR_CI_RPM_SPEC}" \
+		-w /builds/ecp-ci/jacamar-ci \
+		-t ${GO_IMG} \
+		bash -c "make spack-ci"
 
 ###########
 # Testing #
