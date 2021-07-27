@@ -23,3 +23,6 @@
 
 .fedora-go:
   image: registry.gitlab.com/ecp-ci/jacamar-ci/fedora-builder:1.16.6
+
+.runner-builder:
+  image: registry.gitlab.com/gitlab-org/gitlab-runner/ci:1.13.8-13
