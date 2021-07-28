@@ -99,20 +99,19 @@ func (r Rules) prepRedacted() (redacted []string) {
 }
 
 func (r Rules) realize(stage string, env envparser.ExecutorEnv, eval []string) []string {
-	switch {
-	case !r.UnrestrictedCmdline:
+	if !r.UnrestrictedCmdline {
 		eval = r.restrictCmdLine(stage, env, eval)
-		fallthrough
-	case !r.AllowUserCredentials && stage == "get_sources":
+	}
+	if !r.AllowUserCredentials && stage == "get_sources" {
 		eval = r.restrictUserCreds(eval)
-		fallthrough
-	case len(r.redactedPrefixes) != 0:
+	}
+	if len(r.redactedPrefixes) != 0 {
 		eval = r.redactVars(eval)
-		fallthrough
-	case r.TrustedHost != "" && r.TargetHost != "":
+	}
+	if r.TrustedHost != "" && r.TargetHost != "" {
 		eval = replaceSlice(eval, urlHost(r.TrustedHost), urlHost(r.TargetHost))
-		fallthrough
-	case r.TrustedJobToken != "" && r.TargetJobToken != "":
+	}
+	if r.TrustedJobToken != "" && r.TargetJobToken != "" {
 		eval = replaceSlice(eval, r.TrustedJobToken, r.TargetJobToken)
 	}
 

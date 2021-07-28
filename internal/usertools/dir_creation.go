@@ -14,11 +14,12 @@ import (
 // CreateDirectories manages the CI directory creation process for a validated user
 // and target directory structures.
 func CreateDirectories(au authuser.Authorized) error {
+	usrCtx := au.CIUser()
 	directories := []string{
-		au.BaseDir(),
-		au.BuildsDir(),
-		au.CacheDir(),
-		au.ScriptDir(),
+		usrCtx.BaseDir,
+		usrCtx.BuildsDir,
+		usrCtx.CacheDir,
+		usrCtx.ScriptDir,
 	}
 
 	for _, dir := range directories {
@@ -64,7 +65,17 @@ func verifyBasePermissions(dir string) error {
 		)
 	}
 
-	if info.Mode().String() != "drwx------" {
+	// check that this is definitely a directory
+	if !info.IsDir() {
+		return fmt.Errorf(
+			"%s is not a directory, this must be manually addressed",
+			dir,
+		)
+	}
+
+	// check the lower 6 bits and fail if any are set
+	// the lower 6 bits represent group/world permissions (see https://pkg.go.dev/io/fs#FileMode)
+	if info.Mode()&0077 != 0 {
 		return fmt.Errorf(
 			"invalid permissions detected on directory %s (%s), this must be manually addressed",
 			dir,

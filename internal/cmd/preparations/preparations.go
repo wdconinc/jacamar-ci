@@ -47,7 +47,7 @@ func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecu
 		return nil, fmt.Errorf("unable to establish Configurer: %w", err)
 	}
 
-	env, err := newExecutorEnv(stateReq(c))
+	env, err := newExecutorEnv(stateReq(c), c, cfg.Options())
 	if err != nil {
 		return nil, fmt.Errorf("unable to identify ExecutorEnv: %w", err)
 	}
@@ -65,7 +65,6 @@ func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecu
 
 	if c.Config != nil && sysLog != nil {
 		sysLog.Info(fmt.Sprintf("configuration file (%s) opened", c.Config.Configuration))
-		sysLog.Debug(fmt.Sprintf("configuration contents: %+v", cfg.Options()))
 	}
 
 	return ae, err
@@ -86,6 +85,7 @@ func NewAuthorizedUser(ae *executors.AbstractExecutor, c arguments.ConcreteArgs)
 			Env:   ae.Env,
 			Opt:   ae.Cfg.Options(),
 			Valid: valid,
+			Msg:   ae.Msg,
 		}.EstablishUser()
 	} else {
 		auth, err = fullauth.Factory{
@@ -93,6 +93,7 @@ func NewAuthorizedUser(ae *executors.AbstractExecutor, c arguments.ConcreteArgs)
 			Env:    ae.Env,
 			Opt:    ae.Cfg.Options(),
 			Valid:  valid,
+			Msg:    ae.Msg,
 		}.EstablishUser()
 	}
 
@@ -110,8 +111,12 @@ func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
 	return configure.NewConfig(configure.EnvVariable)
 }
 
-func newExecutorEnv(stateful bool) (env envparser.ExecutorEnv, err error) {
-	env, err = envparser.Fetcher(stateful)
+func newExecutorEnv(
+	stateful bool,
+	c arguments.ConcreteArgs,
+	opt configure.Options,
+) (env envparser.ExecutorEnv, err error) {
+	env, err = envparser.Fetcher(stateful, c, opt)
 	if err != nil {
 		return envparser.ExecutorEnv{}, fmt.Errorf(
 			"unable to parse runner environment: %w", err,
@@ -222,7 +227,7 @@ func nonAuthLevel(absCmdr *command.AbstractCommander, ae *executors.AbstractExec
 		Cfg:     ae.Cfg,
 	}
 
-	return factory.CreateBaseShell(ae.Auth.HomeDir())
+	return factory.CreateBaseShell(ae.Auth.CIUser().HomeDir)
 }
 
 func buildEnvCmdr(ae *executors.AbstractExecutor, dir string) (command.Commander, error) {

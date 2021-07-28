@@ -7,7 +7,7 @@
       - rpmbuild/SRPMS
     expire_in: 1 day
 
-centos7-jacamar-x86_64:
+centos7-std-x86_64:
   <<: *packages-jobs
   extends:
     - .package-stage
@@ -15,30 +15,26 @@ centos7-jacamar-x86_64:
   script:
     - make rpm-ci
 
-fedora-jacamar-x86_64:
+runner-builder-x86_64:
+  <<: *packages-jobs
+  extends:
+    - .package-stage
+    - .runner-builder
+  script:
+    - make release-runner
+
+centos7-caps-x86_64:
+  <<: *packages-jobs
+  extends:
+    - .package-stage
+    - .centos7-go
+  script:
+    - make rpm-caps-ci
+
+fedora-std-x86_64:
   <<: *packages-jobs
   extends:
     - .package-stage
     - .fedora-go
   script:
     - make rpm-ci
-
-rpm-runner-x86_64:
-  <<: *packages-jobs
-  extends:
-    - .package-stage
-    - .centos7-go
-  script:
-    - make runner-rpm-ci
-
-spack-x86_64:
-  extends:
-    - .package-stage
-    - .debian-go
-  before_script:
-    - apt-get update
-    - apt-get install -y glibc-source libseccomp-dev bzip2 lbzip2 patch
-  script:
-    - bash ./test/scripts/package/spack-ci.bash
-  timeout: 10m
-  allow_failure: true

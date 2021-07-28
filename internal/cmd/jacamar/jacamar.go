@@ -53,7 +53,7 @@ func Start(c arguments.ConcreteArgs) {
 			preparations.StdError(c, err.Error(), msg, sysExit)
 		}
 
-		ae.Runner.CommandDir(ae.Auth.ScriptDir())
+		ae.Runner.CommandDir(ae.Auth.CIUser().ScriptDir)
 		runExec(ae, exec, c)
 	case c.Cleanup != nil:
 		cleanupExec(ae, c)
@@ -95,6 +95,11 @@ func prepareExec(
 	ae *executors.AbstractExecutor,
 	c arguments.ConcreteArgs,
 ) {
+	jobMessage := ae.Cfg.General().JobMessage
+	if jobMessage != "" {
+		ae.Msg.Notify(jobMessage)
+	}
+
 	if err := ae.Prepare(); err != nil {
 		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
 	}

@@ -51,6 +51,31 @@ func (c Config) PrepareState(scope bool) (string, error) {
 	return encode(c.opt)
 }
 
+// PrepareNotification generates and returns a valid message with key aspects of the
+// configuration safe to convey to the user. Requires identified ScriptDir to construct
+// select message details.
+func (c Config) PrepareNotification(scriptDir string) string {
+	var sb strings.Builder
+
+	sb.WriteString("Targeting " + c.opt.General.Executor + " executor\n")
+
+	if c.opt.General.CustomBuildDir {
+		sb.WriteString("Custom builds directory enabled (set with CI_BUILDS_DIR variable)\n")
+	}
+	if c.opt.General.RetainLogs {
+		sb.WriteString("Job and scheduler logs retained automatically (")
+		sb.WriteString(scriptDir)
+		sb.WriteString(")\n")
+	}
+	if c.opt.Auth.RunAs.RunAsVariable != "" {
+		sb.WriteString("RunAs service account process enabled (propose with ")
+		sb.WriteString(c.opt.Auth.RunAs.RunAsVariable)
+		sb.WriteString(" variable)\n")
+	}
+
+	return sb.String()
+}
+
 // Options returns the contents of a decoded configuration.
 func (c Config) Options() Options {
 	return c.opt
@@ -89,7 +114,7 @@ func defaults() Options {
 	}
 }
 
-// LoadFile loads the specified TOML file and decodes the contents
+// loadFile loads the specified TOML file and decodes the contents
 // into the Options struct.
 func loadFile(file string) (Options, error) {
 	r, err := ioutil.ReadFile(filepath.Clean(file))

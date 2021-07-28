@@ -15,11 +15,21 @@ ifeq ($(PREFIX),)
 endif
 INSTALL_PREFIX := $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
 
-# Container images
-export BUILD_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16.5
-export PAVILION_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:1.16.5
+# CI/CD Variables used in local scripts
+ifeq ($(CI_PROJECT_DIR),)
+	export CI_PROJECT_DIR=${ROOT_DIR}
+endif
+ifeq ($(CI_PROJECT_NAME),)
+	export CI_PROJECT_NAME=jacamar-ci
+endif
+
+# Container images and RPMs
+export BUILD_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16.6
+export PAVILION_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:1.16.6
 export SLURM_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/slurm-tester:20.11.3
-export GO_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/go-tester:1.16.5
+export GO_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/go-tester:1.16.6
+export RUNNER_IMG=registry.gitlab.com/gitlab-org/gitlab-runner/ci:1.13.8-13
+export JACAMAR_CI_RPM_SPEC=build/package/rpm/standard-release/jacamar-ci.spec
 
 # Version variables.
 GITCOMMIT := $(shell ./test/scripts/gitcommit.bash)
@@ -103,18 +113,42 @@ release: #P Generate release RPM directory/tar locally.
 	$(MAKE) clean
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash release
 
-.PHONY: runner-rpm-ci
-runner-rpm-ci: #P Generate RPM directory/tar for GitLab-Runner during CI workflow.
-	bash ./test/scripts/package/runner-rpm.bash ci
+.PHONY: rpm-caps-ci
+rpm-caps-ci: #P Generate RPM directory/tar during CI workflow only for official runner deployments with capabilities.
+	$(MAKE) rpm-ci JACAMAR_CI_RPM_SPEC="build/package/rpm/runner-capabilities/jacamar-ci.spec"
 
-.PHONY: runner-docker
-runner-docker: #P Generate RPM directory/tar for GitLab-Runner via Docker container.
-	bash ./test/scripts/package/runner-rpm.bash docker
+.PHONY: rpm-caps-docker
+rpm-caps-docker: #P Generate RPM directory/tar via Docker container for official runner deployments with capabilities.
+	$(MAKE) rpm-docker JACAMAR_CI_RPM_SPEC="build/package/rpm/runner-capabilities/jacamar-ci.spec"
 
-.PHONY: runner-release
-runner-release: #P Generate release RPM for GitLab-Runner directory/tar locally.
+.PHONY: release-caps
+release-caps: #P Generate release RPM directory/tar locally for official runner deployments with capabilities.
+	$(MAKE) release JACAMAR_CI_RPM_SPEC="build/package/rpm/runner-capabilities/jacamar-ci.spec"
+
+.PHONY: rpm-runner-docker
+rpm-runner-docker: #P Generate RPM directory/tar via Docker container for a minimally repackaged runner.
+	bash ./test/scripts/package/runner.bash docker
+
+.PHONY: release-runner
+release-runner: #P Generate release RPM directory/tar locally for a minimally repackaged runner.
 	$(MAKE) clean
-	bash ./test/scripts/package/runner-rpm.bash release
+	bash ./test/scripts/package/runner.bash release
+
+.PHONY: spack-ci
+spack-ci: #P Test Spack packages during CI workflow only.
+	@bash ./test/scripts/package/spack-ci.bash
+
+.PHONY: spack-docker
+spack-docker: #P Test Spack packages in Docker container.
+	@echo "Running Spack builds in Docker"
+	docker run \
+		-v ${CI_PROJECT_DIR}:/builds/ecp-ci/jacamar-ci \
+		-e "CI_PROJECT_DIR=/builds/ecp-ci/jacamar-ci" \
+		-e "CI_PROJECT_NAME=${CI_PROJECT_NAME}" \
+		-e "JACAMAR_CI_RPM_SPEC=${JACAMAR_CI_RPM_SPEC}" \
+		-w /builds/ecp-ci/jacamar-ci \
+		-t ${GO_IMG} \
+		bash -c "make spack-ci"
 
 ###########
 # Testing #
@@ -193,7 +227,7 @@ clean: #M Remove all temporary build, packaging, and testing objects.
 	${GOCMD} clean
 	rm -rf $(BUILDDIR) rpmbuild/ rpms/
 	rm -f ${COVER_REPORT}
-	rm -rf jacamar-ci-v*.tar.xz gitlab-runner-ecp-v*.tar.xz
+	rm -rf jacamar-ci-v*.tar.xz gitlab-runner-*.tar.xz
 
 .PHONY: version
 version: #M Display current version and Git details.

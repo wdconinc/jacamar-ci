@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -53,12 +54,14 @@ func Test_checkUserContext(t *testing.T) {
 
 	tests := map[string]authTests{
 		"no downscoping": {
+			u:           &authuser.UserContext{},
 			assertError: tst.AssertNoError,
 		},
 		"error encountered during user lookup": {
 			auth: configure.Auth{
 				Downscope: "setuid",
 			},
+			u: &authuser.UserContext{},
 			mockCurUsr: func() (*user.User, error) {
 				return nil, errors.New("error message")
 			},
@@ -101,7 +104,7 @@ func Test_checkUserContext(t *testing.T) {
 				curUsr = authuser.CurrentUser
 			}
 
-			err := checkUserContext(tt.u, tt.auth)
+			err := checkUserContext(*tt.u, tt.auth)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -118,7 +121,7 @@ func TestUserContext_checkLists(t *testing.T) {
 			Username: currentUsr.Username,
 		}
 
-		err := checkLists(u, currentUsr, opt.Auth)
+		err := checkLists(u, currentUsr, opt.Auth, gitlabjwt.Claims{})
 		assert.Error(t, err)
 	})
 
@@ -132,7 +135,21 @@ func TestUserContext_checkLists(t *testing.T) {
 		}
 		opt.Auth.ShellAllowlist = []string{"/example/shell"}
 
-		err := checkLists(u, currentUsr, opt.Auth)
+		err := checkLists(u, currentUsr, opt.Auth, gitlabjwt.Claims{})
+		assert.Error(t, err)
+	})
+
+	t.Run("list error encountered", func(t *testing.T) {
+		jwt := gitlabjwt.Claims{
+			PipelineSource: "unexpected",
+		}
+
+		u := &authuser.UserContext{
+			Username: currentUsr.Username,
+		}
+		opt.Auth.PipelineSourceAllowlist = []string{"web", "push"}
+
+		err := checkLists(u, currentUsr, opt.Auth, jwt)
 		assert.Error(t, err)
 	})
 }

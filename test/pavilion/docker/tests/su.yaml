@@ -3,6 +3,7 @@ _cfg-env:
     configs: $CI_PROJECT_DIR/test/pavilion/docker/configs
     scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
     plugins: $CI_PROJECT_DIR/test/pavilion/shared/plugins
+    responses: $CI_PROJECT_DIR/test/pavilion/docker/responses
     # "job_id": "123"
     # "namespace_id": "1001",
     # "pipeline_id": "456",
@@ -12,17 +13,19 @@ _cfg-env:
     # "user_id": "789",
     # "user_login": "user"
     # "sub": "job_123"
-    default_jwt: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImV4cCI6MzI0OTE4MjAxNjB9.Jpmsk3TTZL6eeqM4pvBKW4ZFse39hmqjr5kFmepEzqo0kFse8b52ub-9R8OYkmOZSGO_IComJ1N0yPvEmQE1P00Ab7S2wLBuBuOaeCzxxd6z2Ns2dcCN1B572SRyJlyYSPP2L9hXF-C0RAHCYfd6TOWphagTC_O2YmszPjYwYIVmiLZfd8e2L0cPEniMy2GhL5t3yRQztaLdHaiF_D3d8PszwZqfo4wRdPF64WKL1CJtF7klFWHFLl1fVCQGD95rus4jJIjg03sr2Z2hADSAwm_vN69R30kFsJT1bRzuJEG_LvDPQiGBFwPVZsOVFiIRvJ0QkB8LxwSttenCLP0mYA
+    jwt_default: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImV4cCI6MzI0OTE4MjAxNjB9.Jpmsk3TTZL6eeqM4pvBKW4ZFse39hmqjr5kFmepEzqo0kFse8b52ub-9R8OYkmOZSGO_IComJ1N0yPvEmQE1P00Ab7S2wLBuBuOaeCzxxd6z2Ns2dcCN1B572SRyJlyYSPP2L9hXF-C0RAHCYfd6TOWphagTC_O2YmszPjYwYIVmiLZfd8e2L0cPEniMy2GhL5t3yRQztaLdHaiF_D3d8PszwZqfo4wRdPF64WKL1CJtF7klFWHFLl1fVCQGD95rus4jJIjg03sr2Z2hADSAwm_vN69R30kFsJT1bRzuJEG_LvDPQiGBFwPVZsOVFiIRvJ0QkB8LxwSttenCLP0mYA
   run:
     env:
-      TRUSTED_CI_CONCURRENT_PROJECT_ID: 0
-      TRUSTED_CI_JOB_ID: 123
-      TRUSTED_CI_JOB_TOKEN: T0k3n4Job
-      TRUSTED_CI_RUNNER_SHORT_TOKEN: token123
-      TRUSTED_CI_SERVER_URL: http://127.0.0.1:5000
-      CUSTOM_ENV_CI_JOB_JWT: '{{default_jwt}}'
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 123
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
+      CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_default}}'
+      CUSTOM_ENV_CI_RUNNER_VERSION: '14.2.0-rc1'
       SYSTEM_FAILURE_EXIT_CODE: 2
       BUILD_FAILURE_EXIT_CODE: 1
+      JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
 
 _user-home-dir:
   inherits_from: _cfg-env

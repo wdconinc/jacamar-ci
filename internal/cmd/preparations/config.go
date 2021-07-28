@@ -9,14 +9,13 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/go-playground/validator/v10"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/datadir"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/version"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
 )
 
 // proj is the struct for excepted json STDOUT in config_exec.
@@ -39,7 +38,7 @@ func ConfigExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit f
 		StdError(c, errMsg, ae.Msg, exit)
 	}
 
-	if ae.Cfg.General().VariableDataDir && strings.Contains(ae.Auth.BaseDir(), "$") {
+	if ae.Cfg.General().VariableDataDir && strings.Contains(ae.Auth.CIUser().BaseDir, "$") {
 		// Admin defined variable data_dir need resolved.
 		js, err = expandBaseDir(ae, js)
 		if err != nil {
@@ -49,17 +48,12 @@ func ConfigExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit f
 	}
 
 	ae.Msg.Stdout(js) // Print configuration.
-	ae.SysLog.Debug(fmt.Sprintf("configuration payload established: '%s'", js))
+	ae.SysLog.Debug(fmt.Sprintf("configuration payload established'"))
 }
 
 // configJson encodes the included proj struct as json and returns it as a string for stdout.
 // The format matches the target STDOUT outlined in the gitlab custom executor.
 func configJSON(ae *executors.AbstractExecutor) (string, error) {
-	host, err := os.Hostname()
-	if err != nil {
-		return "", err
-	}
-
 	state, err := buildState(ae)
 	if err != nil {
 		return "", err
@@ -67,6 +61,10 @@ func configJSON(ae *executors.AbstractExecutor) (string, error) {
 
 	// Configuration (managed outside of StatefulEnv structure)
 	state[configure.EnvVariable] = ae.ExecOptions
+
+	// Failure to retrieve hostname (resulting in empty string)
+	// does not present any risk.
+	host, _ := os.Hostname()
 
 	p := &proj{
 		Builds:   ae.Runner.BuildsDir(),
@@ -146,14 +144,7 @@ func expandBaseDir(ae *executors.AbstractExecutor, js string) (string, error) {
 }
 
 func checkDirectory(expandedDir, dataDir string) (err error) {
-	v := validator.New()
-	params := struct {
-		Dir string `validate:"directory"`
-	}{
-		Dir: expandedDir,
-	}
-	_ = v.RegisterValidation("directory", rules.CheckDirectory)
-	if err = v.Struct(&params); err != nil {
+	if err = datadir.ValidateDirectory(expandedDir); err != nil {
 		return err
 	}
 

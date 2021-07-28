@@ -153,3 +153,35 @@ func Test_validateShell(t *testing.T) {
 
 	}
 }
+
+func Test_validatePipelineSource(t *testing.T) {
+	t.Run("Empty source list", func(t *testing.T) {
+		err := validatePipelineSource([]string{}, "push")
+		assert.NoError(t, err)
+	})
+
+	sources := []string{"web", "push"}
+
+	tests := []struct {
+		source  string
+		wantErr bool
+	}{
+		{
+			source:  "push",
+			wantErr: false,
+		}, {
+			source:  "",
+			wantErr: true,
+		}, {
+			source:  "unexpected event",
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.source, func(t *testing.T) {
+			if err := validatePipelineSource(sources, tt.source); (err != nil) != tt.wantErr {
+				t.Errorf("validatePipelineSource() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}

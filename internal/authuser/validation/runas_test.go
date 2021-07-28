@@ -77,6 +77,7 @@ func Test_runasEnv(t *testing.T) {
 
 func Test_runasScript_Execute(t *testing.T) {
 	testScript, _ := filepath.Abs("../../../test/scripts/unit/runas.bash")
+	envScript, _ := filepath.Abs("../../../test/scripts/unit/runas_env.bash")
 
 	testEnv := map[string]string{
 		envparser.UserEnvPrefix + "RUNAS_USER":   "pass",
@@ -205,6 +206,32 @@ func Test_runasScript_Execute(t *testing.T) {
 				AuthToken:   "t0k3n",
 			},
 			assertError: tst.AssertNoError,
+		},
+		"validation_env established": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					ValidationScript: envScript,
+					ValidationEnv:    []string{"VALIDATION_TEST_ENV=testing", "HELLO=WORLD"},
+				},
+			},
+			curUsername: "gitlab",
+			assertError: tst.AssertNoError,
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
+				assert.Equal(t, "pass", over.Username)
+			},
+		},
+		"validation_env no override": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					ValidationScript: envScript,
+					ValidationEnv:    []string{"RUNAS_CURRENT_USER=testing", "HELLO=WORLD"},
+				},
+			},
+			curUsername: "gitlab",
+			assertError: tst.AssertNoError,
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
+				assert.Equal(t, "gitlab", over.Username)
+			},
 		},
 	}
 

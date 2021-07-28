@@ -6,6 +6,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 )
@@ -18,19 +19,23 @@ func Test_ConfirmHelperConst(t *testing.T) {
 
 func mockMissing(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BaseDir().Return("/does/not/exist").MaxTimes(1)
-	m.EXPECT().BuildsDir().Return("/does/not/exist/builds").MaxTimes(1)
-	m.EXPECT().CacheDir().Return("/does/not/exist/cache").MaxTimes(1)
-	m.EXPECT().ScriptDir().Return("/does/not/exist/script").MaxTimes(1)
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		BaseDir:   "/does/not/exist",
+		BuildsDir: "/does/not/exist/builds",
+		CacheDir:  "/does/not/exist/cache",
+		ScriptDir: "/does/not/exist/script",
+	}).AnyTimes()
 	return m
 }
 
 func mockPermissions(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BaseDir().Return("/var/tmp").MaxTimes(1)
-	m.EXPECT().BuildsDir().Return("/var/tmp/builds").MaxTimes(1)
-	m.EXPECT().CacheDir().Return("/var/tmp/cache").MaxTimes(1)
-	m.EXPECT().ScriptDir().Return("/var/tmp/script").MaxTimes(1)
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		BaseDir:   "/var/tmp",
+		BuildsDir: "/var/tmp/builds",
+		CacheDir:  "/var/tmp/cache",
+		ScriptDir: "/var/tmp/script",
+	}).AnyTimes()
 	return m
 }
 

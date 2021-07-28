@@ -6,6 +6,8 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -182,6 +184,50 @@ func TestNewExecutor(t *testing.T) {
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
+		})
+	}
+}
+
+func Test_prepareExec(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	jobMsg := mock_logging.NewMockMessenger(ctrl)
+	jobMsg.EXPECT().Notify("This is a job message!")
+
+	jobCfg := mock_configure.NewMockConfigurer(ctrl)
+	jobCfg.EXPECT().General().Return(configure.General{
+		JobMessage: "This is a job message!",
+	})
+
+	workingAuth := mock_authuser.NewMockAuthorized(ctrl)
+	workingAuth.EXPECT().CIUser().Return(authuser.UserContext{
+		BaseDir:   t.TempDir() + "/base",
+		BuildsDir: t.TempDir() + "/builds",
+		CacheDir:  t.TempDir() + "/cache",
+		ScriptDir: t.TempDir() + "/script",
+	})
+
+	sysExit = func() { return }
+
+	tests := map[string]struct {
+		ae *executors.AbstractExecutor
+		c  arguments.ConcreteArgs
+	}{
+		"job message configured": {
+			ae: &executors.AbstractExecutor{
+				Auth: workingAuth,
+				Cfg:  jobCfg,
+				Msg:  jobMsg,
+			},
+			c: arguments.ConcreteArgs{
+				Prepare: &arguments.PrepareCmd{},
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			prepareExec(tt.ae, tt.c)
 		})
 	}
 }

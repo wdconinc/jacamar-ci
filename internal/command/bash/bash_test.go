@@ -8,6 +8,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -42,7 +43,10 @@ func mockGenConfig(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 func mockAuthCurrent(ctrl *gomock.Controller) (*mock_authuser.MockAuthorized, *user.User) {
 	cur, _ := user.Current()
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().HomeDir().Return(cur.HomeDir).AnyTimes()
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		Username: cur.Username,
+		HomeDir:  cur.HomeDir,
+	}).AnyTimes()
 	return m, cur
 }
 

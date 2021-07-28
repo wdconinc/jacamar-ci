@@ -32,7 +32,9 @@ func TestNewJob(t *testing.T) {
 	defer ctrl.Finish()
 
 	auth := mock_authuser.NewMockAuthorized(ctrl)
-	auth.EXPECT().GitLabAccount().Return("user")
+	auth.EXPECT().CIUser().Return(authuser.UserContext{
+		GitlabAccount: "user",
+	}).AnyTimes()
 
 	tests := map[string]brokerTests{
 		"JWT hash (sha256) created": {
@@ -64,7 +66,9 @@ func TestNewJob(t *testing.T) {
 
 func mockJWT(ctrl *gomock.Controller, url string) Registerer {
 	auth := mock_authuser.NewMockAuthorized(ctrl)
-	auth.EXPECT().GitLabAccount().Return("test")
+	auth.EXPECT().CIUser().Return(authuser.UserContext{
+		GitlabAccount: "user",
+	}).AnyTimes()
 
 	return NewJob(
 		configure.Broker{

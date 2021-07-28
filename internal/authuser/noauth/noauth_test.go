@@ -54,7 +54,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 			},
 			assertError: tst.AssertNoError,
 			assertAuth: func(t *testing.T, auth authuser.Authorized) {
-				assert.Equal(t, auth.Username(), cur.Username)
+				assert.Equal(t, auth.CIUser().Username, cur.Username)
 			},
 		},
 		"force process current user from state error": {
@@ -98,7 +98,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				curUsr = authuser.CurrentUser
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to identify target directories: undefined 'data_dir' unsupported, please updated your configuration")
+				assert.EqualError(t, err, "unable to identify target directories: unsupported configuration, data_dir must be defined")
 			},
 		},
 		"process current user, success": {
@@ -149,26 +149,15 @@ func Test_Authorized_Interface(t *testing.T) {
 			CacheDir:      "/cache",
 			ScriptDir:     "/script",
 			GitlabAccount: "gitlab-user",
-			JWT: gitlabjwt.Claims{
-				JobID: "123",
-			},
+		},
+		jwt: gitlabjwt.Claims{
+			JobID: "123",
 		},
 	}
 
 	t.Run("verify basic interface functionality implemented", func(tt *testing.T) {
-		assert.Equal(tt, "username", working.Username())
-		assert.Equal(tt, "/home/username", working.HomeDir())
-		uid, gid := working.IntegerID()
-		assert.Equal(tt, 1000, uid)
-		assert.Equal(tt, 2000, gid)
-		assert.Equal(tt, []uint32{}, working.Groups())
-		assert.Equal(tt, "/base", working.BaseDir())
-		assert.Equal(tt, "/builds", working.BuildsDir())
-		assert.Equal(tt, "/cache", working.CacheDir())
-		assert.Equal(tt, "/script", working.ScriptDir())
-		assert.Equal(tt, "username", working.BuildState().Username)
+		working.BuildState()
 		assert.Equal(tt, "Running as username UID: 1000 GID: 2000\n", working.PrepareNotification())
-		assert.Equal(tt, "gitlab-user", working.GitLabAccount())
 		assert.Equal(tt, gitlabjwt.Claims{
 			JobID: "123",
 		}, working.JobJWT())

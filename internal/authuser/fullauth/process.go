@@ -7,6 +7,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/datadir"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
@@ -20,47 +21,49 @@ import (
 // that may return more information than required. It is strongly advised that the error message
 // presented to a CI user only inform them of the general failures and more details are logged
 // by the privileged user.
-func (f Factory) processFlow(u *authuser.UserContext) error {
-	err := f.validateUser(u)
-	if err != nil {
-		return fmt.Errorf("invalid authorization target user: %w", err)
+func (f Factory) processFlow(jwt gitlabjwt.Claims) (authuser.UserContext, error) {
+	u := &authuser.UserContext{}
+
+	if err := f.validateUser(u, jwt); err != nil {
+		return *u, fmt.Errorf("invalid authorization target user: %w", err)
 	}
 
 	// Root can be a valid GitLab account and should not be allowed to run while auth is
 	// enabled and a non standard downscope has been identified we enforce not using it
 	// of the current service account.
-	if err = checkUserContext(u, f.Opt.Auth); err != nil {
-		return err
+	if err := checkUserContext(*u, f.Opt.Auth); err != nil {
+		return *u, err
 	}
 
-	if err = datadir.IdentifyDirectories(u, f.Opt, f.Env.RequiredEnv); err != nil {
-		return fmt.Errorf("unable to identify target directories: %w", err)
+	if err := datadir.IdentifyDirectories(u, f.Opt, f.Env.RequiredEnv, jwt, f.Msg); err != nil {
+		return *u, fmt.Errorf("unable to identify target directories: %w", err)
 	}
 
-	return nil
+	return *u, nil
 }
 
 // processFromState updates a UserContext by leveraging the stateful variables previously established
 // and provided to subsequent stages by the custom executor. No auth data is reconfirmed as part of this process.
 // Errors can occur during user/group lookup.
-func (f Factory) processFromState(u *authuser.UserContext) error {
+func (f Factory) processFromState() (authuser.UserContext, error) {
 	usr, err := user.Lookup(f.Env.StatefulEnv.Username)
 	if err != nil {
-		return err
+		return authuser.UserContext{}, err
 	}
 
-	if err = u.ProcessFromState(usr, f.Env.StatefulEnv); err != nil {
-		return err
+	u, err := authuser.ProcessFromState(usr, f.Env.StatefulEnv)
+	if err != nil {
+		return authuser.UserContext{}, err
 	}
 
 	// Groups can only be established with authorization binary.
 	groups, err := groupIDs(usr)
 	if err != nil {
-		return err
+		return authuser.UserContext{}, err
 	}
 	u.Groups = groups
 
-	return nil
+	return u, nil
 }
 
 func groupIDs(usr *user.User) (groups []uint32, err error) {
@@ -81,33 +84,33 @@ func groupIDs(usr *user.User) (groups []uint32, err error) {
 	return groups, err
 }
 
-func (f Factory) validateUser(u *authuser.UserContext) error {
+func (f Factory) validateUser(u *authuser.UserContext, jwt gitlabjwt.Claims) error {
 	// Establishing starting/known values. These can change over the course of authorization!
-	u.Username = u.JWT.UserLogin
-	u.GitlabAccount = u.JWT.UserLogin
+	u.Username = jwt.UserLogin
+	u.GitlabAccount = jwt.UserLogin
 
 	if f.Opt.Auth.ListsPreValidation {
-		if err := preUserCheckList(u, f.Opt.Auth); err != nil {
+		if err := preUserCheckList(u, f.Opt.Auth, jwt); err != nil {
 			return err
 		}
 	}
 
 	if f.Valid.RunAs != nil {
-		if err := f.processRunAs(u); err != nil {
+		if err := f.processRunAs(u, jwt); err != nil {
 			return fmt.Errorf("RunAs validation: %w", err)
 		}
 	}
 
 	// Check defined allowlist or blocklist (final uid before job execution).
-	if err := preUserCheckList(u, f.Opt.Auth); err != nil {
+	if err := preUserCheckList(u, f.Opt.Auth, jwt); err != nil {
 		return err
 	}
 
 	return establishGroups(u)
 }
 
-func (f Factory) processRunAs(u *authuser.UserContext) error {
-	override, err := f.Valid.RunAs.Execute(u.JWT, u.Username, f.SysLog)
+func (f Factory) processRunAs(u *authuser.UserContext, jwt gitlabjwt.Claims) error {
+	override, err := f.Valid.RunAs.Execute(jwt, u.Username, f.SysLog)
 	if err != nil {
 		return err
 	}
@@ -122,18 +125,23 @@ func (f Factory) processRunAs(u *authuser.UserContext) error {
 	return nil
 }
 
-func preUserCheckList(u *authuser.UserContext, auth configure.Auth) error {
+func preUserCheckList(u *authuser.UserContext, auth configure.Auth, jwt gitlabjwt.Claims) error {
 	target, err := user.Lookup(u.Username)
 	if err != nil {
 		return fmt.Errorf("failed user.Lookup, verify system expectations: %w", err)
 	}
 
-	return checkLists(u, target, auth)
+	return checkLists(u, target, auth, jwt)
 }
 
 // checkLists verifies all allowlist/blocklist logic is observed. It in turn ensures
 // aspects that the UserContext has been updated (username, uid, gid, and homedir only).
-func checkLists(u *authuser.UserContext, target *user.User, auth configure.Auth) error {
+func checkLists(
+	u *authuser.UserContext,
+	target *user.User,
+	auth configure.Auth,
+	jwt gitlabjwt.Claims,
+) error {
 	groups, err := lookupGroups(target, auth)
 	if err != nil {
 		return err
@@ -143,16 +151,17 @@ func checkLists(u *authuser.UserContext, target *user.User, auth configure.Auth)
 		return err
 	}
 
+	if err = validatePipelineSource(auth.PipelineSourceAllowlist, jwt.PipelineSource); err != nil {
+		return err
+	}
+
 	if err = validateABLists(auth, target, groups); err != nil {
 		return err
 	}
 
-	if err = u.SetIntIDs(target.Uid, target.Gid); err != nil {
-		return err
-	}
 	u.HomeDir = target.HomeDir
 
-	return nil
+	return authuser.SetIntIDs(target.Uid, target.Gid, u)
 }
 
 // establishGroups within the validation works uses the authorized target user to create
@@ -196,7 +205,7 @@ func lookupGroups(target *user.User, auth configure.Auth) (groups []string, err 
 	return groups, nil
 }
 
-func checkUserContext(u *authuser.UserContext, auth configure.Auth) error {
+func checkUserContext(u authuser.UserContext, auth configure.Auth) error {
 	if auth.Downscope != "" {
 		usr, err := curUsr()
 		if err != nil {

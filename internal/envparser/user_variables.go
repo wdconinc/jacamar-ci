@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -24,6 +25,30 @@ func TrueEnvVar(key string) bool {
 		val = strings.ToLower(strings.TrimSpace(val))
 		if val == "true" || val == "1" {
 			return true
+		}
+	}
+
+	return false
+}
+
+// ValidRunnerVersion identify if the runner version triggering the job is valid
+// against the provided major.minor release version. Since we check against custom
+// environmental variables this should only be used as a smoke test to avoid later
+// difficult errors and not as a security requirement.
+func ValidRunnerVersion(major, minor int) bool {
+	val, found := os.LookupEnv(UserEnvPrefix + "CI_RUNNER_VERSION")
+	if found {
+		matched, _ := regexp.MatchString(`(\d+)\.(\d+)\.(\d+)[a-zA-Z0-9.\-\&_]{0,10}`, val)
+		if matched {
+			split := strings.Split(val, ".")
+			majorInt, _ := strconv.Atoi(split[0])
+			minorInt, _ := strconv.Atoi(split[1])
+
+			if major == majorInt && minor <= minorInt {
+				return true
+			} else if major < majorInt {
+				return true
+			}
 		}
 	}
 

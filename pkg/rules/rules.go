@@ -68,16 +68,15 @@ func CheckKID(v validator.FieldLevel) bool {
 
 // CheckSubject ensures the subject (sub) of a GitLab job jwt is valid,
 // implements validator.Func.
-func CheckSubject(v validator.FieldLevel) bool {
-	if v.Parent().Kind() != reflect.Struct {
-		return false
+func CheckSubject(v validator.FieldLevel) (result bool) {
+	if v.Parent().Kind() == reflect.Struct {
+		id := v.Parent().FieldByName("JobID").String()
+		if id == "" {
+			return false
+		}
+		result = v.Field().String() == fmt.Sprintf("job_%s", id)
 	}
-
-	id := v.Parent().FieldByName("JobID").String()
-	if id == "" {
-		return false
-	}
-	return v.Field().String() == fmt.Sprintf("job_%s", id)
+	return
 }
 
 // CheckGitLabToken ensures a valid GitLab job/personal/deploy token, implements
@@ -114,5 +113,15 @@ func CheckDirectory(v validator.FieldLevel) bool {
 		return false
 	}
 	matched, _ := regexp.MatchString(`^(/[\w\-.^ ]+)+/?$`, str)
+	return matched
+}
+
+// CheckPipelineSource verifies the structure of a CI_PIPELINE_SOURCE string and no potentially
+// illegal characters. The string itself is not checked ot ensure it is recognized as a source.
+func CheckPipelineSource(v validator.FieldLevel) bool {
+	matched, _ := regexp.MatchString(
+		`^[a-z_]*$`,
+		v.Field().String(),
+	)
 	return matched
 }

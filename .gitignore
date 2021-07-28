@@ -10,7 +10,7 @@ rpms/
 rpmbuild/
 cmd/jacamar/jacamar
 jacamar-ci-v*.tar.xz
-gitlab-runner-ecp-v*.tar.xz
+gitlab-runner-*.tar.xz
 jacamar-config-*.toml
 *.so
 

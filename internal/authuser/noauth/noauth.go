@@ -8,6 +8,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/datadir"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
@@ -15,39 +16,11 @@ var curUsr func() (*user.User, error)
 
 type targetCtx struct {
 	usrCtx authuser.UserContext
+	jwt    gitlabjwt.Claims
 }
 
-func (t targetCtx) Username() string {
-	return t.usrCtx.Username
-}
-
-func (t targetCtx) HomeDir() string {
-	return t.usrCtx.HomeDir
-}
-
-func (t targetCtx) IntegerID() (uid int, gid int) {
-	return t.usrCtx.UID, t.usrCtx.GID
-}
-
-func (t targetCtx) Groups() []uint32 {
-	// These are only required to support downscoping and cannot be supported in no-auth.
-	return []uint32{}
-}
-
-func (t targetCtx) BaseDir() string {
-	return t.usrCtx.BaseDir
-}
-
-func (t targetCtx) BuildsDir() string {
-	return t.usrCtx.BuildsDir
-}
-
-func (t targetCtx) CacheDir() string {
-	return t.usrCtx.CacheDir
-}
-
-func (t targetCtx) ScriptDir() string {
-	return t.usrCtx.ScriptDir
+func (t targetCtx) CIUser() authuser.UserContext {
+	return t.usrCtx
 }
 
 func (t targetCtx) BuildState() envparser.StatefulEnv {
@@ -57,7 +30,7 @@ func (t targetCtx) BuildState() envparser.StatefulEnv {
 		BuildsDir:   t.usrCtx.BuildsDir,
 		CacheDir:    t.usrCtx.CacheDir,
 		ScriptDir:   t.usrCtx.ScriptDir,
-		ProjectPath: t.usrCtx.JWT.ProjectPath,
+		ProjectPath: t.jwt.ProjectPath,
 	}
 }
 
@@ -70,12 +43,8 @@ func (t targetCtx) PrepareNotification() string {
 	)
 }
 
-func (t targetCtx) GitLabAccount() string {
-	return t.usrCtx.GitlabAccount
-}
-
 func (t targetCtx) JobJWT() gitlabjwt.Claims {
-	return t.usrCtx.JWT
+	return t.jwt
 }
 
 // Factory defines requirements and interface for the entire no-authorization workflow. All values
@@ -84,6 +53,7 @@ type Factory struct {
 	Env   envparser.ExecutorEnv
 	Opt   configure.Options
 	Valid authuser.Validators
+	Msg   logging.Messenger
 	usr   *user.User
 }
 
@@ -91,8 +61,6 @@ type Factory struct {
 // user's context or established stateful variables. Once the process is completed the user context is
 // immutable and should only be accessed through the provided interface.
 func (f Factory) EstablishUser() (authuser.Authorized, error) {
-	u := &authuser.UserContext{}
-
 	// Without authorization the current user is always used.
 	usr, err := curUsr()
 	if err != nil {
@@ -101,38 +69,37 @@ func (f Factory) EstablishUser() (authuser.Authorized, error) {
 	f.usr = usr
 
 	if f.Env.StatefulEnv.Username != "" {
-		if err = u.ProcessFromState(usr, f.Env.StatefulEnv); err != nil {
-			return nil, err
-		}
-	} else {
-		if err = f.currentUser(u); err != nil {
-			return nil, err
-		}
+		u, err := authuser.ProcessFromState(usr, f.Env.StatefulEnv)
+		return targetCtx{
+			usrCtx: u,
+		}, err
 	}
 
-	return targetCtx{
-		usrCtx: *u,
-	}, nil
+	return f.currentUser()
 }
 
-func (f Factory) currentUser(u *authuser.UserContext) error {
+func (f Factory) currentUser() (targetCtx, error) {
+	u := authuser.UserContext{}
+
 	// No-auth will only validate the JWT during initial user identification (config_exec).
-	if err := u.VerifySetJWT(f.Valid.JobJWT); err != nil {
-		return fmt.Errorf("unable to parse supplied CI_JOB_JWT: %w", err)
+	jwt, err := authuser.VerifySetJWT(f.Valid.JobJWT)
+	if err != nil {
+		return targetCtx{}, fmt.Errorf("unable to parse supplied CI_JOB_JWT: %w", err)
 	}
 
 	u.Username = f.usr.Username
 	u.HomeDir = f.usr.HomeDir
 
-	if err := u.SetIntIDs(f.usr.Uid, f.usr.Gid); err != nil {
-		return err
+	if err = datadir.IdentifyDirectories(&u, f.Opt, f.Env.RequiredEnv, jwt, f.Msg); err != nil {
+		return targetCtx{}, fmt.Errorf("unable to identify target directories: %w", err)
 	}
 
-	if err := datadir.IdentifyDirectories(u, f.Opt, f.Env.RequiredEnv); err != nil {
-		return fmt.Errorf("unable to identify target directories: %w", err)
-	}
+	err = authuser.SetIntIDs(f.usr.Uid, f.usr.Gid, &u)
 
-	return nil
+	return targetCtx{
+		usrCtx: u,
+		jwt:    jwt,
+	}, err
 }
 
 func init() {

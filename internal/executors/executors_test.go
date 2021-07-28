@@ -11,8 +11,8 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
@@ -49,8 +49,11 @@ func validAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 		CacheDir:  "/cache",
 		ScriptDir: "/script",
 	}).AnyTimes()
-	m.EXPECT().BuildsDir().Return("/builds").AnyTimes()
-	m.EXPECT().CacheDir().Return("/cache").AnyTimes()
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		BuildsDir: "/builds",
+		CacheDir:  "/cache",
+		ScriptDir: "/script",
+	}).AnyTimes()
 	m.EXPECT().PrepareNotification().Return("Running as ...\n").AnyTimes()
 	return m
 }
@@ -60,7 +63,7 @@ func Test_printPrepareMessage(t *testing.T) {
 	defer ctrl.Finish()
 
 	c := mock_configure.NewMockConfigurer(ctrl)
-	c.EXPECT().General().Return(configure.General{Executor: "test"})
+	c.EXPECT().PrepareNotification(gomock.Eq("/script")).Return("Targeting test executor\n")
 
 	tests := map[string]executorsTests{
 		"building prepare message": {
@@ -71,7 +74,7 @@ func Test_printPrepareMessage(t *testing.T) {
 					t,
 					strings.HasPrefix(
 						s,
-						"Targeting test execution\nRunning as ...\nLocal time:",
+						"Targeting test executor\nRunning as ...\nLocal time:",
 					),
 					"check prefix for message structure",
 				)

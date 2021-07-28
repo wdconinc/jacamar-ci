@@ -60,7 +60,7 @@ func (a *AbstractExecutor) Prepare() error {
 // Run realizes generic aspects of the run_exec custom executor stage prior to calling the
 // provided Executor.
 func (a *AbstractExecutor) Run(e Executor) error {
-	tar := fmt.Sprintf("%s/%s.bash", a.Auth.ScriptDir(), a.Stage)
+	tar := fmt.Sprintf("%s/%s.bash", a.Auth.CIUser().ScriptDir, a.Stage)
 	err := relocateJobScript(a.ScriptPath, tar, a.Stage, a.Env)
 	if err != nil {
 		return fmt.Errorf("unable to relocateJobScript (%s): %w", a.ScriptPath, err)
@@ -68,7 +68,7 @@ func (a *AbstractExecutor) Run(e Executor) error {
 	a.ScriptPath = tar
 
 	// Remove job script to avoid storing tokens locally.
-	defer os.Remove(a.ScriptPath)
+	defer removeAll(a.ScriptPath)
 
 	if a.Stage == "prepare_script" {
 		// We use our own more detailed message, thus can ignore the GitLab generated one.
@@ -95,8 +95,9 @@ func (a *AbstractExecutor) Cleanup() {
 func (a *AbstractExecutor) printPrepareMessage() string {
 	var sb strings.Builder
 
-	sb.WriteString("Targeting " + a.Cfg.General().Executor + " execution\n")
+	sb.WriteString(a.Cfg.PrepareNotification(a.Auth.CIUser().ScriptDir))
 	sb.WriteString(a.Auth.PrepareNotification())
+
 	stamp := time.Now().Format("2006-01-02 15:04:05")
 	sb.WriteString("Local time: " + stamp + "\n")
 
@@ -107,9 +108,9 @@ func (a *AbstractExecutor) printPrepareMessage() string {
 // found within are properly executed. User defined COPY_SCHEDULER_LOGS is used to determine a new
 // target for the directory.
 func (a *AbstractExecutor) cleanupScriptDir() {
-	scriptDir := a.Auth.ScriptDir()
+	scriptDir := a.Auth.CIUser().ScriptDir
 	if !a.Cfg.General().RetainLogs {
-		defer os.RemoveAll(scriptDir)
+		defer removeAll(scriptDir)
 	}
 
 	// Copying the log file will be managed by the user's shell, all variables are realized.
@@ -162,4 +163,8 @@ func relocateJobScript(srcPath, tarPath, stage string, env envparser.ExecutorEnv
 // script will result in the appropriate shell settings. Script is then written to target file.
 func finalizeJobScript(contents, target string) error {
 	return ioutil.WriteFile(target, []byte(contents), usertools.FilePermissions)
+}
+
+func removeAll(tar string) {
+	_ = os.RemoveAll(tar)
 }

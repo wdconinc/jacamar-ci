@@ -10,10 +10,12 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
@@ -121,15 +123,21 @@ func Test_rootDirManagement(t *testing.T) {
 	// create new directory
 	newDir := t.TempDir()
 	create := mock_authuser.NewMockAuthorized(ctrl)
-	create.EXPECT().BaseDir().Return(newDir).AnyTimes()
-	create.EXPECT().IntegerID().Return(0, 0)
+	create.EXPECT().CIUser().Return(authuser.UserContext{
+		BaseDir: newDir,
+		UID:     0,
+		GID:     0,
+	}).AnyTimes()
 
 	// chmod on existing directory
 	chmodDir := t.TempDir()
 	_ = os.Chmod(chmodDir, 0770)
 	existing := mock_authuser.NewMockAuthorized(ctrl)
-	existing.EXPECT().BaseDir().Return(chmodDir).AnyTimes()
-	existing.EXPECT().IntegerID().Return(0, 0)
+	existing.EXPECT().CIUser().Return(authuser.UserContext{
+		BaseDir: chmodDir,
+		UID:     0,
+		GID:     0,
+	}).AnyTimes()
 
 	tests := map[string]authTests{
 		"create new directory": {
@@ -164,8 +172,115 @@ func Test_rootDirManagement(t *testing.T) {
 				tt.assertError(t, err)
 			}
 			if tt.assertDir != nil {
-				tt.assertDir(t, tt.auth.BaseDir())
+				tt.assertDir(t, tt.auth.CIUser().BaseDir)
 			}
+		})
+	}
+}
+
+func Test_exitPanic(t *testing.T) {
+	sysExit = func() { return }
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	configMsg := mock_logging.NewMockMessenger(ctrl)
+	configMsg.EXPECT().Stderr(
+		gomock.Eq("Error encountered during job: %s"),
+		gomock.Eq("unexpected fatal error (refer to system logs for additional details)"),
+	)
+
+	runMsg := mock_logging.NewMockMessenger(ctrl)
+	runMsg.EXPECT().Warn(
+		gomock.Eq("Error encountered during job: %s"),
+		gomock.Eq("unexpected fatal error (refer to system logs for additional details)"),
+	)
+
+	tests := map[string]struct {
+		c   arguments.ConcreteArgs
+		msg logging.Messenger
+	}{
+		"panic encountered during config_exec": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			msg: configMsg,
+		},
+		"panic encountered during run_exec": {
+			c: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{},
+			},
+			msg: runMsg,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			defer exitPanic(tt.c, tt.msg)
+			panic(1)
+		})
+	}
+}
+
+func Test_stagePrep(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Stderr("Invalid runner version detected, minimum supported: 14.1")
+
+	tests := map[string]struct {
+		c         arguments.ConcreteArgs
+		msg       logging.Messenger
+		targetEnv map[string]string
+	}{
+		"valid runner version during config": {
+			targetEnv: map[string]string{
+				envparser.UserEnvPrefix + "CI_RUNNER_VERSION": "14.1.0",
+			},
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			msg: msg,
+		},
+		"invalid runner version during config": {
+			targetEnv: map[string]string{
+				envparser.UserEnvPrefix + "CI_RUNNER_VERSION": "13.8.0",
+			},
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			msg: msg,
+		},
+		"cleanup stage, invalid runner versions": {
+			targetEnv: map[string]string{
+				envparser.UserEnvPrefix + "CI_RUNNER_VERSION": "13.8.0",
+			},
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{},
+			},
+			msg: msg,
+		},
+		"run stage, do nothing": {
+			c: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{},
+			},
+			msg: msg,
+		},
+		"prepare stage, do nothing": {
+			c: arguments.ConcreteArgs{
+				Prepare: &arguments.PrepareCmd{},
+			},
+			msg: msg,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			jacamartst.SetEnv(tt.targetEnv)
+			defer jacamartst.UnsetEnv(tt.targetEnv)
+
+			sysExit = func() { return }
+
+			stagePrep(tt.c, tt.msg)
 		})
 	}
 }

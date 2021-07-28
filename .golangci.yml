@@ -96,5 +96,10 @@ issues:
     - path: main.go
       linters:
         - lll
+    # Errors finding capabilities can indicate no capabilities since we already
+    # checked that the file exists.
+    - path: internal/verifycaps/verifycaps_linux.go
+      linters:
+        - nilerr
   max-issues-per-linter: 0
   max-same-issues: 0

@@ -3,16 +3,14 @@ package usertools
 import (
 	"errors"
 	"fmt"
+	"github.com/golang/mock/gomock"
+	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"io/ioutil"
 	"os"
 	"os/user"
 	"testing"
-
-	"github.com/golang/mock/gomock"
-	"github.com/stretchr/testify/assert"
-
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 )
 
 type dirTests struct {
@@ -27,28 +25,34 @@ type dirTests struct {
 
 func mocksFunctional(ctrl *gomock.Controller, dir string) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BaseDir().Return(dir).AnyTimes()
-	m.EXPECT().BuildsDir().Return(dir + "/builds").AnyTimes()
-	m.EXPECT().CacheDir().Return(dir + "/cache").AnyTimes()
-	m.EXPECT().ScriptDir().Return(dir + "/script").AnyTimes()
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		BaseDir:   dir,
+		BuildsDir: dir + "/builds",
+		CacheDir:  dir + "/cache",
+		ScriptDir: dir + "/script",
+	}).AnyTimes()
 	return m
 }
 
 func mocksEmptyBase(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BaseDir().Return("").MaxTimes(1)
-	m.EXPECT().BuildsDir().Return("/var/tmp/ci/builds").MaxTimes(1)
-	m.EXPECT().CacheDir().Return("/var/tmp/ci/cache").MaxTimes(1)
-	m.EXPECT().ScriptDir().Return("/var/tmp/ci/script").MaxTimes(1)
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		BaseDir:   "",
+		BuildsDir: "/var/tmp/ci/builds",
+		CacheDir:  "/var/tmp/ci/cache",
+		ScriptDir: "/var/tmp/ci/script",
+	}).AnyTimes()
 	return m
 }
 
 func mocksInvalidBuilds(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BaseDir().Return("/var/tmp/ci").AnyTimes()
-	m.EXPECT().BuildsDir().Return("/var/tmp").AnyTimes()
-	m.EXPECT().CacheDir().Return("/var/tmp/ci/cache").AnyTimes()
-	m.EXPECT().ScriptDir().Return("/var/tmp/ci/script").AnyTimes()
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		BaseDir:   "/var/tmp/ci",
+		BuildsDir: "/var/tmp",
+		CacheDir:  "/var/tmp/ci/cache",
+		ScriptDir: "/var/tmp/ci/script",
+	}).AnyTimes()
 	return m
 }
 
@@ -93,11 +97,12 @@ func TestCreateDirectories(t *testing.T) {
 				tt.assertError(t, err)
 			}
 			if tt.assertCreation != nil {
+				usrCtx := tt.au.CIUser()
 				dirs := []string{
-					tt.au.BaseDir(),
-					tt.au.BuildsDir(),
-					tt.au.CacheDir(),
-					tt.au.ScriptDir(),
+					usrCtx.BaseDir,
+					usrCtx.BuildsDir,
+					usrCtx.CacheDir,
+					usrCtx.ScriptDir,
 				}
 				tt.assertCreation(t, dirs)
 			}
@@ -108,7 +113,18 @@ func TestCreateDirectories(t *testing.T) {
 func Test_verifyBasePermissions(t *testing.T) {
 	goodDir, _ := ioutil.TempDir(t.TempDir(), "ci-permissions")
 	badPerm, _ := ioutil.TempDir(t.TempDir(), "bad-permissions")
-	_ = os.Chmod(badPerm, 0706) // Bypass syscall to umask
+	chmodErr := os.Chmod(badPerm, 0706) // Bypass syscall to umask
+	assert.NoError(t, chmodErr)
+
+	// allow setgid
+	goodPerm, _ := ioutil.TempDir(t.TempDir(), "good-permissions")
+	chmodErr = os.Chmod(goodPerm, 0700 | os.ModeSetgid) // Bypass syscall to umask
+	assert.NoError(t, chmodErr)
+
+	// create a temporary file to make sure it fails the directory test
+	badFile, err := ioutil.TempFile("", "not-a-dir")
+	assert.NoError(t, err)
+	badFilePath := badFile.Name()
 
 	tests := map[string]dirTests{
 		"correct directory permissions found": {
@@ -156,6 +172,25 @@ func Test_verifyBasePermissions(t *testing.T) {
 		},
 		"nested directory does not exist": {
 			dir: goodDir + "/builds/test",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"file provided": {
+			dir: badFilePath,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(
+					t,
+					err,
+					fmt.Sprintf(
+						"%s is not a directory, this must be manually addressed",
+						badFilePath,
+					),
+				)
+			},
+		},
+		"allow setgid": {
+			dir: goodPerm,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},

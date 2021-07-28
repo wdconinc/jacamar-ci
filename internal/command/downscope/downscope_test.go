@@ -9,6 +9,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -54,16 +55,22 @@ func mockGenConfig(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 func mockAuthCurrent(ctrl *gomock.Controller) (*mock_authuser.MockAuthorized, *user.User) {
 	cur, _ := user.Current()
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().HomeDir().Return(cur.HomeDir).AnyTimes()
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		Username: cur.Username,
+		HomeDir:  cur.HomeDir,
+	}).AnyTimes()
 	return m, cur
 }
 
 func mockAuthWorkingID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().Username().Return("user").AnyTimes()
-	m.EXPECT().HomeDir().Return("/home/user").AnyTimes()
-	m.EXPECT().IntegerID().Return(1001, 2002).AnyTimes()
-	m.EXPECT().Groups().Return([]uint32{1001, 42}).AnyTimes()
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		Username: "user",
+		HomeDir:  "/home/user",
+		UID:      1001,
+		GID:      2002,
+		Groups:   []uint32{1001, 42},
+	}).AnyTimes()
 	return m
 }
 

@@ -16,11 +16,12 @@ const (
 // Configurer implements an interface for loading and interacting with the the executor's
 // configuration and subsequent Options structure.
 type Configurer interface {
-	PrepareState(bool) (string, error)
 	Options() Options
 	General() General
 	Auth() Auth
 	Batch() Batch
+	PrepareNotification(string) string
+	PrepareState(bool) (string, error)
 }
 
 // RunAs represents configuration of the RunAs (e.g. service user) to affect
@@ -40,6 +41,11 @@ type RunAs struct {
 	// Federated enables the any validation script/plugin to be provided additional
 	// federated context.
 	Federated bool
+	// ValidationEnv manages a list of "key=value" strings that an administrator can use
+	// to dictate additional context to the validation script. These will take lowest
+	// priority so avoid using the key for any existing RunAs or system environment
+	// variables.
+	ValidationEnv []string `toml:"validation_env"`
 }
 
 // Logging represents configuration of how the jacamar-auth application will log relevant information.
@@ -96,6 +102,8 @@ type Auth struct {
 	// ShellAllowlist is an authoritative list of acceptable shells that are defined in the
 	// user database.
 	ShellAllowlist []string `toml:"shell_allowlist"`
+	// PipelineSourceAllowlist is an authoritative list of acceptable CI pipeline sources.
+	PipelineSourceAllowlist []string `toml:"pipeline_source_allowlist"`
 
 	// Downscope target mechanism for execution of all CI scripts and generated
 	// commands through the auth mechanisms (e.g. setuid).
@@ -169,6 +177,12 @@ type General struct {
 	// VariableDataDir indicate that variables defined by the admin within the DataDir are
 	// acceptable and will be resolved by the user in a downscoped process.
 	VariableDataDir bool `toml:"variable_data_dir"`
+	// JobMessage is custom message that will be conveyed at the start of every prepare_exec
+	// stage to the user. It will appear in the CI job log.
+	JobMessage string `toml:"job_message"`
+	// GitLabServer trusted URL for GitLab server used in all web interactions, takes
+	// priority over any values identified in the job response.
+	GitLabServer string `toml:"gitlab_server"`
 }
 
 // Options represent all defined aspects of a potential job that are

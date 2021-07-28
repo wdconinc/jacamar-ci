@@ -257,6 +257,19 @@ func TestSubject(t *testing.T) {
 		err := validate.Struct(v)
 		assert.Error(t, err)
 	})
+
+	t.Run("non-string struct provided", func(t *testing.T) {
+		type secTest struct {
+			Sub int `validate:"sub"`
+		}
+
+		v := secTest{
+			Sub: 42,
+		}
+
+		err := validate.Struct(v)
+		assert.Error(t, err)
+	})
 }
 
 func TestGitLabToken(t *testing.T) {
@@ -414,6 +427,49 @@ func TestDirectory(t *testing.T) {
 
 			if err := validate.Struct(v); (err != nil) != tt.wantErr {
 				t.Errorf("CheckDirectory() return = %v, want %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestPipelineSource(t *testing.T) {
+	validate := validator.New()
+	_ = validate.RegisterValidation("pipelineSource", rules.CheckPipelineSource)
+
+	type myTest struct {
+		Source string `validate:"pipelineSource"`
+	}
+
+	tests := map[string]struct {
+		source  string
+		wantErr bool
+	}{
+		"empty": {
+			source:  "",
+			wantErr: false,
+		},
+		"invalid, alphanumeric": {
+			source:  "EArXoCj8gmiAa8eZzPiR",
+			wantErr: true,
+		},
+		"invalid, uppercase encountered": {
+			source:  "PG_buQjszuoCoxxayMZG",
+			wantErr: true,
+		},
+		"valid, lowercase and underscore encountered": {
+			source:  "pg_buqjszuocoxxaymzg",
+			wantErr: false,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			v := myTest{
+				Source: tt.source,
+			}
+
+			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+				t.Errorf("CheckPipelineSource() return = %v, want %v", err, tt.wantErr)
 			}
 		})
 	}

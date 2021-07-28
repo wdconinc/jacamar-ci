@@ -69,6 +69,7 @@ func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
 		sha256:     auth.RunAs.SHA256,
 		targetUser: target,
 		federated:  auth.RunAs.Federated,
+		env:        auth.RunAs.ValidationEnv,
 	}
 
 	rc.file = auth.RunAs.ValidationScript
