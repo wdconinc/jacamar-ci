@@ -6,10 +6,10 @@ import (
 	"runtime"
 	"testing"
 
-	"kernel.org/pub/linux/libs/security/libcap/cap"
-
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"kernel.org/pub/linux/libs/security/libcap/cap"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"

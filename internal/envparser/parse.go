@@ -74,8 +74,6 @@ type StatefulEnv struct {
 	Username string `key:"JACAMAR_CI_AUTH_USERNAME" required:"true"`
 	// SharedGroup UserContext.SharedGroup - Optional
 	SharedGroup string `key:"JACAMAR_CI_SHARED_GROUP" required:"false"`
-	// BrokerToken Brokercomms - Optional
-	BrokerToken string `key:"JACAMAR_CI_BROKER_TOKEN" required:"false"`
 	// ProjectPath JWT.project_path - Optional
 	ProjectPath string `key:"JACAMAR_CI_PROJECT_PATH" required:"false"`
 }

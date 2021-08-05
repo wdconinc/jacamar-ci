@@ -10,7 +10,6 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/brokercomms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
@@ -113,14 +112,6 @@ func establishAbstract(
 		return nil, errorhandling.NewAuthError(err)
 	}
 
-	if ae.Cfg.Auth().Broker.URL != "" {
-		err = brokerService(ae, c)
-		if err != nil {
-			ae.SysLog.Error("unable to establish token broker service: ", err.Error())
-			return nil, errorhandling.NewBrokerError(err)
-		}
-	}
-
 	cmdr, err := preparations.NewCommander(ae, ctx, c)
 	if err != nil {
 		ae.SysLog.Error("unable to build runner/commander interface: ", err.Error())
@@ -129,27 +120,6 @@ func establishAbstract(
 	ae.Runner = basic.NewMechanism(cmdr, ae.Auth)
 
 	return ae, nil
-}
-
-// brokerService updates an AbstractExecutor to establish and potentially override context relating
-// to sensitive tokens in order to realize an optional broker service.
-func brokerService(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) error {
-	if c.Config != nil {
-		reg := brokercomms.NewJob(ae.Cfg.Auth().Broker, ae.Env.RequiredEnv, ae.Auth)
-
-		if err := reg.PostJob(); err != nil {
-			err = fmt.Errorf("failed to establish NewJob for broker service: %w", err)
-			return err
-		}
-
-		ae.Env.RequiredEnv.JobToken = reg.JobBrokerToken()
-		ae.Env.StatefulEnv.BrokerToken = reg.JobBrokerToken()
-		ae.SysLog.Debug("Successfully registered job with broker service")
-	} else {
-		ae.Env.RequiredEnv.JobToken = ae.Env.StatefulEnv.BrokerToken
-	}
-
-	return nil
 }
 
 func prepareExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {

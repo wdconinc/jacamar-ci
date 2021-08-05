@@ -23,7 +23,6 @@ const (
 	usrJobCtx        = "unable to identify job context, please verify configuration/deployment"
 	usrAuthorization = "you are currently unauthorized to use this runner"
 	usrRunMechanism  = "unable to initialize runner mechanism, verify configuration/permissions"
-	usrBroker        = "failed to establish support for the broker service"
 	usrSeccomp       = "unexpected error establishing seccomp filters"
 	usrPanic         = "unexpected fatal error"
 	cleanCtx         = "\nPotentially caused by missing/incomplete job context, " +
@@ -90,17 +89,6 @@ func NewRunMechanismError(e error) ObfuscatedErr {
 	return &auth{
 		s:        e.Error(),
 		hidden:   usrRunMechanism + usrPostfix,
-		cleanCtx: false,
-	}
-}
-
-// NewBrokerError wraps an existing error generated through configured
-// broker service interactions with the goal of obfuscating information
-// from the CI user.
-func NewBrokerError(e error) ObfuscatedErr {
-	return &auth{
-		s:        e.Error(),
-		hidden:   usrBroker + usrPostfix,
 		cleanCtx: false,
 	}
 }

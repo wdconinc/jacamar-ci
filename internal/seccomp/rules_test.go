@@ -1,3 +1,5 @@
+// +build linux
+
 package seccomp
 
 import (
@@ -5,6 +7,7 @@ import (
 
 	libseccomp "github.com/seccomp/libseccomp-golang"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 

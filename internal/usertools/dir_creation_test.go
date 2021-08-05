@@ -3,14 +3,16 @@ package usertools
 import (
 	"errors"
 	"fmt"
-	"github.com/golang/mock/gomock"
-	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"io/ioutil"
 	"os"
 	"os/user"
 	"testing"
+
+	"github.com/golang/mock/gomock"
+	"github.com/stretchr/testify/assert"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 )
 
 type dirTests struct {
@@ -118,7 +120,7 @@ func Test_verifyBasePermissions(t *testing.T) {
 
 	// allow setgid
 	goodPerm, _ := ioutil.TempDir(t.TempDir(), "good-permissions")
-	chmodErr = os.Chmod(goodPerm, 0700 | os.ModeSetgid) // Bypass syscall to umask
+	chmodErr = os.Chmod(goodPerm, 0700|os.ModeSetgid) // Bypass syscall to umask
 	assert.NoError(t, chmodErr)
 
 	// create a temporary file to make sure it fails the directory test

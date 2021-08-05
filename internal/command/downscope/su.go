@@ -7,23 +7,18 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 // CreateSuShell  generates a shell targeting the authorized user with downscoping via
 // su. This shares the same functionality as 'CreateSudoShell' only with the use
 // of the sudo application.
-func (f Factory) CreateSuShell(state envparser.StatefulEnv) *shell {
+func (f Factory) CreateSuShell() *shell {
 	f.SysLog.Info("su command target account: ", f.AuthUser.CIUser().Username)
 
-	return f.buildSu(state, "su", suArguments(f.Cfg.General(), f.AuthUser.CIUser().Username))
+	return f.buildSu("su", suArguments(f.Cfg.General(), f.AuthUser.CIUser().Username))
 }
 
-func (f Factory) buildSu(
-	state envparser.StatefulEnv,
-	name string,
-	arg []string,
-) *shell {
+func (f Factory) buildSu(name string, arg []string) *shell {
 	s := &shell{
 		abs: f.AbsCmdr,
 		cmd: nil,
@@ -35,7 +30,7 @@ func (f Factory) buildSu(
 	arg = append(arg, jCmd)
 
 	s.build(name, arg...)
-	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth(), state.BrokerToken)
+	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth())
 	s.CommandDir(f.identifyWorkDir())
 
 	f.SysLog.Debug("downscope command generated: ", strings.Join(s.cmd.Args, " "))

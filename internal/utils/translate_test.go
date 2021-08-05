@@ -133,9 +133,6 @@ func Test_translateConfiguration(t *testing.T) {
 							Logging: configure.Logging{
 								Enabled: false,
 							},
-							Broker: configure.Broker{
-								URL: "",
-							},
 						},
 					},
 					cfg.Options(),

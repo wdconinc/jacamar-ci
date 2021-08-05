@@ -46,10 +46,6 @@ type UserContext struct {
 	CacheDir string
 	// ScriptDir is the directory for script storage and command execution.
 	ScriptDir string
-	// GitlabAccount identifies the user's target GitLab account for usage during the config_exec
-	// stage only! This account name may be a service account based upon any override provided
-	// through the RunAs functionality.
-	GitlabAccount string
 	// DataDirOverride proposed override for configured data_dir.
 	DataDirOverride string
 }
