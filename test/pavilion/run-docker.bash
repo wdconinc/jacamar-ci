@@ -136,6 +136,25 @@ capabilities_user() {
     && pav status --limit 1000 | if grep -q FAIL; then exit 1; fi
 }
 
+sudo_test() {
+  permissions
+
+  echo "Testing Sudo Downscoping..."
+  docker run \
+    -v "${ROOT_DIR}:${ci_dir}" \
+    -v "${ROOT_DIR}/binaries:/usr/local/sbin" \
+    -e "CI_PROJECT_DIR=${ci_dir}" \
+    -u "sudo_user" \
+    -t ${PAVILION_IMG} \
+    bash -c "nohup python -u ${ci_dir}/tools/mock-gl-api/gl-api.py \
+              > ${ci_dir}/test/pavilion/docker/working_dir/mock_api & \
+            cd ${ci_dir}/test/pavilion/docker \
+            && pav series test-sudo \
+            && sleep 5 \
+            && pav wait \
+            && pav status --limit 1000 | if grep -q FAIL; then exit 1; fi"
+}
+
 ###########################
 # Slurm testing functions #
 ###########################
@@ -201,6 +220,9 @@ case "${1}" in
     ;;
   seccomp)
     seccomp
+    ;;
+  sudo)
+    sudo_test
     ;;
   *)
     echo "Invalid argument: ${0}"

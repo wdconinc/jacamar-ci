@@ -327,7 +327,7 @@ func LoginShellScript(file string) error {
 		return err
 	}
 
-	// Basic sanity check so we don't cause a panic or edit a script without a bang operator.
+	// Basic check so we don't cause a panic or edit a script without a bang operator.
 	if len(content) < 1 || !strings.Contains(content[0], "bash") {
 		return errors.New("unexpect script detected, only runner generated currently supported")
 	}

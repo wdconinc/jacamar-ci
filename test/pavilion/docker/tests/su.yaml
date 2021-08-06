@@ -219,7 +219,7 @@ cleanup-setuid-valid:
     result: 'output and return_value == 0'
 
 ###############################################################################
-# scope basic sanity checks
+# scope basic checks
 ###############################################################################
 
 scope-preapre:
