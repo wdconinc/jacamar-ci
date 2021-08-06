@@ -39,17 +39,6 @@ func TestFactory_CreateSu_Sudo(t *testing.T) {
 		},
 	}
 
-	t.Run("sudo su shell created", func(t *testing.T) {
-		s := f.CreateSudoShell(envparser.StatefulEnv{})
-		assert.NotNil(t, s.cmd)
-		assert.Equal(t, s.cmd.Args, []string{
-			"sudo", "-E",
-			"su", "user", "-m", "-s", "/bin/bash", "--pty",
-			"-c", "/usr/bin/jacamar --no-auth prepare",
-		})
-		assert.Equal(t, s.cmd.Dir, "/home/user")
-	})
-
 	t.Run("su shell created", func(t *testing.T) {
 		s := f.CreateSuShell(envparser.StatefulEnv{})
 		assert.NotNil(t, s.cmd)
@@ -57,6 +46,6 @@ func TestFactory_CreateSu_Sudo(t *testing.T) {
 			"su", "user", "-m", "-s", "/bin/bash", "--pty",
 			"-c", "/usr/bin/jacamar --no-auth prepare",
 		}, s.cmd.Args)
-		assert.Equal(t, s.cmd.Dir, "/home/user")
+		assert.Equal(t, s.cmd.Dir, "/usr/bin")
 	})
 }

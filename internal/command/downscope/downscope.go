@@ -117,6 +117,10 @@ func (f Factory) identifyWorkDir() string {
 	if tar != "" {
 		return filepath.Clean(tar)
 	}
+	path, _ := command.JacamarCmd(f.Cfg.Auth(), f.Concrete)
+	if path != "" {
+		return filepath.Dir(path)
+	}
 
 	return f.AuthUser.CIUser().HomeDir
 }
