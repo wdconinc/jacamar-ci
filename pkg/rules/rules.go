@@ -94,7 +94,7 @@ func CheckAuthToken(v validator.FieldLevel) bool {
 	return matched
 }
 
-// CheckJWT provide basic sanity check of characters found in a valid JSON Web Token,
+// CheckJWT provide basic check of characters found in a valid JSON Web Token,
 // implements validator.Func.
 func CheckJWT(v validator.FieldLevel) bool {
 	// Currently no known maximum size.

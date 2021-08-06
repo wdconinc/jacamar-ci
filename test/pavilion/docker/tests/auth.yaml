@@ -932,7 +932,7 @@ cleanup-server-response-invalid:
     result: 'error_msg'
 
 ###############################################################################
-# scope basic sanity checks
+# scope basic checks
 ###############################################################################
 
 scope-preapre:
