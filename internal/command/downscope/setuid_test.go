@@ -54,7 +54,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 				assert.NotNil(t, s.cmd)
 				assert.Equal(t, "/usr/bin/jacamar", s.cmd.Path)
 				assert.Equal(t, uint32(1001), s.cmd.SysProcAttr.Credential.Uid)
-				assert.Equal(t, s.cmd.Dir, "/home/user")
+				assert.Equal(t, s.cmd.Dir, "/usr/bin")
 			},
 		},
 		"SigtermReceived functions correctly against defaults": {
