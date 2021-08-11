@@ -1,3 +1,19 @@
+## v0.8.1 (August 12, 2021)
+
+### Admin Changes
+
+* Improved `sudo` downscope option and target command directory
+  ([!238](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/238)). -
+  @joe-snyder
+
+### Bug & Development Fixes
+
+* Commands using `qstat` properly observer default timeout or configured
+  `command_delay`
+  ([!239](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/239)).
+* Basic `sudo` integration testing via Pavilion
+  ([!236](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/236))
+
 ## v0.8.0 (July 28, 2021)
 
 ### Admin Changes
