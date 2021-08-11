@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	// DefaultSleep is the duration to wait between scheduler commands/interactions.
-	DefaultSleep = 30 * time.Second
+	// defaultSleep is the duration to wait between scheduler commands/interactions.
+	defaultSleep = 30 * time.Second
 )
 
 // Manager defines a shared set of procedures that can be leveraged by any
@@ -109,6 +109,24 @@ func (j Job) MonitorTermination(
 		command.NoOutputCmd(j.stopCmd, stopArg)
 		return
 	}
+}
+
+// CommandDelay returns either a parsed duration (configure.batch.command_delay) or
+// warns the user regarding the incorrect configuration and the default 30s time. If
+// not duration is provided then the default time is returned without warning.
+func CommandDelay(duration string, msg logging.Messenger) time.Duration {
+	if duration != "" {
+		timeout, err := time.ParseDuration(duration)
+		if err == nil {
+			return timeout
+		}
+		msg.Warn(
+			"Invalid command_delay specified by runner configuration: %s",
+			err.Error(),
+		)
+	}
+
+	return defaultSleep
 }
 
 // PrefixSchedulerPath returns the full path to an application by checking for the admin
