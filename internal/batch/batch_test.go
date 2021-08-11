@@ -8,7 +8,6 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -24,6 +23,7 @@ type batchTests struct {
 	prepFile func(t *testing.T, s string)
 
 	assertError   func(t *testing.T, err error)
+	assertTime    func(t *testing.T, dur time.Duration)
 	assertString  func(t *testing.T, s string)
 	assertManager func(t *testing.T, mng Manager)
 }
@@ -227,4 +227,49 @@ func TestJob_MonitorTermination(t *testing.T) {
 		}()
 		j.MonitorTermination(ctx, jobDone, "101")
 	})
+}
+
+func TestCommandDelay(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().Warn(
+		"Invalid command_delay specified by runner configuration: %s",
+		gomock.Any(),
+	).Times(1)
+
+	tests := map[string]batchTests{
+		"valid time duration string provided": {
+			arg: "1s",
+			msg: m,
+			assertTime: func(t *testing.T, dur time.Duration) {
+				assert.Equal(t, 1*time.Second, dur)
+			},
+		},
+		"invalid time duration string provided": {
+			arg: "string",
+			msg: m,
+			assertTime: func(t *testing.T, dur time.Duration) {
+				assert.Equal(t, defaultSleep, dur)
+			},
+		},
+		"empty string provided": {
+			arg: "",
+			msg: m,
+			assertTime: func(t *testing.T, dur time.Duration) {
+				assert.Equal(t, defaultSleep, dur)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			got := CommandDelay(tt.arg, tt.msg)
+
+			if tt.assertTime != nil {
+				tt.assertTime(t, got)
+			}
+		})
+	}
 }

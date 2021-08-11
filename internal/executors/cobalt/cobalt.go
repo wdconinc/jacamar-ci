@@ -113,6 +113,7 @@ func (e *executor) monitorJob() error {
 		if err != nil {
 			break
 		}
+		time.Sleep(e.sleepTime)
 	}
 
 	close(jobDone)
@@ -143,7 +144,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 		}
 		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
 
-		e.sleepTime = batch.DefaultSleep
+		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
 	}
 
 	return
