@@ -135,6 +135,13 @@ func Test_IdentifyShell(t *testing.T) {
 		got := IdentifyShell(configure.General{})
 		assert.Equal(t, defaultShell, got)
 	})
+	t.Run("configured shell", func(t *testing.T) {
+		// Remove PATH to ensure no bash found
+		got := IdentifyShell(configure.General{
+			Shell: "/custom/bin/bash",
+		})
+		assert.Equal(t, "/custom/bin/bash", got)
+	})
 }
 
 func TestJacamarCmd(t *testing.T) {

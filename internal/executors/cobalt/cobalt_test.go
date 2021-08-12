@@ -2,6 +2,7 @@ package cobalt
 
 import (
 	"testing"
+	"time"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
@@ -37,8 +38,19 @@ func TestNewExecutor(t *testing.T) {
 	cfg := mock_configure.NewMockConfigurer(ctrl)
 	cfg.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()
 
+	badDelay := mock_configure.NewMockConfigurer(ctrl)
+	badDelay.EXPECT().Batch().Return(configure.Batch{
+		CommandDelay: "10z",
+	}).AnyTimes()
+
+	validDelay := mock_configure.NewMockConfigurer(ctrl)
+	validDelay.EXPECT().Batch().Return(configure.Batch{
+		CommandDelay: "5s",
+	}).AnyTimes()
+
 	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS")
+	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").AnyTimes()
+	msg.EXPECT().Warn("Invalid command_delay specified by runner configuration: %s", gomock.Any())
 
 	tests := map[string]struct {
 		ae             *executors.AbstractExecutor
@@ -63,6 +75,30 @@ func TestNewExecutor(t *testing.T) {
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
 				assert.Equal(t, "qsub", e.mng.BatchCmd())
+				// default command_delay when none configured.
+				assert.Equal(t, e.sleepTime, 30*time.Second)
+			},
+		},
+		"invalid command_delay": {
+			ae: &executors.AbstractExecutor{
+				Cfg:   badDelay,
+				Msg:   msg,
+				Stage: "step_script",
+			},
+			assertExecutor: func(t *testing.T, e *executor) {
+				assert.NotNil(t, e.mng)
+				assert.Equal(t, e.sleepTime, 30*time.Second)
+			},
+		},
+		"valid command_delay": {
+			ae: &executors.AbstractExecutor{
+				Cfg:   validDelay,
+				Msg:   msg,
+				Stage: "step_script",
+			},
+			assertExecutor: func(t *testing.T, e *executor) {
+				assert.NotNil(t, e.mng)
+				assert.Equal(t, e.sleepTime, 5*time.Second)
 			},
 		},
 	}

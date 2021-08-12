@@ -1,0 +1,350 @@
+_cfg-env:
+  variables:
+    configs: $CI_PROJECT_DIR/test/pavilion/docker/configs
+    scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
+    plugins: $CI_PROJECT_DIR/test/pavilion/shared/plugins
+    responses: $CI_PROJECT_DIR/test/pavilion/docker/responses
+    # "job_id": "123"
+    # "namespace_id": "1001",
+    # "pipeline_id": "456",
+    # "project_id": "2002",
+    # "project_path": "slug/test"
+    # "user_email": "user@example.com",
+    # "user_id": "789",
+    # "user_login": "user"
+    # "sub": "job_123"
+    jwt_default: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImV4cCI6MzI0OTE4MjAxNjB9.Jpmsk3TTZL6eeqM4pvBKW4ZFse39hmqjr5kFmepEzqo0kFse8b52ub-9R8OYkmOZSGO_IComJ1N0yPvEmQE1P00Ab7S2wLBuBuOaeCzxxd6z2Ns2dcCN1B572SRyJlyYSPP2L9hXF-C0RAHCYfd6TOWphagTC_O2YmszPjYwYIVmiLZfd8e2L0cPEniMy2GhL5t3yRQztaLdHaiF_D3d8PszwZqfo4wRdPF64WKL1CJtF7klFWHFLl1fVCQGD95rus4jJIjg03sr2Z2hADSAwm_vN69R30kFsJT1bRzuJEG_LvDPQiGBFwPVZsOVFiIRvJ0QkB8LxwSttenCLP0mYA
+  run:
+    env:
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 123
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
+      CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_default}}'
+      CUSTOM_ENV_CI_RUNNER_VERSION: '14.2.0-rc1'
+      SYSTEM_FAILURE_EXIT_CODE: 2
+      BUILD_FAILURE_EXIT_CODE: 1
+      JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
+
+_user-home-dir:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /home/user/.jacamar-ci
+      JACAMAR_CI_BUILDS_DIR: /home/user/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
+
+_user-authorized-sudo:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      # test/pavilion/docker/configs/sudo/user_authorized_sudo.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKICB2YXJpYWJsZV9kYXRhX2RpciA9IGZhbHNlCiAgam9iX21lc3NhZ2UgPSAiIgogIGdpdGxhYl9zZXJ2ZXIgPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzdWRvIgogIGphY2FtYXJfcGF0aCA9ICIiCiAgZG93bnNjb3BlX2NtZF9kaXIgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAxMDAwMAogIGxpc3RzX3ByZV92YWxpZGF0aW9uID0gZmFsc2UKICByb290X2Rpcl9jcmVhdGlvbiA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB2YWxpZGF0aW9uX3BsdWdpbiA9ICIiCiAgICBzaGEyNTYgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgICBGZWRlcmF0ZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgbG9nX2xldmVsID0gIiIKICAgIGxvY2F0aW9uID0gIiIKICAgIG5ldHdvcmsgPSAiIgogICAgYWRkcmVzcyA9ICIiCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gZmFsc2UKICAgIGJsb2NrX2FsbCA9IGZhbHNlCg==
+
+_mock-auth-sudo:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      # test/pavilion/docker/configs/sudo/mock_auth_jacamar.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSBmYWxzZQogIGtpbGxfdGltZW91dCA9ICIiCiAgc2hlbGxfcGF0aCA9ICIiCiAgdmFyaWFibGVfZGF0YV9kaXIgPSBmYWxzZQogIGpvYl9tZXNzYWdlID0gIiIKICBnaXRsYWJfc2VydmVyID0gIiIKCltiYXRjaF0KICBjb21tYW5kX2RlbGF5ID0gIiIKICBuZnNfdGltZW91dCA9ICIiCiAgc2NoZWR1bGVyX2JpbiA9ICIiCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic3VkbyIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL2RvY2tlci9zY3JpcHRzIgogIGRvd25zY29wZV9jbWRfZGlyID0gIiIKICBtYXhfZW52X2NoYXJzID0gNTAwMAogIGxpc3RzX3ByZV92YWxpZGF0aW9uID0gZmFsc2UKICByb290X2Rpcl9jcmVhdGlvbiA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB2YWxpZGF0aW9uX3BsdWdpbiA9ICIiCiAgICBzaGEyNTYgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgICBGZWRlcmF0ZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgbG9nX2xldmVsID0gIiIKICAgIGxvY2F0aW9uID0gIiIKICAgIG5ldHdvcmsgPSAiIgogICAgYWRkcmVzcyA9ICIiCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gZmFsc2UKICAgIGJsb2NrX2FsbCA9IGZhbHNlCg==
+
+###############################################################################
+#  misc/basic tests
+###############################################################################
+
+sudo-version:
+  summary: Verify Jacamar binary and version.
+  run:
+    cmds:
+      - jacamar-auth --version
+      - jacamar --version
+
+###############################################################################
+# config_exec tests
+###############################################################################
+
+config-sudo-valid:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/sudo/user_authorized_sudo.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+        action: store_true
+      builds_dir:
+        regex: '"JACAMAR_CI_BASE_DIR":"/home/user/.jacamar-ci"'
+        action: store_true
+  result_evaluate:
+    result: 'username and builds_dir and return_value == 0'
+
+###############################################################################
+# prepare_exec tests
+###############################################################################
+
+prepare-sudo-valid:
+  inherits_from: _user-authorized-sudo
+  summary: User's job environment prepared successfully.
+  run:
+    cmds:
+      - 'jacamar-auth prepare'
+      - 'sudo ls -l /home/user/.jacamar-ci'
+  result_parse:
+    regex:
+      builds_dir:
+        regex: 'drwx------ 2 user user .*builds'
+        action: store_true
+  result_evaluate:
+    result: 'builds_dir and return_value == 0'
+
+###############################################################################
+# run_exec tests
+###############################################################################
+
+run-sudo-valid:
+  inherits_from: _user-authorized-sudo
+  summary: User's job environment run successfully.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/prepare_script.bash'
+      - 'jacamar-auth run /tmp/prepare_script.bash prepare_script'
+  result_parse:
+    regex:
+      output:
+        regex: 'Running as user'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 0'
+
+run-background-script:
+  inherits_from: _user-authorized-sudo
+  summary: Run passing job that background sleep process.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-background.bash /tmp/job-301.bash'
+      - 'jacamar-auth run /tmp/job-301.bash step_script'
+      - 'pgrep sleep -u user || echo "SUCCESS-301"'
+  result_parse:
+    regex:
+      output:
+        regex: 'SUCCESS-301'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 0'
+
+###############################################################################
+# cleanup_exec tests
+###############################################################################
+
+cleanup-sudo-valid:
+  inherits_from: _user-authorized-sudo
+  summary: User's job environment cleanup successfully.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+
+###############################################################################
+# scope basic checks
+###############################################################################
+
+scope-preapre:
+  inherits_from: _mock-auth-sudo
+  summary: Basic downscope verification prepare_exec.
+  run:
+    cmds:
+      - 'jacamar-auth prepare'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-prepare_script:
+  inherits_from: _mock-auth-sudo
+  summary: Basic downscope verification run_exec + prepare_script.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-prepare_script.bash'
+      - 'jacamar-auth run /tmp/scope-run-prepare_script.bash prepare_script'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-get_sources:
+  inherits_from: _mock-auth-sudo
+  summary: Basic downscope verification run_exec + get_sources.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-get_sources.bash'
+      - 'jacamar-auth run /tmp/scope-run-get_sources.bash get_sources'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-restore_cache:
+  inherits_from: _mock-auth-sudo
+  summary: Basic downscope verification run_exec + restore_cache.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-restore_cache.bash'
+      - 'jacamar-auth run /tmp/scope-run-restore_cache.bash restore_cache'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-download_artifacts:
+  inherits_from: _mock-auth-sudo
+  summary: Basic downscope verification run_exec + download_artifacts.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-download_artifacts.bash'
+      - 'jacamar-auth run /tmp/scope-run-download_artifacts.bash download_artifacts'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-step_script:
+  inherits_from: _mock-auth-sudo
+  summary: Basic downscope verification run_exec + step_script.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-step_script.bash'
+      - 'jacamar-auth run /tmp/scope-run-step_script.bash step_script'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-after_script:
+  inherits_from: _mock-auth-sudo
+  summary: Basic downscope verification run_exec + after_script.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-after_script.bash'
+      - 'jacamar-auth run /tmp/scope-run-after_script.bash after_script'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-archive_cache:
+  inherits_from: _mock-auth-sudo
+  summary: Basic downscope verification run_exec + archive_cache.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-archive_cache.bash'
+      - 'jacamar-auth run /tmp/scope-run-archive_cache.bash archive_cache'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-upload_artifacts_on_success:
+  inherits_from: _mock-auth-sudo
+  summary: Basic downscope verification run_exec + upload_artifacts_on_success.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-upload_artifacts_on_success.bash'
+      - 'jacamar-auth run /tmp/scope-run-upload_artifacts_on_success.bash upload_artifacts_on_success'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-cleanup_file_variables:
+  inherits_from: _mock-auth-sudo
+  summary: Basic downscope verification run_exec + cleanup_file_variables.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-cleanup_file_variables.bash'
+      - 'jacamar-auth run /tmp/scope-run-cleanup_file_variables.bash cleanup_file_variables'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-cleanup:
+  inherits_from: _mock-auth-sudo
+  summary: Basic downscope verification prepare_exec.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/su/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'

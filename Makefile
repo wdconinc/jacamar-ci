@@ -205,6 +205,10 @@ pav-docker-su: #T Test jacamar-auth with Linux su(1) using Pavilion2 via a Docke
 pav-docker-seccomp: #T Test seccomp filters using Pavilion2 via a Docker container.
 	@bash ./test/pavilion/run-docker.bash seccomp
 
+.PHONY: pav-docker-sudo
+pav-docker-sudo: #T Test jacamar-auth with Linux sudo(8) using Pavilion2 via a Docker container.
+	@bash ./test/pavilion/run-docker.bash sudo
+
 .PHONY: pav-docker-clean
 pav-docker-clean: #T Clean up all working directories from general testing.
 	@bash ./test/pavilion/run-docker.bash clean

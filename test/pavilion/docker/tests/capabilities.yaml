@@ -357,7 +357,7 @@ cleanup-always-exit0:
     result: 'error_msg and return_value == 0'
 
 ###############################################################################
-# scope basic sanity checks
+# scope basic checks
 ###############################################################################
 
 scope-preapre:
