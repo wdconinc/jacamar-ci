@@ -1,22 +1,23 @@
 package gitlabjwt
 
 import (
-	"bytes"
 	"crypto/rsa"
+	"encoding/json"
 	"errors"
 	"math/big"
-	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/dgrijalva/jwt-go"
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_httpclient"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitwebapis"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gitwebapis"
 )
 
 type jwtTest struct {
-	client    *mock_httpclient.MockHTTPClient
+	client    gitwebapis.Client
 	key       *rsa.PublicKey
 	encoded   string
 	jobID     string
@@ -35,6 +36,8 @@ const (
 	workingJWT = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwiam9iX2lkIjoiMTIzIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZF91c2VyIiwiYXV0aF90b2tlbiI6InRvazNuIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.WHWvWckMj-ZaK6tolpKCs4XJtlVwmSdnmyTk5F3Aqw4hHK-tzk9JrfLf1MeWtXpU1H2ZTUTCKjD57wYBZsLoy5sHySd5cny_ao_MwJMbsE7s9pKEilr_4o4S57aL9-2pD56jt4w1lezgic9gQXxjCXuiPVNpCZqixUPimZ2lD3Vm1Hy2PTc8lTlHozKtdq8pttvBA1TlgiDOMxmn0DaPdFs59iBhvaGCeWhB3ZMcARDtOQxtwhBHo0Th9gquGxXxDCYoxI6c_lNhWoAlSeD3fbWp_oT8XjEb5V5se7-plxOHaJSWaWPkw6Kx17T1VyvH9ddY17HBEW7crGIYiYrGHw"
 	// badSubject header/signature correct but subject (sub) incorrect in claims.
 	badSubject = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwiam9iX2lkIjoiMTIzIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZF91c2VyIiwiYXV0aF90b2tlbiI6InRvazNuIiwic3ViIjoiam9iXzQ1NiIsImV4cCI6MzI0OTE4MjAxNjB9.T5S8J5wvGrm0KrmjOxaz9-jVpXT9iaNnEXJOxz9kfPUqFkPsLPPZnyk8UG1c2YKyToUxqr58tO0jU-F_VdM3YJA-8PSeTn2aUaN3koLQpaPu7DjFSdohbqEC_H4R58Fcmn_ygAWRpzn0G3VTcyjNFQOwIED9aONlf0xQ19whFQiqRGqMadFHReMCHvTfd3eieOkGNlNlNXLIGaVPJu0eHmGo-GVTGMZNISKG6Mf4UfqE8s7D4_6AF4CTPXR9AH6i1aQfXjfeIX162fFRHF-GG4zpJD_tiIf35vrXuqe5_rAjRDuT-gatOY5hC1yMZumIIUQ_G66CeD7f7jCYa-X-Bg"
+	// hsJWT signed with HS256
+	hsJWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwiam9iX2lkIjoiMTIzIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZF91c2VyIiwiYXV0aF90b2tlbiI6InRvazNuIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.o4K2IPC77pcecydgIgPLb1fCYjMwSejkjeuGoNITx_Q"
 )
 
 func TestFactory(t *testing.T) {
@@ -108,80 +111,53 @@ func TestTrustedFactory(t *testing.T) {
 	}
 }
 
-// https://groups.google.com/g/golang-nuts/c/J-Y4LtdGNSw?pli=1
-type ClosingBuffer struct {
-	*bytes.Buffer
-}
-
-func (cb *ClosingBuffer) Close() error {
-	return nil
-}
-
 func Test_job_Parse(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	m := mock_httpclient.NewMockHTTPClient(ctrl)
-	m.EXPECT().Get(gomock.Eq("test.bad/-/jwks")).Return(&http.Response{
-		Status:     "400 Bad Request",
-		StatusCode: http.StatusBadRequest,
-		Body: &ClosingBuffer{
-			bytes.NewBufferString(`{"error":"400 Bad Request"}`),
+	m := mock_gitwebapis.NewMockClient(ctrl)
+	m.EXPECT().NoAuthGetJSON("test.bad/-/jwks", &WebKeySet{}).
+		Return(errors.New("bad request message"))
+	m.EXPECT().NoAuthGetJSON("test.alg/-/jwks", &WebKeySet{}).DoAndReturn(
+		func(tarURL string, v interface{}) interface{} {
+			_ = json.NewDecoder(
+				strings.NewReader(`{"keys":[{"kty":"RSA","kid":"test","e":"AQAB","n":"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mw","use":"sig","alg":"RS512"}]}`),
+			).Decode(v)
+			return nil
 		},
-	}, nil).AnyTimes()
-	m.EXPECT().Get(gomock.Eq("test.error/-/jwks")).Return(nil, errors.New("error msg")).AnyTimes()
-	// Return test key with malformed field (int as opposed to string)
-	m.EXPECT().Get(gomock.Eq("test.decoder/-/jwks")).Return(&http.Response{
-		Status:     "200 Success",
-		StatusCode: http.StatusOK,
-		Body: &ClosingBuffer{
-			bytes.NewBufferString(`{"keys":[{"kty":"123","kid":"decoder","e":"?","n":"?","use":"sig","alg":256}]}`),
-		}},
-		nil).AnyTimes()
-	// Return two test keys with the kid = test
-	m.EXPECT().Get(gomock.Eq("test.keys/-/jwks")).Return(&http.Response{
-		Status:     "200 Success",
-		StatusCode: http.StatusOK,
-		Body: &ClosingBuffer{bytes.NewBufferString(
-			`{"keys":[{"kty":"RSA","kid":"test","e":"ab","n":"ab","use":"sig","alg":"RS256"},{"kty":"RSA","kid":"test","e":"ab","n":"ab","use":"sig","alg":"RS256"}]}`),
-		}},
-		nil).AnyTimes()
-	// Return test key with alg = rs512
-	m.EXPECT().Get(gomock.Eq("test.alg/-/jwks")).Return(&http.Response{
-		Status:     "200 Success",
-		StatusCode: http.StatusOK,
-		Body: &ClosingBuffer{bytes.NewBufferString(
-			`{"keys":[{"kty":"RSA","kid":"test","e":"AQAB","n":"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mw","use":"sig","alg":"RS512"}]}`),
-		}},
-		nil).AnyTimes()
-	m.EXPECT().Get(gomock.Eq("test.pass/-/jwks")).Return(&http.Response{
-		Status:     "200 Success",
-		StatusCode: http.StatusOK,
-		Body: &ClosingBuffer{bytes.NewBufferString(
-			`{"keys":[{"kty":"RSA","kid":"test","e":"AQAB","n":"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mw", "use":"sig","alg":"RS256"}]}`),
-		}},
-		nil).AnyTimes()
-	m.EXPECT().Get(gomock.Eq("test.no-exponent/-/jwks")).Return(&http.Response{
-		Status:     "200 Success",
-		StatusCode: http.StatusOK,
-		Body: &ClosingBuffer{bytes.NewBufferString(
-			`{"keys":[{"kty":"RSA","kid":"test","n":"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mw", "use":"sig","alg":"RS256"}]}`),
-		}},
-		nil).AnyTimes()
-	m.EXPECT().Get(gomock.Eq("test.no-modulus/-/jwks")).Return(&http.Response{
-		Status:     "200 Success",
-		StatusCode: http.StatusOK,
-		Body: &ClosingBuffer{bytes.NewBufferString(
-			`{"keys":[{"kty":"RSA","kid":"test","e":"AQAB","use":"sig","alg":"RS256"}]}`),
-		}},
-		nil).AnyTimes()
-	m.EXPECT().Get(gomock.Eq("test.bad-modulus/-/jwks")).Return(&http.Response{
-		Status:     "200 Success",
-		StatusCode: http.StatusOK,
-		Body: &ClosingBuffer{bytes.NewBufferString(
-			`{"keys":[{"kty":"RSA","kid":"test","e":"AQAB","n":"@T3ST_-",use":"sig","alg":"RS256"}]}`),
-		}},
-		nil).AnyTimes()
+	)
+	m.EXPECT().NoAuthGetJSON("test.no-exponent/-/jwks", &WebKeySet{}).DoAndReturn(
+		func(tarURL string, v interface{}) interface{} {
+			_ = json.NewDecoder(
+				strings.NewReader(`{"keys":[{"kty":"RSA","kid":"test","n":"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mw", "use":"sig","alg":"RS256"}]}`),
+			).Decode(v)
+			return nil
+		},
+	)
+	m.EXPECT().NoAuthGetJSON("test.no-modulus/-/jwks", &WebKeySet{}).DoAndReturn(
+		func(tarURL string, v interface{}) interface{} {
+			_ = json.NewDecoder(
+				strings.NewReader(`{"keys":[{"kty":"RSA","kid":"test","e":"AQAB","use":"sig","alg":"RS256"}]}`),
+			).Decode(v)
+			return nil
+		},
+	)
+	m.EXPECT().NoAuthGetJSON("test.missing/-/jwks", &WebKeySet{}).DoAndReturn(
+		func(tarURL string, v interface{}) interface{} {
+			_ = json.NewDecoder(
+				strings.NewReader(`{"keys":[{"kty":"RSA","kid":"missing","e":"AQAB","n":"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mw", "use":"sig","alg":"RS256"}]}`),
+			).Decode(v)
+			return nil
+		},
+	)
+	m.EXPECT().NoAuthGetJSON("test.pass/-/jwks", &WebKeySet{}).DoAndReturn(
+		func(tarURL string, v interface{}) interface{} {
+			_ = json.NewDecoder(
+				strings.NewReader(`{"keys":[{"kty":"RSA","kid":"test","e":"AQAB","n":"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mw", "use":"sig","alg":"RS256"}]}`),
+			).Decode(v)
+			return nil
+		},
+	).AnyTimes()
 
 	tests := map[string]jwtTest{
 		"invalid base64 encoded jwt provided": {
@@ -190,7 +166,6 @@ func Test_job_Parse(t *testing.T) {
 				assert.Error(t, err)
 			},
 		},
-
 		"unable to Unmarshal header, integer provided instead of string": {
 			encoded: "eyJhbGciOiJQUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6MTIzNH0.segment.segment",
 			assertError: func(t *testing.T, err error) {
@@ -236,29 +211,7 @@ func Test_job_Parse(t *testing.T) {
 			serverURL: "test.bad/-/jwks",
 			client:    m,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t, err,
-					"unable to retrieve key from JWKS endpoint: request for JWKS failed with status 400",
-				)
-			},
-		},
-		"https request error encountered": {
-			encoded:   testingJWT,
-			serverURL: "test.error/-/jwks",
-			client:    m,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t, err,
-					"unable to retrieve key from JWKS endpoint: unable to retrieve response from test.error/-/jwks: error msg",
-				)
-			},
-		},
-		"https request successfully, decoder error encountered": {
-			encoded:   testingJWT,
-			serverURL: "test.decoder/-/jwks",
-			client:    m,
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
+				assert.EqualError(t, err, "unable to retrieve key from JWKS endpoint: bad request message")
 			},
 		},
 		"kid identified but incorrect alg specified": {
@@ -290,13 +243,13 @@ func Test_job_Parse(t *testing.T) {
 				assert.EqualError(t, err, "unable to retrieve key from JWKS endpoint: failed to identify public key, verify JWKS algorithm type")
 			},
 		},
-		"bad N (modulus) found in keys": {
+		"missing kid": {
 			encoded:   workingJWT,
-			serverURL: "test.bad-modulus/-/jwks",
+			serverURL: "test.missing/-/jwks",
 			jobID:     "123",
 			client:    m,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to retrieve key from JWKS endpoint: failed decode, invalid character 'u' looking for beginning of object key string")
+				assert.EqualError(t, err, "unable to retrieve key from JWKS endpoint: no matching entry for kid test found")
 			},
 		},
 		"successfully parse jwt and claims": {
@@ -325,6 +278,24 @@ func Test_job_Parse(t *testing.T) {
 						ExpiresAt: 32491820160,
 					},
 				}, c)
+			},
+		},
+		"stolen jwt": {
+			encoded:   workingJWT,
+			serverURL: "test.pass/-/jwks",
+			jobID:     "456",
+			client:    m,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "stolen JWT detected")
+			},
+		},
+		"incorrect signing method": {
+			encoded:   hsJWT,
+			serverURL: "test.pass/-/jwks",
+			jobID:     "123",
+			client:    m,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unable to validate JWT header: Key: 'Header.Alg' Error:Field validation for 'Alg' failed on the 'startswith' tag")
 			},
 		},
 	}
@@ -436,6 +407,13 @@ func Test_job_parseClaims(t *testing.T) {
 				)
 			},
 		},
+		"incorrect signing method": {
+			encoded: hsJWT,
+			key:     public,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unexpected signing method: HS256")
+			},
+		},
 	}
 
 	for name, tt := range tests {
@@ -453,6 +431,99 @@ func Test_job_parseClaims(t *testing.T) {
 			}
 			if tt.assertClaims != nil {
 				tt.assertClaims(t, got)
+			}
+		})
+	}
+}
+
+func Test_modulus_UnmarshalJSON(t *testing.T) {
+	tests := map[string]struct {
+		data       []byte
+		assertErr  func(*testing.T, error)
+		assertData func(*testing.T, *big.Int)
+	}{
+		"failed to unmarshal": {
+			data: []byte(""),
+			assertErr: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unexpected end of JSON input")
+			},
+		},
+		"unsupported data type": {
+			data: []byte(`{"hello":"world", "num":42}`),
+			assertErr: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "json: cannot unmarshal object into Go value of type string")
+			},
+		},
+		"working encoded value": {
+			data: []byte(`"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mw"`),
+			assertErr: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertData: func(t *testing.T, i *big.Int) {
+				big, _ := new(big.Int).SetString("20101790993208644745807976729182597941929355612162354360099435269825087678371993244844234893013558555686015831335725398637423399304205115261083991022355813201997154499053064318477614909646953959855907663206692927300016800053636628573275271404089122405985685162285559162700174320318326821436949689956974724260182115938767812249391575639780973664572557729842107578524708525191776956150194917696738395922018602710772475751229671360413648976296942707837850780316509559008920087532825564663621482064344153450826739561548502662708814824842358869389530164169290288156380027449103702069177196558531588515097343487007237750067", 0)
+				assert.Equal(t, big, i)
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			m := &modulus{}
+			err := m.UnmarshalJSON(tt.data)
+
+			if tt.assertErr != nil {
+				tt.assertErr(t, err)
+			}
+			if tt.assertData != nil {
+				tt.assertData(t, m.data)
+			}
+		})
+	}
+}
+
+func Test_exponent_UnmarshalJSON(t *testing.T) {
+	tests := map[string]struct {
+		data       []byte
+		assertErr  func(*testing.T, error)
+		assertData func(*testing.T, int)
+	}{
+		"failed to unmarshal": {
+			data: []byte(""),
+			assertErr: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unexpected end of JSON input")
+			},
+		},
+		"failed to convert int": {
+			data: []byte(`-1`),
+			assertErr: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "failed to convert JWKS provided e (exponent)")
+			},
+		},
+		"unsupported data type": {
+			data: []byte(`{"hello":"world", "num":42}`),
+			assertErr: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "failed to convert JWKS provided e (exponent)")
+			},
+		},
+		"working encoded value": {
+			data: []byte(`"AQAB"`),
+			assertErr: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertData: func(t *testing.T, i int) {
+				assert.Equal(t, 65537, i)
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			e := &exponent{}
+			err := e.UnmarshalJSON(tt.data)
+
+			if tt.assertErr != nil {
+				tt.assertErr(t, err)
+			}
+			if tt.assertData != nil {
+				tt.assertData(t, e.data)
 			}
 		})
 	}

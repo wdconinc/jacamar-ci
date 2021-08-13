@@ -20,7 +20,8 @@ type args struct {
 	Cleanup *arguments.CleanupCmd `arg:"subcommand:cleanup" help:"Execute the cleanup stage (cleanup_exec)"`
 
 	// Additionally supported sub-commands
-	Env *arguments.EnvCmd `arg:"subcommand:env" help:"Programmatic support for retrieving and resolving variables in a user's remote environment (for use with --no-auth only)."`
+	Env             *arguments.EnvCmd          `arg:"subcommand:env" help:"Programmatic support for retrieving and resolving variables in a user's remote environment (for use with --no-auth only)."`
+	ReportGitLabCmd *arguments.ReportGitLabCmd `arg:"subcommand:report-gitlab" help:"Manually report build status to GitLab for the current commit."`
 
 	// Argument flags
 	NoAuth bool `arg:"-n, --no-auth" help:"Skip all authorization level functionality (controlled via the [auth] table in configuration). This is only advised if either downscoping has already occurred or jobs are meant to execute under the runner user."`
@@ -35,18 +36,16 @@ func main() {
 	arg.MustParse(&op)
 
 	concrete := arguments.ConcreteArgs{
-		Config:  op.Config,
-		Prepare: op.Prepare,
-		Run:     op.Run,
-		Cleanup: op.Cleanup,
-		EnvCmd:  op.Env,
-		NoAuth:  op.NoAuth,
+		Config:          op.Config,
+		Prepare:         op.Prepare,
+		Run:             op.Run,
+		Cleanup:         op.Cleanup,
+		EnvCmd:          op.Env,
+		ReportGitLabCmd: op.ReportGitLabCmd,
+		NoAuth:          op.NoAuth,
 	}
 
-	if op.Env != nil {
-		utils.Run(concrete)
-		os.Exit(0)
-	}
+	utils.Run(concrete)
 
 	if op.NoAuth {
 		jacamar.Start(concrete)

@@ -22,8 +22,8 @@ func TestRun(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_logging.NewMockMessenger(ctrl)
-	m.EXPECT().Error("unsupported subcommand detected").Times(1)
 	m.EXPECT().Error("input required at this time").Times(1)
+	m.EXPECT().Error("invalid target URL provided: insecure host URL (http://gitlab.example.com) detected")
 
 	msg = m
 	errExit = func() {}
@@ -36,6 +36,13 @@ func TestRun(t *testing.T) {
 		"error encountered during env": {
 			c: arguments.ConcreteArgs{
 				EnvCmd: &arguments.EnvCmd{},
+			},
+		},
+		"error encountered during gitlab-report": {
+			c: arguments.ConcreteArgs{
+				ReportGitLabCmd: &arguments.ReportGitLabCmd{
+					TargetGitLabURL: "http://gitlab.example.com",
+				},
 			},
 		},
 	}
