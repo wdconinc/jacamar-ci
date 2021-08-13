@@ -40,8 +40,10 @@ const (
 	BuildCodePrefix = "BUILD_FAILURE_EXIT_CODE"
 	// ScriptContentsPrefix is the prefix for all environment variables set with encoded contents.
 	ScriptContentsPrefix = "JACAMAR_SCRIPT_CONTENTS_"
-	errSuffix            = "verify GitLab-Runner version meets Jacamar CI requirements"
-	jobResponseKey       = "JOB_RESPONSE_FILE"
+	// CustomBuildsDir expected environment variable key for a user defined custom directory.
+	CustomBuildsDir = "CUSTOM_CI_BUILDS_DIR"
+	errSuffix       = "verify GitLab-Runner version meets Jacamar CI requirements"
+	jobResponseKey  = "JOB_RESPONSE_FILE"
 )
 
 var v *validator.Validate

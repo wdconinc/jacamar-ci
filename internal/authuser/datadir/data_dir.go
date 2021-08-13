@@ -121,7 +121,7 @@ func customBuildsDir(
 	req envparser.RequiredEnv,
 	msg logging.Messenger,
 ) {
-	dir, ok := os.LookupEnv(envparser.UserEnvPrefix + "CUSTOM_CI_BUILDS_DIR")
+	dir, ok := os.LookupEnv(envparser.UserEnvPrefix + envparser.CustomBuildsDir)
 	if !ok {
 		return
 	}
@@ -129,7 +129,10 @@ func customBuildsDir(
 	if err := ValidateDirectory(dir); err != nil {
 		// Invalid directory does not constitute a failed job and user should
 		// be notified so steps can be taken in the future.
-		msg.Warn("Invalid CUSTOM_CI_BUILDS_DIR, verify fully qualified path declared.")
+		msg.Warn(fmt.Sprintf(
+			"Invalid %s, verify fully qualified path declared.",
+			envparser.CustomBuildsDir,
+		))
 		return
 	}
 

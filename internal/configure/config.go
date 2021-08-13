@@ -60,7 +60,7 @@ func (c Config) PrepareNotification(scriptDir string) string {
 	sb.WriteString("Targeting " + c.opt.General.Executor + " executor\n")
 
 	if c.opt.General.CustomBuildDir {
-		sb.WriteString("Custom builds directory enabled (set with CI_BUILDS_DIR variable)\n")
+		sb.WriteString("Custom builds directory enabled (set with CUSTOM_CI_BUILDS_DIR variable)\n")
 	}
 	if c.opt.General.RetainLogs {
 		sb.WriteString("Job and scheduler logs retained automatically (")
