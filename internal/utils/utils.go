@@ -5,10 +5,7 @@
 package utils
 
 import (
-	"fmt"
-	"io/ioutil"
 	"os"
-	"path/filepath"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
@@ -16,7 +13,6 @@ import (
 
 var (
 	msg                  logging.Messenger
-	scanner              func(*int) error
 	errExit, successExit func()
 )
 
@@ -24,10 +20,6 @@ var (
 // part of the traditional custom executor workflow.
 func Run(c arguments.ConcreteArgs) {
 	switch {
-	case c.Translate != nil:
-		if err := translateConfiguration(*c.Translate); err != nil {
-			failure(err.Error())
-		}
 	case c.EnvCmd != nil:
 		if err := envIdentifications(*c.EnvCmd, msg); err != nil {
 			failure(err.Error())
@@ -45,18 +37,8 @@ func failure(s string) {
 	errExit()
 }
 
-func createFile(b []byte, tar string) error {
-	tar, _ = filepath.Abs(filepath.Clean(tar))
-	err := ioutil.WriteFile(tar, b, 0600)
-	return err
-}
-
 func init() {
 	msg = logging.NewMessenger()
-	scanner = func(in *int) error {
-		_, err := fmt.Scanf("%d", in)
-		return err
-	}
 	errExit = func() { os.Exit(1) }
 	successExit = func() { os.Exit(0) }
 }

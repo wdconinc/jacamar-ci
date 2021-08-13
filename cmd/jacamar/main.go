@@ -20,8 +20,7 @@ type args struct {
 	Cleanup *arguments.CleanupCmd `arg:"subcommand:cleanup" help:"Execute the cleanup stage (cleanup_exec)"`
 
 	// Additionally supported sub-commands
-	Translate *arguments.TranslateCmd `arg:"subcommand:translate" help:"Translate a configuration TOML file previously used with the Runner fork to that of a supported Jacamar configuration."`
-	Env       *arguments.EnvCmd       `arg:"subcommand:env" help:"Programmatic support for retrieving and resolving variables in a user's remote environment (for use with --no-auth only)."`
+	Env *arguments.EnvCmd `arg:"subcommand:env" help:"Programmatic support for retrieving and resolving variables in a user's remote environment (for use with --no-auth only)."`
 
 	// Argument flags
 	NoAuth bool `arg:"-n, --no-auth" help:"Skip all authorization level functionality (controlled via the [auth] table in configuration). This is only advised if either downscoping has already occurred or jobs are meant to execute under the runner user."`
@@ -36,16 +35,15 @@ func main() {
 	arg.MustParse(&op)
 
 	concrete := arguments.ConcreteArgs{
-		Config:    op.Config,
-		Prepare:   op.Prepare,
-		Run:       op.Run,
-		Cleanup:   op.Cleanup,
-		Translate: op.Translate,
-		EnvCmd:    op.Env,
-		NoAuth:    op.NoAuth,
+		Config:  op.Config,
+		Prepare: op.Prepare,
+		Run:     op.Run,
+		Cleanup: op.Cleanup,
+		EnvCmd:  op.Env,
+		NoAuth:  op.NoAuth,
 	}
 
-	if op.Translate != nil || op.Env != nil {
+	if op.Env != nil {
 		utils.Run(concrete)
 		os.Exit(0)
 	}

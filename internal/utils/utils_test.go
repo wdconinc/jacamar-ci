@@ -23,7 +23,6 @@ func TestRun(t *testing.T) {
 
 	m := mock_logging.NewMockMessenger(ctrl)
 	m.EXPECT().Error("unsupported subcommand detected").Times(1)
-	m.EXPECT().Error("open /config/does/not/exist.toml: no such file or directory").Times(1)
 	m.EXPECT().Error("input required at this time").Times(1)
 
 	msg = m
@@ -33,13 +32,6 @@ func TestRun(t *testing.T) {
 	tests := map[string]utilsTests{
 		"unsupported subcommand, default enforced": {
 			c: arguments.ConcreteArgs{},
-		},
-		"error encountered during translation": {
-			c: arguments.ConcreteArgs{
-				Translate: &arguments.TranslateCmd{
-					Source: "/config/does/not/exist.toml",
-				},
-			},
 		},
 		"error encountered during env": {
 			c: arguments.ConcreteArgs{
