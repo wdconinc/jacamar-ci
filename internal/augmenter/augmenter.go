@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io/ioutil"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -31,20 +30,6 @@ type Rules struct {
 	// and as such may not be present. On shared/static resources enabling this may
 	// break concurrently running job.
 	AllowUserCredentials bool
-	// TrustedHost is the trusted upstream hostname (e.g., gitlab.example.com )used in
-	// find-and-replace functionality.
-	TrustedHost string
-	// TargetHost replaces all instances of TrustedURL. You must provide both Trusted
-	// and Target values.
-	TargetHost string
-	// TrustedJobToken will act as a trust worthy source for the existing CI_JOB_TOKEN to
-	// assist in replacing all instance without the need to rely on a static list of
-	// variables. At this time it is required to supply a value if you are going to
-	// also attempt to introduce a TargetJobToken.
-	TrustedJobToken string
-	// TargetJobToken replaces all instances of the TrustedJobToken. You must provide both
-	// Trusted and Target values.
-	TargetJobToken string
 	// RedactedEnvVars can be defined with a list of environment variable keys of which
 	// whose values will be redacted from the script. All keys are case sensitive.
 	RedactedEnvVars  []string
@@ -108,23 +93,8 @@ func (r Rules) realize(stage string, env envparser.ExecutorEnv, eval []string) [
 	if len(r.redactedPrefixes) != 0 {
 		eval = r.redactVars(eval)
 	}
-	if r.TrustedHost != "" && r.TargetHost != "" {
-		eval = replaceSlice(eval, urlHost(r.TrustedHost), urlHost(r.TargetHost))
-	}
-	if r.TrustedJobToken != "" && r.TargetJobToken != "" {
-		eval = replaceSlice(eval, r.TrustedJobToken, r.TargetJobToken)
-	}
 
 	return eval
-}
-
-func urlHost(s string) string {
-	u, err := url.Parse(s)
-	if err != nil || u.Host == "" {
-		return s
-	}
-
-	return u.Host
 }
 
 // restrictCmdLine realizes the specific implementation of the UnrestrictedCmdline rule.
@@ -164,13 +134,6 @@ func containsAction(eval []string, substr string, action func(string) string) []
 		}
 	}
 	return eval
-}
-
-func replaceSlice(s []string, old, new string) []string {
-	for i := range s {
-		s[i] = strings.ReplaceAll(s[i], old, new)
-	}
-	return s
 }
 
 // restrictUserCreds realizes the specific implementation of the AllowUserCredentials rule by identifying and
@@ -274,7 +237,7 @@ func CreateGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger) error {
 	credFolder := strings.TrimSuffix(gitFP, "/pass")
 	if _, err := os.Stat(credFolder); os.IsNotExist(err) {
 		// Create the missing folders.
-		if err := os.MkdirAll(credFolder, usertools.FilePermissions); err != nil {
+		if err = os.MkdirAll(credFolder, usertools.FilePermissions); err != nil {
 			return err
 		}
 	}
@@ -306,7 +269,7 @@ func CleanupGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger) {
 	}
 }
 
-// gitAskpassFile returns the fully path to any credentials script created for the job.
+// gitAskpassFile returns the full path to any credentials script created for the job.
 func gitAskpassFile(env envparser.ExecutorEnv) string {
 	var sb strings.Builder
 	sb.WriteString(env.StatefulEnv.BuildsDir)

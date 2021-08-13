@@ -7,9 +7,8 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/datadir"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
 // processFlow manages all aspects of the user authorization flow, leveraging the supplied
@@ -87,7 +86,6 @@ func groupIDs(usr *user.User) (groups []uint32, err error) {
 func (f Factory) validateUser(u *authuser.UserContext, jwt gitlabjwt.Claims) error {
 	// Establishing starting/known values. These can change over the course of authorization!
 	u.Username = jwt.UserLogin
-	u.GitlabAccount = jwt.UserLogin
 
 	if f.Opt.Auth.ListsPreValidation {
 		if err := preUserCheckList(u, f.Opt.Auth, jwt); err != nil {
@@ -119,7 +117,6 @@ func (f Factory) processRunAs(u *authuser.UserContext, jwt gitlabjwt.Claims) err
 	f.SysLog.Debug(fmt.Sprintf("RunAs potential override values: %+v", override))
 
 	u.Username = override.Username
-	u.GitlabAccount = override.GitLabAccount
 	u.DataDirOverride = override.DataDir
 
 	return nil

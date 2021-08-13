@@ -165,28 +165,6 @@ exit 0
 				assert.True(t, strings.Contains(s, "export CI_JOB_TOKEN="))
 			},
 		},
-		"verify rules established for broker (replace token & url)": {
-			filepath: "../../test/testdata/job-scripts/ci/broker_rules",
-			stage:    "after_script",
-			env: envparser.ExecutorEnv{
-				RequiredEnv: envparser.RequiredEnv{
-					JobID: "505",
-				},
-			},
-			r: Rules{
-				TrustedHost:     "gitlab.example.gov",
-				TargetHost:      "broker.example.gov",
-				TrustedJobToken: "ciJobToken",
-				TargetJobToken:  "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertString: func(t *testing.T, s string) {
-				assert.NotContains(t, s, "ciJobToken")
-				assert.NotContains(t, s, "gitlab.example.gov")
-			},
-		},
 		"verify GIT_ASKPASS variable set for job step_script": {
 			filepath: "../../test/testdata/job-scripts/ci/askpass_test",
 			stage:    "step_script",
@@ -272,8 +250,8 @@ func TestCreateGitAskpass(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	os.Setenv("CUSTOM_ENV_GIT_TRACE", "1")
-	defer os.Unsetenv("CUSTOM_ENV_GIT_TRACE")
+	_ = os.Setenv("CUSTOM_ENV_GIT_TRACE", "1")
+	defer func() { _ = os.Unsetenv("CUSTOM_ENV_GIT_TRACE") }()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
 	msg.EXPECT().Stdout("GIT_ASKPASS script created created: %s", gomock.Any()).AnyTimes()
@@ -431,47 +409,6 @@ func Test_gitAskpassFile(t *testing.T) {
 	})
 }
 
-func Test_urlHost(t *testing.T) {
-	tests := map[string]struct {
-		s    string
-		want string
-	}{
-		"invalid url provided": {
-			// Ensuring the validity of a url string is not in the scope of the package.
-			s:    "notaurl",
-			want: "notaurl",
-		},
-		"host only defined": {
-			s:    "gitlab.example.com",
-			want: "gitlab.example.com",
-		},
-		"empty string": {
-			s:    "",
-			want: "",
-		},
-		"traditional url": {
-			s:    "https://gitlab.example.com",
-			want: "gitlab.example.com",
-		},
-		"traditional url with port": {
-			s:    "https://gitlab.example.com:3000",
-			want: "gitlab.example.com:3000",
-		},
-		"traditional url with slash": {
-			s:    "https://gitlab.example.com/",
-			want: "gitlab.example.com",
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			if got := urlHost(tt.s); got != tt.want {
-				t.Errorf("urlHost() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
 func TestLoginShellScript(t *testing.T) {
 	tests := map[string]struct {
 		file        string
@@ -606,7 +543,7 @@ func TestCleanupGitAskpass(t *testing.T) {
 		}
 
 		_ = os.Setenv("CUSTOM_ENV_GIT_TRACE", "1")
-		defer os.Unsetenv("CUSTOM_ENV_GIT_TRACE")
+		defer func() { _ = os.Unsetenv("CUSTOM_ENV_GIT_TRACE") }()
 
 		msg := mock_logging.NewMockMessenger(ctrl)
 		msg.EXPECT().Stdout("GIT_ASKPASS script removed: %s", gomock.Any())

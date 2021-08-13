@@ -8,11 +8,6 @@ import (
 	"strings"
 )
 
-// TrustJobToken returns the CI Job Token as provided by the runner.
-func TrustJobToken() string {
-	return os.Getenv("TRUSTED_CI_JOB_TOKEN")
-}
-
 // GitTrace if Git's tracing/debug is expected.
 func GitTrace() bool {
 	return TrueEnvVar(UserEnvPrefix + "GIT_TRACE")

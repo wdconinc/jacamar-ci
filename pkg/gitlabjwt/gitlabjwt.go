@@ -48,7 +48,6 @@ type Claims struct {
 	// FedUserName is an optional username established during federation by the auth source.
 	FedUserName string `json:"federated_username" validate:"username"`
 	// JobID is the CI job ID provided by the associated GitLab server.
-	// Compared against `ci_job_id` in the broker jwt.
 	JobID string `json:"job_id" validate:"required,number" env:"JWT_JOB_ID"`
 	// NamespaceID is the GitLab numerical CI namespace (e.g. group/sub-group) ID.
 	NamespaceID string `json:"namespace_id" validate:"required,number" env:"JWT_NAMESPACE_ID"`
@@ -160,7 +159,7 @@ func (j job) fetchKey(kid, alg string) (interface{}, error) {
 		return nil, fmt.Errorf("request for JWKS failed with status %d", resp.StatusCode)
 	}
 
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	jwks := new(WebKeySet)
 	if err = json.NewDecoder(resp.Body).Decode(jwks); err != nil {
 		return nil, fmt.Errorf("failed decode, %w", err)

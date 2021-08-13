@@ -64,12 +64,6 @@ type Logging struct {
 	Address string `toml:"address"`
 }
 
-// Broker organizes configurations relating to the token broker service.
-type Broker struct {
-	// URL (e.g. broker.example.gov) for the token broker service. Required to use the broker.
-	URL string `toml:"url"`
-}
-
 // Seccomp organizes all configurations relating to the manage of seccomp(2) rules.
 type Seccomp struct {
 	// Disabled globally turns off all rules.
@@ -118,9 +112,6 @@ type Auth struct {
 	// DownscopeCmdDir is a development/debug only command allow direct manipulation of the
 	// working directory for any downscope command generate (see: https://golang.org/pkg/os/exec/#Cmd).
 	DownscopeCmdDir string `toml:"downscope_cmd_dir"`
-
-	Broker Broker `toml:"broker"`
-
 	// MaxEnvChars is the maximum number of characters one can have in the environment
 	// (default: 10000)
 	MaxEnvChars int `toml:"max_env_chars"`

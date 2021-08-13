@@ -78,10 +78,6 @@ func finalizeOverride(initializer RunAsInit, over RunAsOverride) (RunAsOverride,
 		}
 	}
 
-	if over.GitLabAccount == "" {
-		over.GitLabAccount = initializer.JobJWT.UserLogin
-	}
-
 	if err := over.validator(); err != nil {
 		return RunAsOverride{}, err
 	}

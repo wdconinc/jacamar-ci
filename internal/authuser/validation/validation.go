@@ -15,6 +15,7 @@ import (
 	"reflect"
 
 	"github.com/sirupsen/logrus"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
@@ -26,9 +27,6 @@ type RunAsOverride struct {
 	// Username is the valid local account that will be the target henceforth
 	// for the authorization process.
 	Username string `json:"username" validate:"username"`
-	// GitLabAccount target server account login for usage with service user in conjunction
-	// with the broker service.
-	GitLabAccount string `json:"gitlab_account" validate:"username"`
 	// DataDir overrides the target data_dir configured by the admin with a new target.
 	DataDir string `json:"data_dir" validate:"directory"`
 }

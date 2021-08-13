@@ -111,7 +111,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 				Cfg:      tt.cfg,
 				AuthUser: tt.auth,
 			}
-			s := f.CreateSetuidShell(tt.state)
+			s := f.CreateSetuidShell()
 
 			if tt.assertShell != nil {
 				tt.assertShell(t, s)
@@ -169,7 +169,6 @@ func Test_safeEnv(t *testing.T) {
 
 	tests := map[string]struct {
 		cfg       configure.Auth
-		encoded   string
 		auth      *mock_authuser.MockAuthorized
 		targetEnv map[string]string
 		assertEnv func(*testing.T, []string)
@@ -187,24 +186,6 @@ func Test_safeEnv(t *testing.T) {
 				assert.Contains(t, e, envparser.StatefulEnvPrefix+"B"+"=bar")
 				assert.Contains(t, e, "PATH=/usr/bin:/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin")
 				assert.NotContains(t, e, "Tok3n")
-			},
-		},
-		"broker enabled, required safe environment removes tokens": {
-			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "A":          "T0k3n",
-				envparser.UserEnvPrefix + "CI_JOB_JWT": "T0k3n",
-				"TRUSTED_CI_JOB_TOKEN":                 "T0k3n",
-			},
-			encoded: "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
-			cfg: configure.Auth{
-				Broker: configure.Broker{
-					URL: "https://broker.example.com",
-				},
-			},
-			auth: m,
-			assertEnv: func(t *testing.T, e []string) {
-				assert.NotContains(t, e, "Tok3n")
-				assert.Contains(t, e, envparser.UserEnvPrefix+"A"+"=e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317")
 			},
 		},
 		"included downscope_env configuration": {
@@ -228,7 +209,7 @@ func Test_safeEnv(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			got := safeEnv(tt.auth, tt.cfg, tt.encoded)
+			got := safeEnv(tt.auth, tt.cfg)
 			tt.assertEnv(t, got)
 		})
 	}
