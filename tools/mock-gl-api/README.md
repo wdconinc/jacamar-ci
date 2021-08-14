@@ -15,14 +15,14 @@ $ nohup python3 -u ./tools/mock-gl-api/gl-api.py > test.out &
 nohup: ignoring input and redirecting stderr to stdout
 ```
 
-Verify that the `TRUSTED_CI_SERVER_URL` environment variable is set
+Verify that the `TRUSTED_CI_SERVER_URL` environment variable is
 to `http://127.0.0.1:5000` for Jacamar to properly interact
 with the endpoint.
 
 ## /-/jwks
 
 Replicate the functionality of a `gitlab.com/-/jwks` endpoint.
-Currently using `https://jwt.io/` RS256 publicly available keys
+Currently, using `https://jwt.io/` RS256 publicly available keys
 for creating test payloads:
 
 ```

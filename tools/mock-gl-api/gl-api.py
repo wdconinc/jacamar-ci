@@ -21,8 +21,10 @@ jwks = {
     ]
 }
 
+
 @app.route('/-/jwks', methods=['GET'])
 def api_all():
     return jsonify(jwks)
+
 
 app.run()
