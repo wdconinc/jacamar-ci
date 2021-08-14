@@ -133,7 +133,7 @@ func TestConfig_PrepareNotification(t *testing.T) {
 			},
 			scriptDir: "/data/dir/user/scripts",
 			want: `Targeting slurm executor
-Custom builds directory enabled (set with CI_BUILDS_DIR variable)
+Custom builds directory enabled (set with CUSTOM_CI_BUILDS_DIR variable)
 Job and scheduler logs retained automatically (/data/dir/user/scripts)
 RunAs service account process enabled (propose with EXAMPLE_RUN_AS variable)
 `,

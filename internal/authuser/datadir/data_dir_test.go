@@ -1,6 +1,7 @@
 package datadir
 
 import (
+	"fmt"
 	"os"
 	"testing"
 
@@ -50,7 +51,10 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 	noMsg := mock_logging.NewMockMessenger(ctrl)
 
 	invalidCustom := mock_logging.NewMockMessenger(ctrl)
-	invalidCustom.EXPECT().Warn(gomock.Eq("Invalid CUSTOM_CI_BUILDS_DIR, verify fully qualified path declared."))
+	invalidCustom.EXPECT().Warn(gomock.Eq(fmt.Sprintf(
+		"Invalid %s, verify fully qualified path declared.",
+		envparser.CustomBuildsDir,
+	)))
 
 	testContext := &authuser.UserContext{
 		Username: "user",
