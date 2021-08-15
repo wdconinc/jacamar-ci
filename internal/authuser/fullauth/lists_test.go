@@ -1,12 +1,15 @@
 package fullauth
 
 import (
+	"io/ioutil"
 	"os/user"
 	"runtime"
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
@@ -155,10 +158,21 @@ func Test_validateShell(t *testing.T) {
 }
 
 func Test_validatePipelineSource(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
 	t.Run("Empty source list", func(t *testing.T) {
-		err := validatePipelineSource([]string{}, "push")
+		err := Factory{}.validatePipelineSource("push")
 		assert.NoError(t, err)
 	})
+
+	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Warn("invalid pipeline trigger source () detected")
+	msg.EXPECT().Warn("invalid pipeline trigger source (unexpected event) detected")
+
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
 
 	sources := []string{"web", "push"}
 
@@ -179,7 +193,16 @@ func Test_validatePipelineSource(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.source, func(t *testing.T) {
-			if err := validatePipelineSource(sources, tt.source); (err != nil) != tt.wantErr {
+			err := Factory{
+				Opt: configure.Options{
+					Auth: configure.Auth{
+						PipelineSourceAllowlist: sources,
+					},
+				},
+				Msg:    msg,
+				SysLog: sysLog,
+			}.validatePipelineSource(tt.source)
+			if (err != nil) != tt.wantErr {
 				t.Errorf("validatePipelineSource() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})

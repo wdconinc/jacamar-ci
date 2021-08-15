@@ -88,7 +88,7 @@ func (f Factory) validateUser(u *authuser.UserContext, jwt gitlabjwt.Claims) err
 	u.Username = jwt.UserLogin
 
 	if f.Opt.Auth.ListsPreValidation {
-		if err := preUserCheckList(u, f.Opt.Auth, jwt); err != nil {
+		if err := f.preUserCheckList(u, jwt); err != nil {
 			return err
 		}
 	}
@@ -100,7 +100,7 @@ func (f Factory) validateUser(u *authuser.UserContext, jwt gitlabjwt.Claims) err
 	}
 
 	// Check defined allowlist or blocklist (final uid before job execution).
-	if err := preUserCheckList(u, f.Opt.Auth, jwt); err != nil {
+	if err := f.preUserCheckList(u, jwt); err != nil {
 		return err
 	}
 
@@ -122,37 +122,36 @@ func (f Factory) processRunAs(u *authuser.UserContext, jwt gitlabjwt.Claims) err
 	return nil
 }
 
-func preUserCheckList(u *authuser.UserContext, auth configure.Auth, jwt gitlabjwt.Claims) error {
+func (f Factory) preUserCheckList(u *authuser.UserContext, jwt gitlabjwt.Claims) error {
 	target, err := user.Lookup(u.Username)
 	if err != nil {
 		return fmt.Errorf("failed user.Lookup, verify system expectations: %w", err)
 	}
 
-	return checkLists(u, target, auth, jwt)
+	return f.checkLists(u, target, jwt)
 }
 
 // checkLists verifies all allowlist/blocklist logic is observed. It in turn ensures
 // aspects that the UserContext has been updated (username, uid, gid, and homedir only).
-func checkLists(
+func (f Factory) checkLists(
 	u *authuser.UserContext,
 	target *user.User,
-	auth configure.Auth,
 	jwt gitlabjwt.Claims,
 ) error {
-	groups, err := lookupGroups(target, auth)
+	groups, err := lookupGroups(target, f.Opt.Auth)
 	if err != nil {
 		return err
 	}
 
-	if err = validateShell(auth.ShellAllowlist, target.Uid, target.Username); err != nil {
+	if err = validateShell(f.Opt.Auth.ShellAllowlist, target.Uid, target.Username); err != nil {
 		return err
 	}
 
-	if err = validatePipelineSource(auth.PipelineSourceAllowlist, jwt.PipelineSource); err != nil {
+	if err = f.validatePipelineSource(jwt.PipelineSource); err != nil {
 		return err
 	}
 
-	if err = validateABLists(auth, target, groups); err != nil {
+	if err = validateABLists(f.Opt.Auth, target, groups); err != nil {
 		return err
 	}
 
