@@ -122,7 +122,9 @@ func TestUserContext_checkLists(t *testing.T) {
 			Username: currentUsr.Username,
 		}
 
-		err := checkLists(u, currentUsr, opt.Auth, gitlabjwt.Claims{})
+		err := Factory{
+			Opt: opt,
+		}.checkLists(u, currentUsr, gitlabjwt.Claims{})
 		assert.Error(t, err)
 	})
 
@@ -136,7 +138,9 @@ func TestUserContext_checkLists(t *testing.T) {
 		}
 		opt.Auth.ShellAllowlist = []string{"/example/shell"}
 
-		err := checkLists(u, currentUsr, opt.Auth, gitlabjwt.Claims{})
+		err := Factory{
+			Opt: opt,
+		}.checkLists(u, currentUsr, gitlabjwt.Claims{})
 		assert.Error(t, err)
 	})
 
@@ -150,7 +154,9 @@ func TestUserContext_checkLists(t *testing.T) {
 		}
 		opt.Auth.PipelineSourceAllowlist = []string{"web", "push"}
 
-		err := checkLists(u, currentUsr, opt.Auth, jwt)
+		err := Factory{
+			Opt: opt,
+		}.checkLists(u, currentUsr, jwt)
 		assert.Error(t, err)
 	})
 }
