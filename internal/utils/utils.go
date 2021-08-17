@@ -16,20 +16,29 @@ var (
 	errExit, successExit func()
 )
 
-// Run manages the complete workflow for any subcommand relating to admin/user utilities not
-// part of the traditional custom executor workflow.
+// Run manages operations for any subcommand relating to admin/user utilities not part of the
+// traditional custom executor workflow. If a supported utility is identified the appropriation
+// actions will be taken, including exiting the application if required. In cases where no
+// supported subcommand is provided, Run will return to allow Jacamar to continue operations
+// uninterrupted.
 func Run(c arguments.ConcreteArgs) {
+	var err error
+
 	switch {
 	case c.EnvCmd != nil:
-		if err := envIdentifications(*c.EnvCmd, msg); err != nil {
-			failure(err.Error())
-		}
+		err = envIdentifications(*c.EnvCmd, msg)
+	case c.ReportGitLabCmd != nil:
+		err = reportGitLabStatus(*c.ReportGitLabCmd, msg)
 	default:
-		failure("unsupported subcommand detected")
+		return
 	}
 
-	// successfully close application
-	successExit()
+	if err != nil {
+		failure(err.Error())
+	} else {
+		// successfully close application
+		successExit()
+	}
 }
 
 func failure(s string) {

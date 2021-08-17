@@ -253,7 +253,7 @@ func TestFetcher(t *testing.T) {
 				assert.EqualError(
 					t,
 					err,
-					"missing required variable CUSTOM_ENV_CI_JOB_ID, "+errSuffix,
+					"missing required variable CUSTOM_ENV_CI_JOB_ID",
 				)
 			},
 			assertExecutorEnv: func(t *testing.T, env ExecutorEnv) {
@@ -283,7 +283,7 @@ func TestFetcher(t *testing.T) {
 				assert.EqualError(
 					t,
 					err,
-					"missing stateful variable JACAMAR_CI_BASE_DIR, "+errSuffix,
+					"missing stateful variable JACAMAR_CI_BASE_DIR",
 				)
 			},
 		},
@@ -409,7 +409,7 @@ func TestRequiredEnv_keyVarMapping(t *testing.T) {
 				assert.EqualError(
 					t,
 					err,
-					"missing required variable CUSTOM_ENV_CI_JOB_ID, "+errSuffix)
+					"missing required variable CUSTOM_ENV_CI_JOB_ID")
 			},
 		},
 		"all required variables provided": {
@@ -467,6 +467,112 @@ func TestRequiredEnv_keyVarMapping(t *testing.T) {
 			if tt.assertRequiredEnv != nil {
 				tt.assertRequiredEnv(t, r)
 			}
+		})
+	}
+}
+
+func TestKeyVarMapping(t *testing.T) {
+	type StandardTest struct {
+		ID  string `key:"TEST_ID"`
+		SHA string `key:"TEST_SHA"`
+	}
+	type RequiredTest struct {
+		ID    string `key:"TEST_ID" required:"false"`
+		Token string `key:"TEST_TOKEN" required:"true"`
+	}
+	type NonString struct {
+		ID int `key:"TEST_ID"`
+	}
+
+	tests := map[string]struct {
+		i               interface{}
+		env             map[string]string
+		assertError     func(*testing.T, error)
+		assertInterface func(*testing.T, interface{})
+	}{
+		"empty interface": {
+			i: nil,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "invalid nil interface provided")
+			},
+		},
+		"standard test interface": {
+			i: &StandardTest{},
+			env: map[string]string{
+				"TEST_ID":  "123",
+				"TEST_SHA": "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
+			},
+			assertError: jacamartst.AssertNoError,
+			assertInterface: func(t *testing.T, i interface{}) {
+				assert.Equal(t, &StandardTest{
+					ID:  "123",
+					SHA: "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
+				}, i)
+			},
+		},
+		"required value provided": {
+			i: &RequiredTest{},
+			env: map[string]string{
+				"TEST_ID":    "123",
+				"TEST_TOKEN": "T0k3n",
+			},
+			assertError: jacamartst.AssertNoError,
+			assertInterface: func(t *testing.T, i interface{}) {
+				assert.Equal(t, &RequiredTest{
+					ID:    "123",
+					Token: "T0k3n",
+				}, i)
+			},
+		},
+		"required value missing": {
+			i: &RequiredTest{},
+			env: map[string]string{
+				"TEST_ID": "123",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "missing expected environment variable TEST_TOKEN")
+			},
+		},
+		"optional value missing": {
+			i: &RequiredTest{},
+			env: map[string]string{
+				"TEST_TOKEN": "T0k3n",
+			},
+			assertError: jacamartst.AssertNoError,
+			assertInterface: func(t *testing.T, i interface{}) {
+				assert.Equal(t, &RequiredTest{
+					Token: "T0k3n",
+				}, i)
+			},
+		},
+		"non-string type encountered": {
+			i: &NonString{},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "invalid field type (int) encountered")
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			err := KeyVarMapping(tt.i, tt.env)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+			if tt.assertInterface != nil {
+				tt.assertInterface(t, tt.i)
+			}
+		})
+	}
+
+	for n := 0; n < 10; n++ {
+		t.Run("repeat run, missing variable", func(t *testing.T) {
+			i := &RequiredTest{}
+			err := KeyVarMapping(i, map[string]string{
+				"TEST_ID": "123",
+			})
+			assert.EqualError(t, err, "missing expected environment variable TEST_TOKEN")
 		})
 	}
 }

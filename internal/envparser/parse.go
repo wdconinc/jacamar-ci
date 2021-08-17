@@ -42,7 +42,6 @@ const (
 	ScriptContentsPrefix = "JACAMAR_SCRIPT_CONTENTS_"
 	// CustomBuildsDir expected environment variable key for a user defined custom directory.
 	CustomBuildsDir = "CUSTOM_CI_BUILDS_DIR"
-	errSuffix       = "verify GitLab-Runner version meets Jacamar CI requirements"
 	jobResponseKey  = "JOB_RESPONSE_FILE"
 )
 
@@ -225,6 +224,8 @@ func Fetcher(
 	return
 }
 
+// envMap returns current OS Environment as a map of [key] = value pairs
+// that are identified as a supported prefix.
 func envMap() map[string]string {
 	env := os.Environ()
 	m := make(map[string]string)
@@ -249,7 +250,7 @@ func (r *RequiredEnv) keyVarMapping(env map[string]string) error {
 		if tag == "" {
 			continue
 		} else if val == "" {
-			return fmt.Errorf("missing required variable %s, %s", tag, errSuffix)
+			return fmt.Errorf("missing required variable %s", tag)
 		}
 		r.setRequiredEnv(field.Name, val)
 	}
@@ -284,7 +285,7 @@ func (s *StatefulEnv) keyVarMapping(env map[string]string) error {
 		val := env[tag]
 		if val == "" {
 			if req == "true" {
-				return fmt.Errorf("missing stateful variable %s, %s", tag, errSuffix)
+				return fmt.Errorf("missing stateful variable %s", tag)
 			}
 			continue
 		}
@@ -299,6 +300,42 @@ func (s *StatefulEnv) setRequiredEnv(field, value string) {
 	if v.IsValid() {
 		v.SetString(value)
 	}
+}
+
+// KeyVarMapping maps the expected key (struct tag UserVarTagName) to the
+// established env map. Required values (struct tag RequiredKey) are observed.
+// Only String types are supported in this workflow, any invalid field
+// will result in an error message.
+func KeyVarMapping(i interface{}, env map[string]string) error {
+	if i == nil {
+		return errors.New("invalid nil interface provided")
+	}
+
+	iType := reflect.TypeOf(i).Elem()
+	for j := 0; j < iType.NumField(); j++ {
+		id := j
+		jField := iType.Field(id)
+		jValue := reflect.ValueOf(i).Elem().Field(id)
+
+		if jValue.Kind() != reflect.String {
+			return fmt.Errorf("invalid field type (%v) encountered", jValue.Kind())
+		}
+
+		tag := jField.Tag.Get(UserVarTagName)
+		req := jField.Tag.Get(RequiredKey)
+		val := env[tag]
+
+		if val == "" {
+			if strings.ToLower(req) == "true" {
+				return fmt.Errorf("missing expected environment variable %s", tag)
+			}
+			continue
+		}
+
+		jValue.SetString(val)
+	}
+
+	return nil
 }
 
 func init() {

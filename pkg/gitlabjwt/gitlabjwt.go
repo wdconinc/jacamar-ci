@@ -23,14 +23,13 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
-	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
-	"time"
 
 	"github.com/dgrijalva/jwt-go"
 	"github.com/go-playground/validator/v10"
+
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitwebapis"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
 )
 
@@ -97,12 +96,8 @@ type job struct {
 	checkID bool
 }
 
-type httpClient interface {
-	Get(url string) (*http.Response, error)
-}
-
 var (
-	client httpClient
+	client gitwebapis.Client
 	v      *validator.Validate
 )
 
@@ -151,18 +146,9 @@ func (j job) Parse() (Claims, error) {
 }
 
 func (j job) fetchKey(kid, alg string) (interface{}, error) {
-	resp, err := client.Get(j.jwksURL)
-	if err != nil {
-		return nil, fmt.Errorf("unable to retrieve response from %s: %w", j.jwksURL, err)
-	}
-	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("request for JWKS failed with status %d", resp.StatusCode)
-	}
-
-	defer func() { _ = resp.Body.Close() }()
-	jwks := new(WebKeySet)
-	if err = json.NewDecoder(resp.Body).Decode(jwks); err != nil {
-		return nil, fmt.Errorf("failed decode, %w", err)
+	jwks := WebKeySet{}
+	if err := client.NoAuthGetJSON(j.jwksURL, &jwks); err != nil {
+		return nil, err
 	}
 	key := jwks.findFirstKey(kid)
 
@@ -242,8 +228,6 @@ func (m *modulus) UnmarshalJSON(data []byte) error {
 	buf, err := decodeBase64(s)
 	if err != nil {
 		return err
-	} else if buf == nil {
-		return nil
 	}
 	m.data = new(big.Int).SetBytes(buf)
 
@@ -276,8 +260,6 @@ func (e *exponent) UnmarshalJSON(data []byte) error {
 
 func convertStr(v interface{}) (string, error) {
 	switch v := v.(type) {
-	case int:
-		return strconv.Itoa(v), nil
 	case string:
 		return v, nil
 	default:
@@ -297,7 +279,7 @@ func (wk WebKey) establishRSA() (*rsa.PublicKey, error) {
 }
 
 func init() {
-	client = &http.Client{Timeout: time.Second * 10}
+	client = gitwebapis.DefaultClient()
 
 	v = validator.New()
 	_ = v.RegisterValidation("kid", rules.CheckKID)
