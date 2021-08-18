@@ -17,6 +17,14 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
+var (
+	orgPath string
+)
+
+func init() {
+	orgPath = os.Getenv("PATH")
+}
+
 func TestNewAbsCmdr(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -146,8 +154,7 @@ func Test_IdentifyShell(t *testing.T) {
 
 func TestJacamarCmd(t *testing.T) {
 	tmpPath := t.TempDir()
-	orgPath := os.Getenv("PATH")
-	defer os.Setenv("PATH", orgPath)
+	defer func() { _ = os.Setenv("PATH", orgPath) }()
 
 	tests := map[string]struct {
 		auth     configure.Auth
@@ -225,4 +232,70 @@ func TestJacamarCmd(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestNoOutputCmd(t *testing.T) {
+	tmpFile := t.TempDir() + "/test"
+
+	_ = os.Setenv("PATH", orgPath)
+
+	tests := map[string]struct {
+		command      string
+		arg          []string
+		assertResult func(*testing.T)
+	}{
+		"failed command": {
+			command: "exit",
+			arg: []string{
+				"2",
+			},
+		},
+		"valid command": {
+			command: "touch",
+			arg: []string{
+				tmpFile,
+			},
+			assertResult: func(*testing.T) {
+				_, err := os.Stat(tmpFile)
+				assert.NoError(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			NoOutputCmd(tt.command, tt.arg...)
+
+			if tt.assertResult != nil {
+				tt.assertResult(t)
+			}
+		})
+	}
+}
+
+func TestAbstractCommander_SignalContext(t *testing.T) {
+	t.Run("expected signal context returned", func(t *testing.T) {
+		ctx := context.Background()
+		ctx, cancel := context.WithCancel(ctx)
+		defer cancel()
+
+		a := &AbstractCommander{
+			sigCtx: ctx,
+		}
+		got := a.SignalContext()
+
+		assert.NotNil(t, got)
+		assert.Equal(t, got, ctx)
+	})
+}
+
+func TestAbstractCommander_SigtermReceived(t *testing.T) {
+	t.Run("expected sigterm returned", func(t *testing.T) {
+		a := &AbstractCommander{
+			TermCaptured: true,
+		}
+		got := a.SigtermReceived()
+
+		assert.True(t, got)
+	})
 }

@@ -27,7 +27,7 @@ const (
 type Commander interface {
 	// PipeOutput executes the provided stdin. All output from the command is piped
 	// directly to stdout/stderr. Bypasses the runner command and instead rely solely
-	// on the its underlying base/environment layer to avoid execution on such resources.
+	// on the underlying base/environment layer to avoid execution on such resources.
 	PipeOutput(stdin string) error
 	// ReturnOutput executes the provided stdin. All output from the command is returned
 	// as a string. Bypasses the runner command and instead rely solely on the its
@@ -35,10 +35,10 @@ type Commander interface {
 	ReturnOutput(stdin string) (string, error)
 	// CommandDir changes the directory where command will be executed.
 	CommandDir(dir string)
-	// SigtermReceived returns a boolean based upon if a SIGTERM has been captured.
+	// SigtermReceived returns a boolean based upon if SIGTERM has been captured.
 	SigtermReceived() bool
 	// RequestContext returns the commander context, used to identify if a SIGTERM has been captured
-	// and Jacamar must being a graceful of shutdown process.
+	// and Jacamar must being a graceful shutdown process.
 	RequestContext() context.Context
 	// AppendEnv appends the provided slice to the command's environment.
 	AppendEnv([]string)
@@ -92,13 +92,13 @@ func (a *AbstractCommander) CloneCmd(src, dest *exec.Cmd) {
 }
 
 // NoOutputCmd executes the provided command/args who's output, both for
-// success as well as error, will be ignored.
+// success and error, will be ignored.
 func NoOutputCmd(command string, arg ...string) {
 	/* #nosec */
 	// Arguments identified and ran as same user.
 	cmd := exec.Command(command, arg...)
 	err := cmd.Start()
-	if err != nil {
+	if err == nil {
 		_ = cmd.Wait()
 	}
 }
