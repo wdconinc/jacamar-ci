@@ -1,7 +1,6 @@
 package downscope
 
 import (
-	"fmt"
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
@@ -34,10 +33,8 @@ func (f Factory) buildSudo(
 	}
 
 	jName, jArgs := command.JacamarCmd(f.Cfg.Auth(), f.Concrete)
-	jCmd := fmt.Sprintf("%s %s", jName, strings.Join(jArgs, " "))
-	arg = append(arg, []string{command.IdentifyShell(f.Cfg.General()),
-		"-c",
-		jCmd}...)
+	arg = append(arg, jName)
+	arg = append(arg, jArgs...)
 
 	s.build(name, arg...)
 	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth())
