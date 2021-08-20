@@ -13,6 +13,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/cobalt"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/lsf"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/pbs"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/shell"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/slurm"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
@@ -136,6 +137,8 @@ func NewExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
 		return cobalt.NewExecutor(ae), nil
 	case "lsf", "bsub":
 		return lsf.NewExecutor(ae), nil
+	case "pbs":
+		return pbs.NewExecutor(ae), nil
 	case "slurm", "sbatch":
 		return slurm.NewExecutor(ae), nil
 	default:
