@@ -118,8 +118,8 @@ exit 0
 				)
 			},
 		},
-		"modify get_sources scripts to remove token from URLs": {
-			filepath: "../../test/testdata/job-scripts/get_sources",
+		"modify get_sources scripts to remove token from URLs - default no FF": {
+			filepath: "../../test/testdata/job-scripts/get_sources_default",
 			stage:    "get_sources",
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -146,7 +146,7 @@ exit 0
 			},
 		},
 		"ensure that --token has been removed from artifact command": {
-			filepath: "../../test/testdata/job-scripts/get_sources",
+			filepath: "../../test/testdata/job-scripts/get_sources_default",
 			stage:    "download_artifacts",
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -189,6 +189,60 @@ exit 0
 				out, err := cmd.CombinedOutput()
 				assert.NoError(t, err, "functional script expected")
 				assert.Equal(t, "/builds/0/test/.credentials/pass\n", string(out))
+			},
+		},
+		"modify get_sources scripts to remove token from URLs - EVAL FF": {
+			filepath: "../../test/testdata/job-scripts/get_sources_eval_ff",
+			stage:    "get_sources",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "303",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				re := regexp.MustCompile(
+					`"origin"\s"https://gitlab-ci-token@gitlab\.example\.com/user/scratch-space\.git"`,
+				)
+				match := re.FindAllStringIndex(s, -1)
+				assert.Equal(
+					t,
+					2,
+					len(match),
+					"expected that two add remote commands have been updated",
+				)
+			},
+		},
+		"modify get_sources scripts to remove token from URLs - BASH EXIT FF": {
+			filepath: "../../test/testdata/job-scripts/get_sources_exit_ff",
+			stage:    "get_sources",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "303",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				re := regexp.MustCompile(
+					`"origin"\s"https://gitlab-ci-token@gitlab\.example\.com/user/scratch-space\.git"`,
+				)
+				match := re.FindAllStringIndex(s, -1)
+				assert.Equal(
+					t,
+					2,
+					len(match),
+					"expected that two add remote commands have been updated",
+				)
 			},
 		},
 	}

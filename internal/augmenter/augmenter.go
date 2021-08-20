@@ -60,7 +60,7 @@ func (r Rules) JobScript(filepath, stage string, env envparser.ExecutorEnv) (str
 	if stage != "prepare_script" {
 		r.redactedPrefixes = r.prepRedacted()
 		for i, line := range contents {
-			if strings.HasPrefix(line, ": | eval") {
+			if strings.HasPrefix(line, ": |") {
 				eval := r.realize(
 					stage,
 					env,

@@ -20,7 +20,7 @@ func main() {
 	}
 
 	for _, line := range strings.Split(string(b), "\n") {
-		if strings.HasPrefix(line, ": | eval") {
+		if strings.HasPrefix(line, ": |") {
 			for _, v := range strings.Split(line, "\\n") {
 				fmt.Println(v)
 			}
