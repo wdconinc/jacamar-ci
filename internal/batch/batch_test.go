@@ -9,7 +9,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
@@ -150,11 +150,11 @@ func Test_NewBatchJob(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			if tt.arg != "" {
 				if len(tt.batch.ArgumentsVariable) != 0 {
-					os.Setenv(envparser.UserEnvPrefix+tt.batch.ArgumentsVariable[0], tt.arg)
-					defer os.Unsetenv(envparser.UserEnvPrefix + tt.batch.ArgumentsVariable[0])
+					_ = os.Setenv(envkeys.UserEnvPrefix+tt.batch.ArgumentsVariable[0], tt.arg)
+					defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + tt.batch.ArgumentsVariable[0]) }()
 				} else {
-					os.Setenv(envparser.UserEnvPrefix+"SCHEDULER_PARAMETERS", tt.arg)
-					defer os.Unsetenv(envparser.UserEnvPrefix + "SCHEDULER_PARAMETERS")
+					_ = os.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", tt.arg)
+					defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + "SCHEDULER_PARAMETERS") }()
 				}
 			}
 

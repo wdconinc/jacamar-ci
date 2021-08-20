@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
@@ -80,9 +80,9 @@ func Test_runasScript_Execute(t *testing.T) {
 	envScript, _ := filepath.Abs("../../../test/scripts/unit/runas_env.bash")
 
 	testEnv := map[string]string{
-		envparser.UserEnvPrefix + "RUNAS_USER":   "pass",
-		envparser.UserEnvPrefix + "RUNAS_TARGET": "target",
-		envparser.UserEnvPrefix + "RUNAS_RANDOM": "random",
+		envkeys.UserEnvPrefix + "RUNAS_USER":   "pass",
+		envkeys.UserEnvPrefix + "RUNAS_TARGET": "target",
+		envkeys.UserEnvPrefix + "RUNAS_RANDOM": "random",
 	}
 	tst.SetEnv(testEnv)
 	defer tst.UnsetEnv(testEnv)

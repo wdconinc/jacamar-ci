@@ -6,18 +6,15 @@ package datadir
 import (
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
-	"github.com/go-playground/validator/v10"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
 )
 
 // IdentifyDirectories updates the appropriate directories in the UserContext (BaseDir,
@@ -53,7 +50,7 @@ func IdentifyDirectories(
 		u.BaseDir = filepath.Clean(strings.TrimSpace(dataDir) + "/" + u.Username)
 	} else {
 		// Missing upstream context for the defined (config.toml) build/cache directory.
-		return fmt.Errorf("unsupported configuration, data_dir must be defined")
+		return errors.New("unsupported configuration, data_dir must be defined")
 	}
 
 	u.BuildsDir = buildDir(u.BaseDir, req)
@@ -69,24 +66,6 @@ func IdentifyDirectories(
 	}
 
 	return nil
-}
-
-// ValidateDirectory ensures that proposed directory path meets Unix criteria
-// and container not potentially malicious values. The existence of the directory
-// is not required.
-func ValidateDirectory(dir string) (err error) {
-	v := validator.New()
-	params := struct {
-		Dir string `validate:"directory"`
-	}{
-		Dir: dir,
-	}
-	_ = v.RegisterValidation("directory", rules.CheckDirectory)
-	if err = v.Struct(&params); err != nil {
-		err = errors.New("invalid directory provided")
-	}
-
-	return err
 }
 
 // buildDir returns target for CI job's DefaultBuildDir:
@@ -116,22 +95,18 @@ func scriptDir(base string, req envparser.RequiredEnv, jwtClaims gitlabjwt.Claim
 }
 
 // customBuildsDir updates the BuildsDir if appropriate environmental variable identified.
-func customBuildsDir(
-	u *authuser.UserContext,
-	req envparser.RequiredEnv,
-	msg logging.Messenger,
-) {
-	dir, ok := os.LookupEnv(envparser.UserEnvPrefix + envparser.CustomBuildsDir)
-	if !ok {
+func customBuildsDir(u *authuser.UserContext, req envparser.RequiredEnv, msg logging.Messenger) {
+	dir, found, err := envparser.CustomBuildsDir()
+	if !found {
 		return
 	}
 
-	if err := ValidateDirectory(dir); err != nil {
+	if err != nil {
 		// Invalid directory does not constitute a failed job and user should
 		// be notified so steps can be taken in the future.
 		msg.Warn(fmt.Sprintf(
 			"Invalid %s, verify fully qualified path declared.",
-			envparser.CustomBuildsDir,
+			envkeys.CustomBuildsDir,
 		))
 		return
 	}

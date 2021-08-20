@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/datadir"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -30,7 +29,7 @@ type proj struct {
 
 // ConfigExec realizes the config_exec custom executor stage. It will run without leveraging
 // any authorized user, instead valid JSON payload is created for the upstream runner to ingest.
-// No local system changes should made as part of this stage.
+// No local system changes should be made in this stage.
 func ConfigExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit func()) {
 	js, err := configJSON(ae)
 	if err != nil {
@@ -59,7 +58,7 @@ func configJSON(ae *executors.AbstractExecutor) (string, error) {
 		return "", err
 	}
 
-	// Configuration (managed outside of StatefulEnv structure)
+	// Configuration (managed outside StatefulEnv structure)
 	state[configure.EnvVariable] = ae.ExecOptions
 
 	// Failure to retrieve hostname (resulting in empty string)
@@ -86,7 +85,7 @@ func configJSON(ae *executors.AbstractExecutor) (string, error) {
 	return string(data), nil
 }
 
-// buildState leverages the ValidUser structure to generates a mapping of values to
+// buildState leverages the ValidUser structure to generate a mapping of values to
 // StatefulEnv keys that will be registered as part of the custom executors stateful
 // variable management.
 func buildState(ae *executors.AbstractExecutor) (map[string]string, error) {
@@ -118,7 +117,7 @@ func buildState(ae *executors.AbstractExecutor) (map[string]string, error) {
 var envCmdr func(*executors.AbstractExecutor, string) (command.Commander, error)
 
 // expandBaseDir resolves last minute modifications to the encoded javascript prior
-// to reporting. Errors encountered in this operations must be observed as a failed job.
+// to reporting. Errors encountered in the operations must be observed as a failed job.
 func expandBaseDir(ae *executors.AbstractExecutor, js string) (string, error) {
 	dataDir := filepath.Clean(strings.TrimSpace(ae.Cfg.General().DataDir))
 
@@ -143,7 +142,7 @@ func expandBaseDir(ae *executors.AbstractExecutor, js string) (string, error) {
 }
 
 func checkDirectory(expandedDir, dataDir string) (err error) {
-	if err = datadir.ValidateDirectory(expandedDir); err != nil {
+	if err = envparser.ValidateDirectory(expandedDir); err != nil {
 		return err
 	}
 

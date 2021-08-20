@@ -4,8 +4,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -99,7 +101,7 @@ func TestEstablishScriptEnv(t *testing.T) {
 			assertSlice: func(t *testing.T, s []string) {
 				assert.Len(t, s, 1)
 				assert.Equal(t, []string{
-					ScriptContentsPrefix + "0=c2NyaXB0",
+					envkeys.ScriptContentsPrefix + "0=c2NyaXB0",
 				}, s)
 			},
 		},
@@ -108,10 +110,10 @@ func TestEstablishScriptEnv(t *testing.T) {
 			maxEnvChars: 1,
 			assertSlice: func(t *testing.T, s []string) {
 				assert.Equal(t, []string{
-					ScriptContentsPrefix + "0=Q", ScriptContentsPrefix + "1=U",
-					ScriptContentsPrefix + "2=J", ScriptContentsPrefix + "3=D",
-					ScriptContentsPrefix + "4=R", ScriptContentsPrefix + "5=A",
-					ScriptContentsPrefix + "6==", ScriptContentsPrefix + "7==",
+					envkeys.ScriptContentsPrefix + "0=Q", envkeys.ScriptContentsPrefix + "1=U",
+					envkeys.ScriptContentsPrefix + "2=J", envkeys.ScriptContentsPrefix + "3=D",
+					envkeys.ScriptContentsPrefix + "4=R", envkeys.ScriptContentsPrefix + "5=A",
+					envkeys.ScriptContentsPrefix + "6==", envkeys.ScriptContentsPrefix + "7==",
 				}, s)
 			},
 		},
@@ -137,7 +139,7 @@ func TestRetrieveScriptEnv(t *testing.T) {
 		},
 		"single ScriptContentsPrefix defined": {
 			targetEnv: map[string]string{
-				ScriptContentsPrefix + "0": "c2NyaXB0",
+				envkeys.ScriptContentsPrefix + "0": "c2NyaXB0",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -148,10 +150,10 @@ func TestRetrieveScriptEnv(t *testing.T) {
 		},
 		"multiple ScriptContentsPrefix defined": {
 			targetEnv: map[string]string{
-				ScriptContentsPrefix + "0": "QU",
-				ScriptContentsPrefix + "1": "JD",
-				ScriptContentsPrefix + "2": "RA",
-				ScriptContentsPrefix + "3": "==",
+				envkeys.ScriptContentsPrefix + "0": "QU",
+				envkeys.ScriptContentsPrefix + "1": "JD",
+				envkeys.ScriptContentsPrefix + "2": "RA",
+				envkeys.ScriptContentsPrefix + "3": "==",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -162,7 +164,7 @@ func TestRetrieveScriptEnv(t *testing.T) {
 		},
 		"bad encoding found": {
 			targetEnv: map[string]string{
-				ScriptContentsPrefix + "0": "c2Nya%%0",
+				envkeys.ScriptContentsPrefix + "0": "c2Nya%%0",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
@@ -199,24 +201,24 @@ func TestFetcher(t *testing.T) {
 				Prepare: &arguments.PrepareCmd{},
 			},
 			targetEnv: map[string]string{
-				UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
-				UserEnvPrefix + "CI_JOB_ID":             validJobID,
-				UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
-				UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
-				UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
-				UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
-				UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
-				UserEnvPrefix + "CI_JOB_JWT":            validJWT,
-				UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
-				UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
-				StatefulEnvPrefix + "AUTH_USERNAME":     "tester",
-				StatefulEnvPrefix + "BASE_DIR":          "/ci",
-				StatefulEnvPrefix + "BUILDS_DIR":        "/ci/builds",
-				StatefulEnvPrefix + "CACHE_DIR":         "/ci/cache",
-				StatefulEnvPrefix + "SCRIPT_DIR":        "/ci/script",
-				StatefulEnvPrefix + "PROJECT_PATH":      "group/project",
-				"BUILD_FAILURE_EXIT_CODE":               "1",
-				"TEST_PATH":                             "/usr/bin:/usr/sbin",
+				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
+				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
+				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
+				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
+				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
+				envkeys.UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
+				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
+				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
+				envkeys.StatefulEnvPrefix + "AUTH_USERNAME":     "tester",
+				envkeys.StatefulEnvPrefix + "BASE_DIR":          "/ci",
+				envkeys.StatefulEnvPrefix + "BUILDS_DIR":        "/ci/builds",
+				envkeys.StatefulEnvPrefix + "CACHE_DIR":         "/ci/cache",
+				envkeys.StatefulEnvPrefix + "SCRIPT_DIR":        "/ci/script",
+				envkeys.StatefulEnvPrefix + "PROJECT_PATH":      "group/project",
+				"BUILD_FAILURE_EXIT_CODE":                       "1",
+				"TEST_PATH":                                     "/usr/bin:/usr/sbin",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -253,7 +255,7 @@ func TestFetcher(t *testing.T) {
 				assert.EqualError(
 					t,
 					err,
-					"missing required variable CUSTOM_ENV_CI_JOB_ID",
+					"missing required environment variable CUSTOM_ENV_CI_JOB_ID",
 				)
 			},
 			assertExecutorEnv: func(t *testing.T, env ExecutorEnv) {
@@ -266,43 +268,43 @@ func TestFetcher(t *testing.T) {
 				Run: &arguments.RunCmd{},
 			},
 			targetEnv: map[string]string{
-				UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
-				UserEnvPrefix + "CI_JOB_ID":             validJobID,
-				UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
-				UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
-				UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
-				UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
-				UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
-				UserEnvPrefix + "CI_JOB_JWT":            validJWT,
-				UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
-				UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
-				"TEST_PATH":                             "/usr/bin:/usr/sbin",
-				"BUILD_FAILURE_EXIT_CODE":               "1",
+				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
+				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
+				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
+				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
+				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
+				envkeys.UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
+				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
+				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
+				"TEST_PATH":               "/usr/bin:/usr/sbin",
+				"BUILD_FAILURE_EXIT_CODE": "1",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t,
 					err,
-					"missing stateful variable JACAMAR_CI_BASE_DIR",
+					"missing required environment variable JACAMAR_CI_BASE_DIR",
 				)
 			},
 		},
 		"invalid CI_JOB_JWT specified": {
 			stateReq: true,
 			targetEnv: map[string]string{
-				UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
-				UserEnvPrefix + "CI_JOB_ID":             validJobID,
-				UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
-				UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
-				UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
-				UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
-				UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
-				UserEnvPrefix + "CI_JOB_JWT":            "eyJ:)y.eyJoZWx.sm0r7FO",
-				"TRUSTED_CI_CACHE_DIR":                  "/ci/cache",
-				UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
-				UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
-				"TEST_PATH":                             "/usr/bin:/usr/sbin",
-				"BUILD_FAILURE_EXIT_CODE":               "1",
+				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
+				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
+				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
+				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
+				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
+				envkeys.UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
+				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        "eyJ:)y.eyJoZWx.sm0r7FO",
+				"TRUSTED_CI_CACHE_DIR":                          "/ci/cache",
+				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
+				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
+				"TEST_PATH":               "/usr/bin:/usr/sbin",
+				"BUILD_FAILURE_EXIT_CODE": "1",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
@@ -318,24 +320,24 @@ func TestFetcher(t *testing.T) {
 				Config: &arguments.ConfigCmd{},
 			},
 			targetEnv: map[string]string{
-				UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
-				UserEnvPrefix + "CI_JOB_ID":             validJobID,
-				UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
-				UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
-				UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
-				UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
-				UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
-				UserEnvPrefix + "CI_JOB_JWT":            validJWT,
-				UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
-				UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
-				StatefulEnvPrefix + "AUTH_USERNAME":     "tester",
-				StatefulEnvPrefix + "BASE_DIR":          "/ci",
-				StatefulEnvPrefix + "BUILDS_DIR":        "/ci/builds",
-				StatefulEnvPrefix + "CACHE_DIR":         "/ci/cache",
-				StatefulEnvPrefix + "SCRIPT_DIR":        "/ci/script",
-				StatefulEnvPrefix + "PROJECT_PATH":      "group/project",
-				"BUILD_FAILURE_EXIT_CODE":               "1",
-				"TEST_PATH":                             "/usr/bin:/usr/sbin",
+				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
+				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
+				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
+				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
+				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
+				envkeys.UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
+				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
+				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
+				envkeys.StatefulEnvPrefix + "AUTH_USERNAME":     "tester",
+				envkeys.StatefulEnvPrefix + "BASE_DIR":          "/ci",
+				envkeys.StatefulEnvPrefix + "BUILDS_DIR":        "/ci/builds",
+				envkeys.StatefulEnvPrefix + "CACHE_DIR":         "/ci/cache",
+				envkeys.StatefulEnvPrefix + "SCRIPT_DIR":        "/ci/script",
+				envkeys.StatefulEnvPrefix + "PROJECT_PATH":      "group/project",
+				"BUILD_FAILURE_EXIT_CODE":                       "1",
+				"TEST_PATH":                                     "/usr/bin:/usr/sbin",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
@@ -356,24 +358,24 @@ func TestFetcher(t *testing.T) {
 				},
 			},
 			targetEnv: map[string]string{
-				UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
-				UserEnvPrefix + "CI_JOB_ID":             validJobID,
-				UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
-				UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
-				UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
-				UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
-				UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
-				UserEnvPrefix + "CI_JOB_JWT":            validJWT,
-				UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
-				UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
-				StatefulEnvPrefix + "AUTH_USERNAME":     "tester",
-				StatefulEnvPrefix + "BASE_DIR":          "/ci",
-				StatefulEnvPrefix + "BUILDS_DIR":        "/ci/builds",
-				StatefulEnvPrefix + "CACHE_DIR":         "/ci/cache",
-				StatefulEnvPrefix + "SCRIPT_DIR":        "/ci/script",
-				StatefulEnvPrefix + "PROJECT_PATH":      "group/project",
-				"BUILD_FAILURE_EXIT_CODE":               "1",
-				"TEST_PATH":                             "/usr/bin:/usr/sbin",
+				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
+				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
+				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
+				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
+				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
+				envkeys.UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
+				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
+				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
+				envkeys.StatefulEnvPrefix + "AUTH_USERNAME":     "tester",
+				envkeys.StatefulEnvPrefix + "BASE_DIR":          "/ci",
+				envkeys.StatefulEnvPrefix + "BUILDS_DIR":        "/ci/builds",
+				envkeys.StatefulEnvPrefix + "CACHE_DIR":         "/ci/cache",
+				envkeys.StatefulEnvPrefix + "SCRIPT_DIR":        "/ci/script",
+				envkeys.StatefulEnvPrefix + "PROJECT_PATH":      "group/project",
+				"BUILD_FAILURE_EXIT_CODE":                       "1",
+				"TEST_PATH":                                     "/usr/bin:/usr/sbin",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -401,76 +403,6 @@ func TestFetcher(t *testing.T) {
 	}
 }
 
-func TestRequiredEnv_keyVarMapping(t *testing.T) {
-	tests := map[string]envTests{
-		"missing variables in the provided environment": {
-			targetEnv: map[string]string{},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t,
-					err,
-					"missing required variable CUSTOM_ENV_CI_JOB_ID")
-			},
-		},
-		"all required variables provided": {
-			targetEnv: map[string]string{
-				UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
-				UserEnvPrefix + "CI_JOB_ID":             validJobID,
-				UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
-				UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
-				UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
-				UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
-				UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
-				UserEnvPrefix + "CI_JOB_JWT":            validJWT,
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertRequiredEnv: func(t *testing.T, r *RequiredEnv) {
-				expected := RequiredEnv{
-					ConcurrentID: validConcurrentID,
-					JobID:        validJobID,
-					JobToken:     validJobToken,
-					RunnerShort:  validRunnerShort,
-					ServerURL:    validServerURL,
-					// JWT identified later in the workflow.
-					CIJobJWT: "",
-				}
-				assert.Equal(t, expected, *r)
-			},
-		},
-		"invalid URL found": {
-			targetEnv: map[string]string{
-				UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
-				UserEnvPrefix + "CI_JOB_ID":             validJobID,
-				UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
-				UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
-				UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
-				UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
-				UserEnvPrefix + "CI_SERVER_URL":         "invalid",
-				UserEnvPrefix + "CI_JOB_JWT":            validJWT,
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "Key: 'RequiredEnv.ServerURL' Error:Field validation for 'ServerURL' failed on the 'url' tag")
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			r := &RequiredEnv{}
-			err := r.keyVarMapping(tt.targetEnv)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-			if tt.assertRequiredEnv != nil {
-				tt.assertRequiredEnv(t, r)
-			}
-		})
-	}
-}
-
 func TestKeyVarMapping(t *testing.T) {
 	type StandardTest struct {
 		ID  string `key:"TEST_ID"`
@@ -483,6 +415,8 @@ func TestKeyVarMapping(t *testing.T) {
 	type NonString struct {
 		ID int `key:"TEST_ID"`
 	}
+
+	var testString string
 
 	tests := map[string]struct {
 		i               interface{}
@@ -530,7 +464,7 @@ func TestKeyVarMapping(t *testing.T) {
 				"TEST_ID": "123",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "missing expected environment variable TEST_TOKEN")
+				assert.EqualError(t, err, "missing required environment variable TEST_TOKEN")
 			},
 		},
 		"optional value missing": {
@@ -549,6 +483,12 @@ func TestKeyVarMapping(t *testing.T) {
 			i: &NonString{},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "invalid field type (int) encountered")
+			},
+		},
+		"non-struct type interface": {
+			i: &testString,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "invalid non-struct interface provided")
 			},
 		},
 	}
@@ -572,7 +512,7 @@ func TestKeyVarMapping(t *testing.T) {
 			err := KeyVarMapping(i, map[string]string{
 				"TEST_ID": "123",
 			})
-			assert.EqualError(t, err, "missing expected environment variable TEST_TOKEN")
+			assert.EqualError(t, err, "missing required environment variable TEST_TOKEN")
 		})
 	}
 }

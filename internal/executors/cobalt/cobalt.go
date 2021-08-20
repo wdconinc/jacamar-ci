@@ -8,12 +8,12 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 )
 
 const (
-	summaryVar = envparser.UserEnvPrefix + "COBALT_SUMMARIZE_ERRORS"
+	summaryVar = envkeys.UserEnvPrefix + "COBALT_SUMMARIZE_ERRORS"
 )
 
 type executor struct {

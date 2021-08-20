@@ -15,9 +15,9 @@ import (
 	"reflect"
 
 	"github.com/sirupsen/logrus"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
@@ -53,7 +53,7 @@ func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
 	}
 
 	target, err := getRunAsUser(
-		envparser.UserEnvPrefix + auth.RunAs.RunAsVariable,
+		envkeys.UserEnvPrefix + auth.RunAs.RunAsVariable,
 	)
 	if err != nil {
 		return nil, fmt.Errorf(

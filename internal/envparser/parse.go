@@ -1,8 +1,8 @@
-// Package envparser manages the analyzing and retrieving of the current application's environment
-// in order to obtain context proved by the GitLab Runner's custom executor. The ideal scenario
-// involves fetching the ExecutorEnv structure as early as possible during the job's preparation
-// phase. Any missing required variables can lead to unexpected errors that should be avoided by
-// strictly observing any error raised here.
+// Package envparser manages actions related to the retrieval and validation of key environment
+// variables used by the GitLab Runner in order to provide context to the custom executor driver.
+// The ideal scenario involves fetching the ExecutorEnv structure as early as possible during
+// the job's preparation phase. Any missing required variables can lead to unexpected failures that
+// should be avoided by strictly observing any error raised here.
 package envparser
 
 import (
@@ -16,46 +16,36 @@ import (
 	"strings"
 
 	"github.com/go-playground/validator/v10"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
 )
 
+var v *validator.Validate
+
 const (
-	// UserEnvPrefix is the expected runner defined prefix for all environment variables
-	// provided to the custom executor driver.
-	UserEnvPrefix = "CUSTOM_ENV_"
-	// StatefulEnvPrefix is the required application defined prefix for stateful (e.g. job)
-	// environment variables.
-	StatefulEnvPrefix = "JACAMAR_CI_"
 	// UserVarTagName defines the structure tag used to identify the associated environment
 	// variable set by the runner.
 	UserVarTagName = "key"
 	// RequiredKey defines the structure tag indicating if an environment variable is
 	// required. This should be observed, jobs without required variables must be failed.
 	RequiredKey = "required"
-	// SysCodePrefix is the environment variable key for the preferred system failure exit status.
-	SysCodePrefix = "SYSTEM_FAILURE_EXIT_CODE"
-	// BuildCodePrefix is the environment variable key for the preferred build failure exit status.
-	BuildCodePrefix = "BUILD_FAILURE_EXIT_CODE"
-	// ScriptContentsPrefix is the prefix for all environment variables set with encoded contents.
-	ScriptContentsPrefix = "JACAMAR_SCRIPT_CONTENTS_"
-	// CustomBuildsDir expected environment variable key for a user defined custom directory.
-	CustomBuildsDir = "CUSTOM_CI_BUILDS_DIR"
-	jobResponseKey  = "JOB_RESPONSE_FILE"
+
+	regexpJWT       = `^[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]*$`
+	regexpRunnerVer = `(\d+)\.(\d+)\.(\d+)[a-zA-Z0-9.\-&_]{0,10}`
 )
 
-var v *validator.Validate
-
-// RequiredEnv identifies variables from the CustomEnv provided by the executor for easy retrieval.
-// During configuration Jacamar-Auth take additional steps to validate all variables so they can
-// be trusted during subsequent stages/processes.
+// RequiredEnv identifies variables from the CustomEnv for easy retrieval. During configuration
+// Jacamar-Auth take additional steps to validate all variables, so they can be trusted during
+// subsequent stages/processes.
 type RequiredEnv struct {
-	JobID        string `key:"CUSTOM_ENV_CI_JOB_ID"  validate:"number"`
-	JobToken     string `key:"CUSTOM_ENV_CI_JOB_TOKEN"  validate:"authToken,max=64"`
-	ConcurrentID string `key:"CUSTOM_ENV_CI_CONCURRENT_ID"  validate:"number,max=5"`
-	RunnerShort  string `key:"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN"  validate:"authToken,len=8"`
-	ServerURL    string `key:"CUSTOM_ENV_CI_SERVER_URL" validate:"url"`
+	JobID        string `key:"CUSTOM_ENV_CI_JOB_ID"  validate:"number" required:"true"`
+	JobToken     string `key:"CUSTOM_ENV_CI_JOB_TOKEN"  validate:"authToken,max=64" required:"true"`
+	ConcurrentID string `key:"CUSTOM_ENV_CI_CONCURRENT_ID"  validate:"number,max=5" required:"true"`
+	RunnerShort  string `key:"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN"  validate:"authToken,len=8" required:"true"`
+	ServerURL    string `key:"CUSTOM_ENV_CI_SERVER_URL" validate:"url" required:"true"`
 	CIJobJWT     string // Identified and validated separately.
 }
 
@@ -93,10 +83,10 @@ func ExitCodes() (sysExit, buildExit int) {
 	var buildErr, sysErr error
 	ce := os.Environ()
 	for _, e := range ce {
-		if strings.HasPrefix(e, SysCodePrefix) {
+		if strings.HasPrefix(e, envkeys.SysExitCode) {
 			se := strings.Join(strings.Split(e, "=")[1:], "=")
 			sysExit, sysErr = strconv.Atoi(se)
-		} else if strings.HasPrefix(e, BuildCodePrefix) {
+		} else if strings.HasPrefix(e, envkeys.BuildExitCode) {
 			be := strings.Join(strings.Split(e, "=")[1:], "=")
 			buildExit, buildErr = strconv.Atoi(be)
 		}
@@ -117,12 +107,11 @@ func ExitCodes() (sysExit, buildExit int) {
 // with the custom executor model. IMPORTANT: this does not guarantee security in cases where
 // administratively defined variables match the prefix of runner defined ones.
 func SupportedPrefix(s string) bool {
-	if strings.HasPrefix(s, UserEnvPrefix) ||
-		strings.HasPrefix(s, StatefulEnvPrefix) ||
-		strings.HasPrefix(s, ScriptContentsPrefix) ||
-		strings.HasPrefix(s, "TRUSTED_CI_") ||
-		strings.HasPrefix(s, SysCodePrefix) ||
-		strings.HasPrefix(s, BuildCodePrefix) {
+	if strings.HasPrefix(s, envkeys.UserEnvPrefix) ||
+		strings.HasPrefix(s, envkeys.StatefulEnvPrefix) ||
+		strings.HasPrefix(s, envkeys.ScriptContentsPrefix) ||
+		strings.HasPrefix(s, envkeys.SysExitCode) ||
+		strings.HasPrefix(s, envkeys.BuildExitCode) {
 		return true
 	}
 
@@ -146,14 +135,14 @@ func EstablishScriptEnv(contents string, maxEnvChars int) []string {
 		if (l - i) <= maxEnvChars {
 			env[n] = fmt.Sprintf(
 				"%s%d=%s",
-				ScriptContentsPrefix,
+				envkeys.ScriptContentsPrefix,
 				n,
 				encoded[i:],
 			)
 		} else {
 			env[n] = fmt.Sprintf(
 				"%s%d=%s",
-				ScriptContentsPrefix,
+				envkeys.ScriptContentsPrefix,
 				n,
 				encoded[i:i+maxEnvChars],
 			)
@@ -171,13 +160,13 @@ func RetrieveScriptEnv() (string, error) {
 	n := 0
 
 	for {
-		val, exists := os.LookupEnv(ScriptContentsPrefix + strconv.Itoa(n))
+		val, exists := os.LookupEnv(envkeys.ScriptContentsPrefix + strconv.Itoa(n))
 		if !exists {
 			break
 		}
 
 		// Avoid passing large variables to new processes when not required.
-		_ = os.Unsetenv(ScriptContentsPrefix + strconv.Itoa(n))
+		_ = os.Unsetenv(envkeys.ScriptContentsPrefix + strconv.Itoa(n))
 
 		sb.WriteString(val)
 		n++
@@ -205,7 +194,7 @@ func Fetcher(
 ) (je ExecutorEnv, err error) {
 	env := envMap()
 
-	if err = (&je.RequiredEnv).keyVarMapping(env); err != nil {
+	if err = KeyVarMapping(&je.RequiredEnv, env); err != nil {
 		return
 	}
 	if err = (&je.RequiredEnv).override(opt); err != nil {
@@ -216,7 +205,7 @@ func Fetcher(
 	}
 
 	if stateReq {
-		if err = (&je.StatefulEnv).keyVarMapping(env); err != nil {
+		if err = KeyVarMapping(&je.StatefulEnv, env); err != nil {
 			return
 		}
 	}
@@ -241,30 +230,6 @@ func envMap() map[string]string {
 	return m
 }
 
-func (r *RequiredEnv) keyVarMapping(env map[string]string) error {
-	t := reflect.TypeOf(*r)
-	for i := 0; i < t.NumField(); i++ {
-		field := t.Field(i)
-		tag := field.Tag.Get(UserVarTagName)
-		val := env[tag]
-		if tag == "" {
-			continue
-		} else if val == "" {
-			return fmt.Errorf("missing required variable %s", tag)
-		}
-		r.setRequiredEnv(field.Name, val)
-	}
-
-	return v.Struct(r)
-}
-
-func (r *RequiredEnv) setRequiredEnv(field, value string) {
-	val := reflect.ValueOf(r).Elem().FieldByName(field)
-	if val.IsValid() {
-		val.SetString(value)
-	}
-}
-
 func (r *RequiredEnv) override(opt configure.Options) error {
 	if opt.General.GitLabServer != "" {
 		r.ServerURL = opt.General.GitLabServer
@@ -274,32 +239,6 @@ func (r *RequiredEnv) override(opt configure.Options) error {
 	r.CIJobJWT = encoded
 
 	return err
-}
-
-func (s *StatefulEnv) keyVarMapping(env map[string]string) error {
-	t := reflect.TypeOf(*s)
-	for i := 0; i < t.NumField(); i++ {
-		field := t.Field(i)
-		tag := field.Tag.Get(UserVarTagName)
-		req := field.Tag.Get(RequiredKey)
-		val := env[tag]
-		if val == "" {
-			if req == "true" {
-				return fmt.Errorf("missing stateful variable %s", tag)
-			}
-			continue
-		}
-		s.setRequiredEnv(field.Name, val)
-	}
-
-	return nil
-}
-
-func (s *StatefulEnv) setRequiredEnv(field, value string) {
-	v := reflect.ValueOf(s).Elem().FieldByName(field)
-	if v.IsValid() {
-		v.SetString(value)
-	}
 }
 
 // KeyVarMapping maps the expected key (struct tag UserVarTagName) to the
@@ -312,6 +251,10 @@ func KeyVarMapping(i interface{}, env map[string]string) error {
 	}
 
 	iType := reflect.TypeOf(i).Elem()
+	if iType.Kind() != reflect.Struct {
+		return errors.New("invalid non-struct interface provided")
+	}
+
 	for j := 0; j < iType.NumField(); j++ {
 		id := j
 		jField := iType.Field(id)
@@ -327,7 +270,7 @@ func KeyVarMapping(i interface{}, env map[string]string) error {
 
 		if val == "" {
 			if strings.ToLower(req) == "true" {
-				return fmt.Errorf("missing expected environment variable %s", tag)
+				return fmt.Errorf("missing required environment variable %s", tag)
 			}
 			continue
 		}
@@ -340,6 +283,7 @@ func KeyVarMapping(i interface{}, env map[string]string) error {
 
 func init() {
 	v = validator.New()
+	_ = v.RegisterValidation("directory", rules.CheckDirectory)
 	_ = v.RegisterValidation("gitlabToken", rules.CheckGitLabToken)
 	_ = v.RegisterValidation("authToken", rules.CheckAuthToken)
 	_ = v.RegisterValidation("jwt", rules.CheckJWT)

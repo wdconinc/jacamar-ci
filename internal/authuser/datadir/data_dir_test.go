@@ -7,6 +7,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -53,7 +54,7 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 	invalidCustom := mock_logging.NewMockMessenger(ctrl)
 	invalidCustom.EXPECT().Warn(gomock.Eq(fmt.Sprintf(
 		"Invalid %s, verify fully qualified path declared.",
-		envparser.CustomBuildsDir,
+		envkeys.CustomBuildsDir,
 	)))
 
 	testContext := &authuser.UserContext{
@@ -368,7 +369,7 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
 					t, "/home/user/.jacamar-ci/builds/short/000", u.BuildsDir,
-					"fallback to $HOME buildsdir",
+					"fallback to $HOME builds directory",
 				)
 			},
 		},
@@ -378,7 +379,7 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			if tt.buildEnv != "" {
 				_ = os.Setenv("CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR", tt.buildEnv)
-				defer os.Unsetenv("CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR")
+				defer func() { _ = os.Unsetenv("CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR") }()
 			}
 
 			err := IdentifyDirectories(tt.user, tt.cfg, tt.req, tt.claims, tt.msg)
