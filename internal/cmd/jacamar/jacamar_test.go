@@ -136,6 +136,13 @@ func TestNewExecutor(t *testing.T) {
 		},
 	).Times(1)
 
+	pbs := mock_configure.NewMockConfigurer(ctrl)
+	pbs.EXPECT().General().Return(
+		configure.General{
+			Executor: "pbs",
+		},
+	).Times(1)
+
 	tests := map[string]jacamarTests{
 		"no executor defined": {
 			cfg: none,
@@ -167,6 +174,12 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"shell executor defined": {
 			cfg: shell,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"pbs executor defined": {
+			cfg: pbs,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
