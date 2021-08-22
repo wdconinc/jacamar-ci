@@ -235,11 +235,10 @@ func artifactsExportToken(s string) string {
 func CreateGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger) error {
 	gitFP := gitAskpassFile(env)
 	credFolder := strings.TrimSuffix(gitFP, "/pass")
-	if _, err := os.Stat(credFolder); os.IsNotExist(err) {
-		// Create the missing folders.
-		if err = os.MkdirAll(credFolder, usertools.FilePermissions); err != nil {
-			return err
-		}
+
+	// Create the missing folders, os.Stat ran by function.
+	if err := os.MkdirAll(credFolder, usertools.FilePermissions); err != nil {
+		return err
 	}
 
 	gitContents := fmt.Sprintf("#!/usr/bin/env bash\n\nbuiltin echo %s\n", env.RequiredEnv.JobToken)
@@ -260,11 +259,9 @@ func CreateGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger) error {
 func CleanupGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger) {
 	if env.StatefulEnv.BuildsDir != "" {
 		file := gitAskpassFile(env)
-		if _, err := os.Stat(file); err == nil {
-			err = os.Remove(file)
-			if err == nil && envparser.GitTrace() {
-				msg.Stdout("GIT_ASKPASS script removed: %s", file)
-			}
+		err := os.Remove(file)
+		if err == nil && envparser.GitTrace() {
+			msg.Stdout("GIT_ASKPASS script removed: %s", file)
 		}
 	}
 }

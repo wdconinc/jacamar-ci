@@ -79,6 +79,7 @@ func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
 // fileStatus verifies the presence of the file, permissions, and it's checksum in advance.
 func fileStatus(file, sha string) (err error) {
 	file, _ = filepath.Abs(file)
+
 	/* #nosec */
 	// variable file path required
 	f, err := os.Open(file)
@@ -86,9 +87,8 @@ func fileStatus(file, sha string) (err error) {
 		return fmt.Errorf("unable to open file: %w", err)
 	}
 
-	/* #nosec */
 	// no write to file, ignore potential error
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	if sha != "" {
 		err = checksum(f, sha)
