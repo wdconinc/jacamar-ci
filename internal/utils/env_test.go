@@ -51,14 +51,14 @@ func Test_envIdentifications(t *testing.T) {
 		}, {
 			name: "maximum length encountered",
 			arg: arguments.EnvCmd{
-				Input: "$HOME/.test",
+				Input: "$PATH/.test",
 			},
 			msg: m,
 			mockSomething: func(t *testing.T) {
-				maxLength = 1
+				maxLength = 50
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "maximum length of expanded value (1) reached")
+				assert.EqualError(t, err, "maximum length of expanded value (50) reached")
 			},
 		},
 	}
@@ -72,6 +72,40 @@ func Test_envIdentifications(t *testing.T) {
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
+			}
+		})
+	}
+}
+
+func TestIdentifyEnvReturn(t *testing.T) {
+	tests := map[string]struct {
+		out     string
+		want    string
+		wantErr bool
+	}{
+		"missing prefix": {
+			out:     "test" + prePostFix,
+			wantErr: true,
+		},
+		"missing postfix": {
+			out:     prePostFix + "test",
+			wantErr: true,
+		},
+		"removed pre/post correctly": {
+			out:     prePostFix + "hello/world" + prePostFix,
+			wantErr: false,
+			want:    "hello/world",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			got, err := IdentifyEnvReturn(tt.out)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("IdentifyEnvReturn() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if got != tt.want {
+				t.Errorf("IdentifyEnvReturn() got = %v, want %v", got, tt.want)
 			}
 		})
 	}

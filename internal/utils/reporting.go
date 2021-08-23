@@ -10,24 +10,24 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/gitwebapis"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitwebapis"
 )
 
 const (
-	gitlabTokenKey = "BUILDSTATUS_TOKEN_GITLAB"
+	githubAPI = "https://api.github.com"
 )
 
 var (
-	client       gitwebapis.Client
-	gitlabKeys   []string
-	gitlabStatus map[string]bool
+	client gitwebapis.Client
+	// potentialKeys identifies a limited scope of environment variables.
+	potentialKeys []string
 )
 
 type GitlabStatusPost struct {
 	ID     string `json:"id,omitempty"`
 	Name   string `json:"name,omitempty"`
-	State  string `json:"state,omitempty" key:"CI_JOB_NAME" required:"true"`
+	State  string `json:"state,omitempty"`
 	SHA    string `json:"sha,omitempty" key:"CI_COMMIT_SHA" required:"true"`
 	TarURL string `json:"target_url,omitempty" key:"CI_PIPELINE_URL" required:"true"`
 }
@@ -38,22 +38,19 @@ func reportGitLabStatus(args arguments.ReportGitLabCmd, msg logging.Messenger) e
 	if err != nil {
 		return fmt.Errorf("invalid target URL provided: %w", err)
 	}
-	msg.Notify(fmt.Sprintf("Generating status report for GitLab (%s)", cleanURL))
+	msg.Notify("Generating status report for GitLab")
 
 	gsp := GitlabStatusPost{
-		ID:   args.TargetProjectID,
-		Name: defaultJobName(args.TargetJobName),
+		ID:    args.TargetProjectID,
+		Name:  defaultJobName(args.TargetJobName),
+		State: strings.ToLower(strings.TrimSpace(args.JobStatus)),
 	}
 
-	if err = envparser.KeyVarMapping(&gsp, lookupUserVariables(gitlabKeys)); err != nil {
-		return err
-	}
-	if args.JobStatus != "" {
-		gsp.State = strings.TrimSpace(args.JobStatus)
-	}
-
-	if !gitlabStatus[gsp.State] {
+	if !gitlabStatus()[gsp.State] {
 		return fmt.Errorf("invalid job status encountered: %s", gsp.State)
+	}
+	if err = envparser.KeyVarMapping(&gsp, lookupUserVariables(potentialKeys)); err != nil {
+		return err
 	}
 
 	resp, _ := json.Marshal(&gsp)
@@ -62,37 +59,68 @@ func reportGitLabStatus(args arguments.ReportGitLabCmd, msg logging.Messenger) e
 		gsp.ID,
 		gsp.SHA,
 	)
+	msg.Stdout(fmt.Sprintf("API URL: %s", apiURL))
 
-	err = client.PostBody(apiURL, map[string]string{
-		"PRIVATE-TOKEN": os.Getenv(gitlabTokenKey),
-		"CONTENT-TYPE":  "application/json",
-	}, bytes.NewReader(resp))
+	err = client.PostBody(
+		apiURL,
+		map[string]string{
+			"PRIVATE-TOKEN": args.APIToken,
+			"CONTENT-TYPE":  "application/json",
+		},
+		bytes.NewReader(resp),
+	)
+	if err == nil {
+		msg.Stdout("Status successfully reported.")
+	}
 
-	if err != nil {
+	return err
+}
+
+type GitHubStatusPost struct {
+	Context string `json:"context,omitempty"`
+	State   string `json:"state,omitempty"`
+	TarURL  string `json:"target_url,omitempty" key:"CI_PIPELINE_URL" required:"true"`
+	SHA     string `json:"-" key:"CI_COMMIT_SHA" required:"true"`
+}
+
+// https://docs.github.com/en/rest/reference/repos#create-a-commit-status
+func reportGitHubStatus(args arguments.ReportGitHubCmd, msg logging.Messenger) error {
+	msg.Notify("Generating status report for GitHub")
+
+	ghp := GitHubStatusPost{
+		Context: defaultJobName(args.TargetJobName),
+		State:   strings.ToLower(strings.TrimSpace(args.JobStatus)),
+	}
+
+	if !githubStatus()[ghp.State] {
+		return fmt.Errorf("invalid job status encountered: %s", ghp.State)
+	}
+	if err := envparser.KeyVarMapping(&ghp, lookupUserVariables(potentialKeys)); err != nil {
 		return err
 	}
 
-	msg.Stdout("Status successfully reported.")
-	return nil
-}
+	resp, _ := json.Marshal(&ghp)
+	apiURL := fmt.Sprintf("%s/repos/%s/%s/statuses/%s",
+		githubAPI,
+		strings.TrimSpace(args.TargetOwner),
+		strings.TrimSpace(args.TargetProject),
+		ghp.SHA,
+	)
+	msg.Stdout(fmt.Sprintf("API URL: %s", apiURL))
 
-func defaultJobName(target string) string {
-	if target != "" {
-		return target
+	err := client.PostBody(
+		apiURL,
+		map[string]string{
+			"Authorization": "token " + args.APIToken,
+			"Accept":        "application/vnd.github.v3+json",
+		},
+		bytes.NewReader(resp),
+	)
+	if err == nil {
+		msg.Stdout("Status successfully reported.")
 	}
 
-	host, _ := os.Hostname()
-	return host
-}
-
-func lookupUserVariables(keys []string) map[string]string {
-	userVars := make(map[string]string)
-
-	for _, v := range keys {
-		userVars[v] = os.Getenv(v)
-	}
-
-	return userVars
+	return err
 }
 
 func cleanTargetURL(tar string) (string, error) {
@@ -112,19 +140,49 @@ func cleanTargetURL(tar string) (string, error) {
 	return u.String(), nil
 }
 
-func init() {
-	client = gitwebapis.DefaultClient()
+func lookupUserVariables(keys []string) map[string]string {
+	userVars := make(map[string]string)
 
-	gitlabKeys = []string{
-		"CI_COMMIT_SHA",
-		"CI_JOB_NAME",
-		"CI_PIPELINE_URL",
+	for _, v := range keys {
+		userVars[v] = os.Getenv(v)
 	}
-	gitlabStatus = map[string]bool{
+
+	return userVars
+}
+
+func defaultJobName(target string) string {
+	if target != "" {
+		return target
+	}
+
+	host, _ := os.Hostname()
+	return host
+}
+
+func githubStatus() map[string]bool {
+	return map[string]bool{
+		"pending": true,
+		"success": true,
+		"error":   true,
+		"failure": true,
+	}
+}
+
+func gitlabStatus() map[string]bool {
+	return map[string]bool{
 		"pending":  true,
 		"running":  true,
 		"success":  true,
 		"failed":   true,
 		"canceled": true,
+	}
+}
+
+func init() {
+	client = gitwebapis.DefaultClient()
+
+	potentialKeys = []string{
+		"CI_COMMIT_SHA",
+		"CI_PIPELINE_URL",
 	}
 }

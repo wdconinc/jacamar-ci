@@ -1,7 +1,5 @@
-// Package utils is only for supporting the jacamar-utils application. This seeks to support
-// a most friendly, command line driven set of interactions for both administrator as well
-// as users with the sometimes complicated requirements that come with registration,
-// configuring, and maintaining Jacamar CI.
+// Package utils supports focused, command line driven set of interactions for user
+// scoped applications only.
 package utils
 
 import (
@@ -16,11 +14,10 @@ var (
 	errExit, successExit func()
 )
 
-// Run manages operations for any subcommand relating to admin/user utilities not part of the
-// traditional custom executor workflow. If a supported utility is identified the appropriation
-// actions will be taken, including exiting the application if required. In cases where no
-// supported subcommand is provided, Run will return to allow Jacamar to continue operations
-// uninterrupted.
+// Run manages operations for any subcommand relating to utilities not part of the traditional
+// custom executor workflow. If a supported utility is identified the appropriation actions
+// will be taken, including exiting the application. In cases without a supported subcommand
+// not action will be taken.
 func Run(c arguments.ConcreteArgs) {
 	var err error
 
@@ -29,6 +26,8 @@ func Run(c arguments.ConcreteArgs) {
 		err = envIdentifications(*c.EnvCmd, msg)
 	case c.ReportGitLabCmd != nil:
 		err = reportGitLabStatus(*c.ReportGitLabCmd, msg)
+	case c.ReportGitHubCmd != nil:
+		err = reportGitHubStatus(*c.ReportGitHubCmd, msg)
 	default:
 		return
 	}
@@ -48,6 +47,7 @@ func failure(s string) {
 
 func init() {
 	msg = logging.NewMessenger()
+
 	errExit = func() { os.Exit(1) }
 	successExit = func() { os.Exit(0) }
 }

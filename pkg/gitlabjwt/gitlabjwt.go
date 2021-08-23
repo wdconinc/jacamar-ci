@@ -29,7 +29,7 @@ import (
 	"github.com/dgrijalva/jwt-go"
 	"github.com/go-playground/validator/v10"
 
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitwebapis"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/gitwebapis"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
 )
 
@@ -239,14 +239,9 @@ type exponent struct {
 }
 
 func (e *exponent) UnmarshalJSON(data []byte) error {
-	var v interface{}
-	if err := json.Unmarshal(data, &v); err != nil {
+	var s string
+	if err := json.Unmarshal(data, &s); err != nil {
 		return err
-	}
-
-	s, err := convertStr(v)
-	if err != nil {
-		return errors.New("failed to convert JWKS provided e (exponent)")
 	}
 
 	buf, err := decodeBase64(s)
@@ -256,15 +251,6 @@ func (e *exponent) UnmarshalJSON(data []byte) error {
 	e.data = int(new(big.Int).SetBytes(buf).Int64())
 
 	return nil
-}
-
-func convertStr(v interface{}) (string, error) {
-	switch v := v.(type) {
-	case string:
-		return v, nil
-	default:
-		return "", fmt.Errorf("conversion to string from %T not supported", v)
-	}
 }
 
 func (wk WebKey) establishRSA() (*rsa.PublicKey, error) {
