@@ -209,3 +209,13 @@ func Test_clientManager_NoAuthGetJSON(t *testing.T) {
 		assert.NoError(t, err)
 	})
 }
+
+func Test_clientManager_makeRequest(t *testing.T) {
+	t.Run("NewRequest errors observed", func(t *testing.T) {
+		cm := clientManager{
+			web: &http.Client{Timeout: defaultTimeout},
+		}
+		_, err := cm.makeRequest(nil, "", "", map[string]string{}, nil)
+		assert.EqualError(t, err, "unable to establish NewRequest: net/http: nil Context")
+	})
+}

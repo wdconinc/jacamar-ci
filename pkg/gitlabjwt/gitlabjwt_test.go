@@ -12,7 +12,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitwebapis"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/gitwebapis"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gitwebapis"
 )
 
@@ -464,6 +464,12 @@ func Test_modulus_UnmarshalJSON(t *testing.T) {
 				assert.Equal(t, big, i)
 			},
 		},
+		"invalid base64 encoding": {
+			data: []byte(`"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mwu/"`),
+			assertErr: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "illegal base64 data at input byte 343")
+			},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -495,13 +501,13 @@ func Test_exponent_UnmarshalJSON(t *testing.T) {
 		"failed to convert int": {
 			data: []byte(`-1`),
 			assertErr: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "failed to convert JWKS provided e (exponent)")
+				assert.EqualError(t, err, "json: cannot unmarshal number into Go value of type string")
 			},
 		},
 		"unsupported data type": {
 			data: []byte(`{"hello":"world", "num":42}`),
 			assertErr: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "failed to convert JWKS provided e (exponent)")
+				assert.EqualError(t, err, "json: cannot unmarshal object into Go value of type string")
 			},
 		},
 		"working encoded value": {
@@ -511,6 +517,12 @@ func Test_exponent_UnmarshalJSON(t *testing.T) {
 			},
 			assertData: func(t *testing.T, i int) {
 				assert.Equal(t, 65537, i)
+			},
+		},
+		"invalid base64 encoding": {
+			data: []byte(`"nzyis1ZjfNB0bBgKFMSvvkTtwlvBsaJq7S5wA-kzeVOVpVWwkWdVha4s38XM_pa_yr47av7-z3VTmvDRyAHcaT92whREFpLv9cj5lTeJSibyr_Mrm_YtjCZVWgaOYIhwrXwKLqPr_11inWsAkfIytvHWTxZYEcXLgAXFuUuaS3uF9gEiNQwzGTU1v0FqkqTBr4B8nW3HCN47XUu0t8Y0e-lf4s4OxQawWD79J9_5d3Ry0vbV3Am1FtGJiJvOwRsIfVChDpYStTcHTCMqtvWbV6L11BWkpzGXSW4Hv43qa-GSYOD2QU68Mb59oSk2OB-BtOLpJofmbGEGgvmwyCI9Mwu/"`),
+			assertErr: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "illegal base64 data at input byte 343")
 			},
 		},
 	}

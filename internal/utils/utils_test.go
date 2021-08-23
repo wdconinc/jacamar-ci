@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"os/user"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -21,9 +22,17 @@ func TestRun(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
+	u, _ := user.Current()
+
 	m := mock_logging.NewMockMessenger(ctrl)
-	m.EXPECT().Error("input required at this time").Times(1)
+	// env
+	m.EXPECT().Error("input required at this time")
+	m.EXPECT().Stdout(u.HomeDir + "/.test")
+	// report-gitlab
 	m.EXPECT().Error("invalid target URL provided: insecure host URL (http://gitlab.example.com) detected")
+	// report-github
+	m.EXPECT().Notify("Generating status report for GitHub")
+	m.EXPECT().Error("invalid job status encountered: test")
 
 	msg = m
 	errExit = func() {}
@@ -42,6 +51,20 @@ func TestRun(t *testing.T) {
 			c: arguments.ConcreteArgs{
 				ReportGitLabCmd: &arguments.ReportGitLabCmd{
 					TargetGitLabURL: "http://gitlab.example.com",
+				},
+			},
+		},
+		"error encountered during github-report": {
+			c: arguments.ConcreteArgs{
+				ReportGitHubCmd: &arguments.ReportGitHubCmd{
+					JobStatus: "test",
+				},
+			},
+		},
+		"resolve env": {
+			c: arguments.ConcreteArgs{
+				EnvCmd: &arguments.EnvCmd{
+					Input: "$HOME/.test",
 				},
 			},
 		},
