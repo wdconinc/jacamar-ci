@@ -14,6 +14,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 )
 
 // JobResponse maintains the structured via of the JSON provided to the runner by the server
@@ -48,9 +49,9 @@ func responseFlow(req RequiredEnv, c arguments.ConcreteArgs, opts configure.Opti
 		return nil
 	}
 
-	file, found := os.LookupEnv(jobResponseKey)
+	file, found := os.LookupEnv(envkeys.JobResponse)
 	if !found {
-		return fmt.Errorf("no %s variable found, verify runner version 14.1+", jobResponseKey)
+		return fmt.Errorf("no %s variable found, verify runner version 14.1+", envkeys.JobResponse)
 	}
 
 	resp, err := obtainResponse(file)

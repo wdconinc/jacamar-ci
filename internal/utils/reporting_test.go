@@ -189,7 +189,7 @@ func Test_reportGitLabStatus(t *testing.T) {
 			TargetGitLabURL: "https://example.com/gitlab/",
 			JobStatus:       "failed",
 		}, msg)
-		assert.EqualError(t, err, "missing expected environment variable CI_PIPELINE_URL")
+		assert.EqualError(t, err, "missing required environment variable CI_PIPELINE_URL")
 	})
 }
 
@@ -336,6 +336,6 @@ func Test_reportGitHubStatus(t *testing.T) {
 		err := reportGitHubStatus(arguments.ReportGitHubCmd{
 			JobStatus: "error",
 		}, msg)
-		assert.EqualError(t, err, "missing expected environment variable CI_PIPELINE_URL")
+		assert.EqualError(t, err, "missing required environment variable CI_PIPELINE_URL")
 	})
 }

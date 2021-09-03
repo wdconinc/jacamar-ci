@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -40,7 +41,7 @@ func Test_responseFlow(t *testing.T) {
 		},
 		"response file not found": {
 			targetEnv: map[string]string{
-				jobResponseKey: "/invalid/file/not.found",
+				envkeys.JobResponse: "/invalid/file/not.found",
 			},
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{},
@@ -52,7 +53,7 @@ func Test_responseFlow(t *testing.T) {
 		},
 		"acceptable required environment identified": {
 			targetEnv: map[string]string{
-				jobResponseKey: respFile,
+				envkeys.JobResponse: respFile,
 			},
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{},
@@ -69,7 +70,7 @@ func Test_responseFlow(t *testing.T) {
 		},
 		"invalid jobID encountered": {
 			targetEnv: map[string]string{
-				jobResponseKey: respFile,
+				envkeys.JobResponse: respFile,
 			},
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{},

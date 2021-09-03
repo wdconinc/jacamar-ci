@@ -8,11 +8,11 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -175,15 +175,15 @@ func Test_safeEnv(t *testing.T) {
 	}{
 		"standard \"safe\" environment": {
 			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "A":          "foo",
-				envparser.StatefulEnvPrefix + "B":      "bar",
-				envparser.UserEnvPrefix + "CI_JOB_JWT": "T0k3n",
+				envkeys.UserEnvPrefix + "A":          "foo",
+				envkeys.StatefulEnvPrefix + "B":      "bar",
+				envkeys.UserEnvPrefix + "CI_JOB_JWT": "T0k3n",
 			},
 			auth: m,
 			assertEnv: func(t *testing.T, e []string) {
 				assert.Contains(t, e, "HOME=/home/user")
-				assert.Contains(t, e, envparser.UserEnvPrefix+"A"+"=foo")
-				assert.Contains(t, e, envparser.StatefulEnvPrefix+"B"+"=bar")
+				assert.Contains(t, e, envkeys.UserEnvPrefix+"A"+"=foo")
+				assert.Contains(t, e, envkeys.StatefulEnvPrefix+"B"+"=bar")
 				assert.Contains(t, e, "PATH=/usr/bin:/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin")
 				assert.NotContains(t, e, "Tok3n")
 			},

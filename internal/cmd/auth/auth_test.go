@@ -8,11 +8,11 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
@@ -45,14 +45,14 @@ func init() {
 	buildExit = func() {}
 
 	workingCfgEnv = map[string]string{
-		"TRUSTED_CI_CONCURRENT_PROJECT_ID":     "1",
-		"TRUSTED_CI_JOB_ID":                    "123",
-		"TRUSTED_CI_JOB_TOKEN":                 "JoBt0k3n",
-		"TRUSTED_CI_RUNNER_SHORT_TOKEN":        "abc",
-		"TRUSTED_CI_BUILDS_DIR":                "/gitlab/builds",
-		"TRUSTED_CI_CACHE_DIR":                 "/gitlab/cache",
-		envparser.UserEnvPrefix + "CI_JOB_JWT": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
-		"TRUSTED_CI_SERVER_URL":                "gitlab.url",
+		"TRUSTED_CI_CONCURRENT_PROJECT_ID":       "1",
+		"TRUSTED_CI_JOB_ID":                      "123",
+		"TRUSTED_CI_JOB_TOKEN":                   "JoBt0k3n",
+		"TRUSTED_CI_RUNNER_SHORT_TOKEN":          "abc",
+		"TRUSTED_CI_BUILDS_DIR":                  "/gitlab/builds",
+		"TRUSTED_CI_CACHE_DIR":                   "/gitlab/cache",
+		envkeys.UserEnvPrefix + envkeys.CIJobJWT: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
+		"TRUSTED_CI_SERVER_URL":                  "gitlab.url",
 	}
 }
 
@@ -235,7 +235,7 @@ func Test_stagePrep(t *testing.T) {
 	}{
 		"valid runner version during config": {
 			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "CI_RUNNER_VERSION": "14.1.0",
+				envkeys.UserEnvPrefix + envkeys.CIRunnerVer: "14.1.0",
 			},
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{},
@@ -244,7 +244,7 @@ func Test_stagePrep(t *testing.T) {
 		},
 		"invalid runner version during config": {
 			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "CI_RUNNER_VERSION": "13.8.0",
+				envkeys.UserEnvPrefix + envkeys.CIRunnerVer: "13.8.0",
 			},
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{},
@@ -253,7 +253,7 @@ func Test_stagePrep(t *testing.T) {
 		},
 		"cleanup stage, invalid runner versions": {
 			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "CI_RUNNER_VERSION": "13.8.0",
+				envkeys.UserEnvPrefix + envkeys.CIRunnerVer: "13.8.0",
 			},
 			c: arguments.ConcreteArgs{
 				Cleanup: &arguments.CleanupCmd{},

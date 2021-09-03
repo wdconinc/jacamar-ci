@@ -8,14 +8,14 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 func TestNewRunAs(t *testing.T) {
 	testEnv := map[string]string{
-		envparser.UserEnvPrefix + "RUNAS_USER":     "tester",
-		envparser.UserEnvPrefix + "BAD_RUNAS_USER": "$(sudo rm -rf /)",
+		envkeys.UserEnvPrefix + "RUNAS_USER":     "tester",
+		envkeys.UserEnvPrefix + "BAD_RUNAS_USER": "$(sudo rm -rf /)",
 	}
 	tst.SetEnv(testEnv)
 	defer tst.UnsetEnv(testEnv)

@@ -9,7 +9,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
@@ -105,7 +105,7 @@ func (j Job) MonitorTermination(
 	case <-jobsDone:
 		return
 	case <-ctx.Done():
-		// If a SIGTERM has been captured output to the server has already been halted.
+		// If SIGTERM has been captured output to the server has already been halted.
 		command.NoOutputCmd(j.stopCmd, stopArg)
 		return
 	}
@@ -165,7 +165,9 @@ func identifyUserArgs(keys []string, msg logging.Messenger) []string {
 	keys = append(keys, "SCHEDULER_PARAMETERS")
 
 	for _, k := range keys {
-		v, f := os.LookupEnv(envparser.UserEnvPrefix + k)
+		// Lookup managed here as it is a guaranteed user process and not reasonable
+		// validation can be identified.
+		v, f := os.LookupEnv(envkeys.UserEnvPrefix + k)
 		if f {
 			return strings.Split(v, " ")
 		}

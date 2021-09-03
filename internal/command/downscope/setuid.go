@@ -9,6 +9,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
@@ -59,8 +60,8 @@ func safeEnv(au authuser.Authorized, cfg configure.Auth) []string {
 	sys, build := envparser.ExitCodes()
 
 	safe = append(safe, []string{
-		fmt.Sprintf("%s=%d", envparser.SysCodePrefix, sys),
-		fmt.Sprintf("%s=%d", envparser.BuildCodePrefix, build),
+		fmt.Sprintf("%s=%d", envkeys.SysExitCode, sys),
+		fmt.Sprintf("%s=%d", envkeys.BuildExitCode, build),
 		fmt.Sprintf("USER=%s", name),
 		fmt.Sprintf("LOGNAME=%s", name),
 		fmt.Sprintf("HOME=%s", au.CIUser().HomeDir),
