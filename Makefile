@@ -31,6 +31,12 @@ export GO_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/go-tester:1.16.6
 export RUNNER_IMG=registry.gitlab.com/gitlab-org/gitlab-runner/ci:1.13.8-13
 export JACAMAR_CI_RPM_SPEC=build/package/rpm/standard-release/jacamar-ci.spec
 
+# Identify container runtime support
+ifeq ($(CONTAINER),)
+	CONTAINER := $(shell if command -v podman &> /dev/null; then echo "podman"; else echo "docker"; fi)
+endif
+export CONTAINER_RUNTIME=${CONTAINER}
+
 # Version variables.
 GITCOMMIT := $(shell ./test/scripts/gitcommit.bash)
 GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null)
@@ -104,9 +110,9 @@ install: #B Install all applications locally at PREFIX.
 rpm-ci: #P Generate RPM directory/tar during CI workflow only.
 	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash ci
 
-.PHONY: rpm-docker
-rpm-docker: #P Generate RPM directory/tar via Docker container.
-	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash docker
+.PHONY: rpm-container
+rpm-container: #P Generate RPM directory/tar via a container.
+	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash container
 
 .PHONY: release
 release: #P Generate release RPM directory/tar locally.
@@ -117,17 +123,17 @@ release: #P Generate release RPM directory/tar locally.
 rpm-caps-ci: #P Generate RPM directory/tar during CI workflow only for official runner deployments with capabilities.
 	$(MAKE) rpm-ci JACAMAR_CI_RPM_SPEC="build/package/rpm/runner-capabilities/jacamar-ci.spec"
 
-.PHONY: rpm-caps-docker
-rpm-caps-docker: #P Generate RPM directory/tar via Docker container for official runner deployments with capabilities.
-	$(MAKE) rpm-docker JACAMAR_CI_RPM_SPEC="build/package/rpm/runner-capabilities/jacamar-ci.spec"
+.PHONY: rpm-caps-container
+rpm-caps-container: #P Generate RPM directory/tar via a container for official runner deployments with capabilities.
+	$(MAKE) rpm-container JACAMAR_CI_RPM_SPEC="build/package/rpm/runner-capabilities/jacamar-ci.spec"
 
 .PHONY: release-caps
 release-caps: #P Generate release RPM directory/tar locally for official runner deployments with capabilities.
 	$(MAKE) release JACAMAR_CI_RPM_SPEC="build/package/rpm/runner-capabilities/jacamar-ci.spec"
 
-.PHONY: rpm-runner-docker
-rpm-runner-docker: #P Generate RPM directory/tar via Docker container for a minimally repackaged runner.
-	bash ./test/scripts/package/runner.bash docker
+.PHONY: rpm-runner-container
+rpm-runner-container: #P Generate RPM directory/tar via a container for a minimally repackaged runner.
+	bash ./test/scripts/package/runner.bash container
 
 .PHONY: release-runner
 release-runner: #P Generate release RPM directory/tar locally for a minimally repackaged runner.
@@ -138,11 +144,12 @@ release-runner: #P Generate release RPM directory/tar locally for a minimally re
 spack-ci: #P Test Spack packages during CI workflow only.
 	@bash ./test/scripts/package/spack-ci.bash
 
-.PHONY: spack-docker
-spack-docker: #P Test Spack packages in Docker container.
-	@echo "Running Spack builds in Docker"
-	docker run \
-		-v ${CI_PROJECT_DIR}:/builds/ecp-ci/jacamar-ci \
+.PHONY: spack-container
+spack-container: #P Test Spack packages in a container.
+	@echo "Running Spack builds in ${CONTAINER_RUNTIME}"
+	${CONTAINER_RUNTIME} run \
+		--rm \
+		-v "${CI_PROJECT_DIR}:/builds/ecp-ci/jacamar-ci:z" \
 		-e "CI_PROJECT_DIR=/builds/ecp-ci/jacamar-ci" \
 		-e "CI_PROJECT_NAME=${CI_PROJECT_NAME}" \
 		-e "JACAMAR_CI_RPM_SPEC=${JACAMAR_CI_RPM_SPEC}" \
@@ -163,9 +170,9 @@ test: #T Run entire Go test suite locally, coverage report generated.
 test-package: #T Run Go test targeting specific package (e.g., 'test-package PKG=internal/configure')
 	${GOCMD} test -p 1 -tags netgo -timeout 2m -v ./${PACKAGE}
 
-.PHONY: test-docker
-test-docker: #T Run entire Go test suite using Docker container.
-	@bash ./test/scripts/test_docker.bash test ${PACKAGE}
+.PHONY: test-container
+test-container: #T Run entire Go test suite using defined container runtime.
+	@bash ./test/scripts/test_container.bash test ${PACKAGE}
 
 .PHONY: test-quality
 test-quality: #T Go static linting (requires: https://github.com/golangci/golangci-lint).
@@ -177,41 +184,41 @@ test-security: #T Go security check (requires: https://github.com/securego/gosec
 	gosec --version
 	gosec -exclude-dir=tools -exclude-dir=test  -exclude-dir=build ./...
 
-.PHONY: pav-docker-auth
-pav-docker-auth: #T Test jacamar-auth functionality using Pavilion2 via a Docker container.
-	@bash ./test/pavilion/run-docker.bash auth
+.PHONY: pav-container-auth
+pav-container-auth: #T Test jacamar-auth functionality using Pavilion2 via a container.
+	@bash ./test/pavilion/run-container.bash auth
 
-.PHONY: pav-docker-build
-pav-docker-build: #T Test build application for targeted Pavilion2 testing via a Docker container.
-	@bash ./test/pavilion/run-docker.bash build
+.PHONY: pav-container-build
+pav-container-build: #T Test build application for targeted Pavilion2 testing via a container.
+	@bash ./test/pavilion/run-container.bash build
 
-.PHONY: pav-docker-capabilities
-pav-docker-capabilities: #T Test jacamar-auth with Linux capabilities using Pavilion2 via a Docker container.
-	@bash ./test/pavilion/run-docker.bash capabilities
+.PHONY: pav-container-capabilities
+pav-container-capabilities: #T Test jacamar-auth with Linux capabilities using Pavilion2 via a container.
+	@bash ./test/pavilion/run-container.bash capabilities
 
-.PHONY: pav-docker-jacamar
-pav-docker-jacamar: #T Test jacamar application using Pavilion2 via a Docker container.
-	@bash ./test/pavilion/run-docker.bash jacamar
+.PHONY: pav-container-jacamar
+pav-container-jacamar: #T Test jacamar application using Pavilion2 via a container.
+	@bash ./test/pavilion/run-container.bash jacamar
 
-.PHONY: pav-docker-slurm
-pav-docker-slurm: #T Testing Slurm executor using Pavilion2 via a Docker container.
-	@bash ./test/pavilion/run-docker.bash slurm
+.PHONY: pav-container-slurm
+pav-container-slurm: #T Testing Slurm executor using Pavilion2 via a container.
+	@bash ./test/pavilion/run-container.bash slurm
 
-.PHONY: pav-docker-su
-pav-docker-su: #T Test jacamar-auth with Linux su(1) using Pavilion2 via a Docker container.
-	@bash ./test/pavilion/run-docker.bash su
+.PHONY: pav-container-su
+pav-container-su: #T Test jacamar-auth with Linux su(1) using Pavilion2 via a container.
+	@bash ./test/pavilion/run-container.bash su
 
-.PHONY: pav-docker-seccomp
-pav-docker-seccomp: #T Test seccomp filters using Pavilion2 via a Docker container.
-	@bash ./test/pavilion/run-docker.bash seccomp
+.PHONY: pav-container-seccomp
+pav-container-seccomp: #T Test seccomp filters using Pavilion2 via a container.
+	@bash ./test/pavilion/run-container.bash seccomp
 
-.PHONY: pav-docker-sudo
-pav-docker-sudo: #T Test jacamar-auth with Linux sudo(8) using Pavilion2 via a Docker container.
-	@bash ./test/pavilion/run-docker.bash sudo
+.PHONY: pav-container-sudo
+pav-container-sudo: #T Test jacamar-auth with Linux sudo(8) using Pavilion2 via a container.
+	@bash ./test/pavilion/run-container.bash sudo
 
-.PHONY: pav-docker-clean
-pav-docker-clean: #T Clean up all working directories from general testing.
-	@bash ./test/pavilion/run-docker.bash clean
+.PHONY: pav-container-clean
+pav-container-clean: #T Clean up all working directories from general testing.
+	@bash ./test/pavilion/run-container.bash clean
 
 # OLCF Testing
 .PHONY: pav-olcf-ascent

@@ -4,7 +4,7 @@ set -eo pipefail
 set +o noclobber
 
 # *IMPORTANT* this script is designed to prepare capabilities
-# focused testing for pav-docker-capabilities. Do no attempt
+# focused testing for pav-container-capabilities. Do no attempt
 # to run outside the associated container environment.
 
 mkdir -p /opt/jacamar/bin

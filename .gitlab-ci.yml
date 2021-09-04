@@ -12,6 +12,7 @@ include:
 variables:
   GOLANGCI_VERSION: "1.41.1"
   GOSEC_VERSION: "2.6.1"
+  CONTAINER: "docker"
 
 default:
   interruptible: true

@@ -1,0 +1,1264 @@
+_cfg-env:
+  variables:
+    configs: $CI_PROJECT_DIR/test/pavilion/container/configs
+    scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
+    plugins: $CI_PROJECT_DIR/test/pavilion/shared/plugins
+    responses: $CI_PROJECT_DIR/test/pavilion/container/responses
+    # "job_id": "123"
+    # "namespace_id": "1001"
+    # "pipeline_id": "456"
+    # "project_id": "2002"
+    # "project_path": "slug/test"
+    # "user_email": "user@example.com"
+    # "user_id": "789"
+    # "user_login": "user"
+    # "sub": "job_123"
+    jwt_default: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImV4cCI6MzI0OTE4MjAxNjB9.Jpmsk3TTZL6eeqM4pvBKW4ZFse39hmqjr5kFmepEzqo0kFse8b52ub-9R8OYkmOZSGO_IComJ1N0yPvEmQE1P00Ab7S2wLBuBuOaeCzxxd6z2Ns2dcCN1B572SRyJlyYSPP2L9hXF-C0RAHCYfd6TOWphagTC_O2YmszPjYwYIVmiLZfd8e2L0cPEniMy2GhL5t3yRQztaLdHaiF_D3d8PszwZqfo4wRdPF64WKL1CJtF7klFWHFLl1fVCQGD95rus4jJIjg03sr2Z2hADSAwm_vN69R30kFsJT1bRzuJEG_LvDPQiGBFwPVZsOVFiIRvJ0QkB8LxwSttenCLP0mYA
+    # "pipeline_source": "web"
+    jwt_pipeline_source: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwaXBlbGluZV9zb3VyY2UiOiJ3ZWIiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImV4cCI6MzI0OTE4MjAxNjB9.Md0FZJve99-vRV6vPMQdk09l62nhM98-XbmaZkuJIvFToVSyRiDAJbzHt-n0Jxz9katqCbipRzxoCb3DYS3uTs3DoR1kLAaq7WQNqH7i0LveN2L0p-bzITnn4oOywHolbKldzP4bTEKSkH1MYmqAWtTo6AuENZR_j-FDtwABgiz7AEpOmhFS4sy2DtLpadGMStVwNOxdNdL7n3mZTgTcpGLe2rY1IfnSapVZRsb0ctKaboBQLkK-Daa73157hmcP6uOJCybbLtku1Ex6khU3mXxzmSM8G_kF2CWKc4hD0LdrMz1A4kuX915PinS9yb5hhv3IiRzkJH2rHYONAZT8hw
+    # "auth_token": "SecretT0k3n"
+    # "federated_username": "passtest"
+    jwt_federation_passtest: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJhdXRoX3Rva2VuIjoiU2VjcmV0VDBrM24iLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJwYXNzdGVzdCIsImpvYl9pZCI6IjEyMyIsIm5hbWVzcGFjZV9pZCI6IjEwMDEiLCJwaXBlbGluZV9pZCI6IjQ1NiIsInByb2plY3RfaWQiOiIyMDAyIiwicHJvamVjdF9wYXRoIjoic2x1Zy90ZXN0IiwidXNlcl9lbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VyX2xvZ2luIjoidXNlciIsInVzZXJfaWQiOiI3ODkiLCJzdWIiOiJqb2JfMTIzIn0.NjONXNU7RiUOhoEjQveeKWlWTjPIB5NeHOd42VXMjYRdOsu4TP2cWccZjlIh27R0efetBqbIridY88gqIwIqIfdTRR6eka8ao0TnZlZwoVCZeV4PhnUNmkFmE8rW7Pj4WF8b1BCtnpeRPEH0SxQeVLgynh9i5ROqsxfvnpFHG3Yebma1ZXI3h4f5fnjuH2M2H_EvK1ooCRkaNy34F9TBu4CfeCBD_7mrUcsBrlR4LyYN8bviKWRGobniW-_YDXA1XoPZAjIx8c33vv5Y82MkIUW8dkizVlpq27HQM9EI1IpCCu5k2KLOE3lZoIPWekp091TIQ1CIJm9UQSjA7Cj5tw
+    # "user_login": "root"
+    jwt_root: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X3BhdGgiOiJzbHVnL3Rlc3QiLCJwcm9qZWN0X2lkIjoiMjAwMiIsImpvYl9pZCI6IjEyMyIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwidXNlcl9pZCI6Ijc4OSIsInVzZXJfbG9naW4iOiJyb290Iiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.dPtGkllcFf5_BBd59E-N2r-m8NmgUfFNRFeDWVMMajCFi55TBBuSmopW4nDgtOIM7imWw5vu9A-32RYUMyYHSkg1CBxTUv9GHsU9wF9I36DqaNj4aN0kS296PBPT6vxEtBbknNs1bXExkUWvoe7b93ZHeMIWp3k8-M1p95Q7BvHSc-nlgl5Kx4H94d0CfxOaxuFbDOQrUUH1K5EE02A7pPBKuNBP9mqKce8_HX5dZxYKjCodTKzuG0aW_OwZWuREpWmIZamof0eIT66gM40A7LFsQDMXmrP8eGN0OjBTEBbT_WdEFMKlQtgZKDjQigbrE6zjN6UVt7ZvPlK7Btw5Kw
+    # "auth_token": "abc123"
+    # "federated_username": "fedUser"
+    jwt_federation_feduser: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJhdXRoX3Rva2VuIjoiYWJjMTIzIiwiZmVkZXJhdGVkX3VzZXJuYW1lIjoiZmVkVXNlciIsImpvYl9pZCI6IjEyMyIsIm5hbWVzcGFjZV9pZCI6IjEwMDEiLCJwaXBlbGluZV9pZCI6IjQ1NiIsInByb2plY3RfaWQiOiIyMDAyIiwicHJvamVjdF9wYXRoIjoic2x1Zy90ZXN0IiwidXNlcl9lbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VyX2xvZ2luIjoidXNlciIsInVzZXJfaWQiOiI3ODkiLCJzdWIiOiJqb2JfMTIzIiwiZXhwIjozMjQ5MTgyMDE2MH0.jT6lGy5K4z-zDVQcQDMPxmDwODwCKoqkjbEXUnNjlRKYl27SF0vzEeJZMqspqUuJwc8w6FVj_BhAuX6ij6-03ynUw2Hic1VlCSkvcpjiL_Ck6uqggfT1bDe6aYiIql10WbVGcFOAQflWFxo47VzQOjD7aM1okKDren3FDnbae0HkPEtNuj0anEqDUNYudeF8mEQmHV2RIMv7JHB8AkMJf69eNwMiUGAkOUNCo3l7Ru0_QsQm_MCmPHZZL7IZ-5VJI7HoUwv_2p4WJ34o7JHA7mB0ggvxsEeASC_I92N3rB5nKqIyZoqIGbgboiMrBbaOIjrwVlw6xtcPXaOxJk4Daw
+    # "auth_token": "override"
+    # "federated_username": "fedUser"
+    jwt_federation_override: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJhdXRoX3Rva2VuIjoib3ZlcnJpZGUiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJmZWRVc2VyIiwiam9iX2lkIjoiMTIzIiwibmFtZXNwYWNlX2lkIjoiMTAwMSIsInBpcGVsaW5lX2lkIjoiNDU2IiwicHJvamVjdF9pZCI6IjIwMDIiLCJwcm9qZWN0X3BhdGgiOiJncm91cC9wcm9qZWN0IiwidXNlcl9lbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VyX2xvZ2luIjoidXNlciIsInVzZXJfaWQiOiI3ODkiLCJzdWIiOiJqb2JfMTIzIiwiZXhwIjozMjQ5MTgyMDE2MH0.FOfVc9rEOE0Meh8FM6kOwd2JMtPVcSXdKSY1bl10CMOBf1QQgUoAFy0oe3bkJuyhW_UpdhhYvhn4r8DqoffCVorl9di5ZXgxku9LoF2T_YcqKevmIM-a0JE5dxiYW7KBaQ4OWBQ8dESDm0Vxp7tzmahNX7btbPTjqD75T8OCi-6mFQIKzBQ7Smyl3AOHNrupALwXkck1eYCHJCsvolQ1JcuTcEtgtl4wbwEl-3OdWNnNt9Jt26QuL_O8__o2_YVpf4XLgrUgMnX_4aCJkCasjSeRnGl_cpzc8H4QxzohGenwmp92sax8xnE9lNYUk-lUwO-J86jMm2lJGaYLwJb1gQ
+    # "auth_token": "override"
+    # "federated_username": "fedUser"
+    jwt_invalid_checksum: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJhdXRoX3Rva2VuIjoib3ZlcnJpZGUiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJlbnZjaGVja2VyIiwiam9iX2lkIjoiMTIzIiwibmFtZXNwYWNlX2lkIjoiMTAwMSIsInBpcGVsaW5lX2lkIjoiNDU2IiwicHJvamVjdF9pZCI6IjIwMDIiLCJwcm9qZWN0X3BhdGgiOiJncm91cC9wcm9qZWN0IiwidXNlcl9lbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VyX2xvZ2luIjoidXNlciIsInVzZXJfaWQiOiI3ODkiLCJzdWIiOiJqb2JfMTIzIiwiZXhwIjozMjQ5MTgyMDE2MH0.Ri4AiB8emdp9tMgkFEUUU-geEL7QEFuVgTAIvd1iuQG97rsYTW7Kudkhkf-umFvFZTSGcG8RkESVGdRO2cfKIaf1rIRVh9GNA7gv8ekf0I7Gpe8xTV9BQKohDAqlIdRcyR7zaSTgPvxizJft35dgJzzRO42PxOAaB-WL51wQMUX_XUN3lZLQsGki_6sCuTIH5tVxKusYcacgA1K5VFKw-vj1voMuYiHnsdupWPzCaRf-bmTWAjBl8c6Z7ED8Mlssm6v9GeMa2_ekDqSJG1-Vh5wlnUKsopy822nfTSyuiiONY_u2_OAE0XbPUifb-KlcqpZuS2vaV55SYKIcjlqj0w
+    # "user_login": "root"
+    jwt_root_cleanup: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJqb2JfaWQiOiIxMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwidXNlcl9sb2dpbiI6InJvb3QiLCJ1c2VyX2lkIjoiNzg5Iiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.Acjx9hMaz-k-M_kGaYuXPHY7K3afy2WHlgsb41kwakiDMauPp_nECFLxZd2rKBbkMQLL5ueOaccZJJHAr3xtoNgMj7xbl1xcw16kNSd7yRjcChcnFHmzIRYHlgoDoZQf0igjkT8B6rTH3TuDbXRL_Ir-NOdolhWx5iR5c6k7F_5R_KI2wA-iAuONcC0tsDmErQuPluo0AS-mw1YMqFaDZm12xb2G5jTfKo5wZEPm-AzA4doF3g32_O_YPOGy2Tot7APX5_No4gnkE81iz2ScP5mNlKwD-8s2HIxUFFAeRO_PDRRDhyflyt1z2GyA7RcUokUCzxIc5upNXmeKFB221g
+    # "auth_token": "jsonError",
+    # "federated_username": "fedUser",
+    jwt_json_error: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJhdXRoX3Rva2VuIjoianNvbkVycm9yIiwiZmVkZXJhdGVkX3VzZXJuYW1lIjoiZmVkVXNlciIsImpvYl9pZCI6IjEyMyIsIm5hbWVzcGFjZV9pZCI6IjEwMDEiLCJwaXBlbGluZV9pZCI6IjQ1NiIsInByb2plY3RfaWQiOiIyMDAyIiwicHJvamVjdF9wYXRoIjoic2x1Zy90ZXN0IiwidXNlcl9lbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VyX2xvZ2luIjoidXNlciIsInVzZXJfaWQiOiI3ODkiLCJzdWIiOiJqb2JfMTIzIiwiZXhwIjozMjQ5MTgyMDE2MH0.S5psYyCJXwjQd54O19XdrUtt-yfDXwoy3CAH4S-6A2uRx0FbY5lIbjXUKoBkxIpyrk1wuo1g-cc5uHbd4b6lOrzLOmU-TP6eIRE_BZuFrEq25qnbmy2T4gAQLFovUVCMwyDEcTGmmDjWmjZE1NhXS_aLduBe_G8EaBNQRNv3xU1F5ybxRo3dI0AiQKHw6VgE8lrU58rAMemfbkcbc6kBfvCAORuqI8EpBsS0WwU5S5s-xoAM--370eCxnqVViXI5sYAXzntl_xYA4S4HTSWeXVYQfg8EMyEXE-sS5whPDax-sYOEp8xl-p-5vCnIw087k5TOHIsYK2F4HjHu0zhpIQ
+    # "kid": "fail"
+    jwt_fail_id: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImZhaWwifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImV4cCI6MzI0OTE4MjAxNjB9.LG6oQvVNE9o_IbQG2Dyu8oJESVChssxlRhIELdnhxNDCaTY7olVfq9mJnilRr8P_802NNqsWx3QA4rp3d2OrO8MlHv2mYNrJFtu3InFjpiYC-Jy8irhyNoyAOWEVmCa8FNb9L8vWRevbU3fsDi7TghVBLHozoPESSvksbNcux_n4yHX74Wxv0X8D_wF5g9LZM9tmGYyz8KADw4GSqapYPIbNLMM4wHQXP4KpgnKJF-lFShfV-ToMi9W2ApUzysck96cew_eBML_QxsMaJlShhckThppc8xZEUjRMYbrpmDb_oZCpxYxiI26FG3a0J93AD3TwHZJF1evUuGfvWgKB_w
+    # "sub": ""
+    jwt_missing_subject: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsIm5hbWVzcGFjZV9pZCI6IjEwMDEiLCJwaXBlbGluZV9pZCI6IjQ1NiIsInByb2plY3RfaWQiOiIyMDAyIiwidXNlcl9pZCI6Ijc4OSIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwiZXhwIjozMjQ5MTgyMDE2MH0.BgvD69LljCaBMdKtQ4AYLH_4DoOcyTaK1poXs7F3QBkXZwvbFRb-rd9f984NAmiYFjr-Bjvy2sENglDLDMnI8VNo_Y_oSKPNT_kJW0Ofx6cAHMqf0hYotFtY44vTqa2XSHOiMLgttFGsqJPeV_k1J802zRn9LUlzllh6q0S6zDO-nrFjTA_8n3le4lYN6rV4Spi20zzeke5JNHJ-2PwW4SlY0rLyHyfPFqSpij0l8N1ShH2Ww2N9KN_Nb5BlamI66Tpl04Cmz2rYzU0FqhnlritqifjM2hl4crLvjGQGxCN6vQh0RM7XV15u6QWcVYSmWb9gOwbWEJHUCq75iQHvcg
+    # "alg": "HS256"
+    jwt_hs256: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6IjEyMyIsInN1YiI6ImpvYl8xMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImV4cCI6MzI0OTE4MjAxNjB9.xRgKn057sCnCxh08IebH_DwIr3aremsvzITKayUzKdg
+  run:
+    env:
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 123
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
+      CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_default}}'
+      CUSTOM_ENV_CI_RUNNER_VERSION: '14.2.0-rc1'
+      SYSTEM_FAILURE_EXIT_CODE: 2
+      BUILD_FAILURE_EXIT_CODE: 1
+      JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
+
+_user-home-dir:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /home/user/.jacamar-ci
+      JACAMAR_CI_BUILDS_DIR: /home/user/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
+
+_user-authorized-setuid:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      # test/pavilion/container/configs/auth/user_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKICB2YXJpYWJsZV9kYXRhX2RpciA9IGZhbHNlCiAgam9iX21lc3NhZ2UgPSAiIgogIGdpdGxhYl9zZXJ2ZXIgPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9jb250YWluZXIvc2NyaXB0cyIKICBkb3duc2NvcGVfY21kX2RpciA9ICIiCiAgbWF4X2Vudl9jaGFycyA9IDAKICBsaXN0c19wcmVfdmFsaWRhdGlvbiA9IGZhbHNlCiAgcm9vdF9kaXJfY3JlYXRpb24gPSBmYWxzZQogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdmFsaWRhdGlvbl9wbHVnaW4gPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogICAgRmVkZXJhdGVkID0gZmFsc2UKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgICBsb2dfbGV2ZWwgPSAiIgogICAgbG9jYXRpb24gPSAiIgogICAgbmV0d29yayA9ICIiCiAgICBhZGRyZXNzID0gIiIKICBbYXV0aC5zZWNjb21wXQogICAgZGlzYWJsZWQgPSBmYWxzZQogICAgYmxvY2tfYWxsID0gZmFsc2UK
+
+_jacamar-authorized-setuid:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      # test/pavilion/container/configs/auth/jacamar_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKICB2YXJpYWJsZV9kYXRhX2RpciA9IGZhbHNlCiAgam9iX21lc3NhZ2UgPSAiIgogIGdpdGxhYl9zZXJ2ZXIgPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvYmluYXJpZXMiCiAgZG93bnNjb3BlX2NtZF9kaXIgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgbGlzdHNfcHJlX3ZhbGlkYXRpb24gPSBmYWxzZQogIHJvb3RfZGlyX2NyZWF0aW9uID0gZmFsc2UKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgbG9nX2xldmVsID0gIiIKICAgIGxvY2F0aW9uID0gIiIKICAgIG5ldHdvcmsgPSAiIgogICAgYWRkcmVzcyA9ICIiCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gZmFsc2UKICAgIGJsb2NrX2FsbCA9IGZhbHNlCg==
+
+_job-dir-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /var/tmp/user
+      JACAMAR_CI_BUILDS_DIR: /var/tmp/user/builds
+      JACAMAR_CI_CACHE_DIR: /var/tmp/user/cache
+      JACAMAR_CI_SCRIPT_DIR: /var/tmp/user/scripts/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
+      # test/pavilion/container/configs/auth/dir_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKICB2YXJpYWJsZV9kYXRhX2RpciA9IGZhbHNlCiAgam9iX21lc3NhZ2UgPSAiIgogIGdpdGxhYl9zZXJ2ZXIgPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9jb250YWluZXIvc2NyaXB0cyIKICBkb3duc2NvcGVfY21kX2RpciA9ICIiCiAgbWF4X2Vudl9jaGFycyA9IDAKICBsaXN0c19wcmVfdmFsaWRhdGlvbiA9IGZhbHNlCiAgcm9vdF9kaXJfY3JlYXRpb24gPSBmYWxzZQogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdmFsaWRhdGlvbl9wbHVnaW4gPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogICAgRmVkZXJhdGVkID0gZmFsc2UKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgICBsb2dfbGV2ZWwgPSAiIgogICAgbG9jYXRpb24gPSAiIgogICAgbmV0d29yayA9ICIiCiAgICBhZGRyZXNzID0gIiIKICBbYXV0aC5zZWNjb21wXQogICAgZGlzYWJsZWQgPSBmYWxzZQogICAgYmxvY2tfYWxsID0gZmFsc2UK
+
+_jacamar-source-setuid:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      # test/pavilion/container/configs/auth/source_script_test.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKICB2YXJpYWJsZV9kYXRhX2RpciA9IGZhbHNlCiAgam9iX21lc3NhZ2UgPSAiIgogIGdpdGxhYl9zZXJ2ZXIgPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9zaGFyZWQvc2NyaXB0cy9iaW4tZW52IgogIGRvd25zY29wZV9jbWRfZGlyID0gIiIKICBtYXhfZW52X2NoYXJzID0gMAogIGxpc3RzX3ByZV92YWxpZGF0aW9uID0gZmFsc2UKICByb290X2Rpcl9jcmVhdGlvbiA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB2YWxpZGF0aW9uX3BsdWdpbiA9ICIiCiAgICBzaGEyNTYgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgICBGZWRlcmF0ZWQgPSBmYWxzZQogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UKICAgIGxvZ19sZXZlbCA9ICIiCiAgICBsb2NhdGlvbiA9ICIiCiAgICBuZXR3b3JrID0gIiIKICAgIGFkZHJlc3MgPSAiIgogIFthdXRoLnNlY2NvbXBdCiAgICBkaXNhYmxlZCA9IGZhbHNlCiAgICBibG9ja19hbGwgPSBmYWxzZQo=
+
+_root-dir-creation:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /dir/test/user
+      JACAMAR_CI_BUILDS_DIR: /dir/test/user/builds
+      JACAMAR_CI_CACHE_DIR: /dir/test/user/cache
+      JACAMAR_CI_SCRIPT_DIR: /dir/test/user/scripts/token123/000/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
+      # test/pavilion/container/configs/auth/root_dir_creation.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2Rpci90ZXN0IgogIHJldGFpbl9sb2dzID0gZmFsc2UKICBjdXN0b21fYnVpbGRfZGlyID0gZmFsc2UKICBraWxsX3RpbWVvdXQgPSAiMTBzIgogIHNoZWxsX3BhdGggPSAiIgogIHZhcmlhYmxlX2RhdGFfZGlyID0gZmFsc2UKICBqb2JfbWVzc2FnZSA9ICIiCiAgZ2l0bGFiX3NlcnZlciA9ICIiCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiIgogIGRvd25zY29wZV9jbWRfZGlyID0gIiIKICBtYXhfZW52X2NoYXJzID0gNTAwMAogIGxpc3RzX3ByZV92YWxpZGF0aW9uID0gZmFsc2UKICByb290X2Rpcl9jcmVhdGlvbiA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgbG9nX2xldmVsID0gIiIKICAgIGxvY2F0aW9uID0gIiIKICAgIG5ldHdvcmsgPSAiIgogICAgYWRkcmVzcyA9ICIiCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gZmFsc2UKICAgIGJsb2NrX2FsbCA9IGZhbHNlCg==
+
+###############################################################################
+#  misc/basic tests
+###############################################################################
+
+auth-version:
+  summary: Verify Jacamar binary and version.
+  run:
+    cmds:
+      - jacamar --help
+      - jacamar --version
+
+auth-log-prepare:
+  inherits_from: _cfg-env
+  summary: Prepare scripts and environment for logger tests.
+  run:
+    cmds:
+      - 'rsyslogd'
+      - 'cat /var/log/syslog'
+      - 'mkdir -p /logging/tests && chmod -R 777 /logging/tests'
+
+federation-test-prep:
+  inherits_from: _cfg-env
+  summary: Prepare script for federation related testing.
+  run:
+    cmds:
+      - 'mkdir -p /tmp/federation_override'
+      - 'cp /builds/ecp-ci/jacamar-ci/test/pavilion/container/scripts/jacamar /tmp/federation_override/jacamar'
+      - 'chmod -R 755 /tmp/federation_override'
+
+###############################################################################
+# config_exec tests
+###############################################################################
+
+config-setuid-valid:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+        action: store_true
+      builds_dir:
+        regex: '"JACAMAR_CI_BASE_DIR":"/home/user/.jacamar-ci"'
+        action: store_true
+  result_evaluate:
+    result: 'username and builds_dir'
+
+config-dir-valid:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with setuid and a data_dir defined, custom allowed.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/dir_authorized_setuid.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+        action: store_true
+      builds_dir:
+        regex: '"JACAMAR_CI_BASE_DIR":"/var/tmp/user"'
+        action: store_true
+  result_evaluate:
+    result: 'username and builds_dir'
+
+config-not-found-obfuscated:
+  inherits_from: _cfg-env
+  summary: Pass an invalid configuration file. Expected obfuscated error message
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration /invalid/file/defined/config.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'please verify configuration/deployment'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+config-not-found-unobfuscated:
+  inherits_from: _cfg-env
+  summary: Pass an invalid configuration file. Expected unobfuscated error message.
+  run:
+    cmds:
+      - 'jacamar-auth -u config --configuration /invalid/file/defined/config.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'no such file or directory'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+config-user-blocklist:
+  inherits_from: _cfg-env
+  summary: CI user blocklisted by configuration. Expect restricted failure message.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_blocklisted.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'you are currently unauthorized to use this runner'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+config-group-blocklist:
+  inherits_from: _cfg-env
+  summary: CI group blocklisted by configuration. Expect restricted failure message.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_group_blocklisted.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'you are currently unauthorized to use this runner'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+config-pipeline-source-allowlist:
+  inherits_from: _cfg-env
+  summary: CI pipeline source not in configured allowlist. Expect restricted failure message.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_pipeline_source}}'
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/pipeline_source_allowlist.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'invalid pipeline trigger source \(web\) detected'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+config-federation-username:
+  inherits_from: _cfg-env
+  summary: Verify federation username is used as the current user when enabled.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_federation_passtest}}'
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/federation_enabled.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"passtest"'
+        action: store_true
+  result_evaluate:
+    result: 'username'
+
+config-blocklist-unobfuscated:
+  inherits_from: _cfg-env
+  summary: CI user blocklisted by configuration, config_exec detailed warning. Expect expanded error message.
+  run:
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/user_group_blocklisted.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'user, is not on the user allowlist and is in the group blocklist'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+config-miss-downscope:
+  inherits_from: _cfg-env
+  summary: Missing downscope configuration leads to job failure.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_root}}'
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/job_home_no_downscope.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'unable to initialize runner mechanism'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+config-user-root:
+  inherits_from: _cfg-env
+  summary: GitLab trigger user is root, with auth/setuid enabled. Expect restricted failure message.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_root}}'
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'you are currently unauthorized to use this runner'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+config-complete-authflow:
+  inherits_from: _cfg-env
+  summary: Validate federation and runas via scripts, successful flow desired.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_federation_feduser}}'
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/complete_auth_flow.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"newuser"'
+        action: store_true
+  result_evaluate:
+    result: 'username and return_value == 0'
+
+config-valid-runas:
+  inherits_from: _cfg-env
+  summary: Validate runas user against script, using user defined target.
+  run:
+    env:
+      CUSTOM_ENV_RUNAS_TARGET: passtest
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/runas_enabled.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"passtest"'
+        action: store_true
+  result_evaluate:
+    result: 'username and return_value == 0'
+
+config-valid-federation:
+  inherits_from: _cfg-env
+  summary: Validate federation user against script, user overrode by payload.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_federation_override}}'
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/federation_enabled.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"overuser"'
+        action: store_true
+  result_evaluate:
+    result: 'username and return_value == 0'
+
+config-multi-echo-runas:
+  inherits_from: _cfg-env
+  summary: Execute simple multi-line override via RunAs.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/runas_multi.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"jacamar"'
+        action: store_true
+  result_evaluate:
+    result: 'username and return_value == 0'
+
+config-failed-jwt:
+  inherits_from: _cfg-env
+  summary: Failed to validated jwt (bad KeyID) during config.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_fail_id}}'
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'unable to parse supplied CI_JOB_JWT'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+config-variable-dir:
+  inherits_from: _cfg-env
+  summary: Configure and expand a variable data_dir defined in /etc/profile.
+  run:
+    cmds:
+      - 'echo "export MY_GPFS_DIR=/jacamar-ci" >> /etc/profile'
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/var_dir_setuid.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+        action: store_true
+      base_dir:
+        regex: '"JACAMAR_CI_BASE_DIR":"/jacamar-ci/.ci/user"'
+        action: store_true
+      builds_dir:
+        regex: '"builds_dir":"/jacamar-ci/.ci/user/builds/token123/000"'
+        action: store_true
+      cache_dir:
+        regex: '"cache_dir":"/jacamar-ci/.ci/user/cache"'
+        action: store_true
+  result_evaluate:
+    result: 'username and base_dir and builds_dir and cache_dir'
+
+config-variable-invalid:
+  inherits_from: _cfg-env
+  summary: Configure and expand a variable data_dir overriden by user.
+  run:
+    cmds:
+      - 'echo "export TEST_GPFS_DIR=/jacamar-ci" >> /etc/profile'
+      - 'echo "export TEST_GPFS_DIR=example" >> /home/user/.profile'
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/var_dir_override.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'error encountered expanding data_dir'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+config-root-dir-creation:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism and root directory creation.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/root_dir_creation.toml'
+
+config-runas-datadir:
+  inherits_from: _cfg-env
+  summary: Validate runas user against script, override data_dir.
+  run:
+    env:
+      CUSTOM_ENV_RUNAS_TARGET: datadir
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/runas_enabled.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"newuser"'
+        action: store_true
+      base_dir:
+        regex: '"JACAMAR_CI_BASE_DIR":"/runas/example/newuser"'
+        action: store_true
+      builds_dir:
+        regex: '"builds_dir":"/runas/example/newuser/builds/token123/000"'
+        action: store_true
+      cache_dir:
+        regex: '"cache_dir":"/runas/example/newuser/cache"'
+        action: store_true
+  result_evaluate:
+    result: 'username and base_dir and builds_dir and cache_dir and return_value == 0'
+
+config-server-response-invalid:
+  inherits_from: _cfg-env
+  summary: Invalid server url encountered in environment
+  run:
+    env:
+      CUSTOM_ENV_CI_SERVER_URL: https://gitlab.example.pizza
+      JOB_RESPONSE_FILE: '{{responses}}/invalid_url.json'
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'invalid ServerURL detected, do not attempt to influence CI_SERVER_URL'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+config-runner-version-error:
+  inherits_from: _cfg-env
+  summary: Encounter invalid runner version and raise error but continue.
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_VERSION: '13.11.0.ecp'
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'Invalid runner version detected, minimum supported: 14.1'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 0'
+
+###############################################################################
+# prepare_exec tests
+###############################################################################
+
+prepare-no-state:
+  summary: Lack required stateful variables during config job.
+  run:
+    cmds:
+      - 'jacamar-auth prepare'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'unable to identify job context'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+prepare-setuid-valid:
+  inherits_from: _user-authorized-setuid
+  summary: User's job environment prepared successfully.
+  run:
+    cmds:
+      - 'jacamar-auth prepare'
+  result_parse:
+    regex:
+      output:
+        regex: 'uid=\d*\(user\)'
+        action: store_true
+      groups:
+        regex: 'groups=\d*\(user\),\d*\(ci\)'
+  result_evaluate:
+    result: 'output and return_value == 0'
+
+prepare-root-creation:
+  inherits_from: _root-dir-creation
+  summary: Verify root directory creation permission structure.
+  run:
+    cmds:
+      - 'mkdir -p /dir/test && chmod -R 701 /dir'
+      - 'jacamar-auth --unobfuscated prepare'
+      - 'su - user -c "ls -l /dir/test/user"'
+  result_parse:
+    regex:
+      output:
+        regex: 'drwx------.*user.*user.*builds'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 0'
+
+prepare-verify-uid-gid:
+  inherits_from: _user-authorized-setuid
+  summary: User's job environment prepared successfully with effective, real, and saved ids.
+  run:
+    cmds:
+      - 'jacamar-auth prepare'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+prepare-failed-jwt:
+  inherits_from: _user-authorized-setuid
+  summary: Failed to validated (no JWT) jwt during preapre.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: ''
+    cmds:
+      - 'jacamar-auth -u prepare'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'non-standard CI_JOB_JWT detected in environment'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+prepare-incorrect-env-cfg:
+  inherits_from: _job-dir-env
+  summary: Downscope environment configureated but contains invalid chracter
+  run:
+    env:
+      # test/pavilion/container/configs/auth/dir_authorized_invalid_env.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKICB2YXJpYWJsZV9kYXRhX2RpciA9IGZhbHNlCiAgam9iX21lc3NhZ2UgPSAiIgogIGdpdGxhYl9zZXJ2ZXIgPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9jb250YWluZXIvc2NyaXB0cyIKICBkb3duc2NvcGVfZW52ID0gWyJIRUxMTz1XT1JMRCIsICJURVNUKzEyMyJdCiAgZG93bnNjb3BlX2NtZF9kaXIgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgbGlzdHNfcHJlX3ZhbGlkYXRpb24gPSBmYWxzZQogIHJvb3RfZGlyX2NyZWF0aW9uID0gZmFsc2UKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgbG9nX2xldmVsID0gIiIKICAgIGxvY2F0aW9uID0gIiIKICAgIG5ldHdvcmsgPSAiIgogICAgYWRkcmVzcyA9ICIiCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gZmFsc2UKICAgIGJsb2NrX2FsbCA9IGZhbHNlCg==
+    cmds:
+      - 'jacamar-auth -u prepare'
+  result_parse:
+    regex:
+      output:
+        regex: 'HELLO=WORLD'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 0'
+
+###############################################################################
+# run_exec tests
+###############################################################################
+
+run-setuid-valid:
+  inherits_from: _user-authorized-setuid
+  summary: User's job environment run successfully.
+  run:
+    cmds:
+      - 'mkdir -p $JACAMAR_CI_SCRIPT_DIR && chown -R user:user /home/user'
+      - 'touch /tmp/test.bash && echo date >> /tmp/test.bash'
+      - 'jacamar-auth run /tmp/test.bash prepare_script'
+  result_parse:
+    regex:
+      output:
+        regex: 'uid=\d*\(user\)'
+        action: store_true
+  result_evaluate:
+    result: 'output'
+
+run-background-script:
+  inherits_from: _jacamar-authorized-setuid
+  summary: Run passing job that background sleep process.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-background.bash /tmp/job-301.bash'
+      - 'jacamar-auth run /tmp/job-301.bash step_script'
+      - 'pgrep sleep -u user || echo "SUCCESS-301"'
+  result_parse:
+    regex:
+      output:
+        regex: 'SUCCESS-301'
+        action: store_true
+  result_evaluate:
+    result: 'output'
+
+run-root-creation:
+  inherits_from: _root-dir-creation
+  summary: Verify root directory creation permission structure.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/root-pass.bash'
+      - 'jacamar-auth run /tmp/root-pass.bash after_script'
+  result_parse:
+    regex:
+      output:
+        regex: 'Purposely Passing'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 0'
+
+run-check-groups:
+  inherits_from: _user-authorized-setuid
+  summary: User's job environment run successfully.
+  run:
+    cmds:
+      - 'cp {{scripts}}/sup-groups.bash /tmp/sup-groups.bash'
+      - 'jacamar-auth run /tmp/sup-groups.bash get_sources'
+  result_parse:
+    regex:
+      output:
+        regex: 'groups=\d*\(user\),\d*\(ci\)$'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 0'
+
+run-setgid-script:
+  inherits_from: _root-dir-creation
+  summary: User accessible script with setgid and corresponding executable bit set.
+  variables:
+    script: /tmp/setgid-bit-pass.bash
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-cap.bash {{script}}'
+      - 'chmod g+s {{script}}'
+      - 'jacamar-auth run {{script}} prepare_script'
+  result_parse:
+    regex:
+      message:
+        regex: 'Running as user UID: \d* GID: \d*$'
+        action: store_true
+      output:
+        regex: 'groups=\d*\(user\),\d*\(ci\)$'
+        action: store_true
+  result_evaluate:
+    result: 'message and output and return_value == 0'
+
+run-setgid-directory:
+  inherits_from: _root-dir-creation
+  summary: Run script in accessible directory with setgid bit set.
+  variables:
+    gid_dir: /tmp/setgid-dir
+    gid_script: setgid-bit-pass.bash
+    script: job-execute-setgid.bash
+  run:
+    cmds:
+      - 'mkdir {{gid_dir}}'
+      - 'cp {{scripts}}/job-cap.bash {{gid_dir}}/{{gid_script}}'
+      - 'cp {{scripts}}/{{script}} /tmp/{{script}}'
+      - 'chown -R root:jacamar {{gid_dir}} && chmod -R 755 {{gid_dir}} && chmod g+s {{gid_dir}}'
+      - 'ls -la {{gid_dir}}'
+      - 'jacamar-auth run /tmp/{{script}} download_artifacts'
+  result_parse:
+    regex:
+      folder:
+        regex: 'drwxr-sr-x.*root\sjacamar.*\.$'
+        action: store_true
+      output:
+        regex: 'groups=\d*\(user\),\d*\(ci\)$'
+        action: store_true
+  result_evaluate:
+    result: 'folder and output and return_value == 0'
+
+run-verify-egid-noseccomp:
+  inherits_from: _root-dir-creation
+  summary: Execute sgid copy of /usr/bin/id and verify egid output (seccomp disabled).
+  variables:
+    script: /tmp/job-env-egid.bash
+    setgid: /tmp/id-setgid
+  run:
+    env:
+      # test/pavilion/container/configs/auth/root_dir_creation_noseccomp.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2Rpci90ZXN0IgogIHJldGFpbl9sb2dzID0gZmFsc2UKICBjdXN0b21fYnVpbGRfZGlyID0gZmFsc2UKICBraWxsX3RpbWVvdXQgPSAiMTBzIgogIHNoZWxsX3BhdGggPSAiIgogIHZhcmlhYmxlX2RhdGFfZGlyID0gZmFsc2UKICBqb2JfbWVzc2FnZSA9ICIiCiAgZ2l0bGFiX3NlcnZlciA9ICIiCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiIgogIGRvd25zY29wZV9jbWRfZGlyID0gIiIKICBtYXhfZW52X2NoYXJzID0gNTAwMAogIGxpc3RzX3ByZV92YWxpZGF0aW9uID0gZmFsc2UKICByb290X2Rpcl9jcmVhdGlvbiA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgbG9nX2xldmVsID0gIiIKICAgIGxvY2F0aW9uID0gIiIKICAgIG5ldHdvcmsgPSAiIgogICAgYWRkcmVzcyA9ICIiCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gdHJ1ZQogICAgYmxvY2tfYWxsID0gZmFsc2UK
+    cmds:
+      - 'cp {{scripts}}/job-env.bash {{script}}'
+      - 'echo /tmp/id-setgid >> {{script}}'
+      - 'cp /usr/bin/id {{setgid}}'
+      - 'chgrp jacamar {{setgid}}'
+      - 'chmod 755 {{setgid}} && chmod g+s {{setgid}}'
+      - 'jacamar-auth run {{script}} step_script'
+  result_parse:
+    regex:
+      output:
+        regex: 'egid=\d*\(jacamar\)'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 0'
+
+run-failed-jwt:
+  inherits_from: _user-authorized-setuid
+  summary: Failed to validated (no subject) jwt during run.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_missing_subject}}'
+    cmds:
+      - 'jacamar-auth -u run /tmp/test.bash prepare_script'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'unable to parse supplied CI_JOB_JWT'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+###############################################################################
+# cleanup_exec tests
+###############################################################################
+
+cleanup-blocklist-user:
+  inherits_from: _cfg-env
+  summary: CI user blocklisted by configuration, cleanup_exec detailed warning. Expect expanded error message.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_blocklisted.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'user, is not in the user allowlist and is in the user blocklist'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg'
+
+cleanup-blocklist-group:
+  inherits_from: _cfg-env
+  summary: CI user blocklisted by configuration, cleanup_exec detailed warning. Expect expanded error message.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_group_blocklisted.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'user, is not on the user allowlist and is in the group blocklist'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg'
+
+cleanup-user-root:
+  inherits_from: _cfg-env
+  summary: GitLab trigger user is root, with auth/setuid enabled. Expect expanded error message.
+  run:
+    env:
+      JACAMAR_CI_CONFIG_STR:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_root_cleanup}}'
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'cannot execute as root while authorization is enforced'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg'
+
+cleanup-setuid-valid:
+  inherits_from: _user-authorized-setuid
+  summary: User's job environment cleanup successfully.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      output:
+        regex: 'uid=\d*\(user\)'
+        action: store_true
+  result_evaluate:
+    result: 'output'
+
+cleanup-always-exit0:
+  # We do not want cleanup failures to be confused with configuration failure.
+  summary: Cleanup should only fail if the cleanup itself fails.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration not_found.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: "open not_found.toml: no such file or directory"
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 0'
+
+cleanup-fail-federation:
+  inherits_from: _cfg-env
+  summary: Failed federation validation.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_json_error}}'
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: "invalid character ':' after top-level value"
+        action: store_true
+  result_evaluate:
+    result: 'error_msg'
+
+cleanup-fail-runas:
+  inherits_from: _cfg-env
+  summary: Failed federation validation.
+  run:
+    env:
+      CUSTOM_ENV_RUNAS_TARGET: failtest
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'invalid authorization target user'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg'
+
+cleanup-miss-downscope:
+  inherits_from: _cfg-env
+  summary: Missing downscope configuration leads to job failure.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_root}}'
+      JACAMAR_CI_CONFIG_STR:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/job_home_no_downscope.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'ensure supported downscope is defined'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg'
+
+cleanup-bad-runas-checksum:
+  inherits_from: _cfg-env
+  summary: Validate script defined but invalid checksum identified.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_invalid_checksum}}'
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/validate_invalid_checksum.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'invalid checksum found for file'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg'
+
+cleanup-valid-federation:
+  inherits_from: _cfg-env
+  summary: Validate federation user against script, user ovveride by payload.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_federation_override}}'
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
+  result_parse:
+    regex:
+      output:
+        regex: 'uid=\d*\(overuser\)'
+        action: store_true
+  result_evaluate:
+    result: 'output'
+
+cleanup-failed-jwt:
+  inherits_from: _cfg-env
+  summary: Failed to validated jwt (HS256) during cleanup.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_hs256}}'
+    cmds:
+      - 'jacamar-auth -u cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'unable to parse supplied CI_JOB_JWT'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg'
+
+cleanup-server-response-invalid:
+  inherits_from: _cfg-env
+  summary: Invalid server url encountered in environment.
+  run:
+    env:
+      CUSTOM_ENV_CI_SERVER_URL: https://gitlab.example.pizza
+      JOB_RESPONSE_FILE: '{{responses}}/invalid_url.json'
+    cmds:
+      - 'jacamar-auth -u cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'invalid ServerURL detected, do not attempt to influence CI_SERVER_URL'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg'
+
+###############################################################################
+# scope basic checks
+###############################################################################
+
+scope-preapre:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification prepare_exec.
+  run:
+    cmds:
+      - 'jacamar-auth prepare'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-prepare_script:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + prepare_script.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-prepare_script.bash'
+      - 'jacamar-auth run /tmp/scope-run-prepare_script.bash prepare_script'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-get_sources:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + get_sources.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-get_sources.bash'
+      - 'jacamar-auth run /tmp/scope-run-get_sources.bash get_sources'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-restore_cache:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + restore_cache.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-restore_cache.bash'
+      - 'jacamar-auth run /tmp/scope-run-restore_cache.bash restore_cache'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-download_artifacts:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + download_artifacts.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-download_artifacts.bash'
+      - 'jacamar-auth run /tmp/scope-run-download_artifacts.bash download_artifacts'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-step_script:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + step_script.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-step_script.bash'
+      - 'jacamar-auth run /tmp/scope-run-step_script.bash step_script'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-after_script:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + after_script.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-after_script.bash'
+      - 'jacamar-auth run /tmp/scope-run-after_script.bash after_script'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-archive_cache:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + archive_cache.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-archive_cache.bash'
+      - 'jacamar-auth run /tmp/scope-run-archive_cache.bash archive_cache'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-upload_artifacts_on_success:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + upload_artifacts_on_success.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-upload_artifacts_on_success.bash'
+      - 'jacamar-auth run /tmp/scope-run-upload_artifacts_on_success.bash upload_artifacts_on_success'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-run-cleanup_file_variables:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification run_exec + cleanup_file_variables.
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-pass.bash /tmp/scope-run-cleanup_file_variables.bash'
+      - 'jacamar-auth run /tmp/scope-run-cleanup_file_variables.bash cleanup_file_variables'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+scope-cleanup:
+  inherits_from: _user-authorized-setuid
+  summary: Basic downscope verification prepare_exec.
+  run:
+    cmds:
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      uid:
+        regex: 'Uid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+      gid:
+        regex: 'Gid:\s*1000\s*1000\s*1000\s*1000$'
+        action: store_true
+  result_evaluate:
+    result: 'uid and gid and return_value == 0'
+
+###############################################################################
+# logging tests
+###############################################################################
+
+_log-dir-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /logging/tests/user
+      JACAMAR_CI_BUILDS_DIR: /logging/tests/user/builds/setuidlog/000
+      JACAMAR_CI_CACHE_DIR: /logging/tests/user/cache
+      JACAMAR_CI_SCRIPT_DIR: /logging/tests/user/scripts/setuidlog/000/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
+      # test/pavilion/container/configs/auth/log/user_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2xvZ2dpbmcvdGVzdHMiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKICB2YXJpYWJsZV9kYXRhX2RpciA9IGZhbHNlCiAgam9iX21lc3NhZ2UgPSAiIgogIGdpdGxhYl9zZXJ2ZXIgPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIi9idWlsZHMvZWNwLWNpL2phY2FtYXItY2kvdGVzdC9wYXZpbGlvbi9jb250YWluZXIvc2NyaXB0cyIKICBkb3duc2NvcGVfY21kX2RpciA9ICIiCiAgbWF4X2Vudl9jaGFycyA9IDAKICBsaXN0c19wcmVfdmFsaWRhdGlvbiA9IGZhbHNlCiAgcm9vdF9kaXJfY3JlYXRpb24gPSBmYWxzZQogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdmFsaWRhdGlvbl9wbHVnaW4gPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogICAgRmVkZXJhdGVkID0gZmFsc2UKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IHRydWUKICAgIGxvZ19sZXZlbCA9ICIiCiAgICBsb2NhdGlvbiA9ICIiCiAgICBuZXR3b3JrID0gIiIKICAgIGFkZHJlc3MgPSAiIgogIFthdXRoLnNlY2NvbXBdCiAgICBkaXNhYmxlZCA9IGZhbHNlCiAgICBibG9ja19hbGwgPSBmYWxzZQo=
+
+log-setuid-syslog:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism, logged to syslog.
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: setuidlg
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/log/user_authorized_setuid.toml'
+      - 'cat /var/log/syslog | grep setuidlg'
+  result_parse:
+    regex:
+      auth:
+        regex: 'local account \(user\) authorized for CI job execution'
+        action: store_true
+      payload:
+        regex: 'configuration payload established'
+        action: store_true
+      setuid:
+        regex: 'setuid command target account: user'
+        action: store_true
+  result_evaluate:
+    result: 'auth and payload and setuid and return_value == 0'
+
+log-blocklist-file:
+  inherits_from: _cfg-env
+  summary: CI user blocklisted by configuration, logged to file.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/log/user_blocklisted.toml || echo "Result ${?}"'
+      - 'cat /logging/file.log'
+  result_parse:
+    regex:
+      value:
+        regex: 'Result 2'
+        action: store_true
+      message:
+        regex: 'user, is not in the user allowlist and is in the user blocklist'
+        action: store_true
+  result_evaluate:
+    result: 'value and message'
+
+log-valid-runas:
+  inherits_from: _cfg-env
+  summary: Validate runas user against script, logged to file
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: runasval
+      CUSTOM_ENV_RUNAS_TARGET: passtest
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/log/runas_enabled.toml'
+      - 'cat /logging/runas.log | grep runasval'
+  result_parse:
+    regex:
+      message:
+        regex: 'RunAs \(.*\) parsed successfully'
+        action: store_true
+      username:
+        regex: 'Username:passtest'
+        action: store_true
+  result_evaluate:
+    result: 'message and username and return_value == 0'
+
+log-invalid-runas:
+  inherits_from: _cfg-env
+  summary: Invalid runas user against script, logged to file
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: runasinv
+      CUSTOM_ENV_RUNAS_TARGET: failtest
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/log/runas_enabled.toml || echo "Result ${?}"'
+      - 'cat /logging/runas.log | grep runasinv'
+  result_parse:
+    regex:
+      value:
+        regex: 'Result 2'
+        action: store_true
+      message:
+        regex: 'RunAs script raw output: Failed RunAs Validation'
+        action: store_true
+      output:
+        regex: 'runas validation script failed: Failed RunAs Validation'
+        action: store_true
+  result_evaluate:
+    result: 'value and message and output'
+
+log-prepare-syslog:
+  inherits_from: _log-dir-env
+  summary: Verify basic logging during prepare stage
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: preplogs
+    cmds:
+      - 'jacamar-auth prepare'
+      - 'cat /var/log/syslog | grep preplogs'
+  result_parse:
+    regex:
+      auth:
+        regex: 'local account \(user\) processed from job state'
+        action: store_true
+      cmd:
+        regex: 'downscope command generated: /builds/ecp-ci/jacamar-ci/test/pavilion/container/scripts/jacamar --no-auth prepare'
+        action: store_true
+  result_evaluate:
+    result: 'auth and cmd and return_value == 0'

@@ -1,0 +1,8 @@
+[general]
+executor = "shell"
+data_dir = "$HOME"
+
+[auth]
+downscope = "sudo"
+jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/container/scripts"
+max_env_chars  = 5000
