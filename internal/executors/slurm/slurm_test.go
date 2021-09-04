@@ -2,12 +2,14 @@ package slurm
 
 import (
 	"errors"
+	"io/ioutil"
 	"testing"
+	"time"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -32,8 +34,40 @@ func Test_executor_Run(t *testing.T) {
 	run.EXPECT().JobScriptOutput("/working/after_script.bash").Return(nil)
 	run.EXPECT().JobScriptOutput("/failing/get_sources.bash").Return(errors.New("error message"))
 
+	jobScript := `#!/usr/bin/env bash
+
+set -eo pipefail
+set +o noclobber
+: | eval $'echo "Running a test..."\n'
+exit 0
+`
+	tmpJobScript := t.TempDir() + "/job.bash"
+	_ = ioutil.WriteFile(tmpJobScript, []byte(jobScript), 0700)
+
+	jobCfg := mock_configure.NewMockConfigurer(ctrl)
+	jobCfg.EXPECT().Batch().Return(configure.Batch{})
+
+	jobRun := mock_runmechanisms.NewMockRunner(ctrl)
+	jobRun.EXPECT().JobScriptOutput(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(script interface{}, stdin ...interface{}) error {
+			time.Sleep(1 * time.Second)
+			return nil
+		})
+	jobRun.EXPECT().RequestContext().Return(nil).AnyTimes()
+
+	jobMng := mock_batch.NewMockManager(ctrl)
+	jobMng.EXPECT().BatchCmd().Return("sbatch")
+	jobMng.EXPECT().UserArgs().Return("--test")
+	jobMng.EXPECT().MonitorTermination(nil, gomock.Any(), "--name=ci-test_job").Return()
+	jobMng.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
+	jobMng.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).Return()
+
+	jobMsg := mock_logging.NewMockMessenger(ctrl)
+
 	type fields struct {
 		absExec *executors.AbstractExecutor
+		mng     batch.Manager
+		outFile string
 	}
 	tests := map[string]struct {
 		fields      fields
@@ -67,14 +101,32 @@ func Test_executor_Run(t *testing.T) {
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "failed to updated Slurm job script: open /file/does/not/exist.bash: no such file or directory")
+				assert.EqualError(t, err, "failed to updated Slurm job script: unexpect script detected, only runner generated currently supported")
 			},
 		},
+		"successfully run job": {
+			fields: fields{
+				absExec: &executors.AbstractExecutor{
+					Cfg:        jobCfg,
+					Runner:     jobRun,
+					Msg:        jobMsg,
+					ScriptPath: tmpJobScript,
+					Stage:      "step_script",
+				},
+				mng:     jobMng,
+				outFile: t.TempDir() + "/slurm.out",
+			},
+			assertError: tst.AssertNoError,
+		},
 	}
+
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			e := &executor{
 				absExec: tt.fields.absExec,
+				mng:     tt.fields.mng,
+				jobName: "ci-test_job",
+				outFile: tt.fields.outFile,
 			}
 
 			err := e.Run()
@@ -97,8 +149,14 @@ func TestNewExecutor(t *testing.T) {
 		NFSTimeout: "5s",
 	})
 
+	binCfg := mock_configure.NewMockConfigurer(ctrl)
+	binCfg.EXPECT().Batch().Return(configure.Batch{
+		SchedulerBin: "/ci/test/bin",
+		NFSTimeout:   "5s",
+	})
+
 	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS")
+	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").Times(2)
 
 	auth := mock_authuser.NewMockAuthorized(ctrl)
 	auth.EXPECT().CIUser().Return(authuser.UserContext{
@@ -110,7 +168,7 @@ func TestNewExecutor(t *testing.T) {
 		assertExecutor func(*testing.T, *executor)
 	}{
 		// We don't need to test for many failure states as we can
-		// rely that the data provided has already been parsed.
+		// rely on that the data provided has already been parsed.
 		"basic Slurm executor created for non step_script stage": {
 			ae: &executors.AbstractExecutor{
 				Stage: "after_script",
@@ -139,7 +197,26 @@ func TestNewExecutor(t *testing.T) {
 				assert.Equal(t, tempDir+"/slurm-ci-101.out", e.outFile)
 			},
 		},
+		"scheduler bin observed": {
+			ae: &executors.AbstractExecutor{
+				Auth: auth,
+				Cfg:  binCfg,
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						JobID: "101",
+					},
+				},
+				Msg:   msg,
+				Stage: "step_script",
+			},
+			assertExecutor: func(t *testing.T, e *executor) {
+				assert.NotNil(t, e)
+				assert.Equal(t, "/ci/test/bin/sbatch", e.mng.BatchCmd())
+				assert.Equal(t, "/ci/test/bin/scancel", e.mng.StopCmd())
+			},
+		},
 	}
+
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			got := NewExecutor(tt.ae)
@@ -204,6 +281,7 @@ func Test_executor_submitJob(t *testing.T) {
 			},
 		},
 	}
+
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			e := &executor{
@@ -245,6 +323,7 @@ func Test_executor_monitorJob(t *testing.T) {
 	taiError.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(errors.New("tail error"))
 	taiError.EXPECT().MonitorTermination(nil, nil, "--name=").Return()
 	taiError.EXPECT().NFSTimeout(gomock.Eq("5s"), gomock.Any())
+	taiError.EXPECT().StopCmd().Return("scancel")
 
 	t.Run("job completed, channel closed", func(t *testing.T) {
 		e := &executor{

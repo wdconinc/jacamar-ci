@@ -36,7 +36,7 @@ func WriteTmpFile(t *testing.T, prefix, contents string) string {
 	_, err := file.Write(text)
 	assert.NoError(t, err, "error writing contents")
 
-	file.Close()
+	_ = file.Close()
 	_ = os.Chmod(file.Name(), 0700)
 
 	return file.Name()

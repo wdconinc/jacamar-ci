@@ -13,7 +13,7 @@ const (
 	defLogLocation = "syslog"
 )
 
-// Configurer implements an interface for loading and interacting with the the executor's
+// Configurer implements an interface for loading and interacting with the executor's
 // configuration and subsequent Options structure.
 type Configurer interface {
 	Options() Options
@@ -140,6 +140,9 @@ type Batch struct {
 	// SchedulerBin a directory path used as prefix for all jop submission commands
 	// (e.g. /usr/scheduler/bin).
 	SchedulerBin string `toml:"scheduler_bin"`
+	// SkipCobaltLog identifies that the job status found in the CobaltLog should be skipped
+	// in favor of an echo in the output file. This should only be used for test/debug purposes.
+	SkipCobaltLog bool `toml:"skip_cobalt_log"`
 }
 
 // General represents configuration options that can apply throughout the job (from authorization

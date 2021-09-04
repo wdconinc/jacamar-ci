@@ -6,6 +6,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -92,7 +93,7 @@ exit 0
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "failed to updated PBS job script: open /file/does/not/exist.bash: no such file or directory")
+				assert.EqualError(t, err, "failed to updated PBS job script: unexpect script detected, only runner generated currently supported")
 			},
 		},
 		"compute job successful": {

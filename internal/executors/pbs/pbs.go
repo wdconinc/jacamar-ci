@@ -26,8 +26,10 @@ func (e *executor) Run() error {
 
 	e.absExec.Msg.Notify("The PBS executor for Jacamar CI is currently under active developments, changes will occur.")
 
-	// Job script to be submitted via PBS qsub potentially (?) needs updated.
-	if err := augmenter.LoginShellScript(e.absExec.ScriptPath); err != nil {
+	// Job scripts to be submitted via sbatch, needs to be updated.
+	step := augmenter.OpenStepScript(e.absExec.ScriptPath)
+	step.LoginShell()
+	if err := step.VerifyAndWrite(); err != nil {
 		return fmt.Errorf("failed to updated PBS job script: %w", err)
 	}
 
