@@ -1,14 +1,7 @@
-
 .pavilion-tests: &pavilion-tests
   extends:
     - .pavilion-stage
     - .dind
-  artifacts:
-    name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
-    paths:
-      - test/pavilion/docker/working_dir
-    expire_in: 5 days
-    when: on_failure
   needs:
     - binaries-x86_64
   before_script:
@@ -17,42 +10,38 @@
   # Manually enforced on appropriate MRs to avoid spending
   # additional CI minutes.
   allow_failure: true
-  # We still have some fine tuning to do with series, in
-  # the meantime retry once before reporting a failure.
-  retry: 1
 
 jacamar-tests:
   <<: *pavilion-tests
   script:
-    - make pav-docker-jacamar
+    - make pav-container-jacamar
 
 auth-tests:
   <<: *pavilion-tests
   script:
-    - make pav-docker-auth
+    - make pav-container-auth
 
 slurm-tests:
   <<: *pavilion-tests
   script:
-    - make pav-docker-slurm
+    - make pav-container-slurm
 
 su-tests:
   <<: *pavilion-tests
   script:
-    - make pav-docker-su
+    - make pav-container-su
 
 capabilities-test:
   <<: *pavilion-tests
   script:
-    - make pav-docker-capabilities
+    - make pav-container-capabilities
 
 seccomp-test:
   <<: *pavilion-tests
   script:
-    - make pav-docker-seccomp
+    - make pav-container-seccomp
 
 sudo-test:
   <<: *pavilion-tests
   script:
-    - make pav-docker-sudo
-
+    - make pav-container-sudo

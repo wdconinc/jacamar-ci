@@ -19,7 +19,7 @@ import (
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
-// We should mainly rely on Pavilion + Facility/Docker to realize more comprehensive
+// We should mainly rely on Pavilion + Facility/Container to realize more comprehensive
 // testing against PBS. Use these tests to ensure we properly handle errors, goroutines,
 // and channel communications where possible.
 

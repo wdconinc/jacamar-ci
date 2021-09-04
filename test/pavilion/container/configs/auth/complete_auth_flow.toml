@@ -1,0 +1,14 @@
+[general]
+executor = "shell"
+data_dir = "/var/tmp"
+custom_build_dir = true
+
+[auth]
+downscope = "setuid"
+jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/container/scripts"
+
+[auth.runas]
+validation_script = "/builds/ecp-ci/jacamar-ci/test/pavilion/shared/scripts/auth/runas-valid.bash"
+sha256 = "c6c8b5bf61e5bdc4232af8a8b2fcdb6a83d3b250705ce9212a451b3546eb432c"
+user_variable = "CUSTOM_ENV_RUNAS_TARGET"
+federated = false

@@ -10,7 +10,7 @@ lint() {
 
 build() {
   # rpmdev-setuptree
-  mkdir -p ${CI_PROJECT_DIR}/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+  mkdir -p ${HOME}/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
 
   tmpdir=$(dirname $(mktemp -u))
 
@@ -23,17 +23,17 @@ build() {
 
   mv \
     ${tmpdir}/jacamar-ci-v${VERSION}.tar.gz \
-    ${CI_PROJECT_DIR}/rpmbuild/SOURCES/jacamar-ci-v${VERSION}.tar.gz
+    ${HOME}/rpmbuild/SOURCES/jacamar-ci-v${VERSION}.tar.gz
 
   cp \
     ${CI_PROJECT_DIR}/${JACAMAR_CI_RPM_SPEC} \
-    ${CI_PROJECT_DIR}/rpmbuild/SPECS/jacamar-ci.spec
+    ${HOME}/rpmbuild/SPECS/jacamar-ci.spec
 
   # In order to support potentially older build environment we must
   # also define all variables here as opposed to relying on the defaults
   # found in the spec file.
-  pushd ${CI_PROJECT_DIR}/rpmbuild
-    rpmbuild -ba SPECS/jacamar-ci.spec \
+  pushd ${HOME}/rpmbuild
+    rpmbuild -bb SPECS/jacamar-ci.spec \
       --define "_topdir `pwd`" \
       --define "_version ${VERSION}" \
       --define "_opt_prefix /opt" \
@@ -41,12 +41,13 @@ build() {
   popd
 }
 
-docker-run() {
+container-run() {
   ci_dir="/builds/ecp-ci/jacamar-ci"
 
-  echo "Running RPM Build in Docker..."
-  docker run \
-    -v ${CI_PROJECT_DIR}:${ci_dir} \
+  echo "Running RPM Build in ${CONTAINER_RUNTIME}..."
+  ${CONTAINER_RUNTIME} run \
+    --rm \
+    -v "${CI_PROJECT_DIR}:${ci_dir}:z" \
     -e "CI_PROJECT_DIR=${ci_dir}" \
     -e "CI_PROJECT_NAME=${CI_PROJECT_NAME}" \
     -e "JACAMAR_CI_RPM_SPEC=${JACAMAR_CI_RPM_SPEC}" \
@@ -57,13 +58,15 @@ docker-run() {
   rm -rf rpmbuild/
 }
 
+copy-rpms() {
+    mkdir -p ${CI_PROJECT_DIR}/rpms
+
+    cp \
+        ${HOME}/rpmbuild/RPMS/$(uname -m)/* \
+        ${CI_PROJECT_DIR}/rpms
+}
+
 release() {
-  mkdir -p ${CI_PROJECT_DIR}/rpms
-
-  cp \
-      ${CI_PROJECT_DIR}/rpmbuild/{RPMS/$(uname -m),SRPMS}/* \
-      ${CI_PROJECT_DIR}/rpms
-
   GOARCH=$(go env GOARCH)
 
   tar \
@@ -78,16 +81,18 @@ case "${1}" in
   ci)
     lint
     build
+    copy-rpms
     ;;
-  docker)
-    docker-run
+  container)
+    container-run
     ;;
   release)
     build
     release
+    copy-rpms
     ;;
   *)
-    echo "Invalid argument: ${0} (ci|docker|release)"
+    echo "Invalid argument: ${0} (ci|container|release)"
     exit 1
     ;;
 esac
