@@ -9,7 +9,9 @@ import (
 
 type executor struct {
 	absExec *executors.AbstractExecutor
-	mng     batch.Manager
+
+	// batch submission only variables
+	mng batch.Manager
 }
 
 func (e *executor) Run() error {

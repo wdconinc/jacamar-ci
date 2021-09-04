@@ -3,7 +3,6 @@
 package augmenter
 
 import (
-	"errors"
 	"fmt"
 	"io/ioutil"
 	"os"
@@ -196,10 +195,10 @@ func gitRemoveToken(s string) string {
 	return s
 }
 
-func openScript(filepath string) (s []string, err error) {
+func openScript(path string) (s []string, err error) {
 	/* #nosec */
 	// variable file path required
-	b, err := ioutil.ReadFile(filepath)
+	b, err := ioutil.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return
 	}
@@ -278,26 +277,4 @@ func gitAskpassFile(env envparser.ExecutorEnv) string {
 	sb.WriteString("pass")
 
 	return filepath.Clean(sb.String())
-}
-
-// LoginShellScript updates the provided Bash script to ensure a login shell is provided.
-func LoginShellScript(file string) error {
-	content, err := openScript(file)
-	if err != nil {
-		return err
-	}
-
-	// Basic check so we don't cause a panic or edit a script without a bang operator.
-	if len(content) < 1 || !strings.Contains(content[0], "bash") {
-		return errors.New("unexpect script detected, only runner generated currently supported")
-	}
-
-	content[0] = `#!/bin/bash --login`
-	output := strings.Join(content, "\n")
-
-	/* #nosec */
-	// creating script, 700 permissions required
-	err = ioutil.WriteFile(file, []byte(output), 0700)
-
-	return err
 }
