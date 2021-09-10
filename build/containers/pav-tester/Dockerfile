@@ -21,6 +21,7 @@ RUN apt-get update \
         make \
         procps \
         sudo \
+        rsync \
         rsyslog \
         wget \
     && echo "sudo_user ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
@@ -35,9 +36,7 @@ RUN apt-get update \
         && mv RELEASE.txt /usr/local/ \
     && cd .. \
     && rm -rf pavilion2 \
-    && bash -c pav --help
-
-RUN pip install pyyaml flask
+    && pip install pyyaml flask
 
 # https://golang.org/dl/
 ARG GO_VERSION="1.16.6"
@@ -47,11 +46,13 @@ ARG GO_URL="https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz"
 
 ENV GOPATH /go
 
-RUN wget -q -O go.tgz "${GO_URL}" && \
-	echo "${GO_SHA} *go.tgz" | sha256sum -c - && \
-	tar -C /usr/local -xzf go.tgz && \
-	rm go.tgz && \
-	mkdir -p "$GOPATH/src" "$GOPATH/bin" && \
-	chmod -R 777 "$GOPATH"
+RUN wget -q -O go.tgz "${GO_URL}" \
+	&& echo "${GO_SHA} *go.tgz" | sha256sum -c - \
+	&& tar -C /usr/local -xzf go.tgz \
+	&& rm go.tgz \
+	&& mkdir -p "$GOPATH/src" "$GOPATH/bin" \
+	&& chmod -R 777 "$GOPATH" \
+    && mkdir /builds \
+    && chmod 777 /builds
 
 ENV PATH $GOPATH/bin:/usr/local/go/bin:$PATH

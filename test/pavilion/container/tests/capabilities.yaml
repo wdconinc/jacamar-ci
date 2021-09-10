@@ -92,7 +92,7 @@ verify-getcap:
   result_parse:
     regex:
       output:
-        regex: '/opt/jacamar/bin/jacamar-auth = cap_setgid,cap_setuid\+ep'
+        regex: '/opt/jacamar/bin/jacamar-auth cap_setgid,cap_setuid=ep'
         action: store_true
   result_evaluate:
     result: 'output and return_value == 0'
@@ -121,7 +121,7 @@ verify-getcap-chown:
   result_parse:
     regex:
       output:
-        regex: '/opt/jacamar/bin/jacamar-chown = cap_chown,cap_setgid,cap_setuid\+ep'
+        regex: '/opt/jacamar/bin/jacamar-chown cap_chown,cap_setgid,cap_setuid=ep'
         action: store_true
   result_evaluate:
     result: 'output and return_value == 0'

@@ -11,7 +11,8 @@ centos7-std-x86_64:
     - .package-stage
     - .centos7-go
   script:
-    - make rpm-ci
+    - rpmlint ${CI_PROJECT_DIR}/build/package/rpm/standard-release/jacamar-ci.spec
+    - make release
 
 runner-builder-x86_64:
   <<: *packages-jobs
@@ -27,12 +28,5 @@ centos7-caps-x86_64:
     - .package-stage
     - .centos7-go
   script:
-    - make rpm-caps-ci
-
-fedora-std-x86_64:
-  <<: *packages-jobs
-  extends:
-    - .package-stage
-    - .fedora-go
-  script:
-    - make rpm-ci
+    - rpmlint ${CI_PROJECT_DIR}/build/package/rpm/runner-capabilities/jacamar-ci.spec
+    - make release-caps

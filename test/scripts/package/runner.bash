@@ -45,14 +45,12 @@ container-run() {
 release() {
   mkdir -p ${CI_PROJECT_DIR}/rpms
 
-  cp \
-      ${HOME}/rpmbuild/RPMS/$(uname -m)/* \
+  cp -R ${HOME}/rpmbuild/RPMS/$(uname -m)/* \
       ${CI_PROJECT_DIR}/rpms
 
   GOARCH=$(go env GOARCH)
 
-  tar \
-    -cJf \
+  tar -cJf \
     gitlab-runner-${GOARCH}.tar.xz \
     rpms/
 

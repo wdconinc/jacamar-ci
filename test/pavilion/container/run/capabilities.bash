@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 
+# Execute Pavilion tests within a containers.
+
 set -eo pipefail
 set +o noclobber
+
+source /tmp/jacamar-ci/test/pavilion/container/run/functions.bash
+
+migrate
+mock_gl_api
 
 # *IMPORTANT* this script is designed to prepare capabilities
 # focused testing for pav-container-capabilities. Do no attempt
@@ -35,3 +42,8 @@ chown jacamar:jacamar /ecp
 mkdir /ecp-chown
 chmod 701 /ecp-chown
 chown jacamar:jacamar /ecp-chown
+
+su jacamar -c "source ${PAV_CI_DIR}/test/pavilion/container/run/functions.bash && pav_series" && rs=0 || rs=1
+relocate
+
+exit $rs
