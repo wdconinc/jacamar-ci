@@ -1,0 +1,34 @@
+.PHONY: test
+test: #T Run entire Go test suite locally, coverage report generated.
+	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -tags netgo -timeout 2m -v ./... \
+		&& ${GOCMD} tool cover -func=${COVER_REPORT}
+
+.PHONY: test-package
+test-package: #T Run Go test targeting specific package (e.g., 'test-package PKG=internal/configure')
+	${GOCMD} test -p 1 -tags netgo -timeout 2m -v ./${PACKAGE}
+
+.PHONY: test-container
+test-container: #T Run entire Go test suite using defined container runtime.
+	@bash ./test/scripts/test_container.bash test ${PACKAGE}
+
+.PHONY: test-quality
+test-quality: #T Go static linting (requires: https://github.com/golangci/golangci-lint).
+	golangci-lint --version
+	golangci-lint run
+
+.PHONY: test-security
+test-security: #T Go security check (requires: https://github.com/securego/gosec).
+	gosec --version
+	gosec -exclude-dir=tools -exclude-dir=test  -exclude-dir=build ./...
+
+.PHONY: coverage
+coverage: #M Analyze Go coverage profile.
+	${GOCMD} tool cover -func=${COVER_REPORT}
+
+############################################################
+# Keep Docker commands to support backwards compatability. #
+############################################################
+
+.PHONY: test-docker
+test-docker:
+	CONTAINER_RUNTIME=docker $(MAKE) test-container

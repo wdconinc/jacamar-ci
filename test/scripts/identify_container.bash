@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-shell if command -v podman &> /dev/null; then
+if command -v podman &> /dev/null; then
   echo "podman"
 else
   echo "docker"

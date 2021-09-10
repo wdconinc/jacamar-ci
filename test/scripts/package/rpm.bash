@@ -14,19 +14,17 @@ build() {
 
   tmpdir=$(dirname $(mktemp -u))
 
-  tar \
-    --transform="s,${CI_PROJECT_NAME}/,jacamar-ci-v${VERSION}/," \
-    -C "${CI_PROJECT_DIR}/.." \
-    -czf \
-    ${tmpdir}/jacamar-ci-v${VERSION}.tar.gz \
-    ${CI_PROJECT_NAME}
+  mkdir ${tmpdir}/jacamar-ci-v${VERSION}
+  rsync -av --exclude '.git/' . ${tmpdir}/jacamar-ci-v${VERSION} > /dev/null
 
-  mv \
-    ${tmpdir}/jacamar-ci-v${VERSION}.tar.gz \
-    ${HOME}/rpmbuild/SOURCES/jacamar-ci-v${VERSION}.tar.gz
+  pushd ${tmpdir} > /dev/null
+    tar -czf \
+      ${HOME}/rpmbuild/SOURCES/jacamar-ci-v${VERSION}.tar.gz \
+      ${CI_PROJECT_NAME}-v${VERSION}
+    rm -rf ${tmpdir}/jacamar-ci-v${VERSION}
+  popd >/dev/nul
 
-  cp \
-    ${CI_PROJECT_DIR}/${JACAMAR_CI_RPM_SPEC} \
+  cp ${CI_PROJECT_DIR}/${JACAMAR_CI_RPM_SPEC} \
     ${HOME}/rpmbuild/SPECS/jacamar-ci.spec
 
   # In order to support potentially older build environment we must
@@ -61,16 +59,14 @@ container-run() {
 copy-rpms() {
     mkdir -p ${CI_PROJECT_DIR}/rpms
 
-    cp \
-        ${HOME}/rpmbuild/RPMS/$(uname -m)/* \
+    cp -R ${HOME}/rpmbuild/RPMS/$(uname -m)/* \
         ${CI_PROJECT_DIR}/rpms
 }
 
 release() {
   GOARCH=$(go env GOARCH)
 
-  tar \
-    -cJf \
+  tar -cJf \
     jacamar-ci-v${VERSION}-${GOARCH}.tar.xz \
     rpms/
 
@@ -88,8 +84,8 @@ case "${1}" in
     ;;
   release)
     build
-    release
     copy-rpms
+    release
     ;;
   *)
     echo "Invalid argument: ${0} (ci|container|release)"
