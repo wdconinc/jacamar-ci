@@ -1,11 +1,11 @@
 .PHONY: release
 release: #P Generate release RPM directory/tar locally.
 	$(MAKE) clean
-	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash release
+	VERSION=${VERSION} JACAMAR_CI_RPM_SPEC=${JACAMAR_CI_RPM_SPEC} bash ./test/scripts/package/rpm.bash release
 
 .PHONY: rpm-container
 rpm-container: #P Generate RPM directory/tar via a container.
-	VERSION=${VERSION} bash ./test/scripts/package/rpm.bash container
+	VERSION=${VERSION} JACAMAR_CI_RPM_SPEC=${JACAMAR_CI_RPM_SPEC} bash ./test/scripts/package/rpm.bash container
 
 .PHONY: rpm-caps-container
 rpm-caps-container: #P Generate RPM directory/tar via a container for official runner deployments with capabilities.
