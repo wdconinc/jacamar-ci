@@ -215,6 +215,34 @@ func TestJacamarCmd(t *testing.T) {
 			name: "/bin/jacamar",
 			args: []string{"--no-auth", "env", "'/test/$SOMETHING/.ci'"},
 		},
+		"binary defined, cleanup": {
+			auth: configure.Auth{
+				// In this test case we don't care if the binary is accurate, only
+				// that we can identify it is not a directory.
+				JacamarPath: "/bin/date",
+			},
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{
+					Configuration: "/dir/config.toml",
+				},
+			},
+			name: "/bin/date",
+			args: []string{"--no-auth", "cleanup", "--configuration", "/dir/config.toml"},
+		},
+		"non-existent binary defined, cleanup": {
+			auth: configure.Auth{
+				// In this test case we don't care if the binary is accurate, only
+				// that we can identify it is not a directory.
+				JacamarPath: "/dir/doesnt/exist/bin/jacamar",
+			},
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{
+					Configuration: "/dir/config.toml",
+				},
+			},
+			name: "/dir/doesnt/exist/bin/jacamar",
+			args: []string{"--no-auth", "cleanup", "--configuration", "/dir/config.toml"},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

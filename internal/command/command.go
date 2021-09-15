@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
@@ -142,7 +143,10 @@ func JacamarCmd(auth configure.Auth, c arguments.ConcreteArgs) (string, []string
 
 	if auth.JacamarPath != "" {
 		cmd.WriteString(filepath.Clean(strings.TrimSpace(auth.JacamarPath)))
-		if !strings.HasSuffix(cmd.String(), "jacamar") {
+		f, _ := os.Stat(cmd.String())
+		// We may not be able to verify the file path exists. It is trusted
+		// that when that occurs the admin configuration is accurate.
+		if f != nil && f.IsDir() {
 			if !strings.HasSuffix(auth.JacamarPath, "/") {
 				cmd.WriteString("/")
 			}
