@@ -1,0 +1,6 @@
+# Jacamar CI dependencies managed by asdf (https://asdf-vm.com).
+#
+# <plugin> <default-version> <other-version>
+# Officially supported plugins (https://asdf-vm.com/#/plugins-all)
+golang 1.16.6
+make latest:3.8
