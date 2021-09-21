@@ -3,6 +3,7 @@
 .vscode/
 
 cover.out
+cover.xml
 
 bin/
 binaries/
