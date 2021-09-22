@@ -3,4 +3,4 @@
 # <plugin> <default-version> <other-version>
 # Officially supported plugins (https://asdf-vm.com/#/plugins-all)
 golang 1.16.6
-make latest:3.8
+make
