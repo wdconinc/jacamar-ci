@@ -25,8 +25,8 @@ func TestCheckUserName(t *testing.T) {
 			username: "",
 			wantErr:  false,
 		},
-		"greater than 32 character": {
-			username: "abcdefghijklmnopqrstuvwxyz7890123",
+		"greater than 255 character": {
+			username: "abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123",
 			wantErr:  true,
 		},
 		"hyphen in middle": {
@@ -46,7 +46,19 @@ func TestCheckUserName(t *testing.T) {
 			wantErr:  true,
 		},
 		"bash command": {
-			username: "$(env)",
+			username: "user$(env)",
+			wantErr:  true,
+		},
+		"period starting": {
+			username: ".username",
+			wantErr:  true,
+		},
+		"period in middle": {
+			username: "user.name",
+			wantErr:  false,
+		},
+		"underscore starting": {
+			username: "_username",
 			wantErr:  true,
 		},
 	}

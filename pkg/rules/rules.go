@@ -29,10 +29,18 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
-// CheckUsername examines the provided username for validity based upon adduser(8).
-// A username is treated as optional. Implements validator.Func.
+// CheckUsername examines the provided username for validity based upon the
+// GitLab server requirements while observing potentially egregious unix
+// characters. A username is treated as optional. Implements validator.Func.
 func CheckUsername(v validator.FieldLevel) bool {
-	matched, _ := regexp.MatchString(`^([a-zA-Z0-9_-]{0,31})$`, v.Field().String())
+	if v.Field().String() == "" {
+		return true
+	}
+
+	matched, _ := regexp.MatchString(
+		`^([a-zA-Z0-9][a-zA-Z0-9._-]{0,254})$`,
+		v.Field().String(),
+	)
 	return matched
 }
 
