@@ -318,7 +318,7 @@ cleanup-missing-directories:
   result_parse:
     regex:
       output:
-        regex: 'no such file or directory'
+        regex: 'file does not exist'
         action: store_true
   result_evaluate:
     result: 'output'

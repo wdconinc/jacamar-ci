@@ -3,7 +3,6 @@
 package augmenter
 
 import (
-	"fmt"
 	"io/ioutil"
 	"os"
 	"path/filepath"
@@ -232,25 +231,13 @@ func artifactsExportToken(s string) string {
 // rule but remain distinct to support distinct workflows that come with
 // executing CI on a behalf of a user.
 func CreateGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger) error {
-	gitFP := gitAskpassFile(env)
-	credFolder := strings.TrimSuffix(gitFP, "/pass")
-
-	// Create the missing folders, os.Stat ran by function.
-	if err := os.MkdirAll(credFolder, usertools.FilePermissions); err != nil {
-		return err
+	file := gitAskpassFile(env)
+	err := usertools.GitPassCreation(file, env.RequiredEnv.JobToken)
+	if err == nil && envparser.GitTrace() {
+		msg.Stdout("GIT_ASKPASS script created created: %s", file)
 	}
 
-	gitContents := fmt.Sprintf("#!/usr/bin/env bash\n\nbuiltin echo %s\n", env.RequiredEnv.JobToken)
-
-	if err := usertools.CreateScript(gitFP, gitContents); err != nil {
-		return err
-	}
-
-	if envparser.GitTrace() {
-		msg.Stdout("GIT_ASKPASS script created created: %s", gitFP)
-	}
-
-	return nil
+	return err
 }
 
 // CleanupGitAskpass removes the previously creates GIT_ASKPASS related script. Any error
