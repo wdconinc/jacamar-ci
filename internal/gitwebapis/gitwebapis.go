@@ -11,8 +11,7 @@ import (
 )
 
 const (
-	get  = "GET"
-	post = "POST"
+	get = "GET"
 )
 
 var (
@@ -28,8 +27,6 @@ type httpClient interface {
 }
 
 type Client interface {
-	// PostBody make POST request to target URL, any supplied headers will be set.
-	PostBody(string, map[string]string, io.Reader) error
 	// NoAuthGetJSON make GET request to target URL, response unmarshalled into interface.
 	NoAuthGetJSON(string, interface{}) error
 	// GetJSON make GET request to target URL, response unmarshalled into interface,
@@ -41,23 +38,6 @@ func DefaultClient() Client {
 	return clientManager{
 		web: &http.Client{Timeout: defaultTimeout},
 	}
-}
-
-func (cm clientManager) PostBody(tarURL string, headers map[string]string, body io.Reader) error {
-	ctx, cancel := context.WithTimeout(context.Background(), defaultTimeout)
-	defer cancel()
-
-	resp, err := cm.makeRequest(ctx, tarURL, post, headers, body)
-	if err != nil {
-		return err
-	}
-	defer safeClose(resp)
-
-	if resp.StatusCode != http.StatusCreated {
-		return invalidReq(resp)
-	}
-
-	return nil
 }
 
 func (cm clientManager) NoAuthGetJSON(tarURL string, v interface{}) error {

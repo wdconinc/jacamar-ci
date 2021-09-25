@@ -63,61 +63,6 @@ func createMockClient(
 	return m
 }
 
-func Test_clientManager_PostBody(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	reqErr := mock_gitwebapis.NewMockhttpClient(ctrl)
-	reqErr.EXPECT().Do(gomock.Any()).Return(nil, errors.New("error message"))
-
-	tests := map[string]webTest{
-		"successfully created (201)": {
-			tarURL:     "https://example.com",
-			body:       nil,
-			mockClient: createMockClient(ctrl, "", "201 Created", http.StatusCreated),
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"request error": {
-			tarURL:     "https://example.com",
-			body:       nil,
-			mockClient: reqErr,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to complete http request: error message")
-			},
-		},
-		"bad request (400)": {
-			tarURL:     "https://example.com",
-			body:       nil,
-			mockClient: createMockClient(ctrl, `{"error":"400 Bad Request"}`, "400 Bad Request", http.StatusBadRequest),
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid response (400) received from http request: {\"error\":\"400 Bad Request\"}")
-			},
-		},
-		"server error (500), empty response": {
-			tarURL:     "https://example.com",
-			body:       nil,
-			mockClient: createMockClient(ctrl, "", "500 Internal Server Error", http.StatusInternalServerError),
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid response (500) received from http request")
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			err := clientManager{
-				web: tt.mockClient,
-			}.PostBody(tt.tarURL, tt.headers, tt.body)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
-}
-
 func Test_clientManager_NoAuthGetJSON(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
