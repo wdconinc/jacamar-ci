@@ -24,10 +24,6 @@ func Run(c arguments.ConcreteArgs) {
 	switch {
 	case c.EnvCmd != nil:
 		err = envIdentifications(*c.EnvCmd, msg)
-	case c.ReportGitLabCmd != nil:
-		err = reportGitLabStatus(*c.ReportGitLabCmd, msg)
-	case c.ReportGitHubCmd != nil:
-		err = reportGitHubStatus(*c.ReportGitHubCmd, msg)
 	default:
 		return
 	}

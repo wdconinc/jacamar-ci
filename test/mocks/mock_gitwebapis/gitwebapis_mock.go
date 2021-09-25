@@ -6,7 +6,6 @@ package mock_gitwebapis
 
 import (
 	gomock "github.com/golang/mock/gomock"
-	io "io"
 	http "net/http"
 	reflect "reflect"
 )
@@ -70,20 +69,6 @@ func NewMockClient(ctrl *gomock.Controller) *MockClient {
 // EXPECT returns an object that allows the caller to indicate expected use
 func (m *MockClient) EXPECT() *MockClientMockRecorder {
 	return m.recorder
-}
-
-// PostBody mocks base method
-func (m *MockClient) PostBody(arg0 string, arg1 map[string]string, arg2 io.Reader) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PostBody", arg0, arg1, arg2)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// PostBody indicates an expected call of PostBody
-func (mr *MockClientMockRecorder) PostBody(arg0, arg1, arg2 interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PostBody", reflect.TypeOf((*MockClient)(nil).PostBody), arg0, arg1, arg2)
 }
 
 // NoAuthGetJSON mocks base method

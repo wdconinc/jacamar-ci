@@ -1,5 +1,3 @@
-// +build linux
-
 // Package seccomp for managing Jacamar's bindings for libseccomp.
 package seccomp
 

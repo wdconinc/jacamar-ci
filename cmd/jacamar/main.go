@@ -20,9 +20,7 @@ type args struct {
 	Cleanup *arguments.CleanupCmd `arg:"subcommand:cleanup" help:"Execute the cleanup stage (cleanup_exec)"`
 
 	// Additionally supported sub-commands (utils)
-	Env          *arguments.EnvCmd          `arg:"subcommand:env" help:"Programmatic support for retrieving and resolving variables in a user's remote environment (for use with --no-auth only)."`
-	ReportGitLab *arguments.ReportGitLabCmd `arg:"subcommand:report-gitlab" help:"Manually report build status to GitLab for the current commit."`
-	ReportGitHub *arguments.ReportGitHubCmd `arg:"subcommand:report-github" help:"Manually report build status to GitHub for the current commit."`
+	Env *arguments.EnvCmd `arg:"subcommand:env" help:"Programmatic support for retrieving and resolving variables in a user's remote environment (for use with --no-auth only)."`
 
 	// Argument flags
 	NoAuth bool `arg:"-n, --no-auth" help:"Skip all authorization level functionality (controlled via the [auth] table in configuration). This is only advised if either downscoping has already occurred or jobs are meant to execute under the runner user."`
@@ -37,14 +35,12 @@ func main() {
 	arg.MustParse(&op)
 
 	concrete := arguments.ConcreteArgs{
-		Config:          op.Config,
-		Prepare:         op.Prepare,
-		Run:             op.Run,
-		Cleanup:         op.Cleanup,
-		EnvCmd:          op.Env,
-		ReportGitLabCmd: op.ReportGitLab,
-		ReportGitHubCmd: op.ReportGitHub,
-		NoAuth:          op.NoAuth,
+		Config:  op.Config,
+		Prepare: op.Prepare,
+		Run:     op.Run,
+		Cleanup: op.Cleanup,
+		EnvCmd:  op.Env,
+		NoAuth:  op.NoAuth,
 	}
 
 	utils.Run(concrete)
