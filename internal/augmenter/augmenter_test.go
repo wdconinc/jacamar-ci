@@ -2,7 +2,6 @@ package augmenter
 
 import (
 	"bytes"
-	"io/ioutil"
 	"os"
 	"os/exec"
 	"regexp"
@@ -36,7 +35,7 @@ type rTests struct {
 func TestRules_JobScript(t *testing.T) {
 	tests := map[string]rTests{
 		"nonexistent filepath provided": {
-			filepath: "/file/does/not/exist",
+			filepath: t.TempDir() + "/file.missing",
 			stage:    "prepare_script",
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
@@ -268,7 +267,7 @@ exit 0
 func Test_openScript(t *testing.T) {
 	tests := map[string]rTests{
 		"nonexistent filepath provided": {
-			filepath: "/file/does/not/exist",
+			filepath: t.TempDir() + "/file.missing",
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
@@ -310,8 +309,7 @@ func TestCreateGitAskpass(t *testing.T) {
 	msg := mock_logging.NewMockMessenger(ctrl)
 	msg.EXPECT().Stdout("GIT_ASKPASS script created created: %s", gomock.Any()).AnyTimes()
 
-	tempDir, err := ioutil.TempDir(t.TempDir(), "gitaskpass")
-	assert.NoError(t, err)
+	tempDir := t.TempDir()
 	_ = os.Mkdir(tempDir+"/.credentials", 0700)
 
 	tests := map[string]rTests{

@@ -1,10 +1,16 @@
-// Package usertools is a generic catch-all package for Jacamar CI that is meant to support
-// any range of functionality requires by CI user level job interaction, across multiple other
-// internal run mechanisms and executors.
+// Package usertools is a generic catch-all for Jacamar CI that is meant to support any range
+// of functionality required by CI jobs within userspace. This primarily entails the creation
+// and management of the user's directories/files and the strict adherence to permission
+// requirements. All actions are designed for the downscoped target user and do not strictly
+// support use cases involving a privileged user via the jacamar-auth application.
 package usertools
 
 import (
+	"errors"
+	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 )
@@ -12,8 +18,11 @@ import (
 const (
 	// FilePermissions for any file/directory created.
 	FilePermissions = 0700
-	// FileUmask is the require Umask that must be used to all directory creation.
+	// FileUmask is the Umask user for directory creation.
 	FileUmask = 077
+
+	rwPermissions = 0600
+	gitAsk        = "#!/usr/bin/env bash\n\nbuiltin echo %s\n"
 )
 
 // PreCleanupVerification is targeted to support ensuring the minimum possible user
@@ -28,29 +37,44 @@ func PreCleanupVerification(au authuser.Authorized) error {
 		usrCtx.ScriptDir,
 	}
 
-	for _, d := range directories {
-		if err := verifyBasePermissions(d); err != nil {
+	for _, path := range directories {
+		dir, err := identifyDirectory(path)
+		if err != nil {
 			return err
 		}
 
-		// The verifyBasePermissions() will return a nil if a directory doesn't
-		// exist. In our case we will want to generate an error.
-		_, err := os.Stat(d)
-		if err != nil && os.IsNotExist(err) {
+		if err = dir.preCleanupWF(); err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 
-// CreateScript generates a script with the specified content and 700 permissions.
-func CreateScript(filepath, contents string) error {
-	return generateFile(filepath, contents, FilePermissions)
+func (d dirInfo) preCleanupWF() error {
+	if err := d.verifyBasePermissions(); err != nil {
+		return err
+	}
+
+	// The verifyBasePermissions() will return a nil if a directory doesn't
+	// exist. In our case we will want to generate an error.
+	if d.notFound {
+		return fmt.Errorf("%w: %s", os.ErrNotExist, d.path)
+	}
+
+	return nil
 }
 
-// CreateFile generates a file with the specified content and 600 permissions.
-func CreateFile(filepath, contents string) error {
-	return generateFile(filepath, contents, 0600)
+// CreateScript generates a script with the specified contents and 700 permissions.
+// Lack of contents or invalid paths will result in an error.
+func CreateScript(path, contents string) error {
+	return generateFile(filepath.Clean(path), contents, FilePermissions)
+}
+
+// CreateFile generates a file with the specified contents and 600 permissions.
+// Lack of contents or invalid paths will result in an error.
+func CreateFile(path, contents string) error {
+	return generateFile(filepath.Clean(path), contents, rwPermissions)
 }
 
 func generateFile(filepath, contents string, perm os.FileMode) error {
@@ -59,7 +83,7 @@ func generateFile(filepath, contents string, perm os.FileMode) error {
 		return err
 	}
 
-	_, err = file.WriteString(contents)
+	err = writeContents(file, contents)
 	if err != nil {
 		_ = file.Close()
 		return err
@@ -69,4 +93,33 @@ func generateFile(filepath, contents string, perm os.FileMode) error {
 	_ = os.Chmod(filepath, perm)
 
 	return file.Close()
+}
+
+func writeContents(f *os.File, contents string) error {
+	if contents == "" {
+		return errors.New("no contents detected for file creation")
+	}
+	_, err := f.WriteString(contents)
+
+	return err
+}
+
+// GitPassCreation maintains the folder and script creation for a CI job's
+// GIT_ASKPASS script. A valid CI_JOB_TOKEN and the full path to the script
+// must be provided.
+func GitPassCreation(path, token string) (err error) {
+	path = filepath.Clean(path)
+
+	i := strings.LastIndex(path, "/")
+	if i == -1 {
+		// Unlikely, just avoid unexpected issues causes in manipulation.
+		return errors.New("invalid file path provided for script")
+	}
+
+	err = os.MkdirAll(path[:i], FilePermissions)
+	if err != nil {
+		return
+	}
+
+	return CreateScript(path, fmt.Sprintf(gitAsk, token))
 }

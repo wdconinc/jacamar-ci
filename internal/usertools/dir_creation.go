@@ -11,8 +11,17 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 )
 
+type dirInfo struct {
+	path     string
+	notFound bool
+	info     os.FileInfo
+}
+
 // CreateDirectories manages the CI directory creation process for a validated user
-// and target directory structures.
+// and target directory structures. This should only be initiated after the user
+// authorization process has been completed successfully and all user context can be
+// trusted. The creation process will enforce strict directory permission and ownership
+// criteria on all directories (base, builds cache, and script) against the current user.
 func CreateDirectories(au authuser.Authorized) error {
 	usrCtx := au.CIUser()
 	directories := []string{
@@ -22,13 +31,18 @@ func CreateDirectories(au authuser.Authorized) error {
 		usrCtx.ScriptDir,
 	}
 
-	for _, dir := range directories {
-		// It is worth verifying the permissions for each and every directory
-		// to account for potential
-		if err := verifyBasePermissions(dir); err != nil {
+	for _, path := range directories {
+		dir, err := identifyDirectory(path)
+		if err != nil {
 			return err
 		}
-		if err := mkdir(dir); err != nil {
+
+		// It is worth verifying the permissions for each and every directory
+		// to account for potential
+		if err = dir.verifyBasePermissions(); err != nil {
+			return err
+		}
+		if err = dir.mkdir(); err != nil {
 			return err
 		}
 	}
@@ -36,19 +50,33 @@ func CreateDirectories(au authuser.Authorized) error {
 	return nil
 }
 
+func identifyDirectory(path string) (dirInfo, error) {
+	if path == "" {
+		return dirInfo{}, errors.New("no base directory defined, verify runner configuration")
+	}
+
+	dir := dirInfo{
+		path: filepath.Clean(path),
+	}
+
+	info, err := os.Stat(dir.path)
+	if err != nil && !os.IsNotExist(err) {
+		return dir, fmt.Errorf("failed to identify target directory: %w", err)
+	} else if os.IsNotExist(err) {
+		dir.notFound = true
+	}
+	dir.info = info
+
+	return dir, nil
+}
+
 var curUserFactory = authuser.CurrentUser
 
 // verifyBasePermissions ensures that if an existing directory is found, permissions
-// and ownership are validated.
-func verifyBasePermissions(dir string) error {
-	if dir == "" {
-		return errors.New("no base directory defined, verify runner configuration")
-	}
-
-	info, err := os.Stat(dir)
-	if err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("failed to identify target directory creation status: %w", err)
-	} else if os.IsNotExist(err) {
+// and ownership are validated against the current user.
+func (d dirInfo) verifyBasePermissions() error {
+	if d.notFound || d.info == nil {
+		// If the directory is not found we have nothing to verify.
 		return nil
 	}
 
@@ -58,28 +86,28 @@ func verifyBasePermissions(dir string) error {
 	}
 
 	uid, _ := strconv.Atoi(usr.Uid)
-	if info.Sys().(*syscall.Stat_t).Uid != uint32(uid) {
+	if d.info.Sys().(*syscall.Stat_t).Uid != uint32(uid) {
 		return fmt.Errorf(
 			"invalid ownership detected on directory %s, this must be manually addressed",
-			dir,
+			d.path,
 		)
 	}
 
 	// check that this is definitely a directory
-	if !info.IsDir() {
+	if !d.info.IsDir() {
 		return fmt.Errorf(
 			"%s is not a directory, this must be manually addressed",
-			dir,
+			d.path,
 		)
 	}
 
 	// check the lower 6 bits and fail if any are set
 	// the lower 6 bits represent group/world permissions (see https://pkg.go.dev/io/fs#FileMode)
-	if info.Mode()&0077 != 0 {
+	if d.info.Mode()&0077 != 0 {
 		return fmt.Errorf(
 			"invalid permissions detected on directory %s (%s), this must be manually addressed",
-			dir,
-			info.Mode().String(),
+			d.path,
+			d.info.Mode().String(),
 		)
 	}
 
@@ -87,13 +115,12 @@ func verifyBasePermissions(dir string) error {
 }
 
 // mkdir creates every directory provided with the package's defined dirPermissions.
-func mkdir(dir string) error {
-	syscall.Umask(FileUmask) // Enforce 0700 directory creation for user.
-
-	path := filepath.Clean(dir)
-	if err := os.MkdirAll(path, FilePermissions); err != nil {
+func (d dirInfo) mkdir() error {
+	if err := os.MkdirAll(d.path, FilePermissions); err != nil {
 		return err
 	}
 
-	return nil
+	// Enforce 0700 directory creation for user in case there are conflicts
+	// with umask or other system defaults.
+	return os.Chmod(d.path, FilePermissions)
 }
