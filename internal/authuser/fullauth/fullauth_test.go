@@ -29,6 +29,7 @@ type authTests struct {
 	cfg     configure.Configurer
 	env     envparser.ExecutorEnv
 	factory Factory
+	jwt     gitlabjwt.Claims
 	u       *authuser.UserContext
 	valid   authuser.Validators
 

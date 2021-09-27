@@ -6,11 +6,12 @@ import (
 	"runtime"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -159,4 +160,92 @@ func TestUserContext_checkLists(t *testing.T) {
 		}.checkLists(u, currentUsr, jwt)
 		assert.Error(t, err)
 	})
+}
+
+func TestFactory_checkBotAccount(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	errMsg := mock_logging.NewMockMessenger(ctrl)
+	errMsg.EXPECT().Error("bot account token used for job, unsupported by runner").AnyTimes()
+
+	tests := map[string]authTests{
+		"none downscope type defined": {
+			factory: Factory{
+				Opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "none",
+					},
+				},
+			},
+			jwt: gitlabjwt.Claims{
+				UserLogin: "project_1_bot",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"allow bot account configured": {
+			factory: Factory{
+				Opt: configure.Options{
+					Auth: configure.Auth{
+						AllowBotAccounts: true,
+					},
+				},
+			},
+			jwt: gitlabjwt.Claims{
+				UserLogin: "project_1_bot",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"standard username encountered": {
+			jwt: gitlabjwt.Claims{
+				UserLogin: "project",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"project bot account encountered": {
+			factory: Factory{
+				Msg: errMsg,
+			},
+			jwt: gitlabjwt.Claims{
+				UserLogin: "project_123_bot",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
+		},
+		"group bot account encountered": {
+			factory: Factory{
+				Msg: errMsg,
+			},
+			jwt: gitlabjwt.Claims{
+				UserLogin: "group_123_bot1",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
+		},
+		"standard project bot account": {
+			jwt: gitlabjwt.Claims{
+				UserLogin: "project_bot",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			err := tt.factory.checkBotAccount(tt.jwt)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
 }

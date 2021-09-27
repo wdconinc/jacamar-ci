@@ -1,8 +1,10 @@
 package fullauth
 
 import (
+	"errors"
 	"fmt"
 	"os/user"
+	"regexp"
 	"strconv"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
@@ -84,6 +86,10 @@ func groupIDs(usr *user.User) (groups []uint32, err error) {
 }
 
 func (f Factory) validateUser(u *authuser.UserContext, jwt gitlabjwt.Claims) error {
+	if err := f.checkBotAccount(jwt); err != nil {
+		return err
+	}
+
 	// Establishing starting/known values. These can change over the course of authorization!
 	u.Username = jwt.UserLogin
 
@@ -105,6 +111,26 @@ func (f Factory) validateUser(u *authuser.UserContext, jwt gitlabjwt.Claims) err
 	}
 
 	return establishGroups(u)
+}
+
+// checkBotAccount verifies the JWT does not belong to a bot account, only if a
+// downscoping target is configured. Users will be warned of error if encountered.
+func (f Factory) checkBotAccount(jwt gitlabjwt.Claims) (err error) {
+	if f.Opt.Auth.AllowBotAccounts || f.Opt.Auth.Downscope == "none" {
+		// In these cases the use of a bot account does not present an issue
+		// in any authorization level workflows.
+		return
+	}
+
+	// Based upon GitLab documentation rules:
+	// https://docs.gitlab.com/ee/user/project/settings/project_access_tokens.html#project-bot-users
+	re := regexp.MustCompile(`(project|group)_([0-9][0-9]*)_bot([0-9]*)`)
+	if re.MatchString(jwt.UserLogin) {
+		err = errors.New("bot account token used for job, unsupported by runner")
+		f.Msg.Error(err.Error())
+	}
+
+	return
 }
 
 func (f Factory) processRunAs(u *authuser.UserContext, jwt gitlabjwt.Claims) error {
