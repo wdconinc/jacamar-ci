@@ -45,9 +45,11 @@ func Test_PreCleanupVerification(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
+	// create and verify functional directory structure
 	baseDir := t.TempDir() + "/ci-dir"
 	functional := mocksFunctional(ctrl, baseDir)
 	err := CreateDirectories(functional)
+	assert.DirExists(t, functional.CIUser().BaseDir)
 	assert.NoError(t, err, "create functional test directories")
 
 	tests := map[string]dirTests{

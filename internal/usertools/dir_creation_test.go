@@ -243,6 +243,9 @@ func Test_verifyBasePermissions(t *testing.T) {
 
 			err := tt.dir.verifyBasePermissions()
 
+			// reset factory
+			curUserFactory = authuser.CurrentUser
+
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
