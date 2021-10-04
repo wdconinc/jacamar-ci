@@ -111,12 +111,13 @@ func EstablishValidators(opt configure.Options, env envparser.ExecutorEnv) (Vali
 		return Validators{}, fmt.Errorf("failed to establish RunAs validator: %w", err)
 	}
 
+	jobJWT, err := gitlabjwt.Options{
+		JobID:     env.RequiredEnv.JobID,
+		TLSCAFile: opt.General.TLSCAFile,
+	}.NewValidator(env.RequiredEnv.CIJobJWT, env.RequiredEnv.ServerURL)
+
 	return Validators{
-		RunAs: rs,
-		JobJWT: gitlabjwt.Factory(
-			env.RequiredEnv.CIJobJWT,
-			env.RequiredEnv.JobID,
-			env.RequiredEnv.ServerURL,
-		),
-	}, nil
+		RunAs:  rs,
+		JobJWT: jobJWT,
+	}, err
 }
