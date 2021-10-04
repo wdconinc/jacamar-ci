@@ -36,7 +36,24 @@ type Client interface {
 
 func DefaultClient() Client {
 	return clientManager{
-		web: &http.Client{Timeout: defaultTimeout},
+		web: &http.Client{
+			Timeout: defaultTimeout,
+		},
+	}
+}
+
+func CustomClient(c *http.Client) Client {
+	if c == nil {
+		return DefaultClient()
+	}
+
+	if c.Timeout == 0 {
+		// disallow unspecified timeouts
+		c.Timeout = defaultTimeout
+	}
+
+	return clientManager{
+		web: c,
 	}
 }
 

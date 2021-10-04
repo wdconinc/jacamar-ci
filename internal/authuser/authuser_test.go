@@ -8,12 +8,12 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gitlabjwt"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gitlabjwt"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -116,6 +116,26 @@ func TestEstablishValidators(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Nil(t, got.RunAs, "RunAs validator")
 		assert.NotNil(t, got.JobJWT, "JWT validator")
+	})
+
+	t.Run("observer gitlabjwt factory errors", func(t *testing.T) {
+		runAsTst := configure.Options{
+			General: configure.General{
+				TLSCAFile: t.TempDir() + "/missing.crt",
+			},
+		}
+		stateEnv := envparser.ExecutorEnv{
+			RequiredEnv: envparser.RequiredEnv{
+				JobID:     "1",
+				ServerURL: "https://gitlab.example.com/",
+				CIJobJWT:  "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
+			},
+		}
+		_, err := authuser.EstablishValidators(runAsTst, stateEnv)
+		assert.Error(t, err)
+		if err != nil {
+			assert.Contains(t, err.Error(), "invalid TLS CA file supplied")
+		}
 	})
 }
 

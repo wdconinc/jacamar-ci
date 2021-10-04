@@ -6,11 +6,15 @@
 // Example code:
 //
 //      func VerifyJWT(encoded, jobID string) (gitlabjwt.Claims, error) {
-//          gj := gitlabjwt.Factory(
-//  			encoded,
-//	    		jobID,
-//		    	"https://gitlab.com",
-//		    )
+//          opt : = gitlabjwt.Options{
+//		            JobID: jobID,
+//                  TLSCAFile: "/dir/custom.crt",
+//          }
+//          valid, err := opt.NewValidator(encoded,	"https://gitlab.com")
+//          if err != nil {
+//              return gitlabjwt.Claims{}, err
+//          }
+//
 //			return gj.Parse()
 //      }
 //
@@ -18,11 +22,15 @@ package gitlabjwt
 
 import (
 	"crypto/rsa"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/ioutil"
 	"math/big"
+	"net/http"
 	"net/url"
 	"strings"
 
@@ -93,32 +101,40 @@ type job struct {
 	encoded string
 	jobID   string
 	jwksURL string
-	checkID bool
+	client  gitwebapis.Client
 }
 
-var (
-	client gitwebapis.Client
-	v      *validator.Validate
-)
+var v *validator.Validate
 
-// Factory generates a Validator for the environmentally supplied encoded JWT.
-// A trusted Job ID as well base server URL (https://gitlab.example.gov)\
-// must be supplied as it won't be verified. The jobID is used to ensure the
-// provided JWT aligns with a second source.
-func Factory(encoded, jobID, serverURL string) Validator {
-	j := factory(encoded, jobID, serverURL)
-	j.checkID = true
-	return j
+// Options offers optional configurations that can be used to influence the
+// Validator creation/workflows.
+type Options struct {
+	// JobID used to ensure the provided JWT aligns with a second source.
+	JobID string
+	// TLSCAFile file container necessary certificates for HTTPS communications.
+	TLSCAFile string
+
+	caCertPool *x509.CertPool
 }
 
-// TrustedFactory generates a Validator for the environmentally supplied encoded JWT.
-// No secondary validation (e.g., Job ID) is required since this JWT is either
-// trusted or supplied without any additional references.
-func TrustedFactory(encoded, serverURL string) Validator {
-	return factory(encoded, "", serverURL)
+// NewValidator generates a Validator for the supplied Client details coupled the encoded
+// JWT and target GitLab server URL.
+func (o Options) NewValidator(encoded, serverURL string) (Validator, error) {
+	if o.TLSCAFile != "" {
+		cf, err := ioutil.ReadFile(o.TLSCAFile)
+		if err != nil {
+			return nil, fmt.Errorf("invalid TLS CA file supplied: %w", err)
+		}
+
+		certPool := x509.NewCertPool()
+		certPool.AppendCertsFromPEM(cf)
+		o.caCertPool = certPool
+	}
+
+	return o.build(encoded, serverURL), nil
 }
 
-func factory(encoded, jobID, serverURL string) job {
+func (o Options) build(encoded, serverURL string) job {
 	u, _ := url.Parse(serverURL)
 	u.Path = strings.TrimRightFunc(u.Path, func(r rune) bool {
 		return r == '/'
@@ -126,9 +142,25 @@ func factory(encoded, jobID, serverURL string) job {
 
 	return job{
 		encoded: encoded,
-		jobID:   jobID,
+		jobID:   o.JobID,
 		jwksURL: u.String(),
+		client:  o.web(),
 	}
+}
+
+func (o Options) web() gitwebapis.Client {
+	if o.caCertPool != nil {
+		return gitwebapis.CustomClient(&http.Client{
+			Transport: &http.Transport{
+				TLSClientConfig: &tls.Config{
+					RootCAs:    o.caCertPool,
+					MinVersion: tls.VersionTLS12,
+				},
+			},
+		})
+	}
+
+	return gitwebapis.DefaultClient()
 }
 
 func (j job) Parse() (Claims, error) {
@@ -147,7 +179,7 @@ func (j job) Parse() (Claims, error) {
 
 func (j job) fetchKey(kid, alg string) (interface{}, error) {
 	jwks := WebKeySet{}
-	if err := client.NoAuthGetJSON(j.jwksURL, &jwks); err != nil {
+	if err := j.client.NoAuthGetJSON(j.jwksURL, &jwks); err != nil {
 		return nil, err
 	}
 	key := jwks.findFirstKey(kid)
@@ -179,7 +211,7 @@ func (j job) parseClaims(key interface{}) (jc Claims, err error) {
 	} else if jc == (Claims{}) {
 		return Claims{}, errors.New("failed to establish GitLabClaims from JWT")
 	}
-	if j.checkID && jc.JobID != j.jobID {
+	if j.jobID != "" && jc.JobID != j.jobID {
 		return Claims{}, errors.New("stolen JWT detected")
 	}
 	err = v.Struct(jc)
@@ -265,8 +297,6 @@ func (wk WebKey) establishRSA() (*rsa.PublicKey, error) {
 }
 
 func init() {
-	client = gitwebapis.DefaultClient()
-
 	v = validator.New()
 	_ = v.RegisterValidation("kid", rules.CheckKID)
 	_ = v.RegisterValidation("username", rules.CheckUsername)

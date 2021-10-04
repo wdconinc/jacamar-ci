@@ -4,7 +4,9 @@ import (
 	"crypto/rsa"
 	"encoding/json"
 	"errors"
+	"io/ioutil"
 	"math/big"
+	"os"
 	"strings"
 	"testing"
 
@@ -17,12 +19,14 @@ import (
 )
 
 type jwtTest struct {
-	client    gitwebapis.Client
-	key       *rsa.PublicKey
 	encoded   string
 	jobID     string
 	serverURL string
+	tlsFile   string
 	targetEnv map[string]string
+
+	client gitwebapis.Client
+	key    *rsa.PublicKey
 
 	assertError     func(*testing.T, error)
 	assertValidator func(*testing.T, Validator)
@@ -40,7 +44,13 @@ const (
 	hsJWT = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwiam9iX2lkIjoiMTIzIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZF91c2VyIiwiYXV0aF90b2tlbiI6InRvazNuIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.o4K2IPC77pcecydgIgPLb1fCYjMwSejkjeuGoNITx_Q"
 )
 
-func TestFactory(t *testing.T) {
+func TestOptions_NewValidator(t *testing.T) {
+	tlsFile := t.TempDir() + "/ca.file"
+	_ = ioutil.WriteFile(tlsFile, []byte(`-----BEGIN CERTIFICATE-----
+example...
+-----END CERTIFICATE-----
+`), 0700)
+
 	tests := map[string]jwtTest{
 		"properly formatted CI_JOB_JWT": {
 			jobID:     "1",
@@ -67,22 +77,7 @@ func TestFactory(t *testing.T) {
 				assert.Equal(t, "https://example.gov/gitlab/-/jwks", v.(job).jwksURL)
 			},
 		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			got := Factory(tt.encoded, tt.jobID, tt.serverURL)
-
-			if tt.assertValidator != nil {
-				tt.assertValidator(t, got)
-			}
-		})
-	}
-}
-
-func TestTrustedFactory(t *testing.T) {
-	tests := map[string]jwtTest{
-		"properly formatted CI_JOB_JWT": {
+		"no jobid properly formatted jwt": {
 			serverURL: "https://gitlab.example.gov/",
 			encoded:   "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
 			assertValidator: func(t *testing.T, v Validator) {
@@ -90,20 +85,33 @@ func TestTrustedFactory(t *testing.T) {
 				assert.Equal(t, "https://gitlab.example.gov/-/jwks", v.(job).jwksURL)
 			},
 		},
-		"server URL does not have backslash suffix": {
-			serverURL: "https://gitlab.example.gov",
+		"invalid tls file specified": {
+			tlsFile: t.TempDir() + "/no.crt",
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
+		},
+		"valid tls file": {
+			jobID:     "1",
+			serverURL: "https://gitlab.example.gov/",
 			encoded:   "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
+			tlsFile:   tlsFile,
 			assertValidator: func(t *testing.T, v Validator) {
 				assert.NotNil(t, v)
-				assert.Equal(t, "https://gitlab.example.gov/-/jwks", v.(job).jwksURL)
 			},
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got := TrustedFactory(tt.encoded, tt.serverURL)
+			got, err := Options{
+				JobID:     tt.jobID,
+				TLSCAFile: tt.tlsFile,
+			}.NewValidator(tt.encoded, tt.serverURL)
 
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
 			if tt.assertValidator != nil {
 				tt.assertValidator(t, got)
 			}
@@ -302,17 +310,12 @@ func Test_job_Parse(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			j := job{
+			got, err := job{
 				encoded: tt.encoded,
 				jobID:   tt.jobID,
 				jwksURL: tt.serverURL,
-				checkID: true,
-			}
-			if tt.client != nil {
-				client = tt.client
-			}
-
-			got, err := j.Parse()
+				client:  tt.client,
+			}.Parse()
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -421,7 +424,6 @@ func Test_job_parseClaims(t *testing.T) {
 			j := job{
 				encoded: tt.encoded,
 				jobID:   tt.jobID,
-				checkID: true,
 			}
 
 			got, err := j.parseClaims(tt.key)
@@ -539,4 +541,29 @@ func Test_exponent_UnmarshalJSON(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_Validator_GitLabJWT(t *testing.T) {
+	tlsFile := os.Getenv("CI_SERVER_TLS_CA_FILE")
+	encoded := os.Getenv("CI_JOB_JWT")
+	server := os.Getenv("CI_SERVER_URL")
+	jobID := os.Getenv("CI_JOB_ID")
+
+	if tlsFile == "" && encoded == "" && server == "" {
+		t.Skip("required CI env not found")
+	}
+
+	t.Run("test full workflow during GitLab CI", func(t *testing.T) {
+		got, err := Options{
+			JobID:     jobID,
+			TLSCAFile: tlsFile,
+		}.NewValidator(encoded, server)
+
+		assert.NoError(t, err)
+		if err == nil {
+			claims, err := got.Parse()
+			assert.NoError(t, err)
+			assert.Equal(t, jobID, claims.JobID)
+		}
+	})
 }

@@ -19,8 +19,9 @@ type webTest struct {
 	method  string
 	headers map[string]string
 	v       interface{}
-	body    io.Reader
 
+	httpC      *http.Client
+	body       io.Reader
 	mockClient httpClient
 
 	assertError     func(*testing.T, error)
@@ -41,10 +42,30 @@ func TestDefaultClient(t *testing.T) {
 	t.Run("enforce default client type", func(t *testing.T) {
 		got := DefaultClient()
 		assert.IsType(t, clientManager{}, got)
+		assert.Equal(t, defaultTimeout, got.(clientManager).web.(*http.Client).Timeout)
 	})
 	t.Run("10 second default timeout", func(t *testing.T) {
 		// time.Duration is not a valid constant.
 		assert.Equal(t, 10*time.Second, defaultTimeout)
+	})
+}
+
+func TestCustomClient(t *testing.T) {
+	t.Run("nil client provided", func(t *testing.T) {
+		got := CustomClient(nil)
+		assert.IsType(t, clientManager{}, got)
+	})
+	t.Run("custom client values observed", func(t *testing.T) {
+		got := CustomClient(&http.Client{
+			Transport: &http.Transport{
+				TLSHandshakeTimeout: 5 * time.Second,
+			},
+		})
+		assert.IsType(t, clientManager{}, got)
+		assert.Equal(t, defaultTimeout, got.(clientManager).web.(*http.Client).Timeout)
+		assert.Equal(t, 5*time.Second,
+			got.(clientManager).web.(*http.Client).Transport.(*http.Transport).TLSHandshakeTimeout,
+		)
 	})
 }
 

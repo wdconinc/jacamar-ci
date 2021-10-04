@@ -158,6 +158,7 @@ func init() {
 			RetainLogs:  true,
 			DataDir:     "/ecp",
 			KillTimeout: "30s",
+			TLSCAFile:   "/some/file.crt",
 		},
 		Auth: Auth{
 			Downscope:          "setuid",
