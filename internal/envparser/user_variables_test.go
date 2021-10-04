@@ -88,51 +88,6 @@ func TestGitTrace(t *testing.T) {
 	}
 }
 
-func Test_verifyJWTFormat(t *testing.T) {
-	tests := map[string]envTests{
-		// a present but blank CI_JOB_JWT should fail
-		"Blank CI_JOB_JWT": {
-			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + envkeys.CIJobJWT: "",
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "non-standard CI_JOB_JWT detected in environment, do not change this variable")
-			},
-		},
-		// see https://datatracker.ietf.org/doc/html/rfc7519#appendix-A.1 for valid encrypted JWT format
-		// gitlab jwts should be encoded and include header, payload, signature
-		"Valid CI_JOB_JWT": {
-			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + envkeys.CIJobJWT: validJWT,
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"Invalid CI_JOB_JWT": {
-			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + envkeys.CIJobJWT: "{\"jti\": \"c82eeb0c-5c6f-4a33-abf5-4c474b92b558\"}",
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "non-standard CI_JOB_JWT detected in environment, do not change this variable")
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
-
-			_, err := verifyJWTFormat()
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
-}
-
 func TestValidRunnerVersion(t *testing.T) {
 	tests := map[string]struct {
 		targetEnv map[string]string
