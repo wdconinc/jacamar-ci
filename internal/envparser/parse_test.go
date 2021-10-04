@@ -290,7 +290,10 @@ func TestFetcher(t *testing.T) {
 			},
 		},
 		"invalid CI_JOB_JWT specified": {
-			stateReq: true,
+			stateReq: false,
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{},
+			},
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
 				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
@@ -310,8 +313,54 @@ func TestFetcher(t *testing.T) {
 				assert.EqualError(
 					t,
 					err,
-					"non-standard CI_JOB_JWT detected in environment, do not change this variable",
+					"Key: 'RequiredEnv.CIJobJWT' Error:Field validation for 'CIJobJWT' failed on the 'jwt' tag",
 				)
+			},
+		},
+		"invalid CI_SERVER_URL specified": {
+			stateReq: false,
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
+				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
+				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
+				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
+				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
+				envkeys.UserEnvPrefix + "CI_SERVER_URL":         "gitlab.",
+				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				"TRUSTED_CI_CACHE_DIR":                          "/ci/cache",
+				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
+				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
+				"TEST_PATH":               "/usr/bin:/usr/sbin",
+				"BUILD_FAILURE_EXIT_CODE": "1",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(
+					t,
+					err,
+					"Key: 'RequiredEnv.ServerURL' Error:Field validation for 'ServerURL' failed on the 'url' tag",
+				)
+			},
+		},
+		"valid CI_SERVER_URL specified": {
+			stateReq: false,
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
+				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
+				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
+				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
+				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
+				envkeys.UserEnvPrefix + "CI_SERVER_URL":         "https://example.com/gitlab",
+				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				"TRUSTED_CI_CACHE_DIR":                          "/ci/cache",
+				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
+				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
+				"TEST_PATH":               "/usr/bin:/usr/sbin",
+				"BUILD_FAILURE_EXIT_CODE": "1",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 		},
 		"no JOB_RESPONSE_FILE found, config_exec": {

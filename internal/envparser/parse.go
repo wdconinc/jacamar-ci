@@ -1,5 +1,5 @@
 // Package envparser manages actions related to the retrieval and validation of key environment
-// variables used by the GitLab Runner in order to provide context to the custom executor driver.
+// variables used by the GitLab Runner in order to provide context to a custom executor driver.
 // The ideal scenario involves fetching the ExecutorEnv structure as early as possible during
 // the job's preparation phase. Any missing required variables can lead to unexpected failures that
 // should be avoided by strictly observing any error raised here.
@@ -23,30 +23,29 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
 )
 
-var v *validator.Validate
+var vv *validator.Validate
 
 const (
 	// UserVarTagName defines the structure tag used to identify the associated environment
 	// variable set by the runner.
 	UserVarTagName = "key"
 	// RequiredKey defines the structure tag indicating if an environment variable is
-	// required. This should be observed, jobs without required variables must be failed.
-	RequiredKey = "required"
-
-	regexpJWT       = `^[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]*$`
+	// required. This should be observed, jobs without required variable(s) must fail.
+	RequiredKey     = "required"
 	regexpRunnerVer = `(\d+)\.(\d+)\.(\d+)[a-zA-Z0-9.\-&_]{0,10}`
 )
 
 // RequiredEnv identifies variables from the CustomEnv for easy retrieval. During configuration
 // Jacamar-Auth take additional steps to validate all variables, so they can be trusted during
-// subsequent stages/processes.
+// subsequent stages/processes. Please note this validation does not ensure values will work, only
+// that they are sufficiently free of user influence and potentially malicious values.
 type RequiredEnv struct {
 	JobID        string `key:"CUSTOM_ENV_CI_JOB_ID"  validate:"number" required:"true"`
-	JobToken     string `key:"CUSTOM_ENV_CI_JOB_TOKEN"  validate:"authToken,max=64" required:"true"`
+	JobToken     string `key:"CUSTOM_ENV_CI_JOB_TOKEN"  validate:"authToken" required:"true"`
 	ConcurrentID string `key:"CUSTOM_ENV_CI_CONCURRENT_ID"  validate:"number,max=5" required:"true"`
-	RunnerShort  string `key:"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN"  validate:"authToken,len=8" required:"true"`
+	RunnerShort  string `key:"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN"  validate:"authToken" required:"true"`
 	ServerURL    string `key:"CUSTOM_ENV_CI_SERVER_URL" validate:"url" required:"true"`
-	CIJobJWT     string // Identified and validated separately.
+	CIJobJWT     string `key:"CUSTOM_ENV_CI_JOB_JWT" validate:"jwt" required:"true"`
 }
 
 // StatefulEnv maintains variables provided back to the runner during the configuration
@@ -70,15 +69,15 @@ type StatefulEnv struct {
 }
 
 // ExecutorEnv maintains a view of all environment variables that are necessary for the completion
-// of a CI job. Please note that all variables provided to the driver from the runner should
-// remain available throughout the duration of the process.
+// of a CI job. All variables provided to the driver from the runner should remain available
+// throughout the duration of the process.
 type ExecutorEnv struct {
 	RequiredEnv
 	StatefulEnv
 }
 
 // ExitCodes returns both the SYSTEM_FAILURE_EXIT_CODE (default: 2) and BUILD_FAILURE_EXIT_CODE
-// (default: 1 ) if defined by the custom executor. Uses default values if none found.
+// (default: 1) if defined by the custom executor. Uses default values if none found.
 func ExitCodes() (sysExit, buildExit int) {
 	var buildErr, sysErr error
 	ce := os.Environ()
@@ -186,7 +185,8 @@ func RetrieveScriptEnv() (string, error) {
 
 // Fetcher retrieves expected environment variables (required and stateful) and returns them via
 // the ExecutorEnv struct. If any missing variables are detected (that are deemed required) an
-// error message is returned.
+// error message is returned. In addition, a range of validation steps are preformed based upon
+// the CI stage, with expanded checks again the job response during config_exec.
 func Fetcher(
 	stateReq bool,
 	c arguments.ConcreteArgs,
@@ -197,9 +197,14 @@ func Fetcher(
 	if err = KeyVarMapping(&je.RequiredEnv, env); err != nil {
 		return
 	}
-	if err = (&je.RequiredEnv).override(opt); err != nil {
+	(&je.RequiredEnv).override(opt)
+
+	// Validate known values before continuing to manage response flow. This
+	// may duplicate some efforts of integrating the response file.
+	if err = vv.Struct(&je.RequiredEnv); err != nil {
 		return
 	}
+
 	if err = responseFlow(je.RequiredEnv, c, opt); err != nil {
 		return
 	}
@@ -230,15 +235,10 @@ func envMap() map[string]string {
 	return m
 }
 
-func (r *RequiredEnv) override(opt configure.Options) error {
+func (r *RequiredEnv) override(opt configure.Options) {
 	if opt.General.GitLabServer != "" {
 		r.ServerURL = opt.General.GitLabServer
 	}
-
-	encoded, err := verifyJWTFormat()
-	r.CIJobJWT = encoded
-
-	return err
 }
 
 // KeyVarMapping maps the expected key (struct tag UserVarTagName) to the
@@ -282,9 +282,9 @@ func KeyVarMapping(i interface{}, env map[string]string) error {
 }
 
 func init() {
-	v = validator.New()
-	_ = v.RegisterValidation("directory", rules.CheckDirectory)
-	_ = v.RegisterValidation("gitlabToken", rules.CheckGitLabToken)
-	_ = v.RegisterValidation("authToken", rules.CheckAuthToken)
-	_ = v.RegisterValidation("jwt", rules.CheckJWT)
+	vv = validator.New()
+	_ = vv.RegisterValidation("directory", rules.CheckDirectory)
+	_ = vv.RegisterValidation("gitlabToken", rules.CheckGitLabToken)
+	_ = vv.RegisterValidation("authToken", rules.CheckAuthToken)
+	_ = vv.RegisterValidation("jwt", rules.CheckJWT)
 }

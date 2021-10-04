@@ -75,7 +75,7 @@ func ValidateDirectory(dir string) (err error) {
 		Dir: dir,
 	}
 
-	if err = v.Struct(&params); err != nil {
+	if err = vv.Struct(&params); err != nil {
 		err = errors.New("invalid directory provided")
 	}
 
@@ -94,21 +94,4 @@ func findDir(tarDir string) (dir string, found bool, err error) {
 	}
 
 	return
-}
-
-// verifyJWTFormat checks the encoded JWT against regular expression and
-// returns if conditions meet.
-func verifyJWTFormat() (string, error) {
-	encoded, found := os.LookupEnv(envkeys.UserEnvPrefix + envkeys.CIJobJWT)
-	// JWT is not required in all cases, when required and not present
-	// it'll fail later with a more helpful error message.
-	if found {
-		re := regexp.MustCompile(regexpJWT)
-		if !re.MatchString(encoded) {
-			return "", errors.New(
-				"non-standard CI_JOB_JWT detected in environment, do not change this variable",
-			)
-		}
-	}
-	return encoded, nil
 }

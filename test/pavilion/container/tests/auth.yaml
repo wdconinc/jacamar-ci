@@ -573,7 +573,7 @@ prepare-failed-jwt:
   result_parse:
     regex:
       error_msg:
-        regex: 'non-standard CI_JOB_JWT detected in environment'
+        regex: "missing required environment variable CUSTOM_ENV_CI_JOB_JWT"
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
