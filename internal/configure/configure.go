@@ -121,6 +121,10 @@ type Auth struct {
 	// RootDirCreation indicates if the trusted root level directory (e.g. 0700 permissions)
 	// will be created and chown called.
 	RootDirCreation bool `toml:"root_dir_creation"`
+	// AllowBotAccounts indicates if project/group bot accounts (e.g., project_{number}_bot)
+	// should be allowed in downscoping workflows. By default, encountering these results
+	// in job failure if a valid downscoping method is defined.
+	AllowBotAccounts bool `toml:"allow_bot_accounts"`
 
 	Logging Logging `toml:"logging"`
 	Seccomp Seccomp `toml:"seccomp"`
