@@ -2,15 +2,11 @@ package preparations
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"reflect"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
@@ -35,15 +31,6 @@ func ConfigExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit f
 	if err != nil {
 		errMsg := fmt.Sprintf("unable to construct job configuration payload: %s", err.Error())
 		StdError(c, errMsg, ae.Msg, exit)
-	}
-
-	if ae.Cfg.General().VariableDataDir && strings.Contains(ae.Auth.CIUser().BaseDir, "$") {
-		// Admin defined variable data_dir need resolved.
-		js, err = expandBaseDir(ae, js)
-		if err != nil {
-			errMsg := fmt.Sprintf("error encountered expanding data_dir: %s", err.Error())
-			StdError(c, errMsg, ae.Msg, exit)
-		}
 	}
 
 	ae.Msg.Stdout(js) // Print configuration.
@@ -112,48 +99,4 @@ func buildState(ae *executors.AbstractExecutor) (map[string]string, error) {
 	}
 
 	return env, nil
-}
-
-var envCmdr func(*executors.AbstractExecutor, string) (command.Commander, error)
-
-// expandBaseDir resolves last minute modifications to the encoded javascript prior
-// to reporting. Errors encountered in the operations must be observed as a failed job.
-func expandBaseDir(ae *executors.AbstractExecutor, js string) (string, error) {
-	dataDir := filepath.Clean(strings.TrimSpace(ae.Cfg.General().DataDir))
-
-	cmdr, err := envCmdr(ae, dataDir)
-	if err != nil {
-		return "", err
-	}
-
-	out, err := cmdr.ReturnOutput("")
-	if err != nil {
-		return "", fmt.Errorf("encountered during command execution: %w", err)
-	}
-
-	out = filepath.Clean(strings.TrimSpace(out))
-	if err = checkDirectory(out, dataDir); err != nil {
-		return "", err
-	}
-
-	js = strings.ReplaceAll(js, dataDir, out)
-
-	return js, nil
-}
-
-func checkDirectory(expandedDir, dataDir string) (err error) {
-	if err = envparser.ValidateDirectory(expandedDir); err != nil {
-		return err
-	}
-
-	// Basic check again egregious error in which no variable(s)
-	// had been properly expanded by the user environment.
-	unExpanded := os.Expand(dataDir, func(s string) string {
-		return ""
-	})
-	if unExpanded == expandedDir {
-		err = errors.New("unexpanded variable detected")
-	}
-
-	return err
 }

@@ -230,20 +230,6 @@ func nonAuthLevel(absCmdr *command.AbstractCommander, ae *executors.AbstractExec
 	return factory.CreateBaseShell(ae.Auth.CIUser().HomeDir)
 }
 
-func buildEnvCmdr(ae *executors.AbstractExecutor, dir string) (command.Commander, error) {
-	absCmdr := command.NewAbsCmdr(ae.Runner.RequestContext(), ae.Cfg.General(), ae.Msg)
-	envC := arguments.ConcreteArgs{
-		EnvCmd: &arguments.EnvCmd{
-			Input: dir,
-		},
-	}
-
-	return authorizationLevel(absCmdr, ae, envC)
-}
-
 func init() {
-	// Establish default function used for building 'jacamar env ...' command. Flexibility will
-	// be required in the future to support alternative workflows.
-	envCmdr = buildEnvCmdr
 	estValid = authuser.EstablishValidators
 }

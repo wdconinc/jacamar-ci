@@ -2,8 +2,6 @@ series:
   su-config-exec:
     tests:
       - su.config-setuid-valid
-      - su.config-variable-dir
-      - su.config-variable-invalid
 
   su-prepare-exec:
     depends_on: ['su-config-exec']

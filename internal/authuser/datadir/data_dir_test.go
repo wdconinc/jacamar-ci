@@ -7,15 +7,14 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
-	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type dirTest struct {
@@ -261,19 +260,31 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			req:    testRedEnv,
 			claims: testRedClaims,
 			msg:    noMsg,
-			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
-				assert.Equal(
-					t, "$TEST/something/user", u.BaseDir,
-					"UserContext - baseDir",
-				)
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unsupported configuration, variable_data_dir no longer supported")
 			},
-			assertError: tst.AssertNoError,
 		},
-		"variable data directory found with root creation": {
+		"variable data directory enabled": {
 			user: testContext,
 			cfg: configure.Options{
 				General: configure.General{
-					DataDir: "$TEST/something",
+					DataDir:         "$TEST/something",
+					VariableDataDir: true,
+				},
+				Auth: configure.Auth{},
+			},
+			req:    testRedEnv,
+			claims: testRedClaims,
+			msg:    noMsg,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unsupported configuration, variable_data_dir no longer supported")
+			},
+		},
+		"unresolved admin directory with root creation": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir: "/ci/$USER",
 				},
 				Auth: configure.Auth{
 					RootDirCreation: true,
@@ -284,20 +295,6 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			msg:    noMsg,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "unsupported configuration, root_dir_creation cannot be used with variable builds")
-			},
-		},
-		"variable data directory found without enabling": {
-			user: testContext,
-			cfg: configure.Options{
-				General: configure.General{
-					DataDir: "$TEST/something",
-				},
-			},
-			req:    testRedEnv,
-			claims: testRedClaims,
-			msg:    noMsg,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unsupported configuration, variable_data_dir must be enabled for variable builds")
 			},
 		},
 		"custom build directory with root creation": {

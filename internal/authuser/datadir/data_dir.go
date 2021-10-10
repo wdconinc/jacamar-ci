@@ -1,6 +1,6 @@
 // Package datadir maintains procedures for establishing core directory structures
 // the meet CI job requirements. No folders will be created or permissions verified
-// through these processes.
+// during this process.
 package datadir
 
 import (
@@ -21,9 +21,7 @@ import (
 // BuildsDir, CacheDir, and ScriptDir), returning an error if encountered. A fully
 // validated local user context (Unix username and home directory) is required before
 // invoking this method. No directories are created as part of this process and variables
-// (with the exclusion of $HOME) will not be resolved. In cases where variable data
-// directories are enabled it remains the responsibility of the caller to resolve these
-// through separate mechanisms.
+// (with the exclusion of $HOME) will not be resolved and will result in errors.
 func IdentifyDirectories(
 	u *authuser.UserContext,
 	opt configure.Options,
@@ -124,17 +122,16 @@ func zeroPadConcurrent(req envparser.RequiredEnv) string {
 }
 
 func variableDirRules(opt configure.Options, dataDir string) error {
-	if strings.Contains(dataDir, "$") {
-		if opt.Auth.RootDirCreation {
-			return errors.New(
-				"unsupported configuration, root_dir_creation cannot be used with variable builds",
-			)
-		}
-		if !opt.General.VariableDataDir {
-			return errors.New(
-				"unsupported configuration, variable_data_dir must be enabled for variable builds",
-			)
-		}
+	if opt.General.VariableDataDir {
+		return errors.New("unsupported configuration, variable_data_dir no longer supported")
+	}
+
+	if opt.Auth.RootDirCreation && strings.Contains(dataDir, "$") {
+		// This only catches potentially unresolved variables in an
+		// administratively defined configuration.
+		return errors.New(
+			"unsupported configuration, root_dir_creation cannot be used with variable builds",
+		)
 	}
 
 	return nil

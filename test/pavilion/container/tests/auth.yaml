@@ -391,46 +391,6 @@ config-failed-jwt:
   result_evaluate:
     result: 'error_msg and return_value == 2'
 
-config-variable-dir:
-  inherits_from: _cfg-env
-  summary: Configure and expand a variable data_dir defined in /etc/profile.
-  run:
-    cmds:
-      - 'echo "export MY_GPFS_DIR=/jacamar-ci" >> /etc/profile'
-      - 'jacamar-auth -u config --configuration {{configs}}/auth/var_dir_setuid.toml'
-  result_parse:
-    regex:
-      username:
-        regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
-        action: store_true
-      base_dir:
-        regex: '"JACAMAR_CI_BASE_DIR":"/jacamar-ci/.ci/user"'
-        action: store_true
-      builds_dir:
-        regex: '"builds_dir":"/jacamar-ci/.ci/user/builds/token123/000"'
-        action: store_true
-      cache_dir:
-        regex: '"cache_dir":"/jacamar-ci/.ci/user/cache"'
-        action: store_true
-  result_evaluate:
-    result: 'username and base_dir and builds_dir and cache_dir'
-
-config-variable-invalid:
-  inherits_from: _cfg-env
-  summary: Configure and expand a variable data_dir overriden by user.
-  run:
-    cmds:
-      - 'echo "export TEST_GPFS_DIR=/jacamar-ci" >> /etc/profile'
-      - 'echo "export TEST_GPFS_DIR=example" >> /home/user/.profile'
-      - 'jacamar-auth -u config --configuration {{configs}}/auth/var_dir_override.toml'
-  result_parse:
-    regex:
-      error_msg:
-        regex: 'error encountered expanding data_dir'
-        action: store_true
-  result_evaluate:
-    result: 'error_msg and return_value == 2'
-
 config-root-dir-creation:
   inherits_from: _cfg-env
   summary: Load a basic valid configuration with a setuid run mechanism and root directory creation.

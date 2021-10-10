@@ -3,7 +3,6 @@ package command
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -170,8 +169,6 @@ func JacamarCmd(auth configure.Auth, c arguments.ConcreteArgs) (string, []string
 		args = []string{"--no-auth", "run", "env-script", c.Run.Stage}
 	case c.Cleanup != nil:
 		args = []string{"--no-auth", "cleanup", "--configuration", c.Cleanup.Configuration}
-	case c.EnvCmd != nil:
-		args = []string{"--no-auth", "env", fmt.Sprintf("'%s'", c.EnvCmd.Input)}
 	}
 
 	return cmd.String(), args
