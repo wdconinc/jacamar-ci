@@ -142,7 +142,7 @@ func TestJobContext(t *testing.T) {
 		"config_exec - valid configuration and environment": {
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{
-					Configuration: "../../../test/testdata/valid_exec_config.toml",
+					Configuration: "../../../test/testdata/configs/valid_exec.toml",
 				},
 			},
 			targetEnv: workingContext,

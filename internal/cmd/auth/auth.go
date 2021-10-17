@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/sirupsen/logrus"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
@@ -157,6 +159,8 @@ func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 }
 
 func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
+	cleanupCfgCheck(ae.SysLog, ae.Msg, c.Cleanup.Configuration)
+
 	if err := ae.Runner.PipeOutput(""); err != nil {
 		errMsg := fmt.Sprintf("Error executing cleanup_exec: %s", err.Error())
 		ae.SysLog.Debug(errMsg)
@@ -201,6 +205,27 @@ func exitPanic(c arguments.ConcreteArgs, msg logging.Messenger) {
 		err := fmt.Errorf("panic encountered: %v", r)
 		errorhandling.MessageError(c, msg, errorhandling.NewPanicError(err))
 		sysExit()
+	}
+}
+
+// cleanupCfgCheck supports additional verification of the supplied configuration file
+// during the config_exec stage. Potential errors are reported/logged for potential
+// administrative review.
+func cleanupCfgCheck(logger *logrus.Entry, msg logging.Messenger, file string) {
+	meta, _, err := configure.MetaOptions(file)
+	if err != nil {
+		// We can ignore errors as they are captured and shared elsewhere.
+		return
+	}
+
+	// warn/log of unrecognized keys
+	if len(meta.Undecoded()) > 0 {
+		m := fmt.Sprintf(
+			"unrecognized key(s) detected in configuration (%s)",
+			meta.Undecoded(),
+		)
+		msg.Stderr(m)
+		logger.Warn(m)
 	}
 }
 

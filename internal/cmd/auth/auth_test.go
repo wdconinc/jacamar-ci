@@ -2,11 +2,13 @@ package auth
 
 import (
 	"context"
+	"io/ioutil"
 	"os"
 	"os/user"
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
@@ -281,6 +283,37 @@ func Test_stagePrep(t *testing.T) {
 			sysExit = func() { return }
 
 			stagePrep(tt.c, tt.msg)
+		})
+	}
+}
+
+func Test_cleanupCfgCheck(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
+
+	missKey := mock_logging.NewMockMessenger(ctrl)
+	missKey.EXPECT().Stderr("unrecognized key(s) detected in configuration ([general.custom_data_dirs])")
+
+	tests := map[string]struct {
+		msg  logging.Messenger
+		file string
+	}{
+		"undecoded keys encountered": {
+			file: "../../../test/testdata/configs/invalid_decoder.toml",
+			msg:  missKey,
+		},
+		"valid auth": {
+			file: "../../test/testdata/configs/valid_auth.toml",
+			msg:  mock_logging.NewMockMessenger(ctrl),
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			cleanupCfgCheck(sysLog, tt.msg, tt.file)
 		})
 	}
 }

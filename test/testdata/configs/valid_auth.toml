@@ -24,6 +24,5 @@ root_dir_creation = true
 
 [batch]
 arguments_variable = ["FOO", "BAR"]
-accounting_logs = "/logs"
 command_delay = "30s"
 nfs_timeout = "1m"
