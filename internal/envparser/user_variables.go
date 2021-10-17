@@ -66,11 +66,11 @@ func SchedulerLogDir() (dir string, found bool, err error) {
 	return findDir(envkeys.UserEnvPrefix + envkeys.CopySchedulerLogs)
 }
 
-// ValidateDirectory ensures that proposed directory path meets Unix criteria and container
-// not potentially malicious values. The existence of the directory is not required.
+// ValidateDirectory ensures that proposed directory path meets Unix criteria and absolute.
+// The existence of the directory is not required.
 func ValidateDirectory(dir string) (err error) {
 	params := struct {
-		Dir string `validate:"directory"`
+		Dir string `validate:"qualifiedDir"`
 	}{
 		Dir: dir,
 	}

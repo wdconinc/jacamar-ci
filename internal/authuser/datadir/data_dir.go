@@ -6,6 +6,7 @@ package datadir
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -15,6 +16,10 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
+)
+
+const (
+	hiddenHomeDir = "/.jacamar-ci"
 )
 
 // IdentifyDirectories updates the appropriate directories in the UserContext (BaseDir,
@@ -28,7 +33,7 @@ func IdentifyDirectories(
 	req envparser.RequiredEnv,
 	jwt gitlabjwt.Claims,
 	msg logging.Messenger,
-) error {
+) (err error) {
 	if u.HomeDir == "" || u.Username == "" {
 		return fmt.Errorf("incomplete user context detected")
 	}
@@ -39,13 +44,19 @@ func IdentifyDirectories(
 		dataDir = u.DataDirOverride
 	}
 
+	if err = directoryRules(opt); err != nil {
+		return err
+	}
+
 	if dataDir == "$HOME" {
-		u.BaseDir = u.HomeDir + "/.jacamar-ci"
-	} else if dataDir != "" {
-		if err := variableDirRules(opt, dataDir); err != nil {
+		u.BaseDir = homeDir(u)
+	} else if strings.Contains(dataDir, "$") {
+		u.BaseDir, err = resolveDir(u, dataDir)
+		if err != nil {
 			return err
 		}
-		u.BaseDir = filepath.Clean(strings.TrimSpace(dataDir) + "/" + u.Username)
+	} else if dataDir != "" {
+		u.BaseDir = stdDir(u, dataDir)
 	} else {
 		// Missing upstream context for the defined (config.toml) build/cache directory.
 		return errors.New("unsupported configuration, data_dir must be defined")
@@ -56,14 +67,50 @@ func IdentifyDirectories(
 	u.ScriptDir = scriptDir(u.BaseDir, req, jwt)
 
 	if opt.General.CustomBuildDir {
+		customBuildsDir(u, req, msg)
+	}
+
+	return err
+}
+
+func directoryRules(opt configure.Options) error {
+	if opt.General.VariableDataDir {
+		return errors.New("unsupported configuration, variable_data_dir no longer supported")
+	}
+
+	if opt.General.CustomBuildDir {
 		// Root directory creation + custom directory not supported.
 		if opt.Auth.RootDirCreation {
 			return errors.New("unsupported configuration, root_dir_creation cannot be used with custom builds")
 		}
-		customBuildsDir(u, req, msg)
 	}
 
 	return nil
+}
+
+func homeDir(u *authuser.UserContext) string {
+	return filepath.Clean(u.HomeDir + hiddenHomeDir)
+}
+
+func resolveDir(u *authuser.UserContext, dataDir string) (string, error) {
+	var err error
+	mapper := func(key string) string {
+		switch key {
+		case "USER":
+			return u.Username
+		case "HOME":
+			return u.HomeDir
+		}
+
+		err = fmt.Errorf("unsupported key (%s) detected in data_dir", key)
+		return ""
+	}
+
+	return filepath.Clean(os.Expand(dataDir, mapper)), err
+}
+
+func stdDir(u *authuser.UserContext, dataDir string) string {
+	return filepath.Clean(strings.TrimSpace(dataDir) + "/" + u.Username)
 }
 
 // buildDir returns target for CI job's DefaultBuildDir:
@@ -92,7 +139,7 @@ func scriptDir(base string, req envparser.RequiredEnv, jwtClaims gitlabjwt.Claim
 	}, "")
 }
 
-// customBuildsDir updates the BuildsDir if appropriate environmental variable identified.
+// customBuildsDir updates the BuildsDir if appropriate environment variable identified.
 func customBuildsDir(u *authuser.UserContext, req envparser.RequiredEnv, msg logging.Messenger) {
 	dir, found, err := envparser.CustomBuildsDir()
 	if !found {
@@ -119,20 +166,4 @@ func zeroPadConcurrent(req envparser.RequiredEnv) string {
 		cID = "0" + cID
 	}
 	return cID
-}
-
-func variableDirRules(opt configure.Options, dataDir string) error {
-	if opt.General.VariableDataDir {
-		return errors.New("unsupported configuration, variable_data_dir no longer supported")
-	}
-
-	if opt.Auth.RootDirCreation && strings.Contains(dataDir, "$") {
-		// This only catches potentially unresolved variables in an
-		// administratively defined configuration.
-		return errors.New(
-			"unsupported configuration, root_dir_creation cannot be used with variable builds",
-		)
-	}
-
-	return nil
 }

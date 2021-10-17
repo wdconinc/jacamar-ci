@@ -114,6 +114,23 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				)
 			},
 		},
+		"DataDir defined for variable home, no custom builds": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir: "$HOME/.gitlab-runner",
+				},
+			},
+			req:    testRedEnv,
+			claims: testRedClaims,
+			msg:    noMsg,
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+				assert.Equal(
+					t, "/home/user/.gitlab-runner", u.BaseDir,
+					"UserContext - baseDir",
+				)
+			},
+		},
 		"DataDir defined for user's home, custom builds": {
 			user: testContext,
 			cfg: configure.Options{
@@ -248,27 +265,11 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				)
 			},
 		},
-		"variable data directory found": {
-			user: testContext,
-			cfg: configure.Options{
-				General: configure.General{
-					DataDir:         "$TEST/something",
-					VariableDataDir: true,
-				},
-				Auth: configure.Auth{},
-			},
-			req:    testRedEnv,
-			claims: testRedClaims,
-			msg:    noMsg,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unsupported configuration, variable_data_dir no longer supported")
-			},
-		},
 		"variable data directory enabled": {
 			user: testContext,
 			cfg: configure.Options{
 				General: configure.General{
-					DataDir:         "$TEST/something",
+					DataDir:         "/test/something",
 					VariableDataDir: true,
 				},
 				Auth: configure.Auth{},
@@ -280,21 +281,19 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				assert.EqualError(t, err, "unsupported configuration, variable_data_dir no longer supported")
 			},
 		},
-		"unresolved admin directory with root creation": {
+		"unsupported variable data directory ": {
 			user: testContext,
 			cfg: configure.Options{
 				General: configure.General{
-					DataDir: "/ci/$USER",
+					DataDir: "/${TEST}/something",
 				},
-				Auth: configure.Auth{
-					RootDirCreation: true,
-				},
+				Auth: configure.Auth{},
 			},
 			req:    testRedEnv,
 			claims: testRedClaims,
 			msg:    noMsg,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unsupported configuration, root_dir_creation cannot be used with variable builds")
+				assert.EqualError(t, err, "unsupported key (TEST) detected in data_dir")
 			},
 		},
 		"custom build directory with root creation": {
@@ -389,4 +388,17 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_resolveDir(t *testing.T) {
+	t.Run("resolve all potential variables", func(t *testing.T) {
+		u := &authuser.UserContext{
+			Username: "name",
+			HomeDir:  "/home/name",
+		}
+
+		got, err := resolveDir(u, "$HOME/$USER")
+		assert.NoError(t, err)
+		assert.Equal(t, "/home/name/name", got)
+	})
 }
