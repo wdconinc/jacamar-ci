@@ -49,7 +49,11 @@ exit 0
 	).Return(nil)
 
 	qsubMng := mock_batch.NewMockManager(ctrl)
-	qsubMng.EXPECT().BatchCmd().Return("qsub").AnyTimes()
+	qsubMng.EXPECT().BatchCmd(
+		"-Wblock=true -j eo -o " + outFile + " -N pass -N 12 -A account123",
+	).Return(
+		"qsub -Wblock=true -j eo -o " + outFile + " -N pass -N 12 -A account123",
+	).AnyTimes()
 	qsubMng.EXPECT().UserArgs().Return("-N 12 -A account123").AnyTimes()
 
 	type fields struct {

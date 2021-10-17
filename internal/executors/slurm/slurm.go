@@ -66,13 +66,12 @@ func (e *executor) runSlurm() error {
 }
 
 func (e *executor) submitJob(cmdErr chan error) {
-	sbatchStdin := fmt.Sprintf(
-		"%s --wait --job-name=%s --output=%s %s",
-		e.mng.BatchCmd(),
+	sbatchStdin := e.mng.BatchCmd(fmt.Sprintf(
+		"--wait --job-name=%s --output=%s %s",
 		e.jobName,
 		e.outFile,
 		e.mng.UserArgs(),
-	)
+	))
 
 	err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, sbatchStdin)
 	cmdErr <- err

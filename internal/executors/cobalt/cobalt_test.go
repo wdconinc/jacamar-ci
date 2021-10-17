@@ -99,7 +99,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
-				assert.Equal(t, "qsub", e.mng.BatchCmd())
+				assert.Equal(t, "qsub", e.mng.BatchCmd(""))
 				// default command_delay when none configured.
 				assert.Equal(t, e.sleepTime, 30*time.Second)
 			},
@@ -150,7 +150,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
-				assert.Equal(t, "/ci/test/bin/qsub", e.mng.BatchCmd())
+				assert.Equal(t, "/ci/test/bin/qsub", e.mng.BatchCmd(""))
 				// default command_delay when none configured.
 				assert.Equal(t, e.sleepTime, 30*time.Second)
 			},
@@ -246,7 +246,7 @@ func Test_executor_runCobalt(t *testing.T) {
 
 	// Batch mocks
 	anyBatch := mock_batch.NewMockManager(ctrl)
-	anyBatch.EXPECT().BatchCmd().Return("qsub").AnyTimes()
+	anyBatch.EXPECT().BatchCmd("--args").Return("qsub --args").AnyTimes()
 	anyBatch.EXPECT().UserArgs().Return("--args").AnyTimes()
 	anyBatch.EXPECT().StateCmd().Return("qstat").AnyTimes()
 	anyBatch.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).AnyTimes()

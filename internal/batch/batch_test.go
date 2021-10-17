@@ -96,7 +96,7 @@ func Test_NewBatchJob(t *testing.T) {
 			batch: configure.Batch{},
 			msg:   m,
 			assertManager: func(t *testing.T, mng Manager) {
-				assert.Equal(t, mng.BatchCmd(), "batch")
+				assert.Equal(t, mng.BatchCmd(""), "batch")
 				assert.Equal(t, mng.StateCmd(), "state")
 				assert.Equal(t, mng.StopCmd(), "stop")
 				assert.Equal(
@@ -120,7 +120,7 @@ func Test_NewBatchJob(t *testing.T) {
 			msg: m,
 			arg: "--foo=bar -a",
 			assertManager: func(t *testing.T, mng Manager) {
-				assert.Equal(t, mng.BatchCmd(), "/ci/batch")
+				assert.Equal(t, mng.BatchCmd("--foo=bar -a"), "/ci/batch --foo=bar -a")
 				assert.Equal(t, mng.StateCmd(), "/ci/state")
 				assert.Equal(t, mng.StopCmd(), "/ci/stop")
 				assert.Equal(t, mng.UserArgs(), "--foo=bar -a")
@@ -138,10 +138,33 @@ func Test_NewBatchJob(t *testing.T) {
 			msg: m,
 			arg: "--foo=bar -a",
 			assertManager: func(t *testing.T, mng Manager) {
-				assert.Equal(t, mng.BatchCmd(), "/ci/batch")
+				assert.Equal(t, mng.BatchCmd("--foo=bar -a"), "/ci/batch --foo=bar -a")
 				assert.Equal(t, mng.StateCmd(), "/ci/state")
 				assert.Equal(t, mng.StopCmd(), "/ci/stop")
 				assert.Equal(t, mng.UserArgs(), "--foo=bar -a")
+			},
+		},
+		"multiple batch environment keys defined": {
+			settings: Settings{
+				BatchCmd: "batch",
+				StateCmd: "state",
+				StopCmd:  "stop",
+			},
+			batch: configure.Batch{
+				SchedulerBin: "/ci",
+				EnvVars: []string{
+					"HELLO=WORLD",
+					"CFG=FILE",
+				},
+			},
+			msg: m,
+			arg: "--foo=bar -a",
+			assertManager: func(t *testing.T, mng Manager) {
+				assert.Equal(
+					t,
+					mng.BatchCmd("--custom"),
+					"export HELLO=WORLD && export CFG=FILE && /ci/batch --custom",
+				)
 			},
 		},
 	}

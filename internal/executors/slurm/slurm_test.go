@@ -56,8 +56,8 @@ exit 0
 	jobRun.EXPECT().RequestContext().Return(nil).AnyTimes()
 
 	jobMng := mock_batch.NewMockManager(ctrl)
-	jobMng.EXPECT().BatchCmd().Return("sbatch")
-	jobMng.EXPECT().UserArgs().Return("--test")
+	jobMng.EXPECT().BatchCmd(gomock.Any()).Return("sbatch")
+	jobMng.EXPECT().UserArgs().Return("args")
 	jobMng.EXPECT().MonitorTermination(nil, gomock.Any(), "--name=ci-test_job").Return()
 	jobMng.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
 	jobMng.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).Return()
@@ -211,7 +211,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
-				assert.Equal(t, "/ci/test/bin/sbatch", e.mng.BatchCmd())
+				assert.Equal(t, "/ci/test/bin/sbatch", e.mng.BatchCmd(""))
 				assert.Equal(t, "/ci/test/bin/scancel", e.mng.StopCmd())
 			},
 		},
@@ -243,7 +243,7 @@ func Test_executor_submitJob(t *testing.T) {
 	).Return(errors.New("sbatch error"))
 
 	mng := mock_batch.NewMockManager(ctrl)
-	mng.EXPECT().BatchCmd().Return("sbatch").Times(2)
+	mng.EXPECT().BatchCmd(gomock.Any()).Return("sbatch --wait --job-name=pass --output=/tmp/pass.log --test").Times(2)
 	mng.EXPECT().UserArgs().Return("--test").Times(2)
 
 	type fields struct {

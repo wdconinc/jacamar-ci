@@ -22,7 +22,7 @@ const (
 // supported batch executor.
 type Manager interface {
 	// BatchCmd returns the command for submitting to the scheduler.
-	BatchCmd() string
+	BatchCmd(string) string
 	// StateCmd returns the command to obtaining a job's status from the scheduler.
 	StateCmd() string
 	// StopCmd returns the command used to stop a currently scheduled job.
@@ -65,10 +65,22 @@ type Job struct {
 	stopCmd     string
 	illegalArgs []string
 	userArgs    []string // Arguments provided by the user.
+	envVars     []string
 }
 
-func (j Job) BatchCmd() string {
-	return j.batchCmd
+func (j Job) BatchCmd(args string) string {
+	var sb strings.Builder
+
+	for _, kv := range j.envVars {
+		sb.WriteString("export " + kv + " && ")
+	}
+
+	sb.WriteString(j.batchCmd)
+	if args != "" {
+		sb.WriteString(" " + args)
+	}
+
+	return sb.String()
 }
 
 func (j Job) StateCmd() string {
@@ -191,6 +203,7 @@ func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) Manager
 		stopCmd:     PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
 		illegalArgs: s.IllegalArgs,
 		userArgs:    identifyUserArgs(opt.ArgumentsVariable, msg),
+		envVars:     opt.EnvVars,
 	}
 	mgr.checkIllegalArgs(msg)
 

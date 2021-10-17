@@ -18,7 +18,8 @@ func (e *executor) Run() error {
 	if !(e.absExec.Stage == "step_script" || e.absExec.Stage == "build_script") {
 		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
 	}
-	bsubStdin := fmt.Sprintf("%s -I %s", e.mng.BatchCmd(), e.mng.UserArgs())
+
+	bsubStdin := e.mng.BatchCmd(fmt.Sprintf("-I %s", e.mng.UserArgs()))
 
 	err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, bsubStdin)
 

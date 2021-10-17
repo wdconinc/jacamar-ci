@@ -58,13 +58,12 @@ func (e *executor) runPBS() error {
 }
 
 func (e *executor) submitJob(cmdErr chan error) {
-	qsubStdin := fmt.Sprintf(
-		"%s -Wblock=true -j eo -o %s -N %s %s",
-		e.mng.BatchCmd(),
+	qsubStdin := e.mng.BatchCmd(fmt.Sprintf(
+		"-Wblock=true -j eo -o %s -N %s %s",
 		e.outFile,
 		e.jobName,
 		e.mng.UserArgs(),
-	)
+	))
 
 	err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, qsubStdin)
 	cmdErr <- err

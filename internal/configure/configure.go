@@ -147,6 +147,8 @@ type Batch struct {
 	// SkipCobaltLog identifies that the job status found in the CobaltLog should be skipped
 	// in favor of an echo in the output file. This should only be used for test/debug purposes.
 	SkipCobaltLog bool `toml:"skip_cobalt_log"`
+	// EnvVars list of key=value pairs that are used when building job submission command.
+	EnvVars []string `toml:"env_vars"`
 }
 
 // General represents configuration options that can apply throughout the job (from authorization
