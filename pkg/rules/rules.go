@@ -196,16 +196,35 @@ func CheckDirectory(v validator.FieldLevel) bool {
 func CheckQualifiedDirectory(v validator.FieldLevel) bool {
 	matched := CheckDirectory(v)
 
-	if matched {
-		// Legitimate cases where trailing "/" suffix is expected.
-		str := strings.TrimSuffix(v.Field().String(), "/")
+	return matched && cleanPath(v.Field().String())
+}
 
-		if !filepath.IsAbs(str) || str != filepath.Clean(str) {
-			matched = false
-		}
+// CheckUnexpandedDirectory identify if a valid directory is found with potentially
+// un-expanded keys allowed, without checking for its existence on the system.
+// Implements validator.Func for String types only.
+func CheckUnexpandedDirectory(v validator.FieldLevel) bool {
+	if v.Field().Kind() != reflect.String {
+		return false
 	}
 
-	return matched
+	str := v.Field().String()
+	if len(str) == 0 || len([]byte(str)) > 4096 {
+		return false
+	}
+	matched, _ := regexp.MatchString(`^(/[\w\-.^${}]+)+/?$`, str)
+
+	return matched && cleanPath(v.Field().String())
+}
+
+func cleanPath(path string) bool {
+	// Legitimate cases where trailing "/" suffix is expected.
+	str := strings.TrimSuffix(path, "/")
+
+	if !filepath.IsAbs(str) || str != filepath.Clean(str) {
+		return false
+	}
+
+	return true
 }
 
 // CheckPipelineSource verifies the structure of a CI_PIPELINE_SOURCE string and no potentially

@@ -66,8 +66,8 @@ func IdentifyDirectories(
 	u.CacheDir = cacheDir(u.BaseDir)
 	u.ScriptDir = scriptDir(u.BaseDir, req, jwt)
 
-	if opt.General.CustomBuildDir {
-		customBuildsDir(u, req, msg)
+	if opt.General.CustomBuildDir || opt.General.FFCustomDataDir {
+		err = customBuildsDir(u, opt, req, jwt, msg)
 	}
 
 	return err
@@ -139,25 +139,67 @@ func scriptDir(base string, req envparser.RequiredEnv, jwtClaims gitlabjwt.Claim
 	}, "")
 }
 
-// customBuildsDir updates the BuildsDir if appropriate environment variable identified.
-func customBuildsDir(u *authuser.UserContext, req envparser.RequiredEnv, msg logging.Messenger) {
-	dir, found, err := envparser.CustomBuildsDir()
-	if !found {
-		return
+// customBuildsDir updates the BuildsDir if appropriate environmental variable identified.
+// If an error is encountered no changes to the UserContext are made.
+func customBuildsDir(
+	u *authuser.UserContext,
+	opt configure.Options,
+	req envparser.RequiredEnv,
+	jwt gitlabjwt.Claims,
+	msg logging.Messenger,
+) error {
+	// Root directory creation + custom directory not supported.
+	if opt.Auth.RootDirCreation {
+		return errors.New("unsupported configuration, root_dir_creation cannot be used with custom builds")
 	}
 
-	if err != nil {
-		// Invalid directory does not constitute a failed job and user should
-		// be notified so steps can be taken in the future.
+	if err := realizeCustomDir(u, req, jwt, opt); err != nil {
+		// Errors here just result in a warning to the user. We fall back
+		// to the data_dir defined by the admin.
 		msg.Warn(fmt.Sprintf(
-			"Invalid %s, verify fully qualified path declared.",
+			"Invalid %s, verify fully qualified path declared with supported keys.",
 			envkeys.CustomBuildsDir,
 		))
-		return
 	}
 
-	base := filepath.Clean(strings.TrimSpace(dir))
-	u.BuildsDir = buildDir(strings.Join([]string{base, "/", u.Username}, ""), req)
+	return nil
+}
+
+func realizeCustomDir(
+	u *authuser.UserContext,
+	req envparser.RequiredEnv,
+	jwt gitlabjwt.Claims,
+	opt configure.Options,
+) error {
+	dir, found, err := envparser.CustomBuildsDir()
+	if !found {
+		// Skip process, we fall back to configured data_dir.
+		return nil
+	} else if err != nil {
+		// Invalid directory does not constitute a failed job and user should
+		// be notified so steps can be taken in the future.
+		return err
+	}
+
+	dir, err = resolveDir(u, dir)
+	if err != nil {
+		return err
+	}
+
+	// Note, if we ever make further expansion to the keys acceptable to resolveDir
+	// then a secondary validation may be required.
+
+	base := strings.Join([]string{filepath.Clean(strings.TrimSpace(dir)), "/", u.Username}, "")
+	u.BuildsDir = buildDir(base, req)
+
+	if opt.General.FFCustomDataDir {
+		// observer feature flag
+		u.BaseDir = base
+		u.CacheDir = cacheDir(u.BaseDir)
+		u.ScriptDir = scriptDir(u.BaseDir, req, jwt)
+	}
+
+	return nil
 }
 
 func zeroPadConcurrent(req envparser.RequiredEnv) string {

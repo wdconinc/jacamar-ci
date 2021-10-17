@@ -184,7 +184,7 @@ func TestCustomBuildsDir(t *testing.T) {
 		assert.NoError(t, err)
 	})
 	t.Run("found directory invalid", func(t *testing.T) {
-		_ = os.Setenv(envkeys.UserEnvPrefix+envkeys.CustomBuildsDir, "/invalid/${dir}")
+		_ = os.Setenv(envkeys.UserEnvPrefix+envkeys.CustomBuildsDir, "/invalid/$(dir)")
 		defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + envkeys.CustomBuildsDir) }()
 
 		gotDir, gotFound, err := CustomBuildsDir()

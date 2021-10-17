@@ -54,16 +54,31 @@ func ValidRunnerVersion(major, minor int) bool {
 
 // CustomBuildsDir retrieve and validate a user defined CUSTOM_BUILDS_DIR variable to be used
 // in related directory identification and creation. The lack of any corresponding value is
-// conveyed as a boolean and does not result in any error message.
+// conveyed as a boolean and does not result in any error message. Unexpanded variables detected
+// in the directory do not cause errors, and upon expansion the path should be re-validated.
 func CustomBuildsDir() (dir string, found bool, err error) {
-	return findDir(envkeys.UserEnvPrefix + envkeys.CustomBuildsDir)
+	return findDir(
+		envkeys.UserEnvPrefix+envkeys.CustomBuildsDir,
+		func(dir string) error {
+			params := struct {
+				Dir string `validate:"unexpandedDirectory"`
+			}{
+				Dir: dir,
+			}
+
+			if err = vv.Struct(&params); err != nil {
+				err = errors.New("invalid directory provided")
+			}
+
+			return err
+		})
 }
 
 // SchedulerLogDir retrieve and validate a user defined COPY_SCHEDULER_LOGS variable to be used
 // in related directory identification and creation. The lack of any corresponding value is
 // conveyed as a boolean and does not result in any error message.
 func SchedulerLogDir() (dir string, found bool, err error) {
-	return findDir(envkeys.UserEnvPrefix + envkeys.CopySchedulerLogs)
+	return findDir(envkeys.UserEnvPrefix+envkeys.CopySchedulerLogs, ValidateDirectory)
 }
 
 // ValidateDirectory ensures that proposed directory path meets Unix criteria and absolute.
@@ -82,13 +97,13 @@ func ValidateDirectory(dir string) (err error) {
 	return err
 }
 
-func findDir(tarDir string) (dir string, found bool, err error) {
+func findDir(tarDir string, validateDir func(string) error) (dir string, found bool, err error) {
 	dir, found = os.LookupEnv(tarDir)
 	if !found {
 		return
 	}
 
-	if err = ValidateDirectory(dir); err != nil {
+	if err = validateDir(dir); err != nil {
 		// Avoid returning a potentially malicious directory value.
 		return "", found, err
 	}
