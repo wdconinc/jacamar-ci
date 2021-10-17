@@ -20,6 +20,9 @@ series:
       - jacamar.prepare-data-dir
       - jacamar.prepare-none-downscope
       - jacamar.prepare-setuid-invalid
+      - jacamar.prepare-valid-symlink
+      - jacamar.prepare-invalid-symlink
+      - jacamar.prepare-symlink-permissions
 
   jacamar-run-exec:
     depends_on: ['jacamar-prepare-exec']

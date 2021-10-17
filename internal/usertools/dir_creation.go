@@ -55,8 +55,16 @@ func identifyDirectory(path string) (dirInfo, error) {
 		return dirInfo{}, errors.New("no base directory defined, verify runner configuration")
 	}
 
-	dir := dirInfo{
-		path: filepath.Clean(path),
+	resolvedPath, err := filepath.EvalSymlinks(path)
+	if err != nil && !os.IsNotExist(err) {
+		return dirInfo{}, fmt.Errorf("failed to resolve target directory: %w", err)
+	}
+
+	dir := dirInfo{}
+	if resolvedPath != "" {
+		dir.path = resolvedPath
+	} else {
+		dir.path = path
 	}
 
 	info, err := os.Stat(dir.path)

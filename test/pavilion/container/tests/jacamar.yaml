@@ -208,6 +208,75 @@ prepare-setuid-invalid:
   result_evaluate:
     result: 'output and return_value == 1'
 
+prepare-valid-symlink:
+  inherits_from: _job-dir-env
+  summary: Admin defined data directory prepared for job.
+  run:
+    env:
+      SYMLINK_BASE_DIR: /var/tmp/user/valid-sym
+      JACAMAR_CI_BASE_DIR: /home/user/valid-sym
+      JACAMAR_CI_BUILDS_DIR: /home/user/valid-sym/builds
+      JACAMAR_CI_CACHE_DIR: /home/user/valid-sym/cache
+      JACAMAR_CI_SCRIPT_DIR: /home/user/valid-sym/scripts/slug/test/123
+    cmds:
+      - 'mkdir -p $SYMLINK_BASE_DIR'
+      - 'ln -s $SYMLINK_BASE_DIR $JACAMAR_CI_BASE_DIR'
+      - 'jacamar --no-auth prepare'
+      - 'namei -l $SYMLINK_BASE_DIR'
+      - 'namei -l $JACAMAR_CI_BUILDS_DIR'
+  result_parse:
+    regex:
+      base_dir:
+        regex: 'drwx------ user user valid-sym'
+        action: store_true
+      builds_sym:
+          regex: 'lrwxrwxrwx user user valid-sym -> /var/tmp/user/valid-sym'
+          action: store_true
+      builds_dir:
+        regex: 'drwx------ user user builds'
+        action: store_true
+  result_evaluate:
+    result: 'base_dir and builds_sym and builds_dir and return_value == 0'
+
+prepare-invalid-symlink:
+  inherits_from: _job-dir-env
+  summary: Admin defined data directory prepared for job.
+  run:
+    env:
+      SYMLINK_BASE_DIR: /root/invalid-sym
+      JACAMAR_CI_BASE_DIR: /home/user/invalid-sym
+    cmds:
+      - 'ln -s $SYMLINK_BASE_DIR $JACAMAR_CI_BASE_DIR'
+      - 'ls -l /home/user'
+      - 'jacamar --no-auth prepare'
+  result_parse:
+    regex:
+      err_msg:
+        regex: 'failed to resolve target directory: lstat'
+        action: store_true
+  result_evaluate:
+    result: 'err_msg and return_value == 2'
+
+prepare-symlink-permissions:
+  inherits_from: _job-dir-env
+  summary: Admin defined data directory prepared for job.
+  run:
+    env:
+      SYMLINK_BASE_DIR: /var/tmp/permissions-sym
+      JACAMAR_CI_BASE_DIR: /home/user/permissions-sym
+    cmds:
+      - 'mkdir -p $SYMLINK_BASE_DIR'
+      - 'ln -s $SYMLINK_BASE_DIR $JACAMAR_CI_BASE_DIR'
+      - 'chmod 774 $SYMLINK_BASE_DIR'
+      - 'jacamar --no-auth prepare'
+  result_parse:
+    regex:
+      err_msg:
+        regex: 'invalid permissions detected on directory'
+        action: store_true
+  result_evaluate:
+    result: 'err_msg and return_value == 2'
+
 ###############################################################################
 # run_exec tests
 ###############################################################################
