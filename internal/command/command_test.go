@@ -203,18 +203,6 @@ func TestJacamarCmd(t *testing.T) {
 			name: tmpPath + "/bin/jacamar",
 			args: []string{"--no-auth", "prepare"},
 		},
-		"jacamar path defined, env": {
-			auth: configure.Auth{
-				JacamarPath: "/bin",
-			},
-			c: arguments.ConcreteArgs{
-				EnvCmd: &arguments.EnvCmd{
-					Input: "/test/$SOMETHING/.ci",
-				},
-			},
-			name: "/bin/jacamar",
-			args: []string{"--no-auth", "env", "'/test/$SOMETHING/.ci'"},
-		},
 		"binary defined, cleanup": {
 			auth: configure.Auth{
 				// In this test case we don't care if the binary is accurate, only

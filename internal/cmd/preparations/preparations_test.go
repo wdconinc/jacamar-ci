@@ -22,7 +22,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -516,96 +515,6 @@ func Test_NewCommander(t *testing.T) {
 			tt.ae.SysLog = testSysLog
 
 			cmd, err := NewCommander(tt.ae, cancelCtx, tt.c)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-			if tt.assertCommander != nil {
-				tt.assertCommander(t, cmd)
-			}
-		})
-	}
-}
-
-func Test_buildEnvCmdr(t *testing.T) {
-	ctx := context.Background()
-	cancelCtx, cancelFun := context.WithCancel(ctx)
-	defer cancelFun()
-
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	// Mock messaging
-	msg := mock_logging.NewMockMessenger(ctrl)
-
-	//  Mock configurations
-	missing := mock_configure.NewMockConfigurer(ctrl)
-	missing.EXPECT().Auth().Return(
-		configure.Auth{},
-	).AnyTimes()
-	missing.EXPECT().General().Return(configure.General{
-		KillTimeout: "5s",
-	}).AnyTimes()
-
-	setuid := mock_configure.NewMockConfigurer(ctrl)
-	setuid.EXPECT().Auth().Return(
-		configure.Auth{
-			Downscope: "setuid",
-		},
-	).AnyTimes()
-	setuid.EXPECT().General().Return(configure.General{
-		KillTimeout: "5s",
-	}).AnyTimes()
-
-	// Mock authorizations
-	pass := mock_authuser.NewMockAuthorized(ctrl)
-	pass.EXPECT().CIUser().Return(authuser.UserContext{
-		Username:  "user",
-		HomeDir:   "/home/user",
-		BuildsDir: "/home/user/builds",
-		CacheDir:  "/home/user/cache",
-		UID:       1000,
-		GID:       1000,
-		Groups:    []uint32{1000},
-	}).AnyTimes()
-
-	runner := mock_runmechanisms.NewMockRunner(ctrl)
-	runner.EXPECT().RequestContext().Return(cancelCtx).AnyTimes()
-
-	tests := map[string]prepTests{
-		"no configuration during authorization": {
-			ae: &executors.AbstractExecutor{
-				Cfg:    missing,
-				Msg:    msg,
-				Runner: runner,
-				SysLog: testSysLog,
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
-			},
-		},
-		"configuration, setuid run mechanism": {
-			ae: &executors.AbstractExecutor{
-				Cfg:    setuid,
-				Auth:   pass,
-				Msg:    msg,
-				Runner: runner,
-				SysLog: testSysLog,
-			},
-			message:     "$TEST",
-			assertError: jacamartst.AssertNoError,
-			assertCommander: func(t *testing.T, cmd command.Commander) {
-				copied := cmd.CopiedCmd()
-				assert.Equal(t, "/usr/bin/jacamar", copied.Path)
-				assert.Contains(t, copied.Args, "env")
-				assert.Contains(t, copied.Args, "'$TEST'")
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			cmd, err := buildEnvCmdr(tt.ae, tt.message)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
