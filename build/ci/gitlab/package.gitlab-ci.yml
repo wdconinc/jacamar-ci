@@ -14,14 +14,6 @@ centos7-std-x86_64:
     - rpmlint ${CI_PROJECT_DIR}/build/package/rpm/standard-release/jacamar-ci.spec
     - make release
 
-runner-builder-x86_64:
-  <<: *packages-jobs
-  extends:
-    - .package-stage
-    - .runner-builder
-  script:
-    - make release-runner
-
 centos7-caps-x86_64:
   <<: *packages-jobs
   extends:

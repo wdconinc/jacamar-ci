@@ -17,17 +17,15 @@ mock_gl_api() {
 }
 
 pav_series() {
-  rs=0
-
   echo "Running ${PAV_TARGET} series"
   pushd ${PAV_CI_DIR}/test/pavilion/container > /dev/null
       pav series ${PAV_TARGET}
       sleep 5
       pav wait
-      pav status --limit 1000 | if grep -q FAIL; then rs=1; fi
+      pav status -s --limit 1000 | grep -q FAIL || return 0
   popd > /dev/null
 
-  return $rs
+  return 1
 }
 
 relocate() {
