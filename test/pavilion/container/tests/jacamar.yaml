@@ -272,7 +272,7 @@ prepare-symlink-permissions:
   result_parse:
     regex:
       err_msg:
-        regex: 'invalid permissions detected on directory'
+        regex: 'invalid permissions for directory'
         action: store_true
   result_evaluate:
     result: 'err_msg and return_value == 2'
