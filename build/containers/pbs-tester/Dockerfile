@@ -49,7 +49,7 @@ RUN   yum install -y \
     && mkdir /pbs \
     && chmod 777 /pbs
 
-ARG PBS_VER="20.0.1"
+ARG PBS_VER
 
 USER pbsadmin
 WORKDIR /pbs

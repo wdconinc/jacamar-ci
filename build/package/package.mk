@@ -13,11 +13,6 @@ release-caps: #P Generate release RPM directory/tar locally for official runner 
 	VERSION=${VERSION} RPMBUILD_DIR=${RPMBUILD_DIR} \
 		bash ./test/scripts/package/rpm-caps.bash
 
-.PHONY: release-runner
-release-runner: #P Generate release RPM directory/tar locally for a minimally repackaged runner.
-	$(MAKE) rpmdev-setup
-	RPMBUILD_DIR=${RPMBUILD_DIR} bash ./test/scripts/package/runner.bash
-
 .PHONY: rpmdev-setup
 rpmdev-setup:
 	$(MAKE) clean
@@ -53,16 +48,6 @@ rpm-caps-container: #P Generate RPM directory/tar via a container for official r
 		-t ${BUILD_IMG} \
 		bash -c "make release-caps"
 
-.PHONY: rpm-runner-container
-rpm-runner-container: #P Generate RPM directory/tar via a container for a minimally repackaged runner.
-	@echo "Running Runner-RPM Build in ${CONTAINER_RUNTIME}"
-	${CONTAINER_RUNTIME} run \
-		-v ${CI_PROJECT_DIR}:${ci_dir} \
-		-e "CI_PROJECT_DIR=${ci_dir}" \
-		-w ${ci_dir} \
-		-t ${RUNNER_IMG} \
-		bash -c "make release-runner"
-
 .PHONY: spack-container
 spack-container: #P Test Spack packages in a container.
 	@echo "Running Spack builds in ${CONTAINER_RUNTIME}"
@@ -87,7 +72,3 @@ rpm-docker:
 .PHONY: rpm-caps-docker
 rpm-caps-docker:
 	CONTAINER_RUNTIME=docker $(MAKE) rpm-caps-container
-
-.PHONY: rpm-runner-docker
-rpm-runner-docker:
-	CONTAINER_RUNTIME=docker $(MAKE) rpm-runner-container

@@ -26,14 +26,6 @@ ifeq ($(CI_PROJECT_NAME),)
 endif
 
 #
-# Container images and RPMs
-export BUILD_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:1.16.6
-export PAVILION_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/pav-tester:1.16.6.a
-export SLURM_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/slurm-tester:20.11.3
-export GO_IMG=registry.gitlab.com/ecp-ci/jacamar-ci/go-tester:1.16.6
-export RUNNER_IMG=registry.gitlab.com/gitlab-org/gitlab-runner/ci:1.13.8-13
-
-#
 # Identify container runtime support
 ifeq ($(CONTAINER_RUNTIME),)
 	export CONTAINER_RUNTIME=$(shell ./test/scripts/identify_container.bash)
@@ -65,6 +57,7 @@ LDFLAGS = -X ${INTERNAL_PKG}/version.version=${VERSION} \
 		  -w
 
 include build/build.mk
+include build/containers/container.mk
 include build/package/package.mk
 include test/test.mk
 include test/pavilion/pav.mk
