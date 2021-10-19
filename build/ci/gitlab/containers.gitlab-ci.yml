@@ -23,3 +23,6 @@
 
 .fedora-go:
   image: registry.gitlab.com/ecp-ci/jacamar-ci/fedora-builder:$GO_VERSION
+
+.opensuse-go:
+  image: registry.gitlab.com/ecp-ci/jacamar-ci/opensuse-builder:$GO_VERSION

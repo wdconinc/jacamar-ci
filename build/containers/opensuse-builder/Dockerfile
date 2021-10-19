@@ -9,6 +9,7 @@ RUN zypper update -y \
         gzip \
         libseccomp-devel \
         make \
+        rpm-build \
         rpmdevtools \
         rpmlint \
         tar \

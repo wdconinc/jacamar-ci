@@ -25,8 +25,6 @@ Conflicts:  %{name}-caps
 
 # Go is required for build but a newer version (see go.mod)
 # than is available on most distributions.
-BuildRequires:  glibc
-BuildRequires:  libseccomp
 BuildRequires:  make
 
 Requires:   bash

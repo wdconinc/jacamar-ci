@@ -28,8 +28,6 @@ Provides:   %{core_name}
 
 # Go is required for build but a newer version (see go.mod)
 # than is available on most distributions.
-BuildRequires:  glibc
-BuildRequires:  libseccomp
 BuildRequires:  make
 
 Requires:   bash

@@ -22,3 +22,11 @@ centos7-caps-x86_64:
   script:
     - rpmlint ${CI_PROJECT_DIR}/build/package/rpm/runner-capabilities/jacamar-ci.spec
     - make release-caps
+
+opensuse-std-x86_64:
+  <<: *packages-jobs
+  extends:
+    - .package-stage
+    - .opensuse-go
+  script:
+    - make release
