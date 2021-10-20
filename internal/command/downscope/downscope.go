@@ -119,7 +119,7 @@ func (f Factory) identifyWorkDir() string {
 		return filepath.Clean(tar)
 	}
 
-	// JacamarCmd will always return a path (/usr/bin by default).
+	// JacamarCmd will always return a path in this workflow.
 	path, _ := command.JacamarCmd(f.Cfg.Auth(), f.Concrete)
 	return filepath.Dir(path)
 }

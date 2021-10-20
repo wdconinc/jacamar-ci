@@ -464,7 +464,7 @@ func Test_NewCommander(t *testing.T) {
 			c:           authPrepare,
 			assertError: jacamartst.AssertNoError,
 			assertCommander: func(t *testing.T, cmd command.Commander) {
-				assert.Equal(t, "/usr/bin/jacamar", cmd.CopiedCmd().Path)
+				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", cmd.CopiedCmd().Path)
 			},
 		},
 		"su downscope mechanism defined": {
@@ -505,7 +505,7 @@ func Test_NewCommander(t *testing.T) {
 			c:           authPrepare,
 			assertError: jacamartst.AssertNoError,
 			assertCommander: func(t *testing.T, cmd command.Commander) {
-				assert.Equal(t, "/usr/bin/jacamar", cmd.CopiedCmd().Path)
+				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", cmd.CopiedCmd().Path)
 			},
 		},
 	}

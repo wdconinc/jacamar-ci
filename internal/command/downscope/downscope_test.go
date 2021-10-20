@@ -208,7 +208,7 @@ func TestFactory_CreateStdShell(t *testing.T) {
 			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
-				assert.Equal(t, "/usr/bin/jacamar", s.cmd.Path)
+				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", s.cmd.Path)
 			},
 		},
 	}
@@ -299,7 +299,7 @@ func TestFactory_identifyWorkDir(t *testing.T) {
 				},
 			},
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, "/usr/bin", s)
+				assert.Equal(t, "/opt/jacamar/bin", s)
 			},
 		}, {
 			name: "configured path observed",
