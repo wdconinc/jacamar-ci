@@ -629,6 +629,75 @@ func TestQualifiedDirectory(t *testing.T) {
 	})
 }
 
+func TestCheckUnexpandedDirectory(t *testing.T) {
+	validate := validator.New()
+	_ = validate.RegisterValidation("unexpandedDirectory", rules.CheckUnexpandedDirectory)
+
+	type myTest struct {
+		File string `validate:"unexpandedDirectory"`
+	}
+
+	tests := map[string]struct {
+		file    string
+		wantErr bool
+	}{
+		"empty": {
+			file:    "",
+			wantErr: true,
+		},
+		"simple filepath + script": {
+			file:    "/dir/test/file.bash",
+			wantErr: false,
+		},
+		"filepath ony": {
+			file:    "/dir/test/some.dir/test_123/new-example/",
+			wantErr: false,
+		},
+		"unexpanded variable": {
+			file:    "/dir/$TEST/",
+			wantErr: false,
+		},
+		"multiple unexpanded variables": {
+			file:    "/dir/$TEST/something/${USER}",
+			wantErr: false,
+		},
+		"bash command": {
+			file:    "$(env)",
+			wantErr: true,
+		},
+		"home directory": {
+			file:    "~/.test",
+			wantErr: true,
+		},
+		".. elements in path": {
+			file:    "/folder/user/../test",
+			wantErr: true,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			v := myTest{
+				File: tt.file,
+			}
+
+			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+				t.Errorf("CheckUnexpandedDirectory() return = %v, want %v", err, tt.wantErr)
+			}
+		})
+	}
+
+	t.Run("invalid variable type", func(t *testing.T) {
+		type typeTest struct {
+			Token int `validate:"unexpandedDirectory"`
+		}
+		err := validate.Struct(typeTest{
+			Token: 1,
+		})
+		assert.Error(t, err)
+	})
+}
+
 func TestPipelineSource(t *testing.T) {
 	validate := validator.New()
 	_ = validate.RegisterValidation("pipelineSource", rules.CheckPipelineSource)
