@@ -1,3 +1,5 @@
+// Package verifycaps manages interactions with the underlying systems
+// to verify and enforce related Linux capabilities(7).
 package verifycaps
 
 import (
@@ -38,14 +40,14 @@ func checkFile(path string) (err error) {
 
 	caps, err := cap.GetFile(path)
 	if err != nil || caps == nil {
-		// Indicate a lack of capabilities since we've already ensures the file exists.
+		// Indicates a lack of capabilities since we've already ensured the file exists.
 		return nil
 	}
 
 	setuidIn, setuidErr := caps.GetFlag(cap.Inheritable, cap.SETUID)
 	setgidIn, setgidErr := caps.GetFlag(cap.Inheritable, cap.SETGID)
 
-	if !(file.Mode() == os.FileMode(0700)) {
+	if !(file.Mode() == os.FileMode(0700)) && !(file.Mode() == os.FileMode(0500)) {
 		err = fmt.Errorf(
 			"binary capabilities detected, %s",
 			"ensure all group/world file permissions removed from Jacamar-Auth",
