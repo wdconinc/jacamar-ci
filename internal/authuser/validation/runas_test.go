@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/dgrijalva/jwt-go"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
@@ -36,6 +37,7 @@ func Test_runasEnv(t *testing.T) {
 		assert.Equal(t, []string{
 			"RUNAS_TARGET_USER=targetUser",
 			"RUNAS_CURRENT_USER=currentUser",
+			"JWT_ISS=gitlab.example.com",
 			"JWT_JOB_ID=jobID",
 			"JWT_NAMESPACE_ID=namespaceID",
 			"JWT_PIPELINE_ID=pipelineID",
@@ -63,6 +65,7 @@ func Test_runasEnv(t *testing.T) {
 			"RUNAS_CURRENT_USER=federatedUser",
 			"FEDERATED_AUTH_TOKEN=T0k3n",
 			"FEDERATED_USERNAME=federatedUser",
+			"JWT_ISS=gitlab.example.com",
 			"JWT_JOB_ID=jobID",
 			"JWT_NAMESPACE_ID=namespaceID",
 			"JWT_PIPELINE_ID=pipelineID",
@@ -350,5 +353,8 @@ func init() {
 		UserEmail:   "user@example.com",
 		UserID:      "userID",
 		UserLogin:   "user",
+		StandardClaims: jwt.StandardClaims{
+			Issuer: "gitlab.example.com",
+		},
 	}
 }
