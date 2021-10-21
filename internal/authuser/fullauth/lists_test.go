@@ -167,8 +167,8 @@ func Test_validatePipelineSource(t *testing.T) {
 	})
 
 	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Warn("invalid pipeline trigger source () detected")
-	msg.EXPECT().Warn("invalid pipeline trigger source (unexpected event) detected")
+	msg.EXPECT().Error("Error: invalid pipeline trigger source () detected, please verify workflow supported on runner.")
+	msg.EXPECT().Error("Error: invalid pipeline trigger source (unexpected event) detected, please verify workflow supported on runner.")
 
 	ll := logrus.New()
 	ll.Out = ioutil.Discard
