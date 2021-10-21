@@ -40,7 +40,7 @@ func (f Factory) validatePipelineSource(source string) error {
 		}
 
 		err := fmt.Errorf("invalid pipeline trigger source (%s) detected", source)
-		f.Msg.Warn(err.Error())
+		f.Msg.Error("Error: " + err.Error() + ", please verify workflow supported on runner.")
 		return err
 	}
 
