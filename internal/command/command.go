@@ -16,9 +16,10 @@ import (
 )
 
 const (
-	defaultShell = "/usr/bin/bash"
-	jacamarApp   = "jacamar"
-	killDuration = 30 // backup duration
+	DefaultJacamarBin = "/opt/jacamar/bin"
+	defaultShell      = "/usr/bin/bash"
+	jacamarApp        = "jacamar"
+	killDuration      = 30 // backup duration
 )
 
 // Commander interface provides the lowest level mechanisms that are supported by
@@ -154,8 +155,8 @@ func JacamarCmd(auth configure.Auth, c arguments.ConcreteArgs) (string, []string
 	} else {
 		path, err := exec.LookPath(jacamarApp)
 		if err != nil {
-			// When nothing is found default to /usr/bin as JacamarPath
-			cmd.WriteString("/usr/bin/")
+			// When nothing is found revert to default used in RPM.
+			cmd.WriteString(DefaultJacamarBin + "/")
 			cmd.WriteString(jacamarApp)
 		}
 		cmd.WriteString(path)

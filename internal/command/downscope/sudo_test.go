@@ -43,8 +43,8 @@ func TestFactory_CreateSudo(t *testing.T) {
 		assert.NotNil(t, s.cmd)
 		assert.Equal(t, s.cmd.Args, []string{
 			"sudo", "-E", "-u", "user", "--",
-			"/usr/bin/jacamar", "--no-auth", "prepare",
+			command.DefaultJacamarBin + "/jacamar", "--no-auth", "prepare",
 		})
-		assert.Equal(t, s.cmd.Dir, "/usr/bin")
+		assert.Equal(t, s.cmd.Dir, command.DefaultJacamarBin)
 	})
 }

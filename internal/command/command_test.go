@@ -174,7 +174,7 @@ func TestJacamarCmd(t *testing.T) {
 					Stage:  "step_script",
 				},
 			},
-			name: "/usr/bin/jacamar",
+			name: "/opt/jacamar/bin/jacamar",
 			args: []string{"--no-auth", "run", "env-script", "step_script"},
 		},
 		"jacamar path defined, cleanup": {
