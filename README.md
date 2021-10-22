@@ -36,7 +36,7 @@ require:
 * Bash
 * Git versions 2.9+
 * GitLab Runner 14.1+
-* Go versions 1.16+ (see [official instructions](https://golang.org/doc/install))
+* Go versions 1.17+ (see [official instructions](https://golang.org/doc/install))
 * libc
 * [libseccomp](https://github.com/seccomp/libseccomp)
 * Make

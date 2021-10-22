@@ -1,3 +1,64 @@
+## v0.9.0 (October 22, 2021)
+
+### Admin Changes
+
+* Incorporated better RPM procedures into updated spec file
+  ([!256](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/256))
+* Expand trusted variables (`$HOME` and `$USER`) in `data_dir`
+  ([!272](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/272))
+* Removed support for `variable_data_dir` configuration
+  ([!268](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/268))
+* Properly handle resolution of symlinks in `data_dir` - `@tgmachina`
+  ([!269](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/269))
+* Bot accounts blocked from runner by default with error message
+  ([!266](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/266))
+* Support added for `tls-ca-file` configuration for GitLab HTML requests
+  ([!265](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/265))
+* Added `JWT_ISS` (issuer) to RunAs validation environment
+  ([!276](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/276))
+* Batch submission can be affected by `env_keys` config
+  ([!278](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/278))
+* Unrecognized configuration keys logged as warnings
+  ([!267](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/267))
+
+### User Changes
+
+* Correct directory permission provided in related error message - `@tgmachina`
+  ([!274](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/274))
+* Expand trusted variables (`$HOME` and `$USER`) in `CUSTOM_CI_BUILDS_DIR`
+  ([!271](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/271))
+* Invalid pipeline source error conveyed in job output
+  ([!245](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/245))
+
+### Bug & Development Fixes
+
+* Upgraded to Go version *1.17.2*
+  ([!273](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/273))
+* Added tool versioning via ASDF
+  ([!259](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/259))
+* Sudo args handled as slice for use by `execve(2)`
+  ([!249](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/249))
+* Removed all CI Token Broker support
+  ([!242](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/242))
+* Introduced `ff_custom_data_dir` configuration
+  ([!271](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/271))
+* Reviewed and updated multiple third-party dependencies
+  ([!246](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/246))
+* Improved flexibility of validation `rules` package while still
+  enforcing security requirements
+  ([!263](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/263))
+* Added OpenSUSE test package during CI
+  ([!275](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/275))
+* Correctly allow `500` permissions with capabilities
+  ([!280](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/280))
+* Added Podman support for local container testing
+  ([!255](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/255),
+  [!254](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/254))
+* JobID logged as integer value
+  ([!237](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/237))
+* Corrected handling of `jacamar_path` config with binary paths
+  ([!257](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/257))
+
 ## v0.8.2 (September 23, 2021)
 
 ### Bug & Development Fixes

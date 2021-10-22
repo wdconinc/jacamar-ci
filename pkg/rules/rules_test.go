@@ -670,8 +670,13 @@ func TestCheckUnexpandedDirectory(t *testing.T) {
 			wantErr: true,
 		},
 		".. elements in path": {
+			// Not enforced in this rule set.
 			file:    "/folder/user/../test",
-			wantErr: true,
+			wantErr: false,
+		},
+		"home variable": {
+			file:    "$HOME/.runner",
+			wantErr: false,
 		},
 	}
 
