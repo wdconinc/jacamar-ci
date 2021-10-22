@@ -12,6 +12,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
@@ -102,7 +103,7 @@ func sha256File(file string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	sha := sha256.New()
 	if _, err := io.Copy(sha, f); err != nil {
@@ -125,7 +126,7 @@ func Test_relocateJobScript(t *testing.T) {
 				},
 			},
 			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE": "true",
+				envkeys.UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE": "true",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -172,7 +173,7 @@ func Test_relocateJobScript(t *testing.T) {
 				},
 			},
 			targetEnv: map[string]string{
-				envparser.ScriptContentsPrefix + "0": "BASE%%64",
+				envkeys.ScriptContentsPrefix + "0": "BASE%%64",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(

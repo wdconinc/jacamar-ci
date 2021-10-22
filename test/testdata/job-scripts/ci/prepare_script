@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-
-set -eo pipefail
-set +o noclobber
-: | eval $'echo "Running on $(hostname)..."\n'
-exit 0

@@ -1,20 +1,21 @@
 package validation
 
 import (
+	"path/filepath"
 	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 func TestNewRunAs(t *testing.T) {
 	testEnv := map[string]string{
-		envparser.UserEnvPrefix + "RUNAS_USER":     "tester",
-		envparser.UserEnvPrefix + "BAD_RUNAS_USER": "$(sudo rm -rf /)",
+		envkeys.UserEnvPrefix + "RUNAS_USER":     "tester",
+		envkeys.UserEnvPrefix + "BAD_RUNAS_USER": "$(sudo rm -rf /)",
 	}
 	tst.SetEnv(testEnv)
 	defer tst.UnsetEnv(testEnv)
@@ -97,4 +98,42 @@ func TestNewRunAs(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_fileStatus(t *testing.T) {
+	testScript, _ := filepath.Abs("../../../test/scripts/unit/runas.bash")
+
+	tests := map[string]struct {
+		file    string
+		sha     string
+		wantErr bool
+	}{
+		"invalid file": {
+			file:    "/invalid/file/stats.exmaple",
+			sha:     "",
+			wantErr: true,
+		},
+		"valid file and invalid sha": {
+			file:    testScript,
+			sha:     "test",
+			wantErr: true,
+		},
+		"valid file and sha": {
+			file:    testScript,
+			sha:     "88293f1cc0017dba4b9e516301de078160cd5e2ceccc73ae6e7c83515a0e2392",
+			wantErr: false,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if err := fileStatus(tt.file, tt.sha); (err != nil) != tt.wantErr {
+				t.Errorf("fileStatus() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+
+	t.Run("nil file panic avoided", func(t *testing.T) {
+		err := checksum(nil, "some-checksum")
+		assert.EqualError(t, err, "invalid argument")
+	})
 }

@@ -18,7 +18,7 @@ type Config struct {
 }
 
 // NewConfig accepts a target configuration, either a complete file path
-// or the configure.EnvVariable. The appropriate contents of the associated
+// or configure.EnvVariable. The appropriate contents of the associated
 // target will be loaded and made available through the returned interface.
 func NewConfig(tar string) (cfg Config, err error) {
 	if tar == EnvVariable {
@@ -60,7 +60,7 @@ func (c Config) PrepareNotification(scriptDir string) string {
 	sb.WriteString("Targeting " + c.opt.General.Executor + " executor\n")
 
 	if c.opt.General.CustomBuildDir {
-		sb.WriteString("Custom builds directory enabled (set with CI_BUILDS_DIR variable)\n")
+		sb.WriteString("Custom builds directory enabled (set with CUSTOM_CI_BUILDS_DIR variable)\n")
 	}
 	if c.opt.General.RetainLogs {
 		sb.WriteString("Job and scheduler logs retained automatically (")
@@ -94,6 +94,19 @@ func (c Config) Auth() Auth {
 // Batch return the structure of a decoded configuration.
 func (c Config) Batch() Batch {
 	return c.opt.Batch
+}
+
+func MetaOptions(file string) (toml.MetaData, Options, error) {
+	opt := defaults()
+	b, err := ioutil.ReadFile(filepath.Clean(file))
+	if err != nil {
+		return toml.MetaData{}, opt, err
+	}
+
+	r := strings.NewReader(string(b))
+	meta, err := toml.DecodeReader(r, &opt)
+
+	return meta, opt, err
 }
 
 func defaults() Options {
@@ -135,7 +148,8 @@ func loadContents(contents string) (Options, error) {
 
 	cfg := defaults()
 	r := strings.NewReader(contents)
-	if _, err := toml.DecodeReader(r, &cfg); err != nil {
+	_, err := toml.DecodeReader(r, &cfg)
+	if err != nil {
 		return Options{}, fmt.Errorf("error executing DecodeReader(), %w", err)
 	}
 
@@ -145,9 +159,6 @@ func loadContents(contents string) (Options, error) {
 // encode returns the TOML of the options as a string in Base64.
 func encode(opt Options) (string, error) {
 	buf := new(bytes.Buffer)
-	if err := toml.NewEncoder(buf).Encode(opt); err != nil {
-		return "", fmt.Errorf("error executing NewEncoder(), %w", err)
-	}
-
-	return base64.StdEncoding.EncodeToString(buf.Bytes()), nil
+	err := toml.NewEncoder(buf).Encode(opt)
+	return base64.StdEncoding.EncodeToString(buf.Bytes()), err
 }

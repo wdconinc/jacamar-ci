@@ -1,15 +1,16 @@
 package fullauth
 
 import (
+	"errors"
 	"fmt"
 	"os/user"
+	"regexp"
 	"strconv"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/datadir"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
 // processFlow manages all aspects of the user authorization flow, leveraging the supplied
@@ -85,12 +86,15 @@ func groupIDs(usr *user.User) (groups []uint32, err error) {
 }
 
 func (f Factory) validateUser(u *authuser.UserContext, jwt gitlabjwt.Claims) error {
+	if err := f.checkBotAccount(jwt); err != nil {
+		return err
+	}
+
 	// Establishing starting/known values. These can change over the course of authorization!
 	u.Username = jwt.UserLogin
-	u.GitlabAccount = jwt.UserLogin
 
 	if f.Opt.Auth.ListsPreValidation {
-		if err := preUserCheckList(u, f.Opt.Auth, jwt); err != nil {
+		if err := f.preUserCheckList(u, jwt); err != nil {
 			return err
 		}
 	}
@@ -102,11 +106,31 @@ func (f Factory) validateUser(u *authuser.UserContext, jwt gitlabjwt.Claims) err
 	}
 
 	// Check defined allowlist or blocklist (final uid before job execution).
-	if err := preUserCheckList(u, f.Opt.Auth, jwt); err != nil {
+	if err := f.preUserCheckList(u, jwt); err != nil {
 		return err
 	}
 
 	return establishGroups(u)
+}
+
+// checkBotAccount verifies the JWT does not belong to a bot account, only if a
+// downscoping target is configured. Users will be warned of error if encountered.
+func (f Factory) checkBotAccount(jwt gitlabjwt.Claims) (err error) {
+	if f.Opt.Auth.AllowBotAccounts || f.Opt.Auth.Downscope == "none" {
+		// In these cases the use of a bot account does not present an issue
+		// in any authorization level workflows.
+		return
+	}
+
+	// Based upon GitLab documentation rules:
+	// https://docs.gitlab.com/ee/user/project/settings/project_access_tokens.html#project-bot-users
+	re := regexp.MustCompile(`(project|group)_([0-9][0-9]*)_bot([0-9]*)`)
+	if re.MatchString(jwt.UserLogin) {
+		err = errors.New("bot account token used for job, unsupported by runner")
+		f.Msg.Error(err.Error())
+	}
+
+	return
 }
 
 func (f Factory) processRunAs(u *authuser.UserContext, jwt gitlabjwt.Claims) error {
@@ -119,43 +143,41 @@ func (f Factory) processRunAs(u *authuser.UserContext, jwt gitlabjwt.Claims) err
 	f.SysLog.Debug(fmt.Sprintf("RunAs potential override values: %+v", override))
 
 	u.Username = override.Username
-	u.GitlabAccount = override.GitLabAccount
 	u.DataDirOverride = override.DataDir
 
 	return nil
 }
 
-func preUserCheckList(u *authuser.UserContext, auth configure.Auth, jwt gitlabjwt.Claims) error {
+func (f Factory) preUserCheckList(u *authuser.UserContext, jwt gitlabjwt.Claims) error {
 	target, err := user.Lookup(u.Username)
 	if err != nil {
 		return fmt.Errorf("failed user.Lookup, verify system expectations: %w", err)
 	}
 
-	return checkLists(u, target, auth, jwt)
+	return f.checkLists(u, target, jwt)
 }
 
 // checkLists verifies all allowlist/blocklist logic is observed. It in turn ensures
 // aspects that the UserContext has been updated (username, uid, gid, and homedir only).
-func checkLists(
+func (f Factory) checkLists(
 	u *authuser.UserContext,
 	target *user.User,
-	auth configure.Auth,
 	jwt gitlabjwt.Claims,
 ) error {
-	groups, err := lookupGroups(target, auth)
+	groups, err := lookupGroups(target, f.Opt.Auth)
 	if err != nil {
 		return err
 	}
 
-	if err = validateShell(auth.ShellAllowlist, target.Uid, target.Username); err != nil {
+	if err = validateShell(f.Opt.Auth.ShellAllowlist, target.Uid, target.Username); err != nil {
 		return err
 	}
 
-	if err = validatePipelineSource(auth.PipelineSourceAllowlist, jwt.PipelineSource); err != nil {
+	if err = f.validatePipelineSource(jwt.PipelineSource); err != nil {
 		return err
 	}
 
-	if err = validateABLists(auth, target, groups); err != nil {
+	if err = validateABLists(f.Opt.Auth, target, groups); err != nil {
 		return err
 	}
 

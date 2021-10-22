@@ -1,0 +1,58 @@
+spack:
+  concretization: separately
+  view: false
+  config:
+    install_tree:
+      root: $spack
+      padded_length: 127
+      build_jobs: 2
+    build_stage: $spack/spack-stage
+    misc_cache: $spack/misc_cache
+
+  mirrors:
+    project: /home/code-local/mirror
+
+  specs:
+    - go@1.16.6
+
+  compilers:
+    - compiler:
+        spec: gcc@8.4.1
+        paths:
+          cc: /usr/bin/gcc
+          cxx: /usr/bin/g++
+          f77: null
+          fc: null
+        flags: {}
+        operating_system: rhel8
+        target: x86_64
+        modules: []
+        environment: {}
+        extra_rpaths: []
+
+  packages:
+    all:
+      compiler: [gcc@8.4.1]
+    go:
+      externals:
+        - spec: git@2.27.0~tcltk
+          prefix: /usr
+
+  gitlab-ci:
+    service-job-attributes:
+      tags:
+        - ce-testing
+        - shell
+    script:
+      - source build/spack/share/spack/setup-env.sh
+      - pushd ${SPACK_CONCRETE_ENV_DIR} && spack env activate --without-view . && popd
+      - spack repo add build/package/spack/jacamar-repo
+      - spack -d ci rebuild
+    mappings:
+      - match: ["os=rhel8"]
+        runner-attributes:
+          tags:
+            - ce-testing
+            - shell
+    enable-artifacts-buildcache: False
+    rebuild-index: False

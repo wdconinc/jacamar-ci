@@ -6,11 +6,12 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/dgrijalva/jwt-go"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
@@ -36,6 +37,7 @@ func Test_runasEnv(t *testing.T) {
 		assert.Equal(t, []string{
 			"RUNAS_TARGET_USER=targetUser",
 			"RUNAS_CURRENT_USER=currentUser",
+			"JWT_ISS=gitlab.example.com",
 			"JWT_JOB_ID=jobID",
 			"JWT_NAMESPACE_ID=namespaceID",
 			"JWT_PIPELINE_ID=pipelineID",
@@ -63,6 +65,7 @@ func Test_runasEnv(t *testing.T) {
 			"RUNAS_CURRENT_USER=federatedUser",
 			"FEDERATED_AUTH_TOKEN=T0k3n",
 			"FEDERATED_USERNAME=federatedUser",
+			"JWT_ISS=gitlab.example.com",
 			"JWT_JOB_ID=jobID",
 			"JWT_NAMESPACE_ID=namespaceID",
 			"JWT_PIPELINE_ID=pipelineID",
@@ -80,9 +83,9 @@ func Test_runasScript_Execute(t *testing.T) {
 	envScript, _ := filepath.Abs("../../../test/scripts/unit/runas_env.bash")
 
 	testEnv := map[string]string{
-		envparser.UserEnvPrefix + "RUNAS_USER":   "pass",
-		envparser.UserEnvPrefix + "RUNAS_TARGET": "target",
-		envparser.UserEnvPrefix + "RUNAS_RANDOM": "random",
+		envkeys.UserEnvPrefix + "RUNAS_USER":   "pass",
+		envkeys.UserEnvPrefix + "RUNAS_TARGET": "target",
+		envkeys.UserEnvPrefix + "RUNAS_RANDOM": "random",
 	}
 	tst.SetEnv(testEnv)
 	defer tst.UnsetEnv(testEnv)
@@ -290,25 +293,7 @@ func Test_finalizeOverride(t *testing.T) {
 				},
 			},
 			want: RunAsOverride{
-				Username:      "current",
-				GitLabAccount: "login",
-			},
-		},
-		"gitlab_account override provided": {
-			args: args{
-				initializer: RunAsInit{
-					CurrentUser: "current",
-					JobJWT: gitlabjwt.Claims{
-						UserLogin: "login",
-					},
-				},
-				over: RunAsOverride{
-					GitLabAccount: "over",
-				},
-			},
-			want: RunAsOverride{
-				Username:      "current",
-				GitLabAccount: "over",
+				Username: "current",
 			},
 		},
 		"valid data_dir override provided": {
@@ -324,9 +309,8 @@ func Test_finalizeOverride(t *testing.T) {
 				},
 			},
 			want: RunAsOverride{
-				Username:      "current",
-				GitLabAccount: "login",
-				DataDir:       "/example/dir",
+				Username: "current",
+				DataDir:  "/example/dir",
 			},
 		},
 		"invalid data_dir override provided": {
@@ -369,5 +353,8 @@ func init() {
 		UserEmail:   "user@example.com",
 		UserID:      "userID",
 		UserLogin:   "user",
+		StandardClaims: jwt.StandardClaims{
+			Issuer: "gitlab.example.com",
+		},
 	}
 }

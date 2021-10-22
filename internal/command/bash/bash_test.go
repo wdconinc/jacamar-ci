@@ -8,11 +8,10 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -38,16 +37,6 @@ func mockGenConfig(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 		KillTimeout: "5s",
 	}).AnyTimes()
 	return m
-}
-
-func mockAuthCurrent(ctrl *gomock.Controller) (*mock_authuser.MockAuthorized, *user.User) {
-	cur, _ := user.Current()
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().CIUser().Return(authuser.UserContext{
-		Username: cur.Username,
-		HomeDir:  cur.HomeDir,
-	}).AnyTimes()
-	return m, cur
 }
 
 func Test_shell_PipeOutput(t *testing.T) {
@@ -179,7 +168,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 		},
 		"base command generated, no Bash profiled enabled": {
 			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE": "true",
+				envkeys.UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE": "true",
 			},
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertShell: func(t *testing.T, s *shell) {
@@ -192,7 +181,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 		},
 		"base command generated, source /etc/profile only": {
 			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY": "true",
+				envkeys.UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY": "true",
 			},
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
 			assertShell: func(t *testing.T, s *shell) {

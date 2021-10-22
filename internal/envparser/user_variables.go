@@ -6,16 +6,13 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-)
 
-// TrustJobToken returns the CI Job Token as provided by the runner.
-func TrustJobToken() string {
-	return os.Getenv("TRUSTED_CI_JOB_TOKEN")
-}
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+)
 
 // GitTrace if Git's tracing/debug is expected.
 func GitTrace() bool {
-	return TrueEnvVar(UserEnvPrefix + "GIT_TRACE")
+	return TrueEnvVar(envkeys.UserEnvPrefix + envkeys.GitTrace)
 }
 
 // TrueEnvVar check if variable 'true' or '1'.
@@ -36,9 +33,9 @@ func TrueEnvVar(key string) bool {
 // environmental variables this should only be used as a smoke test to avoid later
 // difficult errors and not as a security requirement.
 func ValidRunnerVersion(major, minor int) bool {
-	val, found := os.LookupEnv(UserEnvPrefix + "CI_RUNNER_VERSION")
+	val, found := os.LookupEnv(envkeys.UserEnvPrefix + envkeys.CIRunnerVer)
 	if found {
-		matched, _ := regexp.MatchString(`(\d+)\.(\d+)\.(\d+)[a-zA-Z0-9.\-\&_]{0,10}`, val)
+		matched, _ := regexp.MatchString(regexpRunnerVer, val)
 		if matched {
 			split := strings.Split(val, ".")
 			majorInt, _ := strconv.Atoi(split[0])
@@ -55,19 +52,61 @@ func ValidRunnerVersion(major, minor int) bool {
 	return false
 }
 
-// verifyJWTFormat checks the encoded JWT against regular expression and
-// returns if conditions meet.
-func verifyJWTFormat() (string, error) {
-	encoded, found := os.LookupEnv(UserEnvPrefix + "CI_JOB_JWT")
-	// JWT is not required in all cases, when required and not present
-	// it'll fail later with a more helpful error message.
-	if found {
-		re := regexp.MustCompile(`^[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]*$`)
-		if !re.MatchString(encoded) {
-			return "", errors.New(
-				"non-standard CI_JOB_JWT detected in environment, do not change this variable",
-			)
-		}
+// CustomBuildsDir retrieve and validate a user defined CUSTOM_BUILDS_DIR variable to be used
+// in related directory identification and creation. The lack of any corresponding value is
+// conveyed as a boolean and does not result in any error message. Unexpanded variables detected
+// in the directory do not cause errors, and upon expansion the path should be re-validated.
+func CustomBuildsDir() (dir string, found bool, err error) {
+	return findDir(
+		envkeys.UserEnvPrefix+envkeys.CustomBuildsDir,
+		func(dir string) error {
+			params := struct {
+				Dir string `validate:"unexpandedDirectory"`
+			}{
+				Dir: dir,
+			}
+
+			if err = vv.Struct(&params); err != nil {
+				err = errors.New("invalid directory provided")
+			}
+
+			return err
+		})
+}
+
+// SchedulerLogDir retrieve and validate a user defined COPY_SCHEDULER_LOGS variable to be used
+// in related directory identification and creation. The lack of any corresponding value is
+// conveyed as a boolean and does not result in any error message.
+func SchedulerLogDir() (dir string, found bool, err error) {
+	return findDir(envkeys.UserEnvPrefix+envkeys.CopySchedulerLogs, ValidateDirectory)
+}
+
+// ValidateDirectory ensures that proposed directory path meets Unix criteria and absolute.
+// The existence of the directory is not required.
+func ValidateDirectory(dir string) (err error) {
+	params := struct {
+		Dir string `validate:"qualifiedDir"`
+	}{
+		Dir: dir,
 	}
-	return encoded, nil
+
+	if err = vv.Struct(&params); err != nil {
+		err = errors.New("invalid directory provided")
+	}
+
+	return err
+}
+
+func findDir(tarDir string, validateDir func(string) error) (dir string, found bool, err error) {
+	dir, found = os.LookupEnv(tarDir)
+	if !found {
+		return
+	}
+
+	if err = validateDir(dir); err != nil {
+		// Avoid returning a potentially malicious directory value.
+		return "", found, err
+	}
+
+	return
 }

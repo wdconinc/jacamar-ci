@@ -6,14 +6,13 @@ import (
 	"runtime"
 	"testing"
 
-	"kernel.org/pub/linux/libs/security/libcap/cap"
-
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"kernel.org/pub/linux/libs/security/libcap/cap"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
-	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 func Test_checkFile(t *testing.T) {
@@ -34,11 +33,13 @@ func Test_checkFile(t *testing.T) {
 			},
 		},
 		"no capabilities found on file": {
-			path:        "/bin/bash",
-			assertError: tst.AssertNoError,
+			path: "/bin/bash",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"capabilities, 755 binary": {
-			path: t.TempDir() + "/permissions",
+			path: t.TempDir() + "/permissions.755",
 			mockFile: func(t *testing.T, s string) {
 				file, err := os.Create(s)
 				assert.NoError(t, err, "generating test file")
@@ -54,7 +55,7 @@ func Test_checkFile(t *testing.T) {
 			},
 		},
 		"capabilities, valid binary": {
-			path: t.TempDir() + "/permissions",
+			path: t.TempDir() + "/permissions.700",
 			mockFile: func(t *testing.T, s string) {
 				file, err := os.Create(s)
 				assert.NoError(t, err, "generating test file")
@@ -65,10 +66,12 @@ func Test_checkFile(t *testing.T) {
 				err = caps.SetFile(s)
 				assert.NoError(t, err, "failed to set test capabilities")
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"capabilities, invalid setuid/setgid permissions": {
-			path: t.TempDir() + "/permissions",
+			path: t.TempDir() + "/permissions.invalid",
 			mockFile: func(t *testing.T, s string) {
 				file, err := os.Create(s)
 				assert.NoError(t, err, "generating test file")
@@ -84,7 +87,7 @@ func Test_checkFile(t *testing.T) {
 			},
 		},
 		"capabilities, valid binary with chown": {
-			path: t.TempDir() + "/permissions",
+			path: t.TempDir() + "/permissions.chown",
 			mockFile: func(t *testing.T, s string) {
 				file, err := os.Create(s)
 				assert.NoError(t, err, "generating test file")
@@ -95,7 +98,25 @@ func Test_checkFile(t *testing.T) {
 				err = caps.SetFile(s)
 				assert.NoError(t, err, "failed to set test capabilities")
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"capabilities, valid binary with 500": {
+			path: t.TempDir() + "/permissions.500",
+			mockFile: func(t *testing.T, s string) {
+				file, err := os.Create(s)
+				assert.NoError(t, err, "generating test file")
+				file.Close()
+
+				_ = os.Chmod(s, 0500)
+				caps, _ := cap.FromText("cap_setgid,cap_setuid=ep")
+				err = caps.SetFile(s)
+				assert.NoError(t, err, "failed to set test capabilities")
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 	}
 	for name, tt := range tests {
@@ -134,6 +155,7 @@ func TestRestrictCapabilities(t *testing.T) {
 			},
 		},
 	}
+
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			RestrictCapabilities(tt.c, tt.msg, tt.sysExit)

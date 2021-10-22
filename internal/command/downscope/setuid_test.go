@@ -8,11 +8,11 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -52,9 +52,9 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
-				assert.Equal(t, "/usr/bin/jacamar", s.cmd.Path)
+				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", s.cmd.Path)
 				assert.Equal(t, uint32(1001), s.cmd.SysProcAttr.Credential.Uid)
-				assert.Equal(t, s.cmd.Dir, "/usr/bin")
+				assert.Equal(t, s.cmd.Dir, command.DefaultJacamarBin)
 			},
 		},
 		"SigtermReceived functions correctly against defaults": {
@@ -111,7 +111,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 				Cfg:      tt.cfg,
 				AuthUser: tt.auth,
 			}
-			s := f.CreateSetuidShell(tt.state)
+			s := f.CreateSetuidShell()
 
 			if tt.assertShell != nil {
 				tt.assertShell(t, s)
@@ -169,42 +169,23 @@ func Test_safeEnv(t *testing.T) {
 
 	tests := map[string]struct {
 		cfg       configure.Auth
-		encoded   string
 		auth      *mock_authuser.MockAuthorized
 		targetEnv map[string]string
 		assertEnv func(*testing.T, []string)
 	}{
 		"standard \"safe\" environment": {
 			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "A":          "foo",
-				envparser.StatefulEnvPrefix + "B":      "bar",
-				envparser.UserEnvPrefix + "CI_JOB_JWT": "T0k3n",
+				envkeys.UserEnvPrefix + "A":          "foo",
+				envkeys.StatefulEnvPrefix + "B":      "bar",
+				envkeys.UserEnvPrefix + "CI_JOB_JWT": "T0k3n",
 			},
 			auth: m,
 			assertEnv: func(t *testing.T, e []string) {
 				assert.Contains(t, e, "HOME=/home/user")
-				assert.Contains(t, e, envparser.UserEnvPrefix+"A"+"=foo")
-				assert.Contains(t, e, envparser.StatefulEnvPrefix+"B"+"=bar")
+				assert.Contains(t, e, envkeys.UserEnvPrefix+"A"+"=foo")
+				assert.Contains(t, e, envkeys.StatefulEnvPrefix+"B"+"=bar")
 				assert.Contains(t, e, "PATH=/usr/bin:/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin")
 				assert.NotContains(t, e, "Tok3n")
-			},
-		},
-		"broker enabled, required safe environment removes tokens": {
-			targetEnv: map[string]string{
-				envparser.UserEnvPrefix + "A":          "T0k3n",
-				envparser.UserEnvPrefix + "CI_JOB_JWT": "T0k3n",
-				"TRUSTED_CI_JOB_TOKEN":                 "T0k3n",
-			},
-			encoded: "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
-			cfg: configure.Auth{
-				Broker: configure.Broker{
-					URL: "https://broker.example.com",
-				},
-			},
-			auth: m,
-			assertEnv: func(t *testing.T, e []string) {
-				assert.NotContains(t, e, "Tok3n")
-				assert.Contains(t, e, envparser.UserEnvPrefix+"A"+"=e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317")
 			},
 		},
 		"included downscope_env configuration": {
@@ -228,7 +209,7 @@ func Test_safeEnv(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			got := safeEnv(tt.auth, tt.cfg, tt.encoded)
+			got := safeEnv(tt.auth, tt.cfg)
 			tt.assertEnv(t, got)
 		})
 	}

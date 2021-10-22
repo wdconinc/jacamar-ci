@@ -36,17 +36,17 @@ func (m *MockManager) EXPECT() *MockManagerMockRecorder {
 }
 
 // BatchCmd mocks base method
-func (m *MockManager) BatchCmd() string {
+func (m *MockManager) BatchCmd(arg0 string) string {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "BatchCmd")
+	ret := m.ctrl.Call(m, "BatchCmd", arg0)
 	ret0, _ := ret[0].(string)
 	return ret0
 }
 
 // BatchCmd indicates an expected call of BatchCmd
-func (mr *MockManagerMockRecorder) BatchCmd() *gomock.Call {
+func (mr *MockManagerMockRecorder) BatchCmd(arg0 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BatchCmd", reflect.TypeOf((*MockManager)(nil).BatchCmd))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BatchCmd", reflect.TypeOf((*MockManager)(nil).BatchCmd), arg0)
 }
 
 // StateCmd mocks base method

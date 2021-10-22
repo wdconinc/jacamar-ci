@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-
-set -eo pipefail
-set +o noclobber
-: | eval $'export FOO=$\'BAR\'\nCI_JOB_TOKEN=$\'ciJobToken\'\n$\'git\' "clone" "https://gitlab-ci-token:ciJobToken@gitlab.example.gov/user/scratch-space.git"'
-exit 0

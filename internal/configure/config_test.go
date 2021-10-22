@@ -4,6 +4,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/BurntSushi/toml"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -11,7 +12,7 @@ var fullOptions, prepOptions Options
 
 func TestNewConfig(t *testing.T) {
 	t.Run("Complete/valid auth config file", func(t *testing.T) {
-		cfg, err := NewConfig("../../test/testdata/valid_auth_config.toml")
+		cfg, err := NewConfig("../../test/testdata/configs/valid_auth.toml")
 		assert.Nil(t, err)
 		assert.Equal(t, fullOptions, cfg.Options())
 		assert.Equal(t, fullOptions.Auth, cfg.Auth())
@@ -133,7 +134,7 @@ func TestConfig_PrepareNotification(t *testing.T) {
 			},
 			scriptDir: "/data/dir/user/scripts",
 			want: `Targeting slurm executor
-Custom builds directory enabled (set with CI_BUILDS_DIR variable)
+Custom builds directory enabled (set with CUSTOM_CI_BUILDS_DIR variable)
 Job and scheduler logs retained automatically (/data/dir/user/scripts)
 RunAs service account process enabled (propose with EXAMPLE_RUN_AS variable)
 `,
@@ -158,6 +159,7 @@ func init() {
 			RetainLogs:  true,
 			DataDir:     "/ecp",
 			KillTimeout: "30s",
+			TLSCAFile:   "/some/file.crt",
 		},
 		Auth: Auth{
 			Downscope:          "setuid",
@@ -190,5 +192,48 @@ func init() {
 		General: fullOptions.General,
 		Batch:   fullOptions.Batch,
 		Auth:    Auth{},
+	}
+}
+
+func TestMetaOptions(t *testing.T) {
+	tests := map[string]struct {
+		file        string
+		assertMeta  func(*testing.T, toml.MetaData)
+		assertOpt   func(*testing.T, Options)
+		assertError func(*testing.T, error)
+	}{
+		"missing file": {
+			file: t.TempDir() + "/missing.toml",
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
+		},
+		"valid config": {
+			file: "../../test/testdata/configs/valid_auth.toml",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertOpt: func(t *testing.T, options Options) {
+				assert.Equal(t, fullOptions, options)
+			},
+			assertMeta: func(t *testing.T, meta toml.MetaData) {
+				assert.Equal(t, true, meta.IsDefined("general"))
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			meta, opt, err := MetaOptions(tt.file)
+
+			if tt.assertMeta != nil {
+				tt.assertMeta(t, meta)
+			}
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+			if tt.assertOpt != nil {
+				tt.assertOpt(t, opt)
+			}
+		})
 	}
 }

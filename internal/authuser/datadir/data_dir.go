@@ -1,6 +1,6 @@
 // Package datadir maintains procedures for establishing core directory structures
 // the meet CI job requirements. No folders will be created or permissions verified
-// through these processes.
+// during this process.
 package datadir
 
 import (
@@ -10,29 +10,30 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/go-playground/validator/v10"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
+)
+
+const (
+	hiddenHomeDir = "/.jacamar-ci"
 )
 
 // IdentifyDirectories updates the appropriate directories in the UserContext (BaseDir,
 // BuildsDir, CacheDir, and ScriptDir), returning an error if encountered. A fully
 // validated local user context (Unix username and home directory) is required before
 // invoking this method. No directories are created as part of this process and variables
-// (with the exclusion of $HOME) will not be resolved. In cases where variable data
-// directories are enabled it remains the responsibility of the caller to resolve these
-// through separate mechanisms.
+// (with the exclusion of $HOME) will not be resolved and will result in errors.
 func IdentifyDirectories(
 	u *authuser.UserContext,
 	opt configure.Options,
 	req envparser.RequiredEnv,
 	jwt gitlabjwt.Claims,
 	msg logging.Messenger,
-) error {
+) (err error) {
 	if u.HomeDir == "" || u.Username == "" {
 		return fmt.Errorf("incomplete user context detected")
 	}
@@ -43,49 +44,74 @@ func IdentifyDirectories(
 		dataDir = u.DataDirOverride
 	}
 
+	if err = directoryRules(opt); err != nil {
+		return err
+	}
+
 	if dataDir == "$HOME" {
-		u.BaseDir = u.HomeDir + "/.jacamar-ci"
-	} else if dataDir != "" {
-		if err := variableDirRules(opt, dataDir); err != nil {
+		u.BaseDir = homeDir(u)
+	} else if strings.Contains(dataDir, "$") {
+		u.BaseDir, err = resolveDir(u, dataDir)
+		if err != nil {
 			return err
 		}
-		u.BaseDir = filepath.Clean(strings.TrimSpace(dataDir) + "/" + u.Username)
+		u.BuildsDir = filepath.Clean(u.BaseDir)
+	} else if dataDir != "" {
+		u.BaseDir = stdDir(u, dataDir)
 	} else {
 		// Missing upstream context for the defined (config.toml) build/cache directory.
-		return fmt.Errorf("unsupported configuration, data_dir must be defined")
+		return errors.New("unsupported configuration, data_dir must be defined")
 	}
 
 	u.BuildsDir = buildDir(u.BaseDir, req)
 	u.CacheDir = cacheDir(u.BaseDir)
 	u.ScriptDir = scriptDir(u.BaseDir, req, jwt)
 
+	if opt.General.CustomBuildDir || opt.General.FFCustomDataDir {
+		err = customBuildsDir(u, opt, req, jwt, msg)
+	}
+
+	return err
+}
+
+func directoryRules(opt configure.Options) error {
+	if opt.General.VariableDataDir {
+		return errors.New("unsupported configuration, variable_data_dir no longer supported")
+	}
+
 	if opt.General.CustomBuildDir {
 		// Root directory creation + custom directory not supported.
 		if opt.Auth.RootDirCreation {
 			return errors.New("unsupported configuration, root_dir_creation cannot be used with custom builds")
 		}
-		customBuildsDir(u, req, msg)
 	}
 
 	return nil
 }
 
-// ValidateDirectory ensures that proposed directory path meets Unix criteria
-// and container not potentially malicious values. The existence of the directory
-// is not required.
-func ValidateDirectory(dir string) (err error) {
-	v := validator.New()
-	params := struct {
-		Dir string `validate:"directory"`
-	}{
-		Dir: dir,
-	}
-	_ = v.RegisterValidation("directory", rules.CheckDirectory)
-	if err = v.Struct(&params); err != nil {
-		err = errors.New("invalid directory provided")
+func homeDir(u *authuser.UserContext) string {
+	return filepath.Clean(u.HomeDir + hiddenHomeDir)
+}
+
+func resolveDir(u *authuser.UserContext, dataDir string) (string, error) {
+	var err error
+	mapper := func(key string) string {
+		switch key {
+		case "USER":
+			return u.Username
+		case "HOME":
+			return u.HomeDir
+		}
+
+		err = fmt.Errorf("unsupported key (%s) detected in data_dir", key)
+		return ""
 	}
 
-	return err
+	return os.Expand(dataDir, mapper), err
+}
+
+func stdDir(u *authuser.UserContext, dataDir string) string {
+	return filepath.Clean(strings.TrimSpace(dataDir) + "/" + u.Username)
 }
 
 // buildDir returns target for CI job's DefaultBuildDir:
@@ -115,25 +141,69 @@ func scriptDir(base string, req envparser.RequiredEnv, jwtClaims gitlabjwt.Claim
 }
 
 // customBuildsDir updates the BuildsDir if appropriate environmental variable identified.
+// If an error is encountered no changes to the UserContext are made.
 func customBuildsDir(
 	u *authuser.UserContext,
+	opt configure.Options,
 	req envparser.RequiredEnv,
+	jwt gitlabjwt.Claims,
 	msg logging.Messenger,
-) {
-	dir, ok := os.LookupEnv(envparser.UserEnvPrefix + "CUSTOM_CI_BUILDS_DIR")
-	if !ok {
-		return
+) error {
+	// Root directory creation + custom directory not supported.
+	if opt.Auth.RootDirCreation {
+		return errors.New("unsupported configuration, root_dir_creation cannot be used with custom builds")
 	}
 
-	if err := ValidateDirectory(dir); err != nil {
+	if err := realizeCustomDir(u, req, jwt, opt); err != nil {
+		// Errors here just result in a warning to the user. We fall back
+		// to the data_dir defined by the admin.
+		msg.Warn(fmt.Sprintf(
+			"Invalid %s, verify fully qualified path declared with supported keys.",
+			envkeys.CustomBuildsDir,
+		))
+	}
+
+	return nil
+}
+
+func realizeCustomDir(
+	u *authuser.UserContext,
+	req envparser.RequiredEnv,
+	jwt gitlabjwt.Claims,
+	opt configure.Options,
+) error {
+	dir, found, err := envparser.CustomBuildsDir()
+	if !found {
+		// Skip process, we fall back to configured data_dir.
+		return nil
+	} else if err != nil {
 		// Invalid directory does not constitute a failed job and user should
 		// be notified so steps can be taken in the future.
-		msg.Warn("Invalid CUSTOM_CI_BUILDS_DIR, verify fully qualified path declared.")
-		return
+		return err
 	}
 
-	base := filepath.Clean(strings.TrimSpace(dir))
-	u.BuildsDir = buildDir(strings.Join([]string{base, "/", u.Username}, ""), req)
+	dir, err = resolveDir(u, dir)
+	if err != nil {
+		return err
+	}
+
+	if err = envparser.ValidateDirectory(dir); err != nil {
+		// enforces fully qualified directory
+		return err
+	}
+	dir = filepath.Clean(dir)
+
+	base := strings.Join([]string{filepath.Clean(strings.TrimSpace(dir)), "/", u.Username}, "")
+	u.BuildsDir = buildDir(base, req)
+
+	if opt.General.FFCustomDataDir {
+		// observer feature flag
+		u.BaseDir = base
+		u.CacheDir = cacheDir(u.BaseDir)
+		u.ScriptDir = scriptDir(u.BaseDir, req, jwt)
+	}
+
+	return nil
 }
 
 func zeroPadConcurrent(req envparser.RequiredEnv) string {
@@ -142,21 +212,4 @@ func zeroPadConcurrent(req envparser.RequiredEnv) string {
 		cID = "0" + cID
 	}
 	return cID
-}
-
-func variableDirRules(opt configure.Options, dataDir string) error {
-	if strings.Contains(dataDir, "$") {
-		if opt.Auth.RootDirCreation {
-			return errors.New(
-				"unsupported configuration, root_dir_creation cannot be used with variable builds",
-			)
-		}
-		if !opt.General.VariableDataDir {
-			return errors.New(
-				"unsupported configuration, variable_data_dir must be enabled for variable builds",
-			)
-		}
-	}
-
-	return nil
 }

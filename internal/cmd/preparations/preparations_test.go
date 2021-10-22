@@ -10,12 +10,12 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
@@ -103,15 +103,15 @@ func TestJobContext(t *testing.T) {
 	respFile := filepath.Clean("../../../test/testdata/valid_job_response.json")
 
 	workingContext := map[string]string{
-		envparser.UserEnvPrefix + "CI_CONCURRENT_ID":      "1",
-		envparser.UserEnvPrefix + "CI_JOB_ID":             "123",
-		envparser.UserEnvPrefix + "CI_JOB_TOKEN":          "abc123efg456hij789kl",
-		envparser.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": "abcd1234",
-		envparser.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  "user/ci-json-example",
-		envparser.UserEnvPrefix + "GITLAB_USER_LOGIN":     "user",
-		envparser.UserEnvPrefix + "CI_SERVER_URL":         "https://gitlab.example.com",
-		envparser.UserEnvPrefix + "CI_JOB_JWT":            "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwiam9iX2lkIjoiMTIzIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZF91c2VyIiwiYXV0aF90b2tlbiI6InRvazNuIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.WHWvWckMj-ZaK6tolpKCs4XJtlVwmSdnmyTk5F3Aqw4hHK-tzk9JrfLf1MeWtXpU1H2ZTUTCKjD57wYBZsLoy5sHySd5cny_ao_MwJMbsE7s9pKEilr_4o4S57aL9-2pD56jt4w1lezgic9gQXxjCXuiPVNpCZqixUPimZ2lD3Vm1Hy2PTc8lTlHozKtdq8pttvBA1TlgiDOMxmn0DaPdFs59iBhvaGCeWhB3ZMcARDtOQxtwhBHo0Th9gquGxXxDCYoxI6c_lNhWoAlSeD3fbWp_oT8XjEb5V5se7-plxOHaJSWaWPkw6Kx17T1VyvH9ddY17HBEW7crGIYiYrGHw",
-		"JOB_RESPONSE_FILE":                               respFile,
+		envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      "1",
+		envkeys.UserEnvPrefix + "CI_JOB_ID":             "123",
+		envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          "abc123efg456hij789kl",
+		envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": "abcd1234",
+		envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  "user/ci-json-example",
+		envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     "user",
+		envkeys.UserEnvPrefix + "CI_SERVER_URL":         "https://gitlab.example.com",
+		envkeys.UserEnvPrefix + envkeys.CIJobJWT:        "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6Imdyb3VwL3Byb2plY3QiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwiam9iX2lkIjoiMTIzIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImZlZGVyYXRlZF91c2VybmFtZSI6ImZlZF91c2VyIiwiYXV0aF90b2tlbiI6InRvazNuIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.WHWvWckMj-ZaK6tolpKCs4XJtlVwmSdnmyTk5F3Aqw4hHK-tzk9JrfLf1MeWtXpU1H2ZTUTCKjD57wYBZsLoy5sHySd5cny_ao_MwJMbsE7s9pKEilr_4o4S57aL9-2pD56jt4w1lezgic9gQXxjCXuiPVNpCZqixUPimZ2lD3Vm1Hy2PTc8lTlHozKtdq8pttvBA1TlgiDOMxmn0DaPdFs59iBhvaGCeWhB3ZMcARDtOQxtwhBHo0Th9gquGxXxDCYoxI6c_lNhWoAlSeD3fbWp_oT8XjEb5V5se7-plxOHaJSWaWPkw6Kx17T1VyvH9ddY17HBEW7crGIYiYrGHw",
+		"JOB_RESPONSE_FILE":                             respFile,
 	}
 
 	tests := map[string]prepTests{
@@ -142,7 +142,7 @@ func TestJobContext(t *testing.T) {
 		"config_exec - valid configuration and environment": {
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{
-					Configuration: "../../../test/testdata/valid_exec_config.toml",
+					Configuration: "../../../test/testdata/configs/valid_exec.toml",
 				},
 			},
 			targetEnv: workingContext,
@@ -185,7 +185,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 	})
 
 	_ = os.Setenv("CUSTOM_ENV_RUNAS", "$(bad)")
-	defer os.Unsetenv("CUSTOM_ENV_RUNAS")
+	defer func() { _ = os.Unsetenv("CUSTOM_ENV_RUNAS") }()
 
 	tests := map[string]prepTests{
 		"process authorized user from available state": {
@@ -464,7 +464,7 @@ func Test_NewCommander(t *testing.T) {
 			c:           authPrepare,
 			assertError: jacamartst.AssertNoError,
 			assertCommander: func(t *testing.T, cmd command.Commander) {
-				assert.Equal(t, "/usr/bin/jacamar", cmd.CopiedCmd().Path)
+				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", cmd.CopiedCmd().Path)
 			},
 		},
 		"su downscope mechanism defined": {
@@ -505,7 +505,7 @@ func Test_NewCommander(t *testing.T) {
 			c:           authPrepare,
 			assertError: jacamartst.AssertNoError,
 			assertCommander: func(t *testing.T, cmd command.Commander) {
-				assert.Equal(t, "/usr/bin/jacamar", cmd.CopiedCmd().Path)
+				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", cmd.CopiedCmd().Path)
 			},
 		},
 	}
@@ -515,96 +515,6 @@ func Test_NewCommander(t *testing.T) {
 			tt.ae.SysLog = testSysLog
 
 			cmd, err := NewCommander(tt.ae, cancelCtx, tt.c)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-			if tt.assertCommander != nil {
-				tt.assertCommander(t, cmd)
-			}
-		})
-	}
-}
-
-func Test_buildEnvCmdr(t *testing.T) {
-	ctx := context.Background()
-	cancelCtx, cancelFun := context.WithCancel(ctx)
-	defer cancelFun()
-
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	// Mock messaging
-	msg := mock_logging.NewMockMessenger(ctrl)
-
-	//  Mock configurations
-	missing := mock_configure.NewMockConfigurer(ctrl)
-	missing.EXPECT().Auth().Return(
-		configure.Auth{},
-	).AnyTimes()
-	missing.EXPECT().General().Return(configure.General{
-		KillTimeout: "5s",
-	}).AnyTimes()
-
-	setuid := mock_configure.NewMockConfigurer(ctrl)
-	setuid.EXPECT().Auth().Return(
-		configure.Auth{
-			Downscope: "setuid",
-		},
-	).AnyTimes()
-	setuid.EXPECT().General().Return(configure.General{
-		KillTimeout: "5s",
-	}).AnyTimes()
-
-	// Mock authorizations
-	pass := mock_authuser.NewMockAuthorized(ctrl)
-	pass.EXPECT().CIUser().Return(authuser.UserContext{
-		Username:  "user",
-		HomeDir:   "/home/user",
-		BuildsDir: "/home/user/builds",
-		CacheDir:  "/home/user/cache",
-		UID:       1000,
-		GID:       1000,
-		Groups:    []uint32{1000},
-	}).AnyTimes()
-
-	runner := mock_runmechanisms.NewMockRunner(ctrl)
-	runner.EXPECT().RequestContext().Return(cancelCtx).AnyTimes()
-
-	tests := map[string]prepTests{
-		"no configuration during authorization": {
-			ae: &executors.AbstractExecutor{
-				Cfg:    missing,
-				Msg:    msg,
-				Runner: runner,
-				SysLog: testSysLog,
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
-			},
-		},
-		"configuration, setuid run mechanism": {
-			ae: &executors.AbstractExecutor{
-				Cfg:    setuid,
-				Auth:   pass,
-				Msg:    msg,
-				Runner: runner,
-				SysLog: testSysLog,
-			},
-			message:     "$TEST",
-			assertError: jacamartst.AssertNoError,
-			assertCommander: func(t *testing.T, cmd command.Commander) {
-				copied := cmd.CopiedCmd()
-				assert.Equal(t, "/usr/bin/jacamar", copied.Path)
-				assert.Contains(t, copied.Args, "env")
-				assert.Contains(t, copied.Args, "'$TEST'")
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			cmd, err := buildEnvCmdr(tt.ae, tt.message)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

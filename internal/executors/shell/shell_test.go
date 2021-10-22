@@ -44,12 +44,12 @@ func Test_executor_Run(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			e := &executor{
-				absExec: &executors.AbstractExecutor{
+			e := NewExecutor(
+				&executors.AbstractExecutor{
 					Runner:     m,
 					ScriptPath: tt.scriptPath,
 				},
-			}
+			)
 			err := e.Run()
 
 			if tt.assertError != nil {

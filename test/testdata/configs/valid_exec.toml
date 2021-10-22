@@ -1,0 +1,9 @@
+[general]
+name = "Complete config"
+executor = "batch"
+retain_logs = true
+
+[batch]
+arguments_variable = ["FOO", "BAR"]
+command_delay = "30s"
+nfs_timeout = "1m"

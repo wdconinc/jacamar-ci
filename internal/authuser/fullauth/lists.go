@@ -30,14 +30,18 @@ func validateShell(shells []string, uid, username string) error {
 
 // validatePipelineSource returns an error if the user's source is not
 // found in the admin defined allowlist. If the list is empty no error is returned.
-func validatePipelineSource(sources []string, source string) error {
-	if len(sources) != 0 {
-		for _, val := range sources {
+func (f Factory) validatePipelineSource(source string) error {
+	if len(f.Opt.Auth.PipelineSourceAllowlist) != 0 {
+		for _, val := range f.Opt.Auth.PipelineSourceAllowlist {
 			if val == source {
+				f.SysLog.Debug(fmt.Sprintf("allowable pipeline source (%s) detected", source))
 				return nil
 			}
 		}
-		return fmt.Errorf("invalid pipeline trigger source (%s) detected", source)
+
+		err := fmt.Errorf("invalid pipeline trigger source (%s) detected", source)
+		f.Msg.Error("Error: " + err.Error() + ", please verify workflow supported on runner.")
+		return err
 	}
 
 	return nil

@@ -6,13 +6,13 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
@@ -40,14 +40,14 @@ func init() {
 	buildExit = func() {}
 
 	workingCfgEnv = map[string]string{
-		"TRUSTED_CI_CONCURRENT_PROJECT_ID":     "1",
-		"TRUSTED_CI_JOB_ID":                    "123",
-		"TRUSTED_CI_JOB_TOKEN":                 "JoBt0k3n",
-		"TRUSTED_CI_RUNNER_SHORT_TOKEN":        "abc",
-		"TRUSTED_CI_BUILDS_DIR":                "/gitlab/builds",
-		"TRUSTED_CI_CACHE_DIR":                 "/gitlab/cache",
-		envparser.UserEnvPrefix + "CI_JOB_JWT": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
-		"TRUSTED_CI_SERVER_URL":                "gitlab.url",
+		"TRUSTED_CI_CONCURRENT_PROJECT_ID":       "1",
+		"TRUSTED_CI_JOB_ID":                      "123",
+		"TRUSTED_CI_JOB_TOKEN":                   "JoBt0k3n",
+		"TRUSTED_CI_RUNNER_SHORT_TOKEN":          "abc",
+		"TRUSTED_CI_BUILDS_DIR":                  "/gitlab/builds",
+		"TRUSTED_CI_CACHE_DIR":                   "/gitlab/cache",
+		envkeys.UserEnvPrefix + envkeys.CIJobJWT: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
+		"TRUSTED_CI_SERVER_URL":                  "gitlab.url",
 	}
 }
 
@@ -136,6 +136,13 @@ func TestNewExecutor(t *testing.T) {
 		},
 	).Times(1)
 
+	pbs := mock_configure.NewMockConfigurer(ctrl)
+	pbs.EXPECT().General().Return(
+		configure.General{
+			Executor: "pbs",
+		},
+	).Times(1)
+
 	tests := map[string]jacamarTests{
 		"no executor defined": {
 			cfg: none,
@@ -167,6 +174,12 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"shell executor defined": {
 			cfg: shell,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"pbs executor defined": {
+			cfg: pbs,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},

@@ -7,9 +7,9 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
@@ -97,8 +97,8 @@ func TestNewMechanism(t *testing.T) {
 }
 
 func Test_mechanism_TransferScript(t *testing.T) {
-	os.Setenv("TRUSTED_CI_JOB_TOKEN", "T0k3n")
-	defer os.Unsetenv("TRUSTED_CI_JOB_TOKEN")
+	_ = os.Setenv("TRUSTED_CI_JOB_TOKEN", "T0k3n")
+	defer func() { _ = os.Unsetenv("TRUSTED_CI_JOB_TOKEN") }()
 
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -106,7 +106,7 @@ func Test_mechanism_TransferScript(t *testing.T) {
 	m := mock_command.NewMockCommander(ctrl)
 	m.EXPECT().AppendEnv([]string{
 		"JACAMAR_SCRIPT_CONTENTS_0=IyEvdXNyL2Jpbi9lbnYgYmFzaAoKc2V0IC1lbyBwaXBlZmFpbApzZXQgK28gbm9jbG9iYmVyCjogfCBldmFsICQnZWNobyAiUnVubmluZyBqb2Igc2NyaXB0Li4uIlxuJwpleGl0IDAK",
-	}).Times(2)
+	}).Times(1)
 
 	tests := map[string]basicTests{
 		"bad file path (src) provided": {
@@ -140,29 +140,6 @@ func Test_mechanism_TransferScript(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
-		"broker requirments identified": {
-			src:  "../../../test/testdata/jobscript.bash",
-			dest: "prepare_script",
-			env: envparser.ExecutorEnv{
-				StatefulEnv: envparser.StatefulEnv{
-					BuildsDir:   "/var/tmp",
-					BrokerToken: "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
-				},
-				RequiredEnv: envparser.RequiredEnv{
-					ServerURL: "https://gitlab.example.gov/",
-				},
-			},
-			cfgAuth: configure.Auth{
-				MaxEnvChars: 1000,
-				Broker: configure.Broker{
-					URL: "https://gitlab.example.gov",
-				},
-			},
-			cmdr: m,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
 	}
 
 	for name, tt := range tests {
@@ -174,95 +151,6 @@ func Test_mechanism_TransferScript(t *testing.T) {
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
-			}
-		})
-	}
-}
-
-func Test_brokerRules(t *testing.T) {
-	tests := map[string]basicTests{
-		"invalid trusted URL identified": {
-			env: envparser.ExecutorEnv{
-				RequiredEnv: envparser.RequiredEnv{
-					ServerURL: "://example.com",
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to parse trusted server URL: parse \"://example.com\": missing protocol scheme")
-			},
-		},
-		"invalid target URL identified": {
-			cfgAuth: configure.Auth{
-				Broker: configure.Broker{
-					URL: "://example.com",
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to parse configured target URL: parse \"://example.com\": missing protocol scheme")
-			},
-		},
-		"URL schemes do not match": {
-			cfgAuth: configure.Auth{
-				Broker: configure.Broker{
-					URL: "http://broker.example.com",
-				},
-			},
-			env: envparser.ExecutorEnv{
-				RequiredEnv: envparser.RequiredEnv{
-					ServerURL: "https://gitlab.example.com",
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "URL schemes for configured target (http://broker.example.com) does not match trusted (https://gitlab.example.com)")
-			},
-		},
-		"correctly configured broker rules": {
-			cfgAuth: configure.Auth{
-				Broker: configure.Broker{
-					URL: "https://broker.example.com",
-				},
-			},
-			env: envparser.ExecutorEnv{
-				RequiredEnv: envparser.RequiredEnv{
-					ServerURL: "https://gitlab.example.com",
-				},
-				StatefulEnv: envparser.StatefulEnv{
-					BrokerToken: "BrokerToken",
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertRules: func(t *testing.T, rules *augmenter.Rules) {
-				if rules == nil {
-					assert.NotNil(t, rules)
-					return
-				}
-				assert.Equal(t,
-					augmenter.Rules{
-						TrustedHost:     "gitlab.example.com",
-						TargetHost:      "broker.example.com",
-						TrustedJobToken: "TestToken",
-						TargetJobToken:  "BrokerToken",
-					},
-					*rules,
-				)
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			os.Setenv("TRUSTED_CI_JOB_TOKEN", "TestToken")
-			rules := &augmenter.Rules{}
-
-			err := brokerRules(rules, tt.env, tt.cfgAuth)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-			if tt.assertRules != nil {
-				tt.assertRules(t, rules)
 			}
 		})
 	}

@@ -9,7 +9,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
@@ -22,7 +22,7 @@ const (
 // supported batch executor.
 type Manager interface {
 	// BatchCmd returns the command for submitting to the scheduler.
-	BatchCmd() string
+	BatchCmd(string) string
 	// StateCmd returns the command to obtaining a job's status from the scheduler.
 	StateCmd() string
 	// StopCmd returns the command used to stop a currently scheduled job.
@@ -65,10 +65,22 @@ type Job struct {
 	stopCmd     string
 	illegalArgs []string
 	userArgs    []string // Arguments provided by the user.
+	envVars     []string
 }
 
-func (j Job) BatchCmd() string {
-	return j.batchCmd
+func (j Job) BatchCmd(args string) string {
+	var sb strings.Builder
+
+	for _, kv := range j.envVars {
+		sb.WriteString("export " + kv + " && ")
+	}
+
+	sb.WriteString(j.batchCmd)
+	if args != "" {
+		sb.WriteString(" " + args)
+	}
+
+	return sb.String()
 }
 
 func (j Job) StateCmd() string {
@@ -105,7 +117,7 @@ func (j Job) MonitorTermination(
 	case <-jobsDone:
 		return
 	case <-ctx.Done():
-		// If a SIGTERM has been captured output to the server has already been halted.
+		// If SIGTERM has been captured output to the server has already been halted.
 		command.NoOutputCmd(j.stopCmd, stopArg)
 		return
 	}
@@ -165,7 +177,9 @@ func identifyUserArgs(keys []string, msg logging.Messenger) []string {
 	keys = append(keys, "SCHEDULER_PARAMETERS")
 
 	for _, k := range keys {
-		v, f := os.LookupEnv(envparser.UserEnvPrefix + k)
+		// Lookup managed here as it is a guaranteed user process and not reasonable
+		// validation can be identified.
+		v, f := os.LookupEnv(envkeys.UserEnvPrefix + k)
 		if f {
 			return strings.Split(v, " ")
 		}
@@ -189,6 +203,7 @@ func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) Manager
 		stopCmd:     PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
 		illegalArgs: s.IllegalArgs,
 		userArgs:    identifyUserArgs(opt.ArgumentsVariable, msg),
+		envVars:     opt.EnvVars,
 	}
 	mgr.checkIllegalArgs(msg)
 

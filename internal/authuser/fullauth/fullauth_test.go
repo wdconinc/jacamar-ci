@@ -9,6 +9,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -28,6 +29,7 @@ type authTests struct {
 	cfg     configure.Configurer
 	env     envparser.ExecutorEnv
 	factory Factory
+	jwt     gitlabjwt.Claims
 	u       *authuser.UserContext
 	valid   authuser.Validators
 
@@ -86,9 +88,8 @@ func TestFactory_EstablishUser(t *testing.T) {
 
 	runasOverride := mock_validation.NewMockRunAsValidator(ctrl)
 	runasOverride.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any()).Return(validation.RunAsOverride{
-		Username:      currentUsr.Username,
-		GitLabAccount: "example",
-		DataDir:       "/override/dir",
+		Username: currentUsr.Username,
+		DataDir:  "/override/dir",
 	}, nil)
 
 	tests := map[string]authTests{
@@ -290,7 +291,6 @@ func TestFactory_EstablishUser(t *testing.T) {
 			assertError: tst.AssertNoError,
 			assertAuthorized: func(t *testing.T, authorized authuser.Authorized) {
 				ctx := authorized.CIUser()
-				assert.Equal(t, "example", ctx.GitlabAccount)
 				assert.Equal(t, "/override/dir", ctx.DataDirOverride)
 			},
 		},
@@ -312,16 +312,15 @@ func TestFactory_EstablishUser(t *testing.T) {
 func Test_Authorized_Interface(t *testing.T) {
 	working := targetCtx{
 		usrCtx: authuser.UserContext{
-			Username:      "username",
-			HomeDir:       "/home/username",
-			UID:           1000,
-			GID:           2000,
-			Groups:        []uint32{1, 2, 3},
-			BaseDir:       "/base",
-			BuildsDir:     "/builds",
-			CacheDir:      "/cache",
-			ScriptDir:     "/script",
-			GitlabAccount: "gitlab-user",
+			Username:  "username",
+			HomeDir:   "/home/username",
+			UID:       1000,
+			GID:       2000,
+			Groups:    []uint32{1, 2, 3},
+			BaseDir:   "/base",
+			BuildsDir: "/builds",
+			CacheDir:  "/cache",
+			ScriptDir: "/script",
 		},
 		jwt: gitlabjwt.Claims{
 			JobID: "123",

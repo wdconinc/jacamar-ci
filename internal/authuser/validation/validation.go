@@ -15,8 +15,9 @@ import (
 	"reflect"
 
 	"github.com/sirupsen/logrus"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
@@ -26,9 +27,6 @@ type RunAsOverride struct {
 	// Username is the valid local account that will be the target henceforth
 	// for the authorization process.
 	Username string `json:"username" validate:"username"`
-	// GitLabAccount target server account login for usage with service user in conjunction
-	// with the broker service.
-	GitLabAccount string `json:"gitlab_account" validate:"username"`
 	// DataDir overrides the target data_dir configured by the admin with a new target.
 	DataDir string `json:"data_dir" validate:"directory"`
 }
@@ -55,7 +53,7 @@ func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
 	}
 
 	target, err := getRunAsUser(
-		envparser.UserEnvPrefix + auth.RunAs.RunAsVariable,
+		envkeys.UserEnvPrefix + auth.RunAs.RunAsVariable,
 	)
 	if err != nil {
 		return nil, fmt.Errorf(
@@ -81,6 +79,7 @@ func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
 // fileStatus verifies the presence of the file, permissions, and it's checksum in advance.
 func fileStatus(file, sha string) (err error) {
 	file, _ = filepath.Abs(file)
+
 	/* #nosec */
 	// variable file path required
 	f, err := os.Open(file)
@@ -88,9 +87,8 @@ func fileStatus(file, sha string) (err error) {
 		return fmt.Errorf("unable to open file: %w", err)
 	}
 
-	/* #nosec */
 	// no write to file, ignore potential error
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	if sha != "" {
 		err = checksum(f, sha)

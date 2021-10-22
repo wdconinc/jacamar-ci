@@ -2,16 +2,11 @@ package preparations
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"reflect"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/datadir"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
@@ -30,21 +25,12 @@ type proj struct {
 
 // ConfigExec realizes the config_exec custom executor stage. It will run without leveraging
 // any authorized user, instead valid JSON payload is created for the upstream runner to ingest.
-// No local system changes should made as part of this stage.
+// No local system changes should be made in this stage.
 func ConfigExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit func()) {
 	js, err := configJSON(ae)
 	if err != nil {
 		errMsg := fmt.Sprintf("unable to construct job configuration payload: %s", err.Error())
 		StdError(c, errMsg, ae.Msg, exit)
-	}
-
-	if ae.Cfg.General().VariableDataDir && strings.Contains(ae.Auth.CIUser().BaseDir, "$") {
-		// Admin defined variable data_dir need resolved.
-		js, err = expandBaseDir(ae, js)
-		if err != nil {
-			errMsg := fmt.Sprintf("error encountered expanding data_dir: %s", err.Error())
-			StdError(c, errMsg, ae.Msg, exit)
-		}
 	}
 
 	ae.Msg.Stdout(js) // Print configuration.
@@ -59,7 +45,7 @@ func configJSON(ae *executors.AbstractExecutor) (string, error) {
 		return "", err
 	}
 
-	// Configuration (managed outside of StatefulEnv structure)
+	// Configuration (managed outside StatefulEnv structure)
 	state[configure.EnvVariable] = ae.ExecOptions
 
 	// Failure to retrieve hostname (resulting in empty string)
@@ -86,12 +72,11 @@ func configJSON(ae *executors.AbstractExecutor) (string, error) {
 	return string(data), nil
 }
 
-// buildState leverages the ValidUser structure to generates a mapping of values to
+// buildState leverages the ValidUser structure to generate a mapping of values to
 // StatefulEnv keys that will be registered as part of the custom executors stateful
 // variable management.
 func buildState(ae *executors.AbstractExecutor) (map[string]string, error) {
 	state := ae.Auth.BuildState()
-	state.BrokerToken = ae.Env.StatefulEnv.BrokerToken
 
 	env := make(map[string]string)
 
@@ -114,48 +99,4 @@ func buildState(ae *executors.AbstractExecutor) (map[string]string, error) {
 	}
 
 	return env, nil
-}
-
-var envCmdr func(*executors.AbstractExecutor, string) (command.Commander, error)
-
-// expandBaseDir resolves last minute modifications to the encoded javascript prior
-// to reporting. Errors encountered in this operations must be observed as a failed job.
-func expandBaseDir(ae *executors.AbstractExecutor, js string) (string, error) {
-	dataDir := filepath.Clean(strings.TrimSpace(ae.Cfg.General().DataDir))
-
-	cmdr, err := envCmdr(ae, dataDir)
-	if err != nil {
-		return "", err
-	}
-
-	out, err := cmdr.ReturnOutput("")
-	if err != nil {
-		return "", fmt.Errorf("encountered during command execution: %w", err)
-	}
-
-	out = filepath.Clean(strings.TrimSpace(out))
-	if err = checkDirectory(out, dataDir); err != nil {
-		return "", err
-	}
-
-	js = strings.ReplaceAll(js, dataDir, out)
-
-	return js, nil
-}
-
-func checkDirectory(expandedDir, dataDir string) (err error) {
-	if err = datadir.ValidateDirectory(expandedDir); err != nil {
-		return err
-	}
-
-	// Basic check again egregious error in which no variable(s)
-	// had been properly expanded by the user environment.
-	unExpanded := os.Expand(dataDir, func(s string) string {
-		return ""
-	})
-	if unExpanded == expandedDir {
-		err = errors.New("unexpanded variable detected")
-	}
-
-	return err
 }

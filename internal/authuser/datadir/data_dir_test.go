@@ -1,19 +1,18 @@
 package datadir
 
 import (
-	"os"
+	"fmt"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
-	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
 type dirTest struct {
@@ -22,7 +21,8 @@ type dirTest struct {
 	req      envparser.RequiredEnv
 	user     *authuser.UserContext
 	claims   gitlabjwt.Claims
-	msg      logging.Messenger
+
+	mockMsg func(*gomock.Controller) *mock_logging.MockMessenger
 
 	assertError       func(*testing.T, error)
 	assertUserContext func(*testing.T, *authuser.UserContext)
@@ -43,14 +43,23 @@ func init() {
 	}
 }
 
+func qualifiedWarning(ctrl *gomock.Controller) *mock_logging.MockMessenger {
+	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().Warn(fmt.Sprintf(
+		"Invalid %s, verify fully qualified path declared with supported keys.",
+		envkeys.CustomBuildsDir,
+	))
+	return m
+}
+
+func noWarning(ctrl *gomock.Controller) *mock_logging.MockMessenger {
+	m := mock_logging.NewMockMessenger(ctrl)
+	return m
+}
+
 func TestUserContext_identifyDirectories(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
-
-	noMsg := mock_logging.NewMockMessenger(ctrl)
-
-	invalidCustom := mock_logging.NewMockMessenger(ctrl)
-	invalidCustom.EXPECT().Warn(gomock.Eq("Invalid CUSTOM_CI_BUILDS_DIR, verify fully qualified path declared."))
 
 	testContext := &authuser.UserContext{
 		Username: "user",
@@ -59,8 +68,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 
 	tests := map[string]dirTest{
 		"undefined username in UserContext": {
-			user: &authuser.UserContext{},
-			msg:  noMsg,
+			user:    &authuser.UserContext{},
+			mockMsg: noWarning,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
@@ -73,7 +82,7 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				Username: "user",
 				HomeDir:  "",
 			},
-			msg: noMsg,
+			mockMsg: noWarning,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(
 					t, err,
@@ -88,9 +97,9 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					DataDir: "$HOME",
 				},
 			},
-			req:    testRedEnv,
-			claims: testRedClaims,
-			msg:    noMsg,
+			req:     testRedEnv,
+			claims:  testRedClaims,
+			mockMsg: noWarning,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
 					t, "/home/user/.jacamar-ci", u.BaseDir,
@@ -110,6 +119,23 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				)
 			},
 		},
+		"DataDir defined for variable home, no custom builds": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir: "$HOME/.gitlab-runner",
+				},
+			},
+			req:     testRedEnv,
+			claims:  testRedClaims,
+			mockMsg: noWarning,
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+				assert.Equal(
+					t, "/home/user/.gitlab-runner", u.BaseDir,
+					"UserContext - baseDir",
+				)
+			},
+		},
 		"DataDir defined for user's home, custom builds": {
 			user: testContext,
 			cfg: configure.Options{
@@ -120,7 +146,7 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			},
 			req:      testRedEnv,
 			claims:   testRedClaims,
-			msg:      noMsg,
+			mockMsg:  noWarning,
 			buildEnv: "/custom/dir",
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
@@ -139,9 +165,9 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					RootDirCreation: true,
 				},
 			},
-			req:    testRedEnv,
-			claims: testRedClaims,
-			msg:    noMsg,
+			req:     testRedEnv,
+			claims:  testRedClaims,
+			mockMsg: noWarning,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
 					t, "/ci/user", u.BaseDir,
@@ -169,7 +195,7 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			},
 			req:      testRedEnv,
 			claims:   testRedClaims,
-			msg:      noMsg,
+			mockMsg:  noWarning,
 			buildEnv: "/custom/dir",
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
@@ -178,8 +204,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			},
 		},
 		"DataDir not defined in configuration": {
-			user: testContext,
-			msg:  noMsg,
+			user:    testContext,
+			mockMsg: noWarning,
 			cfg: configure.Options{
 				General: configure.General{},
 				Auth:    configure.Auth{},
@@ -202,9 +228,9 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
-			req:    testRedEnv,
-			claims: testRedClaims,
-			msg:    noMsg,
+			req:     testRedEnv,
+			claims:  testRedClaims,
+			mockMsg: noWarning,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
 					t, "/ci/user/builds/short/000", u.BuildsDir,
@@ -222,9 +248,9 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					RootDirCreation: true,
 				},
 			},
-			req:    testRedEnv,
-			claims: testRedClaims,
-			msg:    noMsg,
+			req:     testRedEnv,
+			claims:  testRedClaims,
+			mockMsg: noWarning,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
 					t, "/ci/user", u.BaseDir,
@@ -244,55 +270,35 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				)
 			},
 		},
-		"variable data directory found": {
+		"variable data directory enabled": {
 			user: testContext,
 			cfg: configure.Options{
 				General: configure.General{
-					DataDir:         "$TEST/something",
+					DataDir:         "/test/something",
 					VariableDataDir: true,
 				},
 				Auth: configure.Auth{},
 			},
-			req:    testRedEnv,
-			claims: testRedClaims,
-			msg:    noMsg,
-			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
-				assert.Equal(
-					t, "$TEST/something/user", u.BaseDir,
-					"UserContext - baseDir",
-				)
+			req:     testRedEnv,
+			claims:  testRedClaims,
+			mockMsg: noWarning,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unsupported configuration, variable_data_dir no longer supported")
 			},
-			assertError: tst.AssertNoError,
 		},
-		"variable data directory found with root creation": {
+		"unsupported variable data directory ": {
 			user: testContext,
 			cfg: configure.Options{
 				General: configure.General{
-					DataDir: "$TEST/something",
+					DataDir: "/${TEST}/something",
 				},
-				Auth: configure.Auth{
-					RootDirCreation: true,
-				},
+				Auth: configure.Auth{},
 			},
-			req:    testRedEnv,
-			claims: testRedClaims,
-			msg:    noMsg,
+			req:     testRedEnv,
+			claims:  testRedClaims,
+			mockMsg: noWarning,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unsupported configuration, root_dir_creation cannot be used with variable builds")
-			},
-		},
-		"variable data directory found without enabling": {
-			user: testContext,
-			cfg: configure.Options{
-				General: configure.General{
-					DataDir: "$TEST/something",
-				},
-			},
-			req:    testRedEnv,
-			claims: testRedClaims,
-			msg:    noMsg,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unsupported configuration, variable_data_dir must be enabled for variable builds")
+				assert.EqualError(t, err, "unsupported key (TEST) detected in data_dir")
 			},
 		},
 		"custom build directory with root creation": {
@@ -306,9 +312,9 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					RootDirCreation: true,
 				},
 			},
-			req:    testRedEnv,
-			claims: testRedClaims,
-			msg:    noMsg,
+			req:     testRedEnv,
+			claims:  testRedClaims,
+			mockMsg: noWarning,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "unsupported configuration, root_dir_creation cannot be used with custom builds")
 			},
@@ -324,9 +330,9 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					DataDir: "$HOME",
 				},
 			},
-			req:    testRedEnv,
-			claims: testRedClaims,
-			msg:    noMsg,
+			req:     testRedEnv,
+			claims:  testRedClaims,
+			mockMsg: noWarning,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
 					t, "/runas/user", u.BaseDir,
@@ -359,13 +365,173 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			},
 			req:      testRedEnv,
 			claims:   testRedClaims,
-			msg:      invalidCustom,
+			mockMsg:  qualifiedWarning,
 			buildEnv: "$INVALID/custom/dir",
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
 					t, "/home/user/.jacamar-ci/builds/short/000", u.BuildsDir,
-					"fallback to $HOME buildsdir",
+					"fallback to $HOME builds directory",
 				)
+			},
+		},
+		"custom data dir, feature flag enabled": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:         "$HOME",
+					CustomBuildDir:  true,
+					FFCustomDataDir: true,
+				},
+			},
+			req:      testRedEnv,
+			claims:   testRedClaims,
+			mockMsg:  noWarning,
+			buildEnv: "/custom/dir",
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+				assert.Equal(
+					t, "/custom/dir/user/builds/short/000", u.BuildsDir,
+					"UserContext - buildsDir",
+				)
+				assert.Equal(
+					t, "/custom/dir/user", u.BaseDir,
+					"UserContext - baseDir",
+				)
+				assert.Equal(
+					t, "/custom/dir/user/cache", u.CacheDir,
+					"UserContext - cacheDir",
+				)
+				assert.Equal(
+					t, "/custom/dir/user/scripts/short/000/group/project/123", u.ScriptDir,
+					"UserContext - scriptDir",
+				)
+			},
+		},
+		"custom data dir, unexpanded variables": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:        "$HOME",
+					CustomBuildDir: true,
+				},
+			},
+			req:      testRedEnv,
+			claims:   testRedClaims,
+			mockMsg:  qualifiedWarning,
+			buildEnv: "/custom/dir/${TEST}",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+				assert.Equal(
+					t, "/home/user/.jacamar-ci", u.BaseDir,
+					"UserContext - baseDir",
+				)
+			},
+		},
+		"custom data dir, valid user var": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:        "$HOME",
+					CustomBuildDir: true,
+				},
+			},
+			req:      testRedEnv,
+			claims:   testRedClaims,
+			mockMsg:  noWarning,
+			buildEnv: "/project/space/$USER",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+				assert.Equal(
+					t, "/project/space/user/user/builds/short/000", u.BuildsDir,
+					"UserContext - buildsDir",
+				)
+			},
+		},
+		"custom data dir, valid home var": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:        "$HOME",
+					CustomBuildDir: true,
+				},
+			},
+			req:      testRedEnv,
+			claims:   testRedClaims,
+			mockMsg:  noWarning,
+			buildEnv: "$HOME/.runner",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+				assert.Equal(
+					t, "/home/user/.runner/user/builds/short/000", u.BuildsDir,
+					"UserContext - buildsDir",
+				)
+			},
+		},
+		"custom data dir, unresolved": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:        "$HOME",
+					CustomBuildDir: true,
+				},
+			},
+			req:      testRedEnv,
+			claims:   testRedClaims,
+			mockMsg:  qualifiedWarning,
+			buildEnv: "$HOME/.runner/..",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+				assert.Equal(
+					t, "/home/user/.jacamar-ci", u.BaseDir,
+					"UserContext - baseDir",
+				)
+			},
+		},
+		"custom data dir, invalid characters": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:        "$HOME",
+					CustomBuildDir: true,
+				},
+			},
+			req:      testRedEnv,
+			claims:   testRedClaims,
+			mockMsg:  qualifiedWarning,
+			buildEnv: "/$(USER)/.runner",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+				assert.Equal(
+					t, "/home/user/.jacamar-ci", u.BaseDir,
+					"UserContext - baseDir",
+				)
+			},
+		},
+		"custom data dir, root_dir_creation": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:        "$HOME",
+					CustomBuildDir: true,
+				},
+				Auth: configure.Auth{
+					RootDirCreation: true,
+				},
+			},
+			req:     testRedEnv,
+			claims:  testRedClaims,
+			mockMsg: noWarning,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unsupported configuration, root_dir_creation cannot be used with custom builds")
 			},
 		},
 	}
@@ -373,11 +539,16 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			if tt.buildEnv != "" {
-				_ = os.Setenv("CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR", tt.buildEnv)
-				defer os.Unsetenv("CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR")
+				t.Setenv("CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR", tt.buildEnv)
 			}
 
-			err := IdentifyDirectories(tt.user, tt.cfg, tt.req, tt.claims, tt.msg)
+			err := IdentifyDirectories(
+				tt.user,
+				tt.cfg,
+				tt.req,
+				tt.claims,
+				tt.mockMsg(ctrl),
+			)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -387,4 +558,17 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_resolveDir(t *testing.T) {
+	t.Run("resolve all potential variables", func(t *testing.T) {
+		u := &authuser.UserContext{
+			Username: "name",
+			HomeDir:  "/home/name",
+		}
+
+		got, err := resolveDir(u, "$HOME/$USER")
+		assert.NoError(t, err)
+		assert.Equal(t, "/home/name/name", got)
+	})
 }

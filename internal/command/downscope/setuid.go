@@ -9,6 +9,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
@@ -17,7 +18,7 @@ import (
 // runs, via stdin. Runs are always presented with a controlled command environment. Only
 // custom executor defined variables (e.g. CUSTOM_ENV_) will be replicated. It is
 // expected that this is used as part of a Jacamar-Auth application when downscoping is specified.
-func (f Factory) CreateSetuidShell(state envparser.StatefulEnv) *shell {
+func (f Factory) CreateSetuidShell() *shell {
 	s := &shell{
 		abs: f.AbsCmdr,
 		cmd: nil,
@@ -29,7 +30,7 @@ func (f Factory) CreateSetuidShell(state envparser.StatefulEnv) *shell {
 	usrCtx := f.AuthUser.CIUser()
 
 	s.targetValidUser(usrCtx)
-	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth(), state.BrokerToken)
+	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth())
 	s.CommandDir(f.identifyWorkDir())
 
 	f.SysLog.Info("setuid command target account: ", f.AuthUser.CIUser().Username)
@@ -47,19 +48,10 @@ func (s *shell) targetValidUser(usrCtx authuser.UserContext) {
 	}
 }
 
-func safeEnv(au authuser.Authorized, cfg configure.Auth, brokerToken string) []string {
+func safeEnv(au authuser.Authorized, cfg configure.Auth) []string {
 	var safe []string
 	for _, e := range os.Environ() {
 		if envparser.SupportedPrefix(e) {
-			if strings.HasPrefix(e, envparser.UserEnvPrefix+"CI_JOB_JWT") {
-				// Jacamar does not required CI_JOB_JWT so remove by default,
-				continue
-			}
-
-			if cfg.Broker.URL != "" {
-				e = strings.ReplaceAll(e, envparser.TrustJobToken(), brokerToken)
-			}
-
 			safe = append(safe, e)
 		}
 	}
@@ -68,8 +60,8 @@ func safeEnv(au authuser.Authorized, cfg configure.Auth, brokerToken string) []s
 	sys, build := envparser.ExitCodes()
 
 	safe = append(safe, []string{
-		fmt.Sprintf("%s=%d", envparser.SysCodePrefix, sys),
-		fmt.Sprintf("%s=%d", envparser.BuildCodePrefix, build),
+		fmt.Sprintf("%s=%d", envkeys.SysExitCode, sys),
+		fmt.Sprintf("%s=%d", envkeys.BuildExitCode, build),
 		fmt.Sprintf("USER=%s", name),
 		fmt.Sprintf("LOGNAME=%s", name),
 		fmt.Sprintf("HOME=%s", au.CIUser().HomeDir),

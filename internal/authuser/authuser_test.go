@@ -1,16 +1,20 @@
 package authuser_test
 
 import (
+	"errors"
 	"os/user"
 	"strconv"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gitlabjwt"
+	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 func TestUserContext_ProcessFromState(t *testing.T) {
@@ -113,6 +117,26 @@ func TestEstablishValidators(t *testing.T) {
 		assert.Nil(t, got.RunAs, "RunAs validator")
 		assert.NotNil(t, got.JobJWT, "JWT validator")
 	})
+
+	t.Run("observer gitlabjwt factory errors", func(t *testing.T) {
+		runAsTst := configure.Options{
+			General: configure.General{
+				TLSCAFile: t.TempDir() + "/missing.crt",
+			},
+		}
+		stateEnv := envparser.ExecutorEnv{
+			RequiredEnv: envparser.RequiredEnv{
+				JobID:     "1",
+				ServerURL: "https://gitlab.example.com/",
+				CIJobJWT:  "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
+			},
+		}
+		_, err := authuser.EstablishValidators(runAsTst, stateEnv)
+		assert.Error(t, err)
+		if err != nil {
+			assert.Contains(t, err.Error(), "invalid TLS CA file supplied")
+		}
+	})
 }
 
 func Test_CurrentUser(t *testing.T) {
@@ -123,4 +147,27 @@ func Test_CurrentUser(t *testing.T) {
 
 	assert.Equal(t, sysUsr, usr)
 	assert.Equal(t, sysErr, err)
+}
+
+func TestVerifySetJWT(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	jwtError := mock_gitlabjwt.NewMockValidator(ctrl)
+	jwtError.EXPECT().Parse().Return(gitlabjwt.Claims{}, errors.New("error message"))
+
+	jwtSuccess := mock_gitlabjwt.NewMockValidator(ctrl)
+	jwtSuccess.EXPECT().Parse().Return(gitlabjwt.Claims{
+		JobID: "12345",
+	}, nil)
+
+	t.Run("jwt validation error observed", func(t *testing.T) {
+		_, err := authuser.VerifySetJWT(jwtError)
+		assert.EqualError(t, err, "unable to parse supplied CI_JOB_JWT: error message")
+	})
+	t.Run("jwt validation successful", func(t *testing.T) {
+		got, err := authuser.VerifySetJWT(jwtSuccess)
+		assert.NoError(t, err)
+		assert.Equal(t, "12345", got.JobID)
+	})
 }

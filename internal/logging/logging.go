@@ -12,6 +12,7 @@ import (
 	"log/syslog"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"github.com/sirupsen/logrus"
 	lSyslog "github.com/sirupsen/logrus/hooks/syslog"
@@ -182,8 +183,11 @@ func fields(stage string,
 	opts configure.Options,
 	req envparser.RequiredEnv,
 ) logrus.Fields {
+	// JobID validated as number in earlier steps.
+	jobID, _ := strconv.Atoi(req.JobID)
+
 	f := logrus.Fields{
-		"job":       req.JobID,
+		"job":       jobID,
 		"runner":    req.RunnerShort,
 		"stage":     stage,
 		"processID": os.Getpid(),

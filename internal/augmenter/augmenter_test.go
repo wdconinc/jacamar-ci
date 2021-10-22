@@ -2,7 +2,6 @@ package augmenter
 
 import (
 	"bytes"
-	"io/ioutil"
 	"os"
 	"os/exec"
 	"regexp"
@@ -36,14 +35,14 @@ type rTests struct {
 func TestRules_JobScript(t *testing.T) {
 	tests := map[string]rTests{
 		"nonexistent filepath provided": {
-			filepath: "/file/does/not/exist",
+			filepath: t.TempDir() + "/file.missing",
 			stage:    "prepare_script",
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
 		},
 		"existing prepare_script, ensure no changes are made currently": {
-			filepath: "../../test/testdata/job-scripts/ci/prepare_script",
+			filepath: "../../test/testdata/job-scripts/prepare_script",
 			stage:    "prepare_script",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -59,7 +58,7 @@ exit 0
 			},
 		},
 		"identify and remove target redacted environment variables only": {
-			filepath: "../../test/testdata/job-scripts/ci/redactedenvvar_test",
+			filepath: "../../test/testdata/job-scripts/redactedenvvar_test",
 			stage:    "after_script",
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -88,7 +87,7 @@ exit 0
 			},
 		},
 		"verify GIT_ASKPASS variable set for job script": {
-			filepath: "../../test/testdata/job-scripts/ci/askpass_test",
+			filepath: "../../test/testdata/job-scripts/askpass_test",
 			stage:    "build_script",
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -118,8 +117,8 @@ exit 0
 				)
 			},
 		},
-		"modify get_sources scripts to remove token from URLs": {
-			filepath: "../../test/testdata/job-scripts/13.0.0/get_sources",
+		"modify get_sources scripts to remove token from URLs - default no FF": {
+			filepath: "../../test/testdata/job-scripts/get_sources_default",
 			stage:    "get_sources",
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -146,7 +145,7 @@ exit 0
 			},
 		},
 		"ensure that --token has been removed from artifact command": {
-			filepath: "../../test/testdata/job-scripts/13.0.0/get_sources",
+			filepath: "../../test/testdata/job-scripts/get_sources_default",
 			stage:    "download_artifacts",
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -165,30 +164,8 @@ exit 0
 				assert.True(t, strings.Contains(s, "export CI_JOB_TOKEN="))
 			},
 		},
-		"verify rules established for broker (replace token & url)": {
-			filepath: "../../test/testdata/job-scripts/ci/broker_rules",
-			stage:    "after_script",
-			env: envparser.ExecutorEnv{
-				RequiredEnv: envparser.RequiredEnv{
-					JobID: "505",
-				},
-			},
-			r: Rules{
-				TrustedHost:     "gitlab.example.gov",
-				TargetHost:      "broker.example.gov",
-				TrustedJobToken: "ciJobToken",
-				TargetJobToken:  "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertString: func(t *testing.T, s string) {
-				assert.NotContains(t, s, "ciJobToken")
-				assert.NotContains(t, s, "gitlab.example.gov")
-			},
-		},
 		"verify GIT_ASKPASS variable set for job step_script": {
-			filepath: "../../test/testdata/job-scripts/ci/askpass_test",
+			filepath: "../../test/testdata/job-scripts/askpass_test",
 			stage:    "step_script",
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -211,6 +188,60 @@ exit 0
 				out, err := cmd.CombinedOutput()
 				assert.NoError(t, err, "functional script expected")
 				assert.Equal(t, "/builds/0/test/.credentials/pass\n", string(out))
+			},
+		},
+		"modify get_sources scripts to remove token from URLs - EVAL FF": {
+			filepath: "../../test/testdata/job-scripts/get_sources_eval_ff",
+			stage:    "get_sources",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "303",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				re := regexp.MustCompile(
+					`"origin"\s"https://gitlab-ci-token@gitlab\.example\.com/user/scratch-space\.git"`,
+				)
+				match := re.FindAllStringIndex(s, -1)
+				assert.Equal(
+					t,
+					2,
+					len(match),
+					"expected that two add remote commands have been updated",
+				)
+			},
+		},
+		"modify get_sources scripts to remove token from URLs - BASH EXIT FF": {
+			filepath: "../../test/testdata/job-scripts/get_sources_exit_ff",
+			stage:    "get_sources",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "303",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				re := regexp.MustCompile(
+					`"origin"\s"https://gitlab-ci-token@gitlab\.example\.com/user/scratch-space\.git"`,
+				)
+				match := re.FindAllStringIndex(s, -1)
+				assert.Equal(
+					t,
+					2,
+					len(match),
+					"expected that two add remote commands have been updated",
+				)
 			},
 		},
 	}
@@ -236,13 +267,13 @@ exit 0
 func Test_openScript(t *testing.T) {
 	tests := map[string]rTests{
 		"nonexistent filepath provided": {
-			filepath: "/file/does/not/exist",
+			filepath: t.TempDir() + "/file.missing",
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
 		},
 		"simple, existing prepare_script": {
-			filepath: "../../test/testdata/job-scripts/13.0.0/prepare_script",
+			filepath: "../../test/testdata/job-scripts/prepare_script",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -272,14 +303,13 @@ func TestCreateGitAskpass(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	os.Setenv("CUSTOM_ENV_GIT_TRACE", "1")
-	defer os.Unsetenv("CUSTOM_ENV_GIT_TRACE")
+	_ = os.Setenv("CUSTOM_ENV_GIT_TRACE", "1")
+	defer func() { _ = os.Unsetenv("CUSTOM_ENV_GIT_TRACE") }()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
 	msg.EXPECT().Stdout("GIT_ASKPASS script created created: %s", gomock.Any()).AnyTimes()
 
-	tempDir, err := ioutil.TempDir(t.TempDir(), "gitaskpass")
-	assert.NoError(t, err)
+	tempDir := t.TempDir()
 	_ = os.Mkdir(tempDir+"/.credentials", 0700)
 
 	tests := map[string]rTests{
@@ -431,117 +461,6 @@ func Test_gitAskpassFile(t *testing.T) {
 	})
 }
 
-func Test_urlHost(t *testing.T) {
-	tests := map[string]struct {
-		s    string
-		want string
-	}{
-		"invalid url provided": {
-			// Ensuring the validity of a url string is not in the scope of the package.
-			s:    "notaurl",
-			want: "notaurl",
-		},
-		"host only defined": {
-			s:    "gitlab.example.com",
-			want: "gitlab.example.com",
-		},
-		"empty string": {
-			s:    "",
-			want: "",
-		},
-		"traditional url": {
-			s:    "https://gitlab.example.com",
-			want: "gitlab.example.com",
-		},
-		"traditional url with port": {
-			s:    "https://gitlab.example.com:3000",
-			want: "gitlab.example.com:3000",
-		},
-		"traditional url with slash": {
-			s:    "https://gitlab.example.com/",
-			want: "gitlab.example.com",
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			if got := urlHost(tt.s); got != tt.want {
-				t.Errorf("urlHost() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func TestLoginShellScript(t *testing.T) {
-	tests := map[string]struct {
-		file        string
-		prepFile    func(*testing.T, string) string
-		assertFile  func(*testing.T, string)
-		assertError func(*testing.T, error)
-	}{
-		"no script found": {
-			file: "/file/does/not/exist",
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
-		"empty file": {
-			prepFile: func(t *testing.T, s string) string {
-				newFile := t.TempDir() + "/job.bash"
-				err := ioutil.WriteFile(newFile, []byte(""), 0700)
-				assert.NoError(t, err, "failure preparing test script")
-				return newFile
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unexpect script detected, only runner generated currently supported")
-			},
-		},
-		"update simple example script": {
-			file: "../../test/testdata/job-scripts/ci/prepare_script",
-			prepFile: func(t *testing.T, s string) string {
-				newFile := t.TempDir() + "/job.bash"
-				cmd := exec.Command("cp", s, newFile)
-				_, err := cmd.CombinedOutput()
-				assert.NoError(t, err, "failure preparing test script")
-				return newFile
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertFile: func(t *testing.T, s string) {
-				b, err := ioutil.ReadFile(s)
-				if err != nil {
-					return
-				}
-
-				assert.Equal(t, `#!/bin/bash --login
-
-set -eo pipefail
-set +o noclobber
-: | eval $'echo "Running on $(hostname)..."\n'
-exit 0
-`, string(b))
-			},
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			if tt.prepFile != nil {
-				tt.file = tt.prepFile(t, tt.file)
-			}
-
-			err := LoginShellScript(tt.file)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-			if tt.assertFile != nil {
-				tt.assertFile(t, tt.file)
-			}
-		})
-	}
-}
-
 func TestRules_restrictUserCreds(t *testing.T) {
 	tests := map[string]rTests{
 		"update get_sources script": {
@@ -606,7 +525,7 @@ func TestCleanupGitAskpass(t *testing.T) {
 		}
 
 		_ = os.Setenv("CUSTOM_ENV_GIT_TRACE", "1")
-		defer os.Unsetenv("CUSTOM_ENV_GIT_TRACE")
+		defer func() { _ = os.Unsetenv("CUSTOM_ENV_GIT_TRACE") }()
 
 		msg := mock_logging.NewMockMessenger(ctrl)
 		msg.EXPECT().Stdout("GIT_ASKPASS script removed: %s", gomock.Any())

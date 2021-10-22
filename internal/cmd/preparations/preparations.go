@@ -207,11 +207,11 @@ func authorizationLevel(
 	target := strings.ToLower(ae.Cfg.Auth().Downscope)
 	switch target {
 	case "setuid":
-		cmdr = factory.CreateSetuidShell(ae.Env.StatefulEnv)
+		cmdr = factory.CreateSetuidShell()
 	case "sudo":
-		cmdr = factory.CreateSudoShell(ae.Env.StatefulEnv)
+		cmdr = factory.CreateSudoShell()
 	case "su":
-		cmdr = factory.CreateSuShell(ae.Env.StatefulEnv)
+		cmdr = factory.CreateSuShell()
 	case "none":
 		cmdr = factory.CreateStdShell()
 	default:
@@ -230,20 +230,6 @@ func nonAuthLevel(absCmdr *command.AbstractCommander, ae *executors.AbstractExec
 	return factory.CreateBaseShell(ae.Auth.CIUser().HomeDir)
 }
 
-func buildEnvCmdr(ae *executors.AbstractExecutor, dir string) (command.Commander, error) {
-	absCmdr := command.NewAbsCmdr(ae.Runner.RequestContext(), ae.Cfg.General(), ae.Msg)
-	envC := arguments.ConcreteArgs{
-		EnvCmd: &arguments.EnvCmd{
-			Input: dir,
-		},
-	}
-
-	return authorizationLevel(absCmdr, ae, envC)
-}
-
 func init() {
-	// Establish default function used for building 'jacamar env ...' command. Flexibility will
-	// be required in the future to support alternative workflows.
-	envCmdr = buildEnvCmdr
 	estValid = authuser.EstablishValidators
 }

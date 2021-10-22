@@ -9,6 +9,18 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
 )
 
+const (
+	maxHeaderKB = 8192
+)
+
+func makeIllegalStringLength() string {
+	b := make([]byte, maxHeaderKB+1)
+	for i := range b {
+		b[i] = "a"[0]
+	}
+	return string(b)
+}
+
 func TestCheckUserName(t *testing.T) {
 	validate := validator.New()
 	_ = validate.RegisterValidation("username", rules.CheckUsername)
@@ -25,8 +37,8 @@ func TestCheckUserName(t *testing.T) {
 			username: "",
 			wantErr:  false,
 		},
-		"greater than 32 character": {
-			username: "abcdefghijklmnopqrstuvwxyz7890123",
+		"greater than 255 character": {
+			username: "abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123abcdefghijklmnopqrstuvwxyz7890123",
 			wantErr:  true,
 		},
 		"hyphen in middle": {
@@ -46,7 +58,19 @@ func TestCheckUserName(t *testing.T) {
 			wantErr:  true,
 		},
 		"bash command": {
-			username: "$(env)",
+			username: "user$(env)",
+			wantErr:  true,
+		},
+		"period starting": {
+			username: ".username",
+			wantErr:  true,
+		},
+		"period in middle": {
+			username: "user.name",
+			wantErr:  false,
+		},
+		"underscore starting": {
+			username: "_username",
 			wantErr:  true,
 		},
 	}
@@ -62,6 +86,16 @@ func TestCheckUserName(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("invalid variable type", func(t *testing.T) {
+		type typeTest struct {
+			Token int `validate:"username"`
+		}
+		err := validate.Struct(typeTest{
+			Token: 1,
+		})
+		assert.Error(t, err)
+	})
 }
 
 func TestCheckSHA256(t *testing.T) {
@@ -101,6 +135,16 @@ func TestCheckSHA256(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("invalid variable type", func(t *testing.T) {
+		type typeTest struct {
+			Token int `validate:"sha256"`
+		}
+		err := validate.Struct(typeTest{
+			Token: 1,
+		})
+		assert.Error(t, err)
+	})
 }
 
 func TestProjectPath(t *testing.T) {
@@ -139,6 +183,10 @@ func TestProjectPath(t *testing.T) {
 			path:    "group/sub-group.1/my_project",
 			wantErr: false,
 		},
+		"invalid length": {
+			path:    makeIllegalStringLength(),
+			wantErr: true,
+		},
 	}
 
 	for name, tt := range tests {
@@ -152,6 +200,16 @@ func TestProjectPath(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("invalid variable type", func(t *testing.T) {
+		type typeTest struct {
+			Token int `validate:"projectPath"`
+		}
+		err := validate.Struct(typeTest{
+			Token: 1,
+		})
+		assert.Error(t, err)
+	})
 }
 
 func TestKID(t *testing.T) {
@@ -171,7 +229,7 @@ func TestKID(t *testing.T) {
 			wantErr: true,
 		},
 		"too long (201)": {
-			id:      "zvPaE5BJDxWqMqGeeuQxar4m6OmG0ebsI4pKkbZc6NQOXl7LP6hgPxlyktgn7Lxe7J95GxL1iUKlBEhXdsEsppt79qGiX6TVJQOaRVxNJH9NuZNS33CoiH6ZBRtb8Uu1VITGo5qyOmD0aA3BT755pf4KugYH64b7c99OtVknfm2f46PmPBk3cFOTQkWqQvRw2ErqbXAhF",
+			id:      makeIllegalStringLength(),
 			wantErr: true,
 		},
 		"invalid characters": {
@@ -199,6 +257,16 @@ func TestKID(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("invalid variable type", func(t *testing.T) {
+		type typeTest struct {
+			Token int `validate:"kid"`
+		}
+		err := validate.Struct(typeTest{
+			Token: 1,
+		})
+		assert.Error(t, err)
+	})
 }
 
 func TestSubject(t *testing.T) {
@@ -286,7 +354,7 @@ func TestGitLabToken(t *testing.T) {
 	}{
 		"empty": {
 			token:   "",
-			wantErr: true,
+			wantErr: false,
 		},
 		"valid, alphanumeric": {
 			token:   "EArXoCj8gmiAa8eZzPiR",
@@ -309,6 +377,16 @@ func TestGitLabToken(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("invalid variable type", func(t *testing.T) {
+		type typeTest struct {
+			Token int `validate:"gitlabToken"`
+		}
+		err := validate.Struct(typeTest{
+			Token: 1,
+		})
+		assert.Error(t, err)
+	})
 }
 
 func TestAuthToken(t *testing.T) {
@@ -331,6 +409,26 @@ func TestAuthToken(t *testing.T) {
 			token:   "EArXoCj8g_miAa8e-ZzP_iR",
 			wantErr: false,
 		},
+		"period starting": {
+			token:   ".EArXoCj8g_miAa8e-ZzP_iR",
+			wantErr: true,
+		},
+		"illegal character": {
+			token:   "test$(%)string",
+			wantErr: true,
+		},
+		"invalid length": {
+			token:   makeIllegalStringLength(),
+			wantErr: true,
+		},
+		"valid random jwt": {
+			token:   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+			wantErr: false,
+		},
+		"valid tilde used": {
+			token:   "token~123456",
+			wantErr: false,
+		},
 	}
 
 	for name, tt := range tests {
@@ -344,6 +442,16 @@ func TestAuthToken(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("invalid variable type", func(t *testing.T) {
+		type typeTest struct {
+			Token int `validate:"authToken"`
+		}
+		err := validate.Struct(typeTest{
+			Token: 1,
+		})
+		assert.Error(t, err)
+	})
 }
 
 func TestJWT(t *testing.T) {
@@ -360,6 +468,10 @@ func TestJWT(t *testing.T) {
 	}{
 		"empty": {
 			jwt:     "",
+			wantErr: true,
+		},
+		"invalid length": {
+			jwt:     makeIllegalStringLength(),
 			wantErr: true,
 		},
 		"valid random jwt": {
@@ -383,6 +495,16 @@ func TestJWT(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("invalid variable type", func(t *testing.T) {
+		type typeTest struct {
+			Token int `validate:"jwt"`
+		}
+		err := validate.Struct(typeTest{
+			Token: 1,
+		})
+		assert.Error(t, err)
+	})
 }
 
 func TestDirectory(t *testing.T) {
@@ -417,6 +539,14 @@ func TestDirectory(t *testing.T) {
 			file:    "$(env)",
 			wantErr: true,
 		},
+		"home directory": {
+			file:    "~/.test",
+			wantErr: true,
+		},
+		".. elements in path": {
+			file:    "/folder/user/../test",
+			wantErr: false,
+		},
 	}
 
 	for name, tt := range tests {
@@ -430,6 +560,147 @@ func TestDirectory(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("invalid variable type", func(t *testing.T) {
+		type typeTest struct {
+			Token int `validate:"directory"`
+		}
+		err := validate.Struct(typeTest{
+			Token: 1,
+		})
+		assert.Error(t, err)
+	})
+}
+
+func TestQualifiedDirectory(t *testing.T) {
+	validate := validator.New()
+	_ = validate.RegisterValidation("qualifiedDirectory", rules.CheckQualifiedDirectory)
+
+	type myTest struct {
+		File string `validate:"qualifiedDirectory"`
+	}
+
+	tests := map[string]struct {
+		file    string
+		wantErr bool
+	}{
+		"empty": {
+			file:    "",
+			wantErr: true,
+		},
+		".. elements in path": {
+			file:    "/home/user/../test",
+			wantErr: true,
+		},
+		"unexpanded variable": {
+			file:    "/dir/$TEST/",
+			wantErr: true,
+		},
+		"simple filepath + script": {
+			file:    "/dir/test/file.bash",
+			wantErr: false,
+		},
+		"filepath ony": {
+			file:    "/dir/test/some.dir/test_123/new-example/",
+			wantErr: false,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			v := myTest{
+				File: tt.file,
+			}
+
+			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+				t.Errorf("CheckAbsDirectory() return = %v, want %v", err, tt.wantErr)
+			}
+		})
+	}
+
+	t.Run("invalid variable type", func(t *testing.T) {
+		type typeTest struct {
+			Token int `validate:"qualifiedDirectory"`
+		}
+		err := validate.Struct(typeTest{
+			Token: 1,
+		})
+		assert.Error(t, err)
+	})
+}
+
+func TestCheckUnexpandedDirectory(t *testing.T) {
+	validate := validator.New()
+	_ = validate.RegisterValidation("unexpandedDirectory", rules.CheckUnexpandedDirectory)
+
+	type myTest struct {
+		File string `validate:"unexpandedDirectory"`
+	}
+
+	tests := map[string]struct {
+		file    string
+		wantErr bool
+	}{
+		"empty": {
+			file:    "",
+			wantErr: true,
+		},
+		"simple filepath + script": {
+			file:    "/dir/test/file.bash",
+			wantErr: false,
+		},
+		"filepath ony": {
+			file:    "/dir/test/some.dir/test_123/new-example/",
+			wantErr: false,
+		},
+		"unexpanded variable": {
+			file:    "/dir/$TEST/",
+			wantErr: false,
+		},
+		"multiple unexpanded variables": {
+			file:    "/dir/$TEST/something/${USER}",
+			wantErr: false,
+		},
+		"bash command": {
+			file:    "$(env)",
+			wantErr: true,
+		},
+		"home directory": {
+			file:    "~/.test",
+			wantErr: true,
+		},
+		".. elements in path": {
+			// Not enforced in this rule set.
+			file:    "/folder/user/../test",
+			wantErr: false,
+		},
+		"home variable": {
+			file:    "$HOME/.runner",
+			wantErr: false,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			v := myTest{
+				File: tt.file,
+			}
+
+			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+				t.Errorf("CheckUnexpandedDirectory() return = %v, want %v", err, tt.wantErr)
+			}
+		})
+	}
+
+	t.Run("invalid variable type", func(t *testing.T) {
+		type typeTest struct {
+			Token int `validate:"unexpandedDirectory"`
+		}
+		err := validate.Struct(typeTest{
+			Token: 1,
+		})
+		assert.Error(t, err)
+	})
 }
 
 func TestPipelineSource(t *testing.T) {
@@ -473,4 +744,14 @@ func TestPipelineSource(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("invalid variable type", func(t *testing.T) {
+		type typeTest struct {
+			Token int `validate:"pipelineSource"`
+		}
+		err := validate.Struct(typeTest{
+			Token: 1,
+		})
+		assert.Error(t, err)
+	})
 }

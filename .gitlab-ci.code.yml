@@ -2,17 +2,26 @@
 # GitLab CI for code.ornl resources #
 #####################################
 
+stages:
+  - lint
+  - test
+  - build
+  - pavilion
+  - package
+
 include:
   - local: '/build/ci/gitlab/test.gitlab-ci.yml'
   - local: '/build/ci/gitlab/build.gitlab-ci.yml'
   - local: '/build/ci/gitlab/package.gitlab-ci.yml'
   - local: '/build/ci/gitlab/containers.gitlab-ci.yml'
-  - local: '/build/ci/shared/report.gitlab-ci.yml'
   - local: '/build/ci/gitlab/pav.gitlab-ci.yml'
 
 variables:
+  GO_VERSION: "1.17.2"
   GOLANGCI_VERSION: "1.39.0"
   GOSEC_VERSION: "2.6.1"
+  CONTAINER_RUNTIME: "docker"
+  FF_ENABLE_JOB_CLEANUP: 1
 
 default:
   interruptible: true
@@ -21,61 +30,44 @@ default:
     - docker-in-docker
   timeout: 30m
 
-##############################
+###############################
 # Rules / Workflows / Anchors #
-##############################
-
-.if-schedule-code: &if-source-push
-  if: '$CI_PIPELINE_SOURCE == "push"'
+###############################
 
 .if-web-code: &if-source-web
   if: '$CI_PIPELINE_SOURCE == "web"'
 
-.if-webide-code: &if-source-webide
-  if: '$CI_PIPELINE_SOURCE == "webide"'
+.if-web-push: &if-source-push
+  if: '$CI_PIPELINE_SOURCE == "push"'
 
-.if-main-branch: &if-main-branch
-  if: '$CI_COMMIT_BRANCH == "main"'
+.if-schedule-code: &if-source-schedule
+  if: '$CI_PIPELINE_SOURCE == "schedule"'
 
-.if-default-branch: &if-default-branch
-  if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+.if-not-protected: &if-not-protected
+  if: '$CI_COMMIT_REF_PROTECTED != "true"'
 
 workflow:
   rules:
-    - <<: *if-default-branch
-      when: never
-    - <<: *if-main-branch
-      when: never
-    - <<: *if-source-push
     - <<: *if-source-web
-    - <<: *if-source-webide
+    - <<: *if-source-push
+    - <<: *if-not-protected
+      when: never
+    - <<: *if-source-schedule
     - when: never
-
-.openshift-runner:
-  tags:
-    - container
-    - openshift
 
 .docker-runner:
   tags:
     - docker
     - docker-in-docker
 
-.jacamar-shell-runner:
+.amd64-runner:
   tags:
-    - jacamar
     - ce-testing
+    - shell
 
 ##########
 # Stages #
 ##########
-
-stages:
-  - lint
-  - test
-  - build
-  - pavilion
-  - package
 
 .build-stage:
   stage: build
@@ -86,6 +78,10 @@ stages:
   timeout: 10m
   needs:
     - gotest
+    - jacamar-tests
+    - auth-tests
+    - capabilities-test
+    - seccomp-test
 
 .pavilion-stage:
   stage: pavilion
@@ -114,7 +110,7 @@ stages:
     - python ${CI_PROJECT_DIR}/test/scripts/build_status.py
   dependencies: []
   extends:
-    - .openshift-runner
+    - .docker-runner
 
 pending:
   extends:

@@ -1,4 +1,5 @@
-FROM golang:1.16.6
+ARG GO_TAG
+FROM golang:${GO_TAG}
 
 RUN apt-get update \
     && apt-get install -y \

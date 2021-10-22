@@ -26,8 +26,10 @@ func (e *executor) Run() error {
 		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
 	}
 
-	// Job script to be submitted via sbatch, needs updated.
-	if err := augmenter.LoginShellScript(e.absExec.ScriptPath); err != nil {
+	// Job scripts to be submitted via sbatch, needs to be updated.
+	step := augmenter.OpenStepScript(e.absExec.ScriptPath)
+	step.LoginShell()
+	if err := step.VerifyAndWrite(); err != nil {
 		return fmt.Errorf("failed to updated Slurm job script: %w", err)
 	}
 
@@ -64,13 +66,12 @@ func (e *executor) runSlurm() error {
 }
 
 func (e *executor) submitJob(cmdErr chan error) {
-	sbatchStdin := fmt.Sprintf(
-		"%s --wait --job-name=%s --output=%s %s",
-		e.mng.BatchCmd(),
+	sbatchStdin := e.mng.BatchCmd(fmt.Sprintf(
+		"--wait --job-name=%s --output=%s %s",
 		e.jobName,
 		e.outFile,
 		e.mng.UserArgs(),
-	)
+	))
 
 	err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, sbatchStdin)
 	cmdErr <- err
@@ -91,7 +92,7 @@ func (e *executor) monitorJob(jobDone chan struct{}) {
 		if err != nil {
 			e.absExec.Msg.Warn("Unable to monitor output file (%s): %s", e.outFile, err.Error())
 			e.absExec.Msg.Stdout("Jacamar will attempt to cancel job (%s)", e.jobName)
-			command.NoOutputCmd("scancel", stopArg)
+			command.NoOutputCmd(e.mng.StopCmd(), stopArg)
 		}
 	}()
 

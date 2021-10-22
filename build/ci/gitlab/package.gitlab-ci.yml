@@ -2,9 +2,7 @@
   artifacts:
     name: "$CI_JOB_NAME"
     paths:
-      - rpmbuild/SPECS
-      - rpmbuild/RPMS
-      - rpmbuild/SRPMS
+      - rpms/
     expire_in: 1 day
 
 centos7-std-x86_64:
@@ -13,15 +11,8 @@ centos7-std-x86_64:
     - .package-stage
     - .centos7-go
   script:
-    - make rpm-ci
-
-runner-builder-x86_64:
-  <<: *packages-jobs
-  extends:
-    - .package-stage
-    - .runner-builder
-  script:
-    - make release-runner
+    - rpmlint ${CI_PROJECT_DIR}/build/package/rpm/standard-release/jacamar-ci.spec
+    - make release
 
 centos7-caps-x86_64:
   <<: *packages-jobs
@@ -29,12 +20,13 @@ centos7-caps-x86_64:
     - .package-stage
     - .centos7-go
   script:
-    - make rpm-caps-ci
+    - rpmlint ${CI_PROJECT_DIR}/build/package/rpm/runner-capabilities/jacamar-ci.spec
+    - make release-caps
 
-fedora-std-x86_64:
+opensuse-std-x86_64:
   <<: *packages-jobs
   extends:
     - .package-stage
-    - .fedora-go
+    - .opensuse-go
   script:
-    - make rpm-ci
+    - make release

@@ -9,7 +9,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
@@ -96,7 +96,7 @@ func Test_NewBatchJob(t *testing.T) {
 			batch: configure.Batch{},
 			msg:   m,
 			assertManager: func(t *testing.T, mng Manager) {
-				assert.Equal(t, mng.BatchCmd(), "batch")
+				assert.Equal(t, mng.BatchCmd(""), "batch")
 				assert.Equal(t, mng.StateCmd(), "state")
 				assert.Equal(t, mng.StopCmd(), "stop")
 				assert.Equal(
@@ -120,7 +120,7 @@ func Test_NewBatchJob(t *testing.T) {
 			msg: m,
 			arg: "--foo=bar -a",
 			assertManager: func(t *testing.T, mng Manager) {
-				assert.Equal(t, mng.BatchCmd(), "/ci/batch")
+				assert.Equal(t, mng.BatchCmd("--foo=bar -a"), "/ci/batch --foo=bar -a")
 				assert.Equal(t, mng.StateCmd(), "/ci/state")
 				assert.Equal(t, mng.StopCmd(), "/ci/stop")
 				assert.Equal(t, mng.UserArgs(), "--foo=bar -a")
@@ -138,10 +138,33 @@ func Test_NewBatchJob(t *testing.T) {
 			msg: m,
 			arg: "--foo=bar -a",
 			assertManager: func(t *testing.T, mng Manager) {
-				assert.Equal(t, mng.BatchCmd(), "/ci/batch")
+				assert.Equal(t, mng.BatchCmd("--foo=bar -a"), "/ci/batch --foo=bar -a")
 				assert.Equal(t, mng.StateCmd(), "/ci/state")
 				assert.Equal(t, mng.StopCmd(), "/ci/stop")
 				assert.Equal(t, mng.UserArgs(), "--foo=bar -a")
+			},
+		},
+		"multiple batch environment keys defined": {
+			settings: Settings{
+				BatchCmd: "batch",
+				StateCmd: "state",
+				StopCmd:  "stop",
+			},
+			batch: configure.Batch{
+				SchedulerBin: "/ci",
+				EnvVars: []string{
+					"HELLO=WORLD",
+					"CFG=FILE",
+				},
+			},
+			msg: m,
+			arg: "--foo=bar -a",
+			assertManager: func(t *testing.T, mng Manager) {
+				assert.Equal(
+					t,
+					mng.BatchCmd("--custom"),
+					"export HELLO=WORLD && export CFG=FILE && /ci/batch --custom",
+				)
 			},
 		},
 	}
@@ -150,11 +173,11 @@ func Test_NewBatchJob(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			if tt.arg != "" {
 				if len(tt.batch.ArgumentsVariable) != 0 {
-					os.Setenv(envparser.UserEnvPrefix+tt.batch.ArgumentsVariable[0], tt.arg)
-					defer os.Unsetenv(envparser.UserEnvPrefix + tt.batch.ArgumentsVariable[0])
+					_ = os.Setenv(envkeys.UserEnvPrefix+tt.batch.ArgumentsVariable[0], tt.arg)
+					defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + tt.batch.ArgumentsVariable[0]) }()
 				} else {
-					os.Setenv(envparser.UserEnvPrefix+"SCHEDULER_PARAMETERS", tt.arg)
-					defer os.Unsetenv(envparser.UserEnvPrefix + "SCHEDULER_PARAMETERS")
+					_ = os.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", tt.arg)
+					defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + "SCHEDULER_PARAMETERS") }()
 				}
 			}
 

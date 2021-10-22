@@ -3,17 +3,16 @@ package downscope
 import (
 	"context"
 	"io/ioutil"
-	"os/user"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -21,7 +20,6 @@ import (
 
 type downTests struct {
 	script    string
-	state     envparser.StatefulEnv
 	targetEnv map[string]string
 
 	s       *shell
@@ -50,16 +48,6 @@ func mockGenConfig(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
 	}).AnyTimes()
 	m.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
 	return m
-}
-
-func mockAuthCurrent(ctrl *gomock.Controller) (*mock_authuser.MockAuthorized, *user.User) {
-	cur, _ := user.Current()
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().CIUser().Return(authuser.UserContext{
-		Username: cur.Username,
-		HomeDir:  cur.HomeDir,
-	}).AnyTimes()
-	return m, cur
 }
 
 func mockAuthWorkingID(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
@@ -220,7 +208,7 @@ func TestFactory_CreateStdShell(t *testing.T) {
 			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
-				assert.Equal(t, "/usr/bin/jacamar", s.cmd.Path)
+				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", s.cmd.Path)
 			},
 		},
 	}
@@ -282,4 +270,58 @@ func Test_MiscInterface(t *testing.T) {
 		assert.NotNil(t, s.cmd)
 		assert.Equal(t, got, s.cmd)
 	})
+}
+
+func TestFactory_identifyWorkDir(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	noTar := mock_configure.NewMockConfigurer(ctrl)
+	noTar.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
+
+	target := mock_configure.NewMockConfigurer(ctrl)
+	target.EXPECT().Auth().Return(configure.Auth{
+		DownscopeCmdDir: "/example/bin",
+	}).AnyTimes()
+
+	tests := []struct {
+		name         string
+		factory      Factory
+		mockPath     func()
+		assertString func(*testing.T, string)
+	}{
+		{
+			name: "default path found",
+			factory: Factory{
+				Cfg: noTar,
+				Concrete: arguments.ConcreteArgs{
+					Prepare: &arguments.PrepareCmd{},
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, "/opt/jacamar/bin", s)
+			},
+		}, {
+			name: "configured path observed",
+			factory: Factory{
+				Cfg: target,
+				Concrete: arguments.ConcreteArgs{
+					Prepare: &arguments.PrepareCmd{},
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, "/example/bin", s)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := tt.factory.identifyWorkDir()
+
+			if tt.assertString != nil {
+				tt.assertString(t, got)
+			}
+		})
+	}
 }

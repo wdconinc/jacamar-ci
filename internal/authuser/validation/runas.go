@@ -42,7 +42,9 @@ type RunAsInit struct {
 	AuthToken string `env:"FEDERATED_AUTH_TOKEN"`
 	// FedUsername the IdP supplied username during a federated workflow.
 	FedUsername string `env:"FEDERATED_USERNAME"`
-	JobJWT      gitlabjwt.Claims
+	// Issuer (iss) of jwt from payload.
+	Issuer string `env:"JWT_ISS"`
+	JobJWT gitlabjwt.Claims
 }
 
 func (rs runAsScript) Execute(
@@ -78,10 +80,6 @@ func finalizeOverride(initializer RunAsInit, over RunAsOverride) (RunAsOverride,
 		}
 	}
 
-	if over.GitLabAccount == "" {
-		over.GitLabAccount = initializer.JobJWT.UserLogin
-	}
-
 	if err := over.validator(); err != nil {
 		return RunAsOverride{}, err
 	}
@@ -104,6 +102,7 @@ func (rc runAsCfg) create(pay gitlabjwt.Claims, username string) RunAsInit {
 		TargetUser:  rc.targetUser,
 		CurrentUser: username,
 		JobJWT:      pay,
+		Issuer:      pay.Issuer,
 	}
 
 	if rc.federated {

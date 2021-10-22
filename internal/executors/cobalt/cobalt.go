@@ -8,22 +8,25 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 )
 
 const (
-	summaryVar = envparser.UserEnvPrefix + "COBALT_SUMMARIZE_ERRORS"
+	summaryVar = envkeys.UserEnvPrefix + "COBALT_SUMMARIZE_ERRORS"
 )
 
 type executor struct {
-	absExec   *executors.AbstractExecutor
-	mng       batch.Manager
-	outLog    string
-	errLog    string
-	logFile   string
-	jobID     string
-	sleepTime time.Duration // Sleep between scheduler integrations.
+	absExec *executors.AbstractExecutor
+
+	// batch submission only variables
+	mng         batch.Manager
+	outLog      string
+	errLog      string
+	logFile     string
+	jobID       string
+	completeMsg string
+	sleepTime   time.Duration // Sleep between scheduler integrations.
 }
 
 func (e *executor) Run() error {
@@ -34,7 +37,10 @@ func (e *executor) Run() error {
 	// Modify command and create login script for submission to qsub,
 	// to account for limited environment.
 	e.absExec.Runner.ModifyCmd(command.IdentifyShell(e.absExec.Cfg.General()))
-	if err := augmenter.LoginShellScript(e.absExec.ScriptPath); err != nil {
+	step := augmenter.OpenStepScript(e.absExec.ScriptPath)
+	step.LoginShell()
+	step.MessageExit(e.completeMsg)
+	if err := step.VerifyAndWrite(); err != nil {
 		return fmt.Errorf("failed to updated Cobalt job script: %w", err)
 	}
 
@@ -48,19 +54,18 @@ func (e *executor) runCobalt() error {
 		)
 	}
 
-	// Wait for configured NFS timeout window.
-	defer e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
-
 	if err := e.monitorJob(); err != nil {
-		return fmt.Errorf(
-			"error while attempting to monitor job (%s): %w", e.jobID, err,
-		)
+		// Ignore job monitoring error specifics, only surface the fact that there has
+		// been an error during execution. This may not be entirely true depending on
+		// the source of the failure, but we cannot actually identify in all potential cases.
+		return fmt.Errorf("cobalt job (%s) encountered an error during execution", e.jobID)
 	}
+
 	return nil
 }
 
 func (e *executor) submitJob() error {
-	qsubStdin := fmt.Sprintf("%s %s", e.mng.BatchCmd(), e.mng.UserArgs())
+	qsubStdin := e.mng.BatchCmd(e.mng.UserArgs())
 	out, err := e.absExec.Runner.JobScriptReturn(e.absExec.ScriptPath, qsubStdin)
 	if err != nil {
 		return fmt.Errorf("failed to request allocation (%s): %s", qsubStdin, out)
@@ -119,12 +124,15 @@ func (e *executor) monitorJob() error {
 	close(jobDone)
 	wg.Wait()
 
+	// Wait for configured NFS timeout window.
+	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
+
 	summarizeErrors(e.errLog, e.jobID, e.absExec.Msg)
-	es, err := exitStatus(e.logFile)
+
+	err := e.exitStatus(e.logFile)
 	if err != nil {
-		return fmt.Errorf("unable to identify job's final exit status (): %w", err)
+		return fmt.Errorf("unable to identify job's final exit status: %w", err)
 	}
-	fmt.Println(es)
 
 	return nil
 }
@@ -144,6 +152,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 		}
 		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
 
+		e.completeMsg = fmt.Sprintf("Cobalt CI Job %s completed.", ae.Env.RequiredEnv.JobID)
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
 	}
 

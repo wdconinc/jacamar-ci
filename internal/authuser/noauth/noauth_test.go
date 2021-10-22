@@ -7,6 +7,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
@@ -139,16 +140,15 @@ func TestFactory_EstablishUser(t *testing.T) {
 func Test_Authorized_Interface(t *testing.T) {
 	working := targetCtx{
 		usrCtx: authuser.UserContext{
-			Username:      "username",
-			HomeDir:       "/home/username",
-			UID:           1000,
-			GID:           2000,
-			Groups:        []uint32{},
-			BaseDir:       "/base",
-			BuildsDir:     "/builds",
-			CacheDir:      "/cache",
-			ScriptDir:     "/script",
-			GitlabAccount: "gitlab-user",
+			Username:  "username",
+			HomeDir:   "/home/username",
+			UID:       1000,
+			GID:       2000,
+			Groups:    []uint32{},
+			BaseDir:   "/base",
+			BuildsDir: "/builds",
+			CacheDir:  "/cache",
+			ScriptDir: "/script",
 		},
 		jwt: gitlabjwt.Claims{
 			JobID: "123",

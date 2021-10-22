@@ -8,10 +8,11 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/sirupsen/logrus"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/brokercomms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
@@ -113,14 +114,6 @@ func establishAbstract(
 		return nil, errorhandling.NewAuthError(err)
 	}
 
-	if ae.Cfg.Auth().Broker.URL != "" {
-		err = brokerService(ae, c)
-		if err != nil {
-			ae.SysLog.Error("unable to establish token broker service: ", err.Error())
-			return nil, errorhandling.NewBrokerError(err)
-		}
-	}
-
 	cmdr, err := preparations.NewCommander(ae, ctx, c)
 	if err != nil {
 		ae.SysLog.Error("unable to build runner/commander interface: ", err.Error())
@@ -129,27 +122,6 @@ func establishAbstract(
 	ae.Runner = basic.NewMechanism(cmdr, ae.Auth)
 
 	return ae, nil
-}
-
-// brokerService updates an AbstractExecutor to establish and potentially override context relating
-// to sensitive tokens in order to realize an optional broker service.
-func brokerService(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) error {
-	if c.Config != nil {
-		reg := brokercomms.NewJob(ae.Cfg.Auth().Broker, ae.Env.RequiredEnv, ae.Auth)
-
-		if err := reg.PostJob(); err != nil {
-			err = fmt.Errorf("failed to establish NewJob for broker service: %w", err)
-			return err
-		}
-
-		ae.Env.RequiredEnv.JobToken = reg.JobBrokerToken()
-		ae.Env.StatefulEnv.BrokerToken = reg.JobBrokerToken()
-		ae.SysLog.Debug("Successfully registered job with broker service")
-	} else {
-		ae.Env.RequiredEnv.JobToken = ae.Env.StatefulEnv.BrokerToken
-	}
-
-	return nil
 }
 
 func prepareExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
@@ -187,6 +159,8 @@ func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 }
 
 func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
+	cleanupCfgCheck(ae.SysLog, ae.Msg, c.Cleanup.Configuration)
+
 	if err := ae.Runner.PipeOutput(""); err != nil {
 		errMsg := fmt.Sprintf("Error executing cleanup_exec: %s", err.Error())
 		ae.SysLog.Debug(errMsg)
@@ -231,6 +205,27 @@ func exitPanic(c arguments.ConcreteArgs, msg logging.Messenger) {
 		err := fmt.Errorf("panic encountered: %v", r)
 		errorhandling.MessageError(c, msg, errorhandling.NewPanicError(err))
 		sysExit()
+	}
+}
+
+// cleanupCfgCheck supports additional verification of the supplied configuration file
+// during the config_exec stage. Potential errors are reported/logged for potential
+// administrative review.
+func cleanupCfgCheck(logger *logrus.Entry, msg logging.Messenger, file string) {
+	meta, _, err := configure.MetaOptions(file)
+	if err != nil {
+		// We can ignore errors as they are captured and shared elsewhere.
+		return
+	}
+
+	// warn/log of unrecognized keys
+	if len(meta.Undecoded()) > 0 {
+		m := fmt.Sprintf(
+			"unrecognized key(s) detected in configuration (%s)",
+			meta.Undecoded(),
+		)
+		msg.Stderr(m)
+		logger.Warn(m)
 	}
 }
 

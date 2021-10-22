@@ -10,7 +10,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
@@ -40,13 +39,12 @@ func TestFactory_CreateSudo(t *testing.T) {
 	}
 
 	t.Run("sudo shell created", func(t *testing.T) {
-		s := f.CreateSudoShell(envparser.StatefulEnv{})
+		s := f.CreateSudoShell()
 		assert.NotNil(t, s.cmd)
 		assert.Equal(t, s.cmd.Args, []string{
 			"sudo", "-E", "-u", "user", "--",
-			"/bin/bash", "-c",
-			"/usr/bin/jacamar --no-auth prepare",
+			command.DefaultJacamarBin + "/jacamar", "--no-auth", "prepare",
 		})
-		assert.Equal(t, s.cmd.Dir, "/usr/bin")
+		assert.Equal(t, s.cmd.Dir, command.DefaultJacamarBin)
 	})
 }

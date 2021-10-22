@@ -124,8 +124,8 @@ func TestIsObfuscatedErr(t *testing.T) {
 			e:    errors.New("test"),
 			want: false,
 		},
-		"broker error": {
-			e:    NewBrokerError(errors.New("broker")),
+		"auth error": {
+			e:    NewAuthError(errors.New("authorization")),
 			want: true,
 		},
 	}

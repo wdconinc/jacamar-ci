@@ -1,0 +1,439 @@
+_cfg-env:
+  variables:
+    configs: $CI_PROJECT_DIR/test/pavilion/container/configs
+    scripts: $CI_PROJECT_DIR/test/pavilion/shared/scripts
+    responses: $CI_PROJECT_DIR/test/pavilion/container/responses
+    # "job_id": "123",
+    # "namespace_id": "1001",
+    # "pipeline_id": "456",
+    # "project_id": "2002",
+    # "project_path": "slug/test",
+    # "user_email": "user@example.com",
+    # "user_id": "789",
+    # "user_login": "user",
+    # "sub": "job_123",
+    jwt_default: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJqb2JfaWQiOiIxMjMiLCJuYW1lc3BhY2VfaWQiOiIxMDAxIiwicGlwZWxpbmVfaWQiOiI0NTYiLCJwcm9qZWN0X2lkIjoiMjAwMiIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsInVzZXJfZW1haWwiOiJ1c2VyQGV4YW1wbGUuY29tIiwidXNlcl9pZCI6Ijc4OSIsInVzZXJfbG9naW4iOiJ1c2VyIiwic3ViIjoiam9iXzEyMyIsImV4cCI6MzI0OTE4MjAxNjB9.HKtnPbwfhz9lO3Dq9QniKo5ovoc48hdUQVzf992UI2HIDeKnUG0LINextcJA_CP7ZAhpvmgihpeUUz9L1v-G6kbrVPvTYaJA4aWYt5OKgYn6n8BZubLdfZeDjUIR-bsV2kIuUDwJ_ejJGZ5Bjyb0Y73RbcxKfAsGRdGCwnM0XJTdl07C-zHoHIIgXVyelP8CSJuPM_OgJB_OnQCL3k-X_HILkkms_jSZlSZZmH7lYcrmIdAbzFCcy9tykq8_bxvzTrZMiZCaguTHCxk4MV8J0DAcX2EsAKsA7jusPLmlGSxSKNoCWZ5-DGdnoh1t-jTp7cob4OwcFOhJRLke84OQxg
+  run:
+    env:
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 123
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
+      CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt_default}}'
+      CUSTOM_ENV_CI_RUNNER_VERSION: '14.2.0-rc1'
+      SYSTEM_FAILURE_EXIT_CODE: 2
+      BUILD_FAILURE_EXIT_CODE: 1
+      JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
+
+_job-home-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /home/user/.jacamar-ci
+      JACAMAR_CI_BUILDS_DIR: /home/user/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
+      # test/pavilion/container/configs/auth/user_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL2RvY2tlci9zY3JpcHRzIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5icm9rZXJdCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHVybCA9ICIiCiAgICBhbGcgPSAiIgogICAgcGVtX2ZpbGUgPSAiIgogICAga2lkID0gIiIK
+
+_job-dir-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /var/tmp/user
+      JACAMAR_CI_BUILDS_DIR: /var/tmp/user/builds
+      JACAMAR_CI_CACHE_DIR: /var/tmp/user/cache
+      JACAMAR_CI_SCRIPT_DIR: /var/tmp/user/scripts/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
+      # test/pavilion/container/configs/auth/dir_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR:  W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSB0cnVlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS90ZXN0L3BhdmlsaW9uL2RvY2tlci9zY3JpcHRzIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgZW5hYmxlZCA9IHRydWUKICBbYXV0aC5ydW5hc10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgW2F1dGguZmVkZXJhdGlvbl0KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UKICBbYXV0aC5icm9rZXJdCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHVybCA9ICIiCiAgICBhbGcgPSAiIgogICAgcGVtX2ZpbGUgPSAiIgogICAga2lkID0gIiIK
+
+_job-home-save:
+  inherits_from: _job-home-env
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 456
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/456
+      # test/pavilion/container/configs/auth/job_home_save.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gIiIKICBqYWNhbWFyX3BhdGggPSAiIgogIHNvdXJjZV9zY3JpcHQgPSAiIgogIG1heF9lbnZfY2hhcnMgPSAwCiAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmZlZGVyYXRpb25dCiAgICBlbmFibGVkID0gZmFsc2UKICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgICB1cmwgPSAiIgogICAgYWxnID0gIiIKICAgIHBlbV9maWxlID0gIiIKICAgIGtpZCA9ICIiCg==
+
+_job_tmp_none:
+  inherits_from: _cfg-env
+  run:
+    env:
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 444
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
+      JACAMAR_CI_BASE_DIR: /var/tmp/user
+      JACAMAR_CI_BUILDS_DIR: /var/tmp/user/builds
+      JACAMAR_CI_CACHE_DIR: /var/tmp/user/cache
+      JACAMAR_CI_SCRIPT_DIR: /var/tmp/user/scripts/slug/test/444
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: slug/test
+      # test/pavilion/container/configs/auth/auth_none_downscope.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3Zhci90bXAiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSBmYWxzZQogIGtpbGxfdGltZW91dCA9ICIiCiAgc2hlbGxfcGF0aCA9ICIiCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gIm5vbmUiCiAgamFjYW1hcl9wYXRoID0gIiIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gMTAwMDAKICBsaXN0c19wcmVfdmFsaWRhdGlvbiA9IGZhbHNlCiAgcm9vdF9kaXJfY3JlYXRpb24gPSBmYWxzZQogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdmFsaWRhdGlvbl9wbHVnaW4gPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogICAgRmVkZXJhdGVkID0gZmFsc2UKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IGZhbHNlCiAgW2F1dGguYnJva2VyXQogICAgdXJsID0gIiIK
+
+_invalid_cfg_str:
+  inherits_from: _job-home-env
+  run:
+    env:
+      JACAMAR_CI_CONFIG_STR: INVALID123
+
+###############################################################################
+#  misc/basic tests
+###############################################################################
+
+jacamar-version:
+  summary: Verify Jacamar binary and version.
+  run:
+    cmds:
+      - jacamar --help
+      - jacamar --version
+
+###############################################################################
+# config_exec tests
+###############################################################################
+
+config-shell-dir:
+  inherits_from: _cfg-env
+  summary: Load a valid shell executor configuration targeting data_dir directory.
+  run:
+    cmds:
+      - 'jacamar --no-auth config --configuration {{configs}}/general/custom_shell.toml'
+
+config-shell-home:
+  inherits_from: _cfg-env
+  summary: Load a valid shell executor configuration targeting home directory.
+  run:
+    cmds:
+      - 'jacamar --no-auth config --configuration {{configs}}/general/job_home_env.toml'
+
+config-custom-dir:
+  inherits_from: _cfg-env
+  summary: Load a valid shell executor configuration targeting data_dir directory.
+  run:
+    env:
+      CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR: /custom/builds/dir
+    cmds:
+      - 'jacamar --no-auth config --configuration {{configs}}/general/custom_shell.toml'
+  result_parse:
+    regex:
+      builds_dir:
+        regex: '"builds_dir":"/custom/builds/dir/user/builds/token123/000"'
+        action: store_true
+  result_evaluate:
+    result: 'builds_dir'
+
+config-none-downscope:
+  inherits_from: _cfg-env
+  summary: Allow optional use of jacamar-auth while downscope is none.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/auth_none_downscope.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+        action: store_true
+  result_evaluate:
+    result: 'username'
+
+###############################################################################
+# prepare_exec tests
+###############################################################################
+
+prepare-home-dir:
+  inherits_from: _job-home-env
+  summary: User's home directory prepared for job.
+  run:
+    cmds:
+      - 'jacamar --no-auth prepare'
+      - 'namei -l $JACAMAR_CI_BASE_DIR'
+      - 'namei -l $JACAMAR_CI_BUILDS_DIR'
+      - 'namei -l $JACAMAR_CI_CACHE_DIR'
+      - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
+      # We don't need to confirm permissions, only the folder existence as we
+      # rely on the $HOME directory permissions.
+
+prepare-data-dir:
+  inherits_from: _job-dir-env
+  summary: Admin defined data directory prepared for job.
+  run:
+    cmds:
+      - 'jacamar --no-auth prepare'
+      - 'namei -l $JACAMAR_CI_BASE_DIR'
+      - 'namei -l $JACAMAR_CI_BUILDS_DIR'
+      - 'namei -l $JACAMAR_CI_CACHE_DIR'
+      - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
+  result_parse:
+    regex:
+      base_dir:
+        regex: 'drwx------ user user user'
+        action: store_true
+  result_evaluate:
+    result: 'base_dir and return_value == 0'
+
+prepare-none-downscope:
+  inherits_from: _job_tmp_none
+  summary: Allow optional use of jacamar-auth while downscope is none.
+  run:
+    cmds:
+      - 'jacamar-auth prepare'
+      - 'namei -l $JACAMAR_CI_BASE_DIR'
+
+prepare-setuid-invalid:
+  inherits_from: _cfg-env
+  summary: Unauthorized use of setuid error encountered.
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /home/tester/.jacamar-ci
+      JACAMAR_CI_BUILDS_DIR: /home/tester/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /home/tester/.jacamar-ci/cache
+      JACAMAR_CI_SCRIPT_DIR: /home/tester/.jacamar-ci/scripts/slug/test/123
+      JACAMAR_CI_AUTH_USERNAME: tester
+      JACAMAR_CI_PROJECT_PATH: slug/test
+      # test/pavilion/container/configs/auth/jacamar_authorized_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiJEhPTUUiCiAgcmV0YWluX2xvZ3MgPSB0cnVlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiL2J1aWxkcy9lY3AtY2kvamFjYW1hci1jaS9iaW5hcmllcyIKICBzb3VyY2Vfc2NyaXB0ID0gIiIKICBtYXhfZW52X2NoYXJzID0gMAogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogIFthdXRoLmZlZGVyYXRpb25dCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogIFthdXRoLmJyb2tlcl0KICAgIHVybCA9ICIiCg==
+    cmds:
+      - 'jacamar-auth -u prepare'
+  result_parse:
+    regex:
+      output:
+        regex: 'fork/exec .*: operation not permitted'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 1'
+
+prepare-valid-symlink:
+  inherits_from: _job-dir-env
+  summary: Admin defined data directory prepared for job.
+  run:
+    env:
+      SYMLINK_BASE_DIR: /var/tmp/user/valid-sym
+      JACAMAR_CI_BASE_DIR: /home/user/valid-sym
+      JACAMAR_CI_BUILDS_DIR: /home/user/valid-sym/builds
+      JACAMAR_CI_CACHE_DIR: /home/user/valid-sym/cache
+      JACAMAR_CI_SCRIPT_DIR: /home/user/valid-sym/scripts/slug/test/123
+    cmds:
+      - 'mkdir -p $SYMLINK_BASE_DIR'
+      - 'ln -s $SYMLINK_BASE_DIR $JACAMAR_CI_BASE_DIR'
+      - 'jacamar --no-auth prepare'
+      - 'namei -l $SYMLINK_BASE_DIR'
+      - 'namei -l $JACAMAR_CI_BUILDS_DIR'
+  result_parse:
+    regex:
+      base_dir:
+        regex: 'drwx------ user user valid-sym'
+        action: store_true
+      builds_sym:
+          regex: 'lrwxrwxrwx user user valid-sym -> /var/tmp/user/valid-sym'
+          action: store_true
+      builds_dir:
+        regex: 'drwx------ user user builds'
+        action: store_true
+  result_evaluate:
+    result: 'base_dir and builds_sym and builds_dir and return_value == 0'
+
+prepare-invalid-symlink:
+  inherits_from: _job-dir-env
+  summary: Admin defined data directory prepared for job.
+  run:
+    env:
+      SYMLINK_BASE_DIR: /root/invalid-sym
+      JACAMAR_CI_BASE_DIR: /home/user/invalid-sym
+    cmds:
+      - 'ln -s $SYMLINK_BASE_DIR $JACAMAR_CI_BASE_DIR'
+      - 'ls -l /home/user'
+      - 'jacamar --no-auth prepare'
+  result_parse:
+    regex:
+      err_msg:
+        regex: 'failed to resolve target directory: lstat'
+        action: store_true
+  result_evaluate:
+    result: 'err_msg and return_value == 2'
+
+prepare-symlink-permissions:
+  inherits_from: _job-dir-env
+  summary: Admin defined data directory prepared for job.
+  run:
+    env:
+      SYMLINK_BASE_DIR: /var/tmp/permissions-sym
+      JACAMAR_CI_BASE_DIR: /home/user/permissions-sym
+    cmds:
+      - 'mkdir -p $SYMLINK_BASE_DIR'
+      - 'ln -s $SYMLINK_BASE_DIR $JACAMAR_CI_BASE_DIR'
+      - 'chmod 774 $SYMLINK_BASE_DIR'
+      - 'jacamar --no-auth prepare'
+  result_parse:
+    regex:
+      err_msg:
+        regex: 'invalid permissions for directory'
+        action: store_true
+  result_evaluate:
+    result: 'err_msg and return_value == 2'
+
+###############################################################################
+# run_exec tests
+###############################################################################
+
+run-clean-env:
+  inherits_from: _job-home-env
+  summary: Existing environment variables should be cleansed before execution.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 123
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/123
+      FOO: "BAR"
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-env.bash /var/tmp/get-env.bash'
+      - 'echo "env | grep FOO && exit 1 || echo "PASS"" >> /var/tmp/get-env.bash'
+      - 'jacamar --no-auth run /var/tmp/get-env.bash step_script'
+
+run-pass-script:
+  inherits_from: _job-home-env
+  summary: Run passing job script.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 456
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/456
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-pass.bash /var/tmp/job-pass.bash'
+      - 'jacamar --no-auth run /var/tmp/job-pass.bash step_script'
+
+run-fail-script:
+  inherits_from: _job-home-env
+  summary: Run failing job script.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 789
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/789
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-failure.bash /var/tmp/job-failure.bash'
+      - 'jacamar --no-auth run /var/tmp/job-failure.bash step_script'
+  result_evaluate:
+    result: 'return_value == 1'
+
+run-background-script:
+  inherits_from: _job-home-env
+  summary: Run passing job that background sleep process.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 1011
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1011
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-background.bash /var/tmp/job-background.bash'
+      - 'jacamar --no-auth run /var/tmp/job-background.bash step_script'
+      - 'pgrep sleep -u $(whoami) || echo "SUCCESS-303"'
+  result_parse:
+    regex:
+      output:
+        regex: 'SUCCESS-303'
+        action: store_true
+  result_evaluate:
+    result: 'output'
+
+run-none-downscope:
+  inherits_from: _job_tmp_none
+  summary: None downscope type succesfully runs job.
+  variables:
+    # Override jwt_default
+    # "job_id": "1213",
+    # "sub": "job_1213",
+    jwt_default: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJqb2JfaWQiOiIxMjEzIiwibmFtZXNwYWNlX2lkIjoiMTAwMSIsInBpcGVsaW5lX2lkIjoiNDU2IiwicHJvamVjdF9pZCI6IjIwMDIiLCJwcm9qZWN0X3BhdGgiOiJzbHVnL3Rlc3QiLCJ1c2VyX2VtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsInVzZXJfaWQiOiI3ODkiLCJ1c2VyX2xvZ2luIjoidXNlciIsInN1YiI6ImpvYl8xMjEzIiwiZXhwIjozMjQ5MTgyMDE2MH0.mr8HuzdobVbsnT2keUlFyxMqow-q0HENGxVgw9PwpKfHYC0_eNgSFuXzEARwolB0nRu1prKY42o9qPna_lHS12O-MyXkmN4zT8Qhl-njr3uMefNi0NvxdR2OjDY2eDUhXF8jnRhlwmdQp98dJreqgLfxt3P-drga5BQRDLkNl0jW9X9515iIgldlfH2g99BWKnlFJedkHo_Zf20k2ynbg32dVLzruTHLXSU-_nB4BWi81rLYIIOqODtSVt4yVZYpH-GZmS58yfsGXI6cFOrlYz6hMFMKwZzYrukIpjIVExCji8QQATaeMZVJJ99PZwzIL20kEA_zAFq3lEK4DgVkLg
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 1213
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1213
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-pass.bash /var/tmp/job-downscope.bash'
+      - 'jacamar-auth -u run /var/tmp/job-downscope.bash step_script'
+
+###############################################################################
+# cleanup_exec tests
+###############################################################################
+
+cleanup-invalid-cfg-encoding:
+  inherits_from: _invalid_cfg_str
+  summary: Incorrectly encoded configuration string provided.
+  run:
+    cmds:
+      - 'jacamar --no-auth cleanup --configuration not_found.toml'
+  result_parse:
+    regex:
+      output:
+        regex: 'unable to establish Configurer'
+        action: store_true
+  result_evaluate:
+    result: 'output'
+
+cleanup-missing-directories:
+  inherits_from: _job-dir-env
+  summary: Cleanup requires
+  run:
+    env:
+      JACAMAR_CI_BUILDS_DIR: /dir/not/found
+    cmds:
+      - 'jacamar --no-auth cleanup --configuration {{configs}}/general/dir_authorized_setuid.toml'
+  result_parse:
+    regex:
+      output:
+        regex: 'file does not exist'
+        action: store_true
+  result_evaluate:
+    result: 'output'
+
+cleanup-verify-script:
+  inherits_from: _job-home-save
+  summary: Check job cleanup and log retention.
+  variables:
+    script_dir: /home/user/.jacamar-ci/scripts/token123/0/slug/test/123
+  run:
+    env:
+      CUSTOM_ENV_COPY_SCHEDULER_LOGS: /home/user/logs
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_BASE_DIR} ${JACAMAR_CI_SCRIPT_DIR} ${JACAMAR_CI_CACHE_DIR} ${JACAMAR_CI_BUILDS_DIR}'
+      - 'chmod -R 700 ${JACAMAR_CI_BASE_DIR}'
+      - 'touch ${JACAMAR_CI_SCRIPT_DIR}/{output,error}'
+      - 'jacamar --no-auth cleanup --configuration {{configs}}/general/job_home_save.toml'
+      - 'echo "logs moved $(ls -l ${CUSTOM_ENV_COPY_SCHEDULER_LOGS}/456 | grep -v ^l | wc -l)"'
+      - 'echo "logs retained $(ls -l ${JACAMAR_CI_SCRIPT_DIR} | grep -v ^l | wc -l)"'
+  result_parse:
+    regex:
+      logs:
+        regex: 'logs moved\s*[2-4]'
+        action: store_true
+      retain:
+        regex: 'logs retained\s*[2-4]'
+        action: store_true
+  result_evaluate:
+    result: 'logs and retain'
+
+cleanup-credentials-removed:
+  inherits_from: _job-home-save
+  summary: Verify Git credentials removed during clenaup.
+  run:
+    env:
+      JACAMAR_CI_BUILDS_DIR: /home/user/.cleanup/builds/test-404
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_BUILDS_DIR}/.credentials'
+      - 'touch ${JACAMAR_CI_BUILDS_DIR}/.credentials/pass-456'
+      - 'jacamar --no-auth cleanup --configuration {{configs}}/general/job_home_save.toml'
+      - 'echo "credentials removed $(ls -l ${JACAMAR_CI_BUILDS_DIR}/.credentials | grep -v ^l | wc -l)"'
+  result_parse:
+    regex:
+      output:
+        # Provide a range in case we add more tests.
+        regex: 'credentials removed\s*[1-4]'
+        action: store_true
+  result_evaluate:
+    result: 'output'

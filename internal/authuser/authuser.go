@@ -23,7 +23,7 @@ type Authorized interface {
 	// BuildState populates and return the StatefulEnv.
 	BuildState() envparser.StatefulEnv
 	// PrepareNotification returns details on the current job's validated user to
-	// used in the prepare message.
+	// used in the prepare_exec message.
 	PrepareNotification() string
 	// JobJWT returns a subset of the claims from a validated JSON web token  associated
 	// with the  current CI job. This is only present when authorization has not been disabled.
@@ -46,10 +46,6 @@ type UserContext struct {
 	CacheDir string
 	// ScriptDir is the directory for script storage and command execution.
 	ScriptDir string
-	// GitlabAccount identifies the user's target GitLab account for usage during the config_exec
-	// stage only! This account name may be a service account based upon any override provided
-	// through the RunAs functionality.
-	GitlabAccount string
 	// DataDirOverride proposed override for configured data_dir.
 	DataDirOverride string
 }
@@ -115,12 +111,13 @@ func EstablishValidators(opt configure.Options, env envparser.ExecutorEnv) (Vali
 		return Validators{}, fmt.Errorf("failed to establish RunAs validator: %w", err)
 	}
 
+	jobJWT, err := gitlabjwt.Options{
+		JobID:     env.RequiredEnv.JobID,
+		TLSCAFile: opt.General.TLSCAFile,
+	}.NewValidator(env.RequiredEnv.CIJobJWT, env.RequiredEnv.ServerURL)
+
 	return Validators{
-		RunAs: rs,
-		JobJWT: gitlabjwt.Factory(
-			env.RequiredEnv.CIJobJWT,
-			env.RequiredEnv.JobID,
-			env.RequiredEnv.ServerURL,
-		),
-	}, nil
+		RunAs:  rs,
+		JobJWT: jobJWT,
+	}, err
 }

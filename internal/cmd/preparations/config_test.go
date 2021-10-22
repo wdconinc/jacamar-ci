@@ -1,21 +1,18 @@
 package preparations
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_command"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
@@ -34,9 +31,6 @@ func TestConfigExec(t *testing.T) {
 	runner.EXPECT().CacheDir().Return("/cache").AnyTimes()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Stderr(gomock.Any(), gomock.Eq("error encountered expanding data_dir: encountered during command execution: error message"))
-	msg.EXPECT().Stderr(gomock.Any(), gomock.Eq("error encountered expanding data_dir: unexpanded variable detected"))
-	msg.EXPECT().Stderr(gomock.Any(), gomock.Eq("error encountered expanding data_dir: invalid directory provided"))
 	msg.EXPECT().Stderr(gomock.Any(), gomock.Eq("unable to construct job configuration payload: unable to identify required stateful variable JACAMAR_CI_BASE_DIR"))
 	// We have other more comprehensive tests that verify stateful
 	// variables are properly formatted in the workflow. In this case
@@ -119,82 +113,6 @@ func TestConfigExec(t *testing.T) {
 				Cfg:    cfgNoVar,
 				Msg:    msg,
 				SysLog: testSysLog,
-			},
-		},
-		"successfully expand data_dir": {
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{},
-			},
-			ae: &executors.AbstractExecutor{
-				Auth:   authVar,
-				Cfg:    cfgVar,
-				Msg:    msg,
-				Runner: runner,
-				SysLog: testSysLog,
-			},
-			mockEnvCmdr: func(t *testing.T) {
-				envCmdr = func(executor *executors.AbstractExecutor, s string) (command.Commander, error) {
-					passCmdr := mock_command.NewMockCommander(ctrl)
-					passCmdr.EXPECT().ReturnOutput(gomock.Eq("")).Return("/ci-test", nil)
-					return passCmdr, nil
-				}
-			},
-		},
-		"error encountered expanding data_dir": {
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{},
-			},
-			ae: &executors.AbstractExecutor{
-				Auth:   authVar,
-				Cfg:    cfgVar,
-				Msg:    msg,
-				Runner: runner,
-				SysLog: testSysLog,
-			},
-			mockEnvCmdr: func(t *testing.T) {
-				envCmdr = func(executor *executors.AbstractExecutor, s string) (command.Commander, error) {
-					failCmdr := mock_command.NewMockCommander(ctrl)
-					failCmdr.EXPECT().ReturnOutput(gomock.Eq("")).Return("", errors.New("error message"))
-					return failCmdr, nil
-				}
-			},
-		},
-		"unresolved data directory": {
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{},
-			},
-			ae: &executors.AbstractExecutor{
-				Auth:   authVar,
-				Cfg:    cfgVar,
-				Msg:    msg,
-				Runner: runner,
-				SysLog: testSysLog,
-			},
-			mockEnvCmdr: func(t *testing.T) {
-				envCmdr = func(executor *executors.AbstractExecutor, s string) (command.Commander, error) {
-					missCmdr := mock_command.NewMockCommander(ctrl)
-					missCmdr.EXPECT().ReturnOutput(gomock.Eq("")).Return("/.jacamar", nil)
-					return missCmdr, nil
-				}
-			},
-		},
-		"invalid characters in expanded directory": {
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{},
-			},
-			ae: &executors.AbstractExecutor{
-				Auth:   authVar,
-				Cfg:    cfgVar,
-				Msg:    msg,
-				Runner: runner,
-				SysLog: testSysLog,
-			},
-			mockEnvCmdr: func(t *testing.T) {
-				envCmdr = func(executor *executors.AbstractExecutor, s string) (command.Commander, error) {
-					invalidCmdr := mock_command.NewMockCommander(ctrl)
-					invalidCmdr.EXPECT().ReturnOutput(gomock.Eq("")).Return("$(example)/ci", nil)
-					return invalidCmdr, nil
-				}
 			},
 		},
 	}

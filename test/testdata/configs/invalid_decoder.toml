@@ -1,0 +1,11 @@
+[general]
+name = "Complete config"
+executor = "batch"
+data_dir = "/ecp"
+custom_data_dirs = true
+
+[auth]
+downscope = "setuid"
+
+[batch]
+nfs_timeout = "1m"

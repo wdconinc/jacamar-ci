@@ -1,0 +1,28 @@
+[general]
+name = "Complete config"
+executor = "batch"
+retain_logs = true
+data_dir = "/ecp"
+tls-ca-file = "/some/file.crt"
+
+[auth]
+downscope = "setuid"
+user_allowlist = ["u1"]
+user_blocklist = ["g1", "g2"]
+groups_allowlist = ["u2"]
+groups_blocklist = ["g3"]
+shell_allowlist = ["/bin/bash"]
+lists_pre_validation = true
+root_dir_creation = true
+
+    [auth.runas]
+    validation_script = "valid.bash"
+    user_variable = "RUNAS"
+
+    [auth.logging]
+    enabled = true
+
+[batch]
+arguments_variable = ["FOO", "BAR"]
+command_delay = "30s"
+nfs_timeout = "1m"

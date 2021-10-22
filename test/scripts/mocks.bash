@@ -27,12 +27,12 @@ mockgen -source=internal/logging/logging.go \
 mockgen -source=internal/command/command.go \
     -destination=test/mocks/mock_command/mock_command.go \
     -package=mock_command
-mockgen -source=internal/brokercomms/broker.go \
-    -destination=test/mocks/mock_brokercomms/mock_boker.go \
-    -package=mock_brokercomms
 mockgen -source=internal/authuser/validation/validation.go \
     -destination=test/mocks/mock_validation/mock_validation.go \
     -package=mock_validation
+mockgen -source=internal/gitwebapis/gitwebapis.go \
+    -destination=test/mocks/mock_gitwebapis/gitwebapis_mock.go \
+    -package=mock_gitwebapis
 
 # Public Packages
 mockgen -source=pkg/gitlabjwt/gitlabjwt.go \

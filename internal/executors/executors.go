@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
@@ -22,7 +22,7 @@ import (
 )
 
 // Executor manages the runnable operations associated with the GitLab Runner's custom-executor.
-// Realization of this interfaces requires execution of the implemented stage, further documented
+// Realization of the interface requires execution of the implemented stage, further documented
 // online (https://docs.gitlab.com/runner/executors/custom.html). The Run stage will be called
 // multiple time for each generated script.
 type Executor interface {
@@ -114,9 +114,14 @@ func (a *AbstractExecutor) cleanupScriptDir() {
 	}
 
 	// Copying the log file will be managed by the user's shell, all variables are realized.
-	copyDest := os.Getenv(envparser.UserEnvPrefix + "COPY_SCHEDULER_LOGS")
-	if copyDest != "" {
-		if err := os.Chmod(scriptDir, usertools.FilePermissions); err != nil {
+	copyDest, found, err := envparser.SchedulerLogDir()
+	if err != nil {
+		a.Msg.Warn(fmt.Sprintf(
+			"Invalid %s, verify fully qualified path declared.",
+			envkeys.CopySchedulerLogs,
+		))
+	} else if found {
+		if err = os.Chmod(scriptDir, usertools.FilePermissions); err != nil {
 			a.Msg.Warn("unable to ensure permissions script directory: %s", err.Error())
 		}
 

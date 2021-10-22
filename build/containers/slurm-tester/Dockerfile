@@ -15,10 +15,10 @@ RUN yum -y -q install https://packages.endpoint.com/rhel/7/os/x86_64/endpoint-re
     && yum clean all \
     && touch /var/log/syslog \
     && mkdir /ecp \
-    && chmod 777 /ecp
+    && chmod 777 /ecp \
+    && pip install pyyaml flask
 
-ARG PAV_SHA="60d55280bed2fb060626dea284068fca791fbed4"
-
+ARG PAV_SHA
 RUN python3 -m pip install --upgrade setuptools \
     && git clone https://github.com/hpc/pavilion2.git \
     && cd pavilion2 \
@@ -31,7 +31,5 @@ RUN python3 -m pip install --upgrade setuptools \
     && cd .. \
     && rm -rf pavilion2 \
     && bash -c pav --help
-
-RUN pip install pyyaml flask
 
 WORKDIR /

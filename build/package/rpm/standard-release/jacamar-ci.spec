@@ -1,4 +1,4 @@
-%{!?_version: %define _version 0.7.0 }
+%{!?_version: %define _version 0.8.1 }
 %{!?_opt_prefix: %define _opt_prefix /opt }
 
 # https://github.com/rpm-software-management/rpm/blob/master/macros.in
@@ -20,29 +20,29 @@ License:        Apache 2.0 or MIT
 URL:            https://gitlab.com/ecp-ci/%{name}
 Source0:        https://gitlab.com/ecp-ci/%{name}/-/archive/v%{version}/%{name}-v%{version}.tar.gz
 
+# Conflicts with other official packages with different configuration/deployment methods.
+Conflicts:  %{name}-caps
+
 # Go is required for build but a newer version (see go.mod)
 # than is available on most distributions.
-BuildRequires:  bash
-BuildRequires:  git
-BuildRequires:  glibc
-BuildRequires:  libseccomp
 BuildRequires:  make
 
-Requires:       bash
-Requires:       git
+Requires:   bash
+Requires:   git
+Requires:   gitlab-runner
 
-Prefix: %{_exec_prefix}
 Prefix: %{_opt_prefix}
 
 %description
-Jacamar CI is the HPC focused CI/CD driver for GitLab’s custom executor. The core goal
-is to offer a maintainable, yet extensively configurable tool that will allow for the
-use of GitLab’s robust testing model on unique HPC test resources. Allowing teams to
-integrate potentially existing pipelines on powerful scientific development environments.
+Jacamar CI is the HPC focused CI/CD driver for GitLab's custom executor. The
+core goal is to offer a maintainable, yet extensively configurable tool that
+will allow for the use of GitLab's robust testing model on unique test
+resources. Allowing teams to integrate existing pipelines onto powerful
+development environments.
 
 %prep
 %if %{defined _sha256sum}
-echo "%{_sha256sum}  %SOURCE0" | sha256sum -c -
+    echo "%{_sha256sum}  %SOURCE0" | sha256sum -c -
 %endif
 %setup -q -n %{name}-v%{version}
 
@@ -51,10 +51,7 @@ make build VERSION=%{version}
 
 %install
 mkdir -p %{buildroot}%{jac}/bin
-mkdir -p %{buildroot}%{_bindir}
-install -m 700 binaries/jacamar-auth %{buildroot}%{jac}/bin
-install -m 755 binaries/jacamar %{buildroot}%{_bindir}
+make install PREFIX=%{buildroot}%{jac}
 
 %files
-%attr(0755, root, root) %{jac}
-%{_bindir}/jacamar
+%attr(0555, root, root) %{jac}

@@ -13,6 +13,7 @@ import (
 	"syscall"
 
 	"github.com/sirupsen/logrus"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
@@ -118,12 +119,9 @@ func (f Factory) identifyWorkDir() string {
 		return filepath.Clean(tar)
 	}
 
+	// JacamarCmd will always return a path in this workflow.
 	path, _ := command.JacamarCmd(f.Cfg.Auth(), f.Concrete)
-	if path != "" {
-		return filepath.Dir(path)
-	}
-
-	return f.AuthUser.CIUser().HomeDir
+	return filepath.Dir(path)
 }
 
 // Factory is used to defined requirements and interface to all related methods.

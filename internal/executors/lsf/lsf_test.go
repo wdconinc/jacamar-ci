@@ -10,7 +10,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
@@ -31,7 +31,7 @@ func Test_executor_Run(t *testing.T) {
 
 	mng := mock_batch.NewMockManager(ctrl)
 	mng.EXPECT().NFSTimeout(gomock.Eq("30s"), gomock.Any()).Times(2)
-	mng.EXPECT().BatchCmd().Return("bsub").Times(2)
+	mng.EXPECT().BatchCmd("-I -N1").Return("bsub -I -N1").Times(2)
 	mng.EXPECT().UserArgs().Return("-N1").Times(2)
 
 	cfg := mock_configure.NewMockConfigurer(ctrl)
@@ -118,8 +118,8 @@ func Test_executor_Run(t *testing.T) {
 }
 
 func TestNewExecutor(t *testing.T) {
-	os.Setenv(envparser.UserEnvPrefix+"TEST_BSUB_PARAMETERS", "-e test.txt")
-	defer os.Unsetenv(envparser.UserEnvPrefix + "TEST_BSUB_PARAMETERS")
+	_ = os.Setenv(envkeys.UserEnvPrefix+"TEST_BSUB_PARAMETERS", "-e test.txt")
+	defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + "TEST_BSUB_PARAMETERS") }()
 
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
