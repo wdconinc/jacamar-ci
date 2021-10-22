@@ -55,6 +55,7 @@ func IdentifyDirectories(
 		if err != nil {
 			return err
 		}
+		u.BuildsDir = filepath.Clean(u.BaseDir)
 	} else if dataDir != "" {
 		u.BaseDir = stdDir(u, dataDir)
 	} else {
@@ -106,7 +107,7 @@ func resolveDir(u *authuser.UserContext, dataDir string) (string, error) {
 		return ""
 	}
 
-	return filepath.Clean(os.Expand(dataDir, mapper)), err
+	return os.Expand(dataDir, mapper), err
 }
 
 func stdDir(u *authuser.UserContext, dataDir string) string {
@@ -186,8 +187,11 @@ func realizeCustomDir(
 		return err
 	}
 
-	// Note, if we ever make further expansion to the keys acceptable to resolveDir
-	// then a secondary validation may be required.
+	if err = envparser.ValidateDirectory(dir); err != nil {
+		// enforces fully qualified directory
+		return err
+	}
+	dir = filepath.Clean(dir)
 
 	base := strings.Join([]string{filepath.Clean(strings.TrimSpace(dir)), "/", u.Username}, "")
 	u.BuildsDir = buildDir(base, req)

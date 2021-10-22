@@ -200,8 +200,8 @@ func CheckQualifiedDirectory(v validator.FieldLevel) bool {
 }
 
 // CheckUnexpandedDirectory identify if a valid directory is found with potentially
-// un-expanded keys allowed, without checking for its existence on the system.
-// Implements validator.Func for String types only.
+// un-expanded keys allowed, without checking for its existence on the system or required
+// it be fully qualified. Implements validator.Func for String types only.
 func CheckUnexpandedDirectory(v validator.FieldLevel) bool {
 	if v.Field().Kind() != reflect.String {
 		return false
@@ -211,9 +211,9 @@ func CheckUnexpandedDirectory(v validator.FieldLevel) bool {
 	if len(str) == 0 || len([]byte(str)) > 4096 {
 		return false
 	}
-	matched, _ := regexp.MatchString(`^(/[\w\-.^${}]+)+/?$`, str)
+	matched, _ := regexp.MatchString(`^(/?[\w\-.^${}]+)+/?$`, str)
 
-	return matched && cleanPath(v.Field().String())
+	return matched
 }
 
 func cleanPath(path string) bool {

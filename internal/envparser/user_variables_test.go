@@ -175,8 +175,7 @@ func TestCustomBuildsDir(t *testing.T) {
 		assert.NoError(t, err)
 	})
 	t.Run("found directory no error", func(t *testing.T) {
-		_ = os.Setenv(envkeys.UserEnvPrefix+envkeys.CustomBuildsDir, "/example/working/dir")
-		defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + envkeys.CustomBuildsDir) }()
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.CustomBuildsDir, "/example/working/dir")
 
 		gotDir, gotFound, err := CustomBuildsDir()
 		assert.Equal(t, "/example/working/dir", gotDir)
@@ -184,8 +183,7 @@ func TestCustomBuildsDir(t *testing.T) {
 		assert.NoError(t, err)
 	})
 	t.Run("found directory invalid", func(t *testing.T) {
-		_ = os.Setenv(envkeys.UserEnvPrefix+envkeys.CustomBuildsDir, "/invalid/$(dir)")
-		defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + envkeys.CustomBuildsDir) }()
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.CustomBuildsDir, "/invalid/$(dir)")
 
 		gotDir, gotFound, err := CustomBuildsDir()
 		assert.Equal(t, "", gotDir)
@@ -193,12 +191,18 @@ func TestCustomBuildsDir(t *testing.T) {
 		assert.EqualError(t, err, "invalid directory provided")
 	})
 	t.Run("unresolved directory", func(t *testing.T) {
-		_ = os.Setenv(envkeys.UserEnvPrefix+envkeys.CustomBuildsDir, "/test/../hello/world")
-		defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + envkeys.CustomBuildsDir) }()
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.CustomBuildsDir, "/test/../hello/world")
 
 		gotDir, gotFound, err := CustomBuildsDir()
-		assert.Equal(t, "", gotDir)
+		assert.Equal(t, "/test/../hello/world", gotDir)
 		assert.True(t, gotFound)
+		// CustomBuildsDir does not enforce qualified paths
+		assert.NoError(t, err)
+	})
+	t.Run("found directory illegal charactesr", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.CustomBuildsDir, "/invalid\\/test")
+
+		_, _, err := CustomBuildsDir()
 		assert.EqualError(t, err, "invalid directory provided")
 	})
 }

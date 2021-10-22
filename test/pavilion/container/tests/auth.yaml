@@ -456,6 +456,21 @@ config-runner-version-error:
   result_evaluate:
     result: 'error_msg and return_value == 0'
 
+config-custom-builds-vars:
+  inherits_from: _cfg-env
+  summary: Verify the CUSTOM_CI_BUILDS_DIR variables resolved.
+  run:
+    cmds:
+      - "export CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR='${HOME}/.runner'"
+      - 'jacamar-auth config --configuration {{configs}}/auth/dir_authorized_setuid.toml'
+  result_parse:
+    regex:
+      builds_dir:
+        regex: '"builds_dir":"/home/user/.runner/user/builds/token123/000"'
+        action: store_true
+  result_evaluate:
+    result: 'builds_dir'
+
 ###############################################################################
 # prepare_exec tests
 ###############################################################################
