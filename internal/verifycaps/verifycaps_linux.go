@@ -1,5 +1,5 @@
-// Package verifycaps manages interactions with the underlying systems
-// to verify and enforce related Linux capabilities(7).
+// Package verifycaps manages interactions with the underlying system
+// to verify and enforce supported usage of Linux capabilities(7).
 package verifycaps
 
 import (
@@ -15,10 +15,11 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
-// RestrictCapabilities checks auth binary for potentially unwanted capabilities and
-// create a configuration context error and trigger a system failure to prevent potential
-// issues until an administrator has made the necessary corrections.
-func RestrictCapabilities(c arguments.ConcreteArgs, msg logging.Messenger, sysExit func()) {
+// CurrentExec checks the executable for unsupported Unix permissions and
+// capabilities. These include allowing public/group access when any capability
+// is detected and allowing known capability requirements to be inheritable.
+// If encountered a configuration error and system failure will be triggered.
+func CurrentExec(c arguments.ConcreteArgs, msg logging.Messenger, sysExit func()) {
 	// There are no pointers in this workflow, and in the rare case of a failure an empty string
 	// will be used as an argument.
 	path, _ := os.Executable()

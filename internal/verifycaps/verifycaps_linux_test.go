@@ -134,7 +134,7 @@ func Test_checkFile(t *testing.T) {
 	}
 }
 
-func TestRestrictCapabilities(t *testing.T) {
+func TestCurrentExec(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -158,7 +158,7 @@ func TestRestrictCapabilities(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			RestrictCapabilities(tt.c, tt.msg, tt.sysExit)
+			CurrentExec(tt.c, tt.msg, tt.sysExit)
 		})
 	}
 }

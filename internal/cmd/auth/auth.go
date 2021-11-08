@@ -9,6 +9,7 @@ import (
 	"os"
 
 	"github.com/sirupsen/logrus"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
@@ -41,7 +42,7 @@ func Start(c arguments.ConcreteArgs) {
 
 	defer exitPanic(c, msg)
 
-	verifycaps.RestrictCapabilities(c, msg, sysExit)
+	verifycaps.CurrentExec(c, msg, sysExit)
 	stagePrep(c, msg)
 
 	ae, err := establishAbstract(ctx, c, msg)
