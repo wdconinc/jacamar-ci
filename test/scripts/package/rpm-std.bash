@@ -8,6 +8,7 @@ specfile="build/package/rpm/standard-release/jacamar-ci.spec"
 
 tar cvfz "${RPMBUILD_DIR}/rpmbuild/SOURCES/jacamar-ci-v${VERSION}.tar.gz"\
   --exclude 'jacamar-ci/build/spack*' --exclude 'jacamar-ci/.*' \
+  --exclude "${CI_PROJECT_NAME}/rpm*" \
   --transform "s/^${CI_PROJECT_NAME}/jacamar-ci-v${VERSION}/" ../${CI_PROJECT_NAME}
 
 # In order to support potentially older build environment we must
