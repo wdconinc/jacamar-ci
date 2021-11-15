@@ -1,4 +1,6 @@
 RPMBUILD_DIR ?= "${HOME}"
+CAPABILITIES_USER ?= "gitlab-runner"
+
 ci_dir="/builds/ecp-ci/jacamar-ci"
 
 .PHONY: release
@@ -10,7 +12,7 @@ release: #P Generate release RPM directory/tar locally.
 .PHONY: release-caps
 release-caps: #P Generate release RPM directory/tar locally for official runner deployments with capabilities.
 	$(MAKE) rpmdev-setup
-	VERSION=${VERSION} RPMBUILD_DIR=${RPMBUILD_DIR} \
+	VERSION=${VERSION} RPMBUILD_DIR=${RPMBUILD_DIR} CAPABILITIES_USER=${CAPABILITIES_USER} \
 		bash ./test/scripts/package/rpm-caps.bash
 
 .PHONY: rpmdev-setup
@@ -44,6 +46,7 @@ rpm-caps-container: #P Generate RPM directory/tar via a container for official r
 		-e "CI_PROJECT_DIR=${ci_dir}" \
 		-e "CI_PROJECT_NAME=${CI_PROJECT_NAME}" \
 		-e "JACAMAR_CI_RPM_SPEC=${JACAMAR_CI_RPM_SPEC}" \
+		-e "CAPABILITIES_USER=${CAPABILITIES_USER}" \
 		-w ${ci_dir} \
 		-t ${BUILD_IMG} \
 		bash -c "make release-caps"
