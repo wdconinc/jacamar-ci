@@ -25,6 +25,12 @@ test-security: #T Go security check (requires: https://github.com/securego/gosec
 coverage: #M Analyze Go coverage profile.
 	${GOCMD} tool cover -func=${COVER_REPORT}
 
+TARGET_JOB_ID ?= ""
+
+.PHONY: buildtest-nersc
+buildtest-nersc:
+	@bash ./test/buildtest/nersc/run.bash ${TARGET_JOB_ID}
+
 ############################################################
 # Keep Docker commands to support backwards compatability. #
 ############################################################

@@ -1,0 +1,4 @@
+[general]
+executor = "shell"
+data_dir = "/global/cfs/cdirs/m3503/.ecp-ci/scratch"
+custom_build_dir = true
