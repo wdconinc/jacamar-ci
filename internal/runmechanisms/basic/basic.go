@@ -85,10 +85,10 @@ func (m *mechanism) TransferScript(
 	path string,
 	stage string,
 	env envparser.ExecutorEnv,
-	cfg configure.Auth,
+	opt configure.Options,
 ) error {
 	rules := augmenter.Rules{
-		UnrestrictedCmdline:  false,
+		UnrestrictedCmdline:  opt.General.UnrestrictedCmdline,
 		AllowUserCredentials: false,
 	}
 
@@ -97,7 +97,7 @@ func (m *mechanism) TransferScript(
 		return err
 	}
 
-	m.cmdr.AppendEnv(envparser.EstablishScriptEnv(contents, cfg.MaxEnvChars))
+	m.cmdr.AppendEnv(envparser.EstablishScriptEnv(contents, opt.Auth.MaxEnvChars))
 
 	return nil
 }

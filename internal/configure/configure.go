@@ -187,6 +187,9 @@ type General struct {
 	// application. Please note runner configuration will likely be required to support its job
 	// script requirements.
 	TLSCAFile string `toml:"tls-ca-file"`
+	// UnrestrictedCmdline allows for unfettered usages of tokens via the command line by all
+	// runner generated job scripts.
+	UnrestrictedCmdline bool `toml:"unrestricted_cmd_line"`
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`

@@ -147,7 +147,9 @@ func Test_mechanism_TransferScript(t *testing.T) {
 			m := mechanism{
 				cmdr: tt.cmdr,
 			}
-			err := m.TransferScript(tt.src, tt.dest, tt.env, tt.cfgAuth)
+			err := m.TransferScript(tt.src, tt.dest, tt.env, configure.Options{
+				Auth: tt.cfgAuth,
+			})
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
