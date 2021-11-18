@@ -1,3 +1,4 @@
+//go:build linux && !getent
 // +build linux,!getent
 
 package pwshell
