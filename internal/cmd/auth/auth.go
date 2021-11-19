@@ -144,7 +144,7 @@ func prepareExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 }
 
 func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
-	err := ae.Runner.TransferScript(c.Run.Script, c.Run.Stage, ae.Env, ae.Cfg.Auth())
+	err := ae.Runner.TransferScript(c.Run.Script, c.Run.Stage, ae.Env, ae.Cfg.Options())
 	if err != nil {
 		errMsg := fmt.Sprintf("Failed to transfer job script (%s): %s", c.Run.Stage, err.Error())
 		ae.SysLog.Warning(errMsg)

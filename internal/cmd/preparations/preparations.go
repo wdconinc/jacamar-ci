@@ -1,8 +1,8 @@
 // Package preparations realizes universal actions taken by different
 // Jacamar applications / sub-commands to prepare for an upcoming
-// CI job. Additionally stage specific triggers to the appropriate
+// CI job. Additionally, stage specific triggers to the appropriate
 // execution layer can be maintained here. Distinctions in workflows
-// should be realized in the appropriate command package.
+// should be realized in the command package.
 package preparations
 
 import (
