@@ -8,6 +8,7 @@ include:
   - local: '/build/ci/gitlab/package.gitlab-ci.yml'
   - local: '/build/ci/gitlab/containers.gitlab-ci.yml'
   - local: '/build/ci/gitlab/pav.gitlab-ci.yml'
+  - template: Security/License-Scanning.gitlab-ci.yml
 
 variables:
   GO_VERSION: "1.17.2"
@@ -42,7 +43,7 @@ default:
     - <<: *if-mr-event
       when: manual
 
-.merge-main-dev-auto:
+.merge-main-dev-auto: &merge-main-dev-auto
   rules:
     - <<: *if-main-branch
     - <<: *if-default-branch
@@ -91,3 +92,16 @@ stages:
     - .debian-go
     - .merge-main-dev-auto
   timeout: 5m
+
+#############
+# templates #
+#############
+
+license_scanning:
+  stage: lint
+  <<: *merge-main-dev-auto
+  script:
+    - ./test/scripts/license_scanning.bash
+  artifacts:
+    reports:
+      license_scanning: report.json
