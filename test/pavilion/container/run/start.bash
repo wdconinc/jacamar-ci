@@ -73,12 +73,13 @@ su_test() {
     bash -c "${tmp_dir}/test/pavilion/container/run/general.bash"
 }
 
+    #-v "${root_dir}/binaries:/usr/local/sbin" \
+
 seccomp() {
   echo "Testing Jacamar Seccomp..."
   ${CONTAINER_RUNTIME} run \
     --rm \
     -v "${root_dir}:${tmp_dir}:z" \
-    -v "${root_dir}/binaries:/usr/local/sbin" \
     -e "CI_PROJECT_DIR=${ci_dir}" \
     -e "PAV_TARGET=test-seccomp" \
     -t  ${PAVILION_IMG} \

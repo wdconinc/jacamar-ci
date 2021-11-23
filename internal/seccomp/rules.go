@@ -8,6 +8,7 @@ import (
 
 	libseccomp "github.com/seccomp/libseccomp-golang"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
@@ -21,37 +22,111 @@ func init() {
 	blockAct = libseccomp.ActErrno.SetReturnCode(int16(syscall.EPERM))
 }
 
-type rules struct {
-	setuid        bool
+type config struct {
+	// defaultAction to be observed in filter.
 	defaultAction libseccomp.ScmpAction
-	calls         map[string]libseccomp.ScmpAction
+	// pluginFile (optional feature) to be used after filters established (prior to load).
+	pluginFile string
+	stage      string
+	// rules complete list of all configured and internal that must be enabled.
+	rules []rule
+	// adminRules all configured calls and associated actions (block/allow).
+	adminRules map[string]libseccomp.ScmpAction
 }
 
-func generate(opt configure.Options) (r rules) {
-	if opt.Auth.Seccomp.BlockAll {
-		r.defaultAction = blockAct
+type rule struct {
+	callName   string
+	action     libseccomp.ScmpAction
+	conditions []condition
+}
+
+type condition struct {
+	compare libseccomp.ScmpCompareOp
+	arg     uint
+	val     uint64
+}
+
+func (f Factory) generate() (c config) {
+	if f.Opt.Auth.Seccomp.BlockAll {
+		c.defaultAction = blockAct
 	} else {
-		r.defaultAction = allowAct
+		c.defaultAction = allowAct
 	}
 
-	r.calls = make(map[string]libseccomp.ScmpAction)
-	if !opt.Auth.Seccomp.BlockAll {
-		updateCalls(&r, blockAct, opt.Auth.Seccomp.BlockCalls)
+	c.adminRules = make(map[string]libseccomp.ScmpAction)
+	if !f.Opt.Auth.Seccomp.BlockAll {
+		applyAdminRules(&c, blockAct, f.Opt.Auth.Seccomp.BlockCalls)
 	}
-	updateCalls(&r, allowAct, opt.Auth.Seccomp.AllowCalls)
+	applyAdminRules(&c, allowAct, f.Opt.Auth.Seccomp.AllowCalls)
 
-	// default rules
-	setuid(&r, opt)
+	setuidRules(&c, f.Opt)
+	downscopeRules(&c, f.Opt, f.Usr)
+
+	if f.Opt.Auth.Seccomp.FFEnablePlugin {
+		// observe plugin feature flag
+		c.pluginFile = f.Opt.Auth.Seccomp.FilterPlugin
+		c.stage = f.Stage
+	}
 
 	return
 }
 
-func updateCalls(r *rules, action libseccomp.ScmpAction, list []string) {
-	for _, e := range list {
-		r.calls[e] = action
+func applyAdminRules(c *config, action libseccomp.ScmpAction, list []string) {
+	for _, v := range list {
+		c.adminRules[v] = action
+		c.rules = append(c.rules, rule{
+			callName: v,
+			action:   action,
+		})
 	}
 }
 
-func setuid(r *rules, opt configure.Options) {
-	r.setuid = opt.Auth.Downscope == "setuid"
+func setuidRules(c *config, opt configure.Options) {
+	if opt.Auth.Downscope == "setuid" {
+		// Any admin defined actions for ioctl should supersede our rule.
+		if c.adminRules["ioctl"] != allowAct && c.adminRules["ioctl"] != blockAct {
+			ir := rule{
+				callName: "ioctl",
+				action:   blockAct,
+				conditions: []condition{
+					{
+						compare: libseccomp.CompareEqual,
+						arg:     1,
+						val:     syscall.TIOCSTI,
+					},
+				},
+			}
+			c.rules = append(c.rules, ir)
+		}
+	}
+}
+
+func downscopeRules(c *config, opt configure.Options, usr authuser.UserContext) {
+	if opt.Auth.Downscope == "setuid" {
+		// Whenever setuid/gid are involved in a range of downscoping options we must
+		// limit their usage to the established user context.
+		uid := rule{
+			callName: "setuid",
+			action:   blockAct,
+			conditions: []condition{
+				{
+					compare: libseccomp.CompareNotEqual,
+					arg:     0,
+					val:     uint64(usr.UID),
+				},
+			},
+		}
+		gid := rule{
+			callName: "setgid",
+			action:   blockAct,
+			conditions: []condition{
+				{
+					compare: libseccomp.CompareNotEqual,
+					arg:     0,
+					val:     uint64(usr.GID),
+				},
+			},
+		}
+		c.rules = append(c.rules, uid, gid)
+	}
 }

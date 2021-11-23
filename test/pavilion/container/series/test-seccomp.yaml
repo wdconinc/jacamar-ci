@@ -27,6 +27,8 @@ series:
       - seccomp.run-seccomp-setuid
       - seccomp.run-seccomp-su
       - seccomp.run-setuid-defaults
+      - seccomp.run-mkdir-plugin
+      - seccomp.run-panic-plugin
 
 ordered: True
 simultaneous: 2

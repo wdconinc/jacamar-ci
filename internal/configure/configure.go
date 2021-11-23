@@ -77,13 +77,16 @@ type Seccomp struct {
 	// AllowCalls list of system call that will be allowed, this take precedence over
 	// any manually or system defined blocked calls.
 	AllowCalls []string `toml:"allow_calls"`
+
+	// FFEnablePlugin [Feature Flag] Allow for the utilization of seccomp plugin support.
+	FFEnablePlugin bool `toml:"ff_enable_plugin"`
+	// FilterPlugin [ff required] path to a Go plugin where the filter can be modified.
+	FilterPlugin string `toml:"validation_plugin"`
 }
 
 // Auth represents authorization process configuration for establishing a local
 // target account that is associated with the GitLab user who trigger the job.
 type Auth struct {
-	RunAs RunAs `toml:"runas"`
-
 	// UserAllowlist is an authoritative list of users who can execute CI jobs.
 	UserAllowlist []string `toml:"user_allowlist"`
 	// UserBlocklist is a list of usernames that are not allowed to run CI jobs. More
@@ -126,6 +129,7 @@ type Auth struct {
 	// in job failure if a valid downscoping method is defined.
 	AllowBotAccounts bool `toml:"allow_bot_accounts"`
 
+	RunAs   RunAs   `toml:"runas"`
 	Logging Logging `toml:"logging"`
 	Seccomp Seccomp `toml:"seccomp"`
 }
