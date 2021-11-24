@@ -250,3 +250,37 @@ run-nfs-timeout-stdout:
         action: store_true
   result_evaluate:
     result: 'slurm_output and return_value == 1'
+
+run-streaming-submission:
+  inherits_from: _job-home-env
+  summary: Create a output stream and verify order.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 1001
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/slug/test/1001
+      CUSTOM_ENV_SLURM_CI_PARAMETERS: "-N1"
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/job-stream.bash /tmp/${CUSTOM_ENV_CI_JOB_ID}.bash'
+      - 'jacamar --no-auth run /tmp/${CUSTOM_ENV_CI_JOB_ID}.bash step_script'
+      - |
+        lines=$(cat ${JACAMAR_CI_SCRIPT_DIR}/slurm-ci-1001.out)
+        i=0
+        for l in $lines; do
+          if [[ ( $i -ne 0 ) && ( $i -eq $l ) ]]; then
+            exit 1
+          fi
+          if [ $l -eq 99 ]; then
+            echo "PASS"
+            exit 0
+          fi
+          i=$(($i+1))
+        done
+  result_parse:
+    regex:
+      order_output:
+        regex: 'PASS'
+        action: store_true
+  result_evaluate:
+    result: 'order_output and return_value == 0'
+
