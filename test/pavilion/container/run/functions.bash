@@ -17,18 +17,30 @@ mock_gl_api() {
 }
 
 pav_series() {
+  local result=1
+
   echo "Running ${PAV_TARGET} series"
   pushd ${PAV_CI_DIR}/test/pavilion/container > /dev/null
       pav series ${PAV_TARGET}
       sleep 5
       pav wait
-      pav status -s --limit 1000 | grep -q FAIL || return 0
+
+      # Output organized results for easier visual review.
+      printf "\n\n\n"
+      pav status --limit 1000 --sort-by id
+      printf "\n\n"
+      pav status -s
+
+      pav status --limit 1000 | grep -q "FAIL" || result=0
   popd > /dev/null
 
-  return 1
+  echo "Test series exit status: ${result}"
+
+  return $result
 }
 
 relocate() {
+  echo "Relocating test results: test/pavilion/container"
   cp -R "${PAV_CI_DIR}/test/pavilion/container/working_dir" \
     "${PAV_TMP_DIR}/test/pavilion/container" > /dev/null
 }
