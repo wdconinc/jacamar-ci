@@ -28,7 +28,6 @@
 package rules
 
 import (
-	"fmt"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -107,19 +106,6 @@ func CheckKID(v validator.FieldLevel) bool {
 	matched, _ := regexp.MatchString(`^[a-zA-Z0-9-_]+$`, v.Field().String())
 
 	return matched
-}
-
-// CheckSubject ensures the subject (sub) of a GitLab job jwt is valid,
-// implements validator.Func for gitlabjwt.Claims.Sub structure.
-func CheckSubject(v validator.FieldLevel) (result bool) {
-	if v.Parent().Kind() == reflect.Struct {
-		id := v.Parent().FieldByName("JobID").String()
-		if id == "" {
-			return false
-		}
-		result = v.Field().String() == fmt.Sprintf("job_%s", id)
-	}
-	return
 }
 
 // CheckGitLabToken optionally ensures a potential GitLab job/personal/deploy token is present

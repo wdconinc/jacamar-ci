@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os/user"
 	"strconv"
+	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -105,19 +106,57 @@ type Validators struct {
 }
 
 // EstablishValidators create a series of Validators based upon configuration and identifiable job context.
-func EstablishValidators(opt configure.Options, env envparser.ExecutorEnv) (Validators, error) {
+func EstablishValidators(
+	stage string,
+	opt configure.Options,
+	env envparser.ExecutorEnv,
+) (Validators, error) {
 	rs, err := validation.NewRunAs(opt.Auth)
 	if err != nil {
 		return Validators{}, fmt.Errorf("failed to establish RunAs validator: %w", err)
 	}
 
+	expDelay, err := identifyExpDelay(stage, opt.Auth.JWTExpDelay, env.StatefulEnv.Username)
+	if err != nil {
+		return Validators{}, err
+	}
+
 	jobJWT, err := gitlabjwt.Options{
 		JobID:     env.RequiredEnv.JobID,
 		TLSCAFile: opt.General.TLSCAFile,
+		ExpDelay:  expDelay,
 	}.NewValidator(env.RequiredEnv.CIJobJWT, env.RequiredEnv.ServerURL)
 
 	return Validators{
 		RunAs:  rs,
 		JobJWT: jobJWT,
 	}, err
+}
+
+func identifyExpDelay(stage, expDelay, username string) (time.Duration, error) {
+	if username == "" {
+		// If there exists no username (indicating lack of stateful variables)
+		// we do not allow an expired JWT.
+		return 0, nil
+	}
+
+	// Stages are runner defined: https://docs.gitlab.com/runner/executors/custom.html#run
+	// these are not the same as user defined pipeline stages (via .gitlab-ci.yml).
+	supportedStages := map[string]bool{
+		"archive_cache":               true,
+		"archive_cache_on_failure":    true,
+		"upload_artifacts_on_failure": true,
+		"upload_artifacts_on_success": true,
+		"cleanup_file_variables":      true,
+		"cleanup_exec":                true,
+	}
+
+	// Treat both empty string and zero value as a desire to no allow any
+	// expiration regardless of the stage.
+	if expDelay != "" && expDelay != "0" && supportedStages[stage] {
+		return time.ParseDuration(expDelay)
+	}
+
+	// Default to not allowing any delay.
+	return 0, nil
 }

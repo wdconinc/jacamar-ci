@@ -113,6 +113,7 @@ func defaults() Options {
 	return Options{
 		Auth: Auth{
 			MaxEnvChars: defMaxEnvChars,
+			JWTExpDelay: defJWTExpDelay,
 			Logging: Logging{
 				Level:    defLogLevel,
 				Location: defLogLocation,

@@ -11,6 +11,7 @@ const (
 	defKillTimeout = "30s"
 	defLogLevel    = "debug"
 	defLogLocation = "syslog"
+	defJWTExpDelay = "15m"
 )
 
 // Configurer implements an interface for loading and interacting with the executor's
@@ -125,6 +126,11 @@ type Auth struct {
 	// should be allowed in downscoping workflows. By default, encountering these results
 	// in job failure if a valid downscoping method is defined.
 	AllowBotAccounts bool `toml:"allow_bot_accounts"`
+	// JWTExpDelay a configurable delay allowed in a JWT's expiration in select cases to allow
+	// for automated cleanup related actions even after a job has expired. This will only be
+	// allowed in stages related to artifacts, caching, and cleanup_exec (when stateful variables
+	// are present). By default, this will be set to "15m".
+	JWTExpDelay string `toml:"jwt_exp_delay"`
 
 	Logging Logging `toml:"logging"`
 	Seccomp Seccomp `toml:"seccomp"`
