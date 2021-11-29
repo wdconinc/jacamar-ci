@@ -2,18 +2,21 @@ package batch
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sync"
 	"time"
 
-	"github.com/radovskyb/watcher"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
-var watchFactory = watch
+var (
+	watchFactory  = watch
+	checkInterval = 5 * time.Second
+)
 
 func (j Job) TailFiles(
 	filenames []string,
@@ -70,26 +73,40 @@ func fileExists(filename string) bool {
 // watch uses the defined watcher library to examine the provided file for any changes and
 // print them to standard out.
 func watch(filename string, done chan struct{}, msg logging.Messenger) {
-	w := watcher.New()
-
-	w.SetMaxEvents(1)
-	w.FilterOps(watcher.Write)
-
 	file, err := os.Open(filepath.Clean(filename))
 	if err != nil {
 		msg.Warn(err.Error())
 		return
 	}
 
-	/* #nosec */
-	// file is not written too
-	defer file.Close()
+	var wg sync.WaitGroup
+	wg.Add(1)
 
 	go func() {
-		defer w.Close()
+		defer func() {
+			wg.Done()
+			/* #nosec */
+			// file is not written too
+			_ = file.Close()
+		}()
+
 		finished := false
 
 		for {
+			_, err = os.Stat(filename)
+			if os.IsNotExist(err) {
+				msg.Warn("Error while attempting to watch: %s, file removed", filename)
+				return
+			} else if errors.Is(err, io.EOF) {
+				// End of file reached, obtain final modifications before closing routine.
+				finished = true
+			}
+
+			select {
+			case <-done:
+				finished = true
+			}
+
 			scanner := bufio.NewScanner(file)
 			for scanner.Scan() {
 				text := scanner.Text()
@@ -100,34 +117,12 @@ func watch(filename string, done chan struct{}, msg logging.Messenger) {
 				return
 			}
 
-			_, err := file.Seek(0, os.SEEK_CUR)
-			if err != nil {
-				return
-			}
-
-			select {
-			case <-w.Event:
-				continue
-			case <-w.Error:
-				msg.Warn("Error while attempting to watch: %s, output interrupted", filename)
-				finished = true
-			case <-w.Closed:
-				finished = true
-			case <-done:
-				finished = true
-			}
+			// Limit check to pre-defined interval.
+			time.Sleep(checkInterval)
 		}
 	}()
 
-	if err := w.Add(filename); err != nil {
-		msg.Warn(err.Error())
-		return
-	}
-
-	// Start the watching process - it'll check for changes every 5s.
-	if err := w.Start(time.Second * 5); err != nil {
-		msg.Warn(err.Error())
-	}
+	wg.Wait()
 }
 
 // CreateFiles takes a list of files (prefer full path) and generates
@@ -137,9 +132,11 @@ func CreateFiles(files []string, msg logging.Messenger) {
 		fp, _ := filepath.Abs(file)
 		/* #nosec */
 		// variable file path required
-		_, err := os.OpenFile(fp, os.O_CREATE, 0600)
+		f, err := os.OpenFile(fp, os.O_CREATE, 0600)
 		if err != nil {
 			msg.Warn("Error while attempting to create file (%s): %s", file, err.Error())
+			return
 		}
+		_ = f.Close()
 	}
 }
