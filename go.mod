@@ -4,8 +4,8 @@ go 1.17
 
 require (
 	github.com/BurntSushi/toml v0.4.1
-	github.com/dgrijalva/jwt-go v3.2.0+incompatible
 	github.com/go-playground/validator/v10 v10.8.0
+	github.com/golang-jwt/jwt/v4 v4.1.0
 	github.com/golang/mock v1.4.3
 	github.com/seccomp/libseccomp-golang v0.9.1
 	github.com/sirupsen/logrus v1.8.1

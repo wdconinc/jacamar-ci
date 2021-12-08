@@ -171,6 +171,7 @@ func init() {
 			ShellAllowlist:     []string{"/bin/bash"},
 			ListsPreValidation: true,
 			RootDirCreation:    true,
+			JWTExpDelay:        "15m",
 			RunAs: RunAs{
 				ValidationScript: "valid.bash",
 				RunAsVariable:    "RUNAS",

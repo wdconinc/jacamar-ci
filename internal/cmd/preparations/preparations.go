@@ -25,7 +25,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
-var estValid func(configure.Options, envparser.ExecutorEnv) (authuser.Validators, error)
+var estValid func(string, configure.Options, envparser.ExecutorEnv) (authuser.Validators, error)
 
 // StdError output provided message using mechanism appropriate to the current stage.
 func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, exit func()) {
@@ -75,7 +75,7 @@ func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecu
 func NewAuthorizedUser(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) (err error) {
 	var auth authuser.Authorized
 
-	valid, err := estValid(ae.Cfg.Options(), ae.Env)
+	valid, err := estValid(ae.Stage, ae.Cfg.Options(), ae.Env)
 	if err != nil {
 		return err
 	}
