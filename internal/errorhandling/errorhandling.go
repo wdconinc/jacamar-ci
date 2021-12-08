@@ -6,7 +6,7 @@
 //
 //      err = NewAuthError(err)
 //      // cleanup steps
-//      MessageExit(c, err, msg, sysExit)
+//      MessageError(c, err, msg, sysExit)
 //
 package errorhandling
 
@@ -35,38 +35,147 @@ type ObfuscatedErr interface {
 	error
 	obfuscate()
 	cleanupContext(arguments.ConcreteArgs)
+	Unwrap() error
 }
 
-type auth struct {
-	s        string
-	hidden   string
-	cleanCtx bool
+// AuthError and other error types contain metadata about the errors and a reference to inner errors.
+type AuthError struct {
+	previous error  // A reference to any wrapped errors.
+	s        string // The error string.
+	hidden   string // Replaces the above string if the error requires obfuscation.
+	cleanCtx bool   // Adds context to errors in the cleanup stage.
 }
 
-func (a *auth) Error() string {
+type SeccompError AuthError
+type JobCtxError AuthError
+type RunMechanismError AuthError
+type PanicError AuthError
+
+func (a *AuthError) Error() string {
 	return a.s
 }
 
-func (a *auth) obfuscate() {
+func (a *AuthError) obfuscate() {
 	a.s = a.hidden
 }
 
-func (a *auth) cleanupContext(c arguments.ConcreteArgs) {
-	if (c.Cleanup != nil) && a.cleanCtx {
-		a.s += cleanCtx
-	}
+func (a *AuthError) Unwrap() error {
+	return a.previous
+}
+
+func (a *AuthError) cleanupContext(c arguments.ConcreteArgs) {
+	a.s += cleanupMsgCtx(c, a.cleanCtx)
+}
+
+func (a *SeccompError) Error() string {
+	return a.s
+}
+
+func (a *SeccompError) obfuscate() {
+	a.s = a.hidden
+}
+
+func (a *SeccompError) Unwrap() error {
+	return a.previous
+}
+
+func (a *SeccompError) cleanupContext(c arguments.ConcreteArgs) {
+	a.s += cleanupMsgCtx(c, a.cleanCtx)
+}
+
+func (a *JobCtxError) Error() string {
+	return a.s
+}
+
+func (a *JobCtxError) obfuscate() {
+	a.s = a.hidden
+}
+
+func (a *JobCtxError) Unwrap() error {
+	return a.previous
+}
+
+func (a *JobCtxError) cleanupContext(c arguments.ConcreteArgs) {
+	a.s += cleanupMsgCtx(c, a.cleanCtx)
+}
+
+func (a *RunMechanismError) Error() string {
+	return a.s
+}
+
+func (a *RunMechanismError) obfuscate() {
+	a.s = a.hidden
+}
+
+func (a *RunMechanismError) Unwrap() error {
+	return a.previous
+}
+
+func (a *RunMechanismError) cleanupContext(c arguments.ConcreteArgs) {
+	a.s += cleanupMsgCtx(c, a.cleanCtx)
+}
+
+func (a *PanicError) Error() string {
+	return a.s
+}
+
+func (a *PanicError) obfuscate() {
+	a.s = a.hidden
+}
+
+func (a *PanicError) Unwrap() error {
+	return a.previous
+}
+
+func (a *PanicError) cleanupContext(c arguments.ConcreteArgs) {
+	a.s += cleanupMsgCtx(c, a.cleanCtx)
 }
 
 func requireObfuscation(c arguments.ConcreteArgs) bool {
 	return !c.UnobfuscatedError && (c.Cleanup == nil)
 }
 
+func cleanupMsgCtx(c arguments.ConcreteArgs, reqCtx bool) string {
+	if (c.Cleanup != nil) && reqCtx {
+		return cleanCtx
+	} else {
+		return ""
+	}
+}
+
+type UserSafeErr interface {
+	error
+	Unwrap() error
+}
+
+type UserError struct {
+	msg      string
+	previous error
+}
+
+func (u *UserError) Error() string {
+	return u.msg
+}
+
+func (u *UserError) Unwrap() error {
+	return u.previous
+}
+
+// NewUserError represents an error that is safe to present to users and can be wrapped inside other errors.
+func NewUserError(e error) *UserError {
+	return &UserError{
+		msg:      e.Error(),
+		previous: e,
+	}
+}
+
 // NewJobCtxError wraps an existing error generated during while identifying
 // the provided job context (configuration or environment) with the goal
 // of obfuscating information from the CI user.
-func NewJobCtxError(e error) ObfuscatedErr {
-	return &auth{
+func NewJobCtxError(e error) *JobCtxError {
+	return &JobCtxError{
 		s:        e.Error(),
+		previous: e,
 		hidden:   usrJobCtx + usrPostfix,
 		cleanCtx: true,
 	}
@@ -74,9 +183,10 @@ func NewJobCtxError(e error) ObfuscatedErr {
 
 // NewAuthError wraps an existing error generated during the authorization
 // process with the goal of obfuscating information from the CI user.
-func NewAuthError(e error) ObfuscatedErr {
-	return &auth{
+func NewAuthError(e error) *AuthError {
+	return &AuthError{
 		s:        e.Error(),
+		previous: e,
 		hidden:   usrAuthorization + usrPostfix,
 		cleanCtx: true,
 	}
@@ -85,17 +195,19 @@ func NewAuthError(e error) ObfuscatedErr {
 // NewRunMechanismError wraps an existing error generated during the
 // establishment of a RunMechanism with the goal of obfuscating
 // information from the CI user.
-func NewRunMechanismError(e error) ObfuscatedErr {
-	return &auth{
+func NewRunMechanismError(e error) *RunMechanismError {
+	return &RunMechanismError{
 		s:        e.Error(),
+		previous: e,
 		hidden:   usrRunMechanism + usrPostfix,
 		cleanCtx: false,
 	}
 }
 
-func NewSeccompError(e error) ObfuscatedErr {
-	return &auth{
+func NewSeccompError(e error) *SeccompError {
+	return &SeccompError{
 		s:        e.Error(),
+		previous: e,
 		hidden:   usrSeccomp + usrPostfix,
 		cleanCtx: false,
 	}
@@ -103,9 +215,10 @@ func NewSeccompError(e error) ObfuscatedErr {
 
 // NewPanicError wraps an existing error generated by recovering
 // from a panicking routine.
-func NewPanicError(e error) ObfuscatedErr {
-	return &auth{
+func NewPanicError(e error) *PanicError {
+	return &PanicError{
 		s:        e.Error(),
+		previous: e,
 		hidden:   usrPanic + usrPostfix,
 		cleanCtx: false,
 	}
@@ -113,22 +226,36 @@ func NewPanicError(e error) ObfuscatedErr {
 
 // MessageError produces a valid message formatted based upon the current stage and any
 // command line arguments, prior to conveying a failure back to the runner.
+// If the error requires obfuscation and contains a user-safe error, the user safe error will be presented.
+// Otherwise, the obfuscated error will be presented.
 func MessageError(
 	c arguments.ConcreteArgs,
 	msg logging.Messenger,
 	e error,
 ) {
 	var tmpErr ObfuscatedErr
+	errPrinted := false
 
 	if IsObfuscatedErr(e, &tmpErr) {
 		if requireObfuscation(c) {
+			var usrErr *UserError
+
+			ok := errors.As(e, &usrErr)
+
+			if ok {
+				stdErr(c, usrErr.Error(), msg)
+				errPrinted = true
+			}
+
 			tmpErr.obfuscate()
 		}
 
 		tmpErr.cleanupContext(c)
 	}
 
-	stdErr(c, e.Error(), msg)
+	if !errPrinted {
+		stdErr(c, e.Error(), msg)
+	}
 }
 
 func stdErr(c arguments.ConcreteArgs, s string, msg logging.Messenger) {
@@ -141,5 +268,11 @@ func stdErr(c arguments.ConcreteArgs, s string, msg logging.Messenger) {
 
 func IsObfuscatedErr(err error, tarErr *ObfuscatedErr) bool {
 	ok := errors.As(err, tarErr)
+	return ok
+}
+
+func IsUserSafeErr(err error) bool {
+	var usrErr *UserError
+	ok := errors.As(err, &usrErr)
 	return ok
 }
