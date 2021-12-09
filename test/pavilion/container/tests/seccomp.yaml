@@ -6,6 +6,8 @@ _cfg-env:
     responses: $CI_PROJECT_DIR/test/pavilion/container/responses
     id_root: /usr/bin/id-root
     io_test: /usr/bin/ioctl-test
+    mkdir_plugin: /root/mkdir.so
+    panic_plugin: /root/panic.so
     # "job_id": "123"
     # "namespace_id": "1001"
     # "pipeline_id": "456"
@@ -75,14 +77,32 @@ _user-seccomp-su:
       # test/pavilion/container/configs/seccomp/user_seccomp_setuid.toml
       JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3RtcCIKICByZXRhaW5fbG9ncyA9IGZhbHNlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKICB2YXJpYWJsZV9kYXRhX2RpciA9IGZhbHNlCiAgam9iX21lc3NhZ2UgPSAiIgogIGdpdGxhYl9zZXJ2ZXIgPSAiIgoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKClthdXRoXQogIGRvd25zY29wZSA9ICJzZXR1aWQiCiAgamFjYW1hcl9wYXRoID0gIiIKICBkb3duc2NvcGVfY21kX2RpciA9ICIiCiAgbWF4X2Vudl9jaGFycyA9IDEwMDAwCiAgbGlzdHNfcHJlX3ZhbGlkYXRpb24gPSBmYWxzZQogIHJvb3RfZGlyX2NyZWF0aW9uID0gZmFsc2UKICBbYXV0aC5ydW5hc10KICAgIHZhbGlkYXRpb25fc2NyaXB0ID0gIiIKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIKICAgIHNoYTI1NiA9ICIiCiAgICB1c2VyX3ZhcmlhYmxlID0gIiIKICAgIEZlZGVyYXRlZCA9IGZhbHNlCiAgW2F1dGgubG9nZ2luZ10KICAgIGVuYWJsZWQgPSBmYWxzZQogICAgbG9nX2xldmVsID0gIiIKICAgIGxvY2F0aW9uID0gIiIKICAgIG5ldHdvcmsgPSAiIgogICAgYWRkcmVzcyA9ICIiCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gZmFsc2UKICAgIGJsb2NrX2FsbCA9IGZhbHNlCiAgICBibG9ja19jYWxscyA9IFsibWtkaXIiXQo=
 
+_plugin-mkdir-setuid:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      # test/pavilion/container/configs/seccomp/plugin_mkdir_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3RtcCIKICByZXRhaW5fbG9ncyA9IGZhbHNlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKICB2YXJpYWJsZV9kYXRhX2RpciA9IGZhbHNlCiAgam9iX21lc3NhZ2UgPSAiIgogIGdpdGxhYl9zZXJ2ZXIgPSAiIgogIHRscy1jYS1maWxlID0gIiIKICBmZl9jdXN0b21fZGF0YV9kaXIgPSBmYWxzZQoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKICBza2lwX2NvYmFsdF9sb2cgPSBmYWxzZQoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiIgogIGRvd25zY29wZV9jbWRfZGlyID0gIiIKICBtYXhfZW52X2NoYXJzID0gMTAwMDAKICBsaXN0c19wcmVfdmFsaWRhdGlvbiA9IGZhbHNlCiAgcm9vdF9kaXJfY3JlYXRpb24gPSBmYWxzZQogIGFsbG93X2JvdF9hY2NvdW50cyA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB2YWxpZGF0aW9uX3BsdWdpbiA9ICIiCiAgICBzaGEyNTYgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgICBGZWRlcmF0ZWQgPSBmYWxzZQogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UKICAgIGxvZ19sZXZlbCA9ICIiCiAgICBsb2NhdGlvbiA9ICIiCiAgICBuZXR3b3JrID0gIiIKICAgIGFkZHJlc3MgPSAiIgogIFthdXRoLnNlY2NvbXBdCiAgICBkaXNhYmxlZCA9IGZhbHNlCiAgICBibG9ja19hbGwgPSBmYWxzZQogICAgZmZfZW5hYmxlX3BsdWdpbiA9IHRydWUKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIi9yb290L21rZGlyLnNvIgo=
+
+_plugin-panic-setuid:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      # test/pavilion/container/configs/seccomp/plugin_panic_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL3RtcCIKICByZXRhaW5fbG9ncyA9IGZhbHNlCiAgY3VzdG9tX2J1aWxkX2RpciA9IGZhbHNlCiAga2lsbF90aW1lb3V0ID0gIiIKICBzaGVsbF9wYXRoID0gIiIKICB2YXJpYWJsZV9kYXRhX2RpciA9IGZhbHNlCiAgam9iX21lc3NhZ2UgPSAiIgogIGdpdGxhYl9zZXJ2ZXIgPSAiIgogIHRscy1jYS1maWxlID0gIiIKICBmZl9jdXN0b21fZGF0YV9kaXIgPSBmYWxzZQoKW2JhdGNoXQogIGNvbW1hbmRfZGVsYXkgPSAiIgogIG5mc190aW1lb3V0ID0gIiIKICBzY2hlZHVsZXJfYmluID0gIiIKICBza2lwX2NvYmFsdF9sb2cgPSBmYWxzZQoKW2F1dGhdCiAgZG93bnNjb3BlID0gInNldHVpZCIKICBqYWNhbWFyX3BhdGggPSAiIgogIGRvd25zY29wZV9jbWRfZGlyID0gIiIKICBtYXhfZW52X2NoYXJzID0gMTAwMDAKICBsaXN0c19wcmVfdmFsaWRhdGlvbiA9IGZhbHNlCiAgcm9vdF9kaXJfY3JlYXRpb24gPSBmYWxzZQogIGFsbG93X2JvdF9hY2NvdW50cyA9IGZhbHNlCiAgW2F1dGgucnVuYXNdCiAgICB2YWxpZGF0aW9uX3NjcmlwdCA9ICIiCiAgICB2YWxpZGF0aW9uX3BsdWdpbiA9ICIiCiAgICBzaGEyNTYgPSAiIgogICAgdXNlcl92YXJpYWJsZSA9ICIiCiAgICBGZWRlcmF0ZWQgPSBmYWxzZQogIFthdXRoLmxvZ2dpbmddCiAgICBlbmFibGVkID0gZmFsc2UKICAgIGxvZ19sZXZlbCA9ICIiCiAgICBsb2NhdGlvbiA9ICIiCiAgICBuZXR3b3JrID0gIiIKICAgIGFkZHJlc3MgPSAiIgogIFthdXRoLnNlY2NvbXBdCiAgICBkaXNhYmxlZCA9IGZhbHNlCiAgICBibG9ja19hbGwgPSBmYWxzZQogICAgZmZfZW5hYmxlX3BsdWdpbiA9IHRydWUKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIi9yb290L3BhbmljLnNvIgo=
+
 ###############################################################################
 #  misc/basic tests
 ###############################################################################
 
 seccomp-version:
-  summary: Verify Jacamar binary and version.
+  summary: Build and verify Jacamar binary and version.
   run:
     cmds:
+      # Re-build to share same version of Go between dependencies.
+      - cd /builds/ecp-ci/jacamar-ci
+      - make build
+      - make install
       - jacamar --help
       - jacamar --version
 
@@ -91,13 +111,18 @@ seccomp-prep:
   summary: Prepare scripts and environment for future tests.
   run:
     cmds:
+      - 'go version'
       - 'cp /usr/bin/id {{id_root}}'
       - 'chmod 755 {{id_root}} && chmod g+s {{id_root}}'
       - 'su - user -c "mkdir /var/tmp/test-dir"'
+      # Build and verify ioctl program.
       - 'go build -o {{io_test}} {{scripts}}/seccomp/ioctl.go'
       - 'chmod 755 {{io_test}}'
-      # Verify functionality so future failure trusted.
       - '{{io_test}}'
+      # Build mkdir plugin.
+      - 'CGO_ENABLED=1 go build -trimpath -buildmode=plugin -o {{mkdir_plugin}} {{scripts}}/seccomp/mkdir.go'
+      # Build panic plugin.
+      - 'CGO_ENABLED=1 go build -trimpath -buildmode=plugin -o {{panic_plugin}} {{scripts}}/seccomp/panic.go'
 
 ###############################################################################
 # config_exec tests
@@ -255,3 +280,42 @@ run-setuid-defaults:
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 1'
+
+run-mkdir-plugin:
+  inherits_from: _plugin-mkdir-setuid
+  summary: Seccomp plugin rules prevent mkdir using setuid.
+  variables:
+    script: /tmp/mkdir-plugin.bash
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-env.bash {{script}}'
+      - 'echo "whoami && mkdir /var/tmp/plugin-setuid" >> {{script}}'
+      - 'jacamar-auth -u run {{script}} step_script'
+  result_parse:
+    regex:
+      username:
+        regex: 'user'
+        action: store_true
+      error_msg:
+        regex: 'mkdir: cannot create directory.*Operation not permitted'
+        action: store_true
+  result_evaluate:
+    result: 'username and error_msg and return_value == 1'
+
+run-panic-plugin:
+  inherits_from: _plugin-panic-setuid
+  summary: Seccomp plugin panic handled
+  variables:
+    script: /tmp/panic-plugin.bash
+  run:
+    cmds:
+      - 'cp {{scripts}}/job-env.bash {{script}}'
+      - 'echo "whoami && mkdir /var/tmp/plugin-setuid" >> {{script}}'
+      - 'jacamar-auth -u run {{script}} step_script'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'panic encountered in plugin.*Panic'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'

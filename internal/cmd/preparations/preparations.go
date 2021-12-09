@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
@@ -204,7 +203,7 @@ func authorizationLevel(
 		Concrete: c,
 	}
 
-	target := strings.ToLower(ae.Cfg.Auth().Downscope)
+	target := ae.Cfg.Auth().Downscope
 	switch target {
 	case "setuid":
 		cmdr = factory.CreateSetuidShell()
