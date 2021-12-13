@@ -20,6 +20,7 @@ RUN apt-get update \
         libcap2-bin \
         libseccomp-dev \
         make \
+        pkg-config \
         procps \
         sudo \
         rsync \
