@@ -21,10 +21,6 @@ rpmdev-setup:
 	mkdir -p ${RPMBUILD_DIR}/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
 	mkdir -p ${CI_PROJECT_DIR}/rpms
 
-.PHONY: spack-ci
-spack-ci: #P Test Spack packages during CI workflow only.
-	@bash ./test/scripts/package/spack-ci.bash
-
 .PHONY: rpm-container
 rpm-container: #P Generate RPM directory/tar via a container.
 	echo "Running RPM Build in ${CONTAINER_RUNTIME}..."
@@ -50,19 +46,6 @@ rpm-caps-container: #P Generate RPM directory/tar via a container for official r
 		-w ${ci_dir} \
 		-t ${BUILD_IMG} \
 		bash -c "make release-caps"
-
-.PHONY: spack-container
-spack-container: #P Test Spack packages in a container.
-	@echo "Running Spack builds in ${CONTAINER_RUNTIME}"
-	${CONTAINER_RUNTIME} run \
-		--rm \
-		-v "${CI_PROJECT_DIR}:/builds/ecp-ci/jacamar-ci:z" \
-		-e "CI_PROJECT_DIR=/builds/ecp-ci/jacamar-ci" \
-		-e "CI_PROJECT_NAME=${CI_PROJECT_NAME}" \
-		-e "JACAMAR_CI_RPM_SPEC=${JACAMAR_CI_RPM_SPEC}" \
-		-w /builds/ecp-ci/jacamar-ci \
-		-t ${GO_IMG} \
-		bash -c "make spack-ci"
 
 ############################################################
 # Keep Docker commands to support backwards compatability. #

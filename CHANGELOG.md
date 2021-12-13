@@ -1,3 +1,10 @@
+## v0.9.1 (December 13, 2021)
+
+### Bug & Development Fixes
+
+* Upgrade to Go version 1.17.5
+  ([!303](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/303))
+
 ## v0.9.0 (October 22, 2021)
 
 ### Admin Changes
