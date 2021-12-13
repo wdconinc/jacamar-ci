@@ -97,6 +97,7 @@ series:
       - auth.log-valid-runas
       - auth.log-invalid-runas
       - auth.log-prepare-syslog
+      - auth.log-run-sigterm
 
 ordered: True
 simultaneous: 2

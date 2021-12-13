@@ -71,13 +71,13 @@ func Test_shell_PipeOutput(t *testing.T) {
 	cfg := mockGenConfig(ctrl)
 
 	bash := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
 		cmd: nil,
 	}
 	bash.build("/bin/bash")
 
 	pty := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
 		cmd: nil,
 		pty: true,
 	}
@@ -127,13 +127,13 @@ func Test_shell_ReturnOutput(t *testing.T) {
 	cfg := mockGenConfig(ctrl)
 
 	bash := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
 		cmd: nil,
 	}
 	bash.build("/bin/bash")
 
 	pty := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
 		cmd: nil,
 		pty: true,
 	}
@@ -196,14 +196,14 @@ func TestFactory_CreateStdShell(t *testing.T) {
 	cfg.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
 
 	bash := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
 		cmd: nil,
 	}
 	bash.build("/bin/bash")
 
 	tests := map[string]downTests{
 		"valid standard bash command generated": {
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
 			auth:    mockAuthWorkingID(ctrl),
 			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
@@ -238,7 +238,7 @@ func Test_MiscInterface(t *testing.T) {
 	cfg := mockGenConfig(ctrl)
 
 	s := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
 		cmd: nil,
 	}
 	s.build("/usr/bin/env", "-i", "--login")

@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"io/ioutil"
 	"os"
 	"os/exec"
 	"reflect"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
@@ -42,8 +44,12 @@ func TestNewAbsCmdr(t *testing.T) {
 	ctx := context.Background()
 	ctx, cancel := context.WithCancel(ctx)
 
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
+
 	t.Run("enforce new abstract commander default behavior", func(t *testing.T) {
-		a := NewAbsCmdr(ctx, cfg.General(), m)
+		a := NewAbsCmdr(ctx, cfg.General(), m, sysLog)
 
 		assert.False(t, a.NotifyTerm, "NotifyTerm expected default is false")
 		assert.False(t, a.TermCaptured, "TermCaptured expected default is false")

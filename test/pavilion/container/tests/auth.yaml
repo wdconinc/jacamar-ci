@@ -128,9 +128,8 @@ auth-log-prepare:
   summary: Prepare scripts and environment for logger tests.
   run:
     cmds:
-      - 'rsyslogd'
-      - 'cat /var/log/syslog'
-      - 'mkdir -p /logging/tests && chmod -R 777 /logging/tests'
+      - 'mkdir -p /logging/tests && chmod -R 777 /logging'
+      - 'rsyslogd || echo "not required"'
 
 federation-test-prep:
   inherits_from: _cfg-env
@@ -1237,3 +1236,41 @@ log-prepare-syslog:
         action: store_true
   result_evaluate:
     result: 'auth and cmd and return_value == 0'
+
+log-run-sigterm:
+  inherits_from: _log-dir-env
+  summary: Verify logging for captured SIGTERM.
+  variables:
+    jobscript: /tmp/sigtermlogsrun.bash
+  run:
+    env:
+      JACAMAR_CI_SCRIPT_DIR: /logging/tests/user/scripts/sigtermlogs/000/slug/test/123
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: sigtermlogs
+      # test/pavilion/container/configs/auth/log/user_complete_setuid_setuid.toml
+      JACAMAR_CI_CONFIG_STR: W2dlbmVyYWxdCiAgbmFtZSA9ICIiCiAgZXhlY3V0b3IgPSAic2hlbGwiCiAgZGF0YV9kaXIgPSAiL2xvZ2dpbmcvdGVzdHMiCiAgcmV0YWluX2xvZ3MgPSBmYWxzZQogIGN1c3RvbV9idWlsZF9kaXIgPSBmYWxzZQogIGtpbGxfdGltZW91dCA9ICI1cyIKICBzaGVsbF9wYXRoID0gIiIKICB2YXJpYWJsZV9kYXRhX2RpciA9IGZhbHNlCiAgam9iX21lc3NhZ2UgPSAiIgogIGdpdGxhYl9zZXJ2ZXIgPSAiIgogIHRscy1jYS1maWxlID0gIiIKICB1bnJlc3RyaWN0ZWRfY21kX2xpbmUgPSBmYWxzZQogIGZmX2N1c3RvbV9kYXRhX2RpciA9IGZhbHNlCgpbYmF0Y2hdCiAgY29tbWFuZF9kZWxheSA9ICIiCiAgbmZzX3RpbWVvdXQgPSAiIgogIHNjaGVkdWxlcl9iaW4gPSAiIgogIHNraXBfY29iYWx0X2xvZyA9IGZhbHNlCgpbYXV0aF0KICBkb3duc2NvcGUgPSAic2V0dWlkIgogIGphY2FtYXJfcGF0aCA9ICIiCiAgZG93bnNjb3BlX2NtZF9kaXIgPSAiIgogIG1heF9lbnZfY2hhcnMgPSA1MDAwCiAgbGlzdHNfcHJlX3ZhbGlkYXRpb24gPSBmYWxzZQogIHJvb3RfZGlyX2NyZWF0aW9uID0gZmFsc2UKICBhbGxvd19ib3RfYWNjb3VudHMgPSBmYWxzZQogIGp3dF9leHBfZGVsYXkgPSAiIgogIFthdXRoLnJ1bmFzXQogICAgdmFsaWRhdGlvbl9zY3JpcHQgPSAiIgogICAgdmFsaWRhdGlvbl9wbHVnaW4gPSAiIgogICAgc2hhMjU2ID0gIiIKICAgIHVzZXJfdmFyaWFibGUgPSAiIgogICAgRmVkZXJhdGVkID0gZmFsc2UKICBbYXV0aC5sb2dnaW5nXQogICAgZW5hYmxlZCA9IHRydWUKICAgIGxvZ19sZXZlbCA9ICJkZWJ1ZyIKICAgIGxvY2F0aW9uID0gIiIKICAgIG5ldHdvcmsgPSAiIgogICAgYWRkcmVzcyA9ICIiCiAgW2F1dGguc2VjY29tcF0KICAgIGRpc2FibGVkID0gZmFsc2UKICAgIGJsb2NrX2FsbCA9IGZhbHNlCiAgICBmZl9lbmFibGVfcGx1Z2luID0gZmFsc2UKICAgIHZhbGlkYXRpb25fcGx1Z2luID0gIiIK
+    cmds:
+      - "cp {{scripts}}/job-whoami.bash {{jobscript}}"
+      - "echo 'sleep 60' >> {{jobscript}}"
+      - "jacamar-auth prepare"
+      - "jacamar-auth run {{jobscript}} step_script &"
+      - "sleep 2"
+      - "kill -s SIGTERM $(ps -ef | grep root | awk '/[s]igtermlogs/{print $2}')"
+      - "sleep 7"
+      - "cat /var/log/syslog | grep sigtermlogs"
+      - "ps aux"
+  result_parse:
+    regex:
+      info:
+        regex: 'SIGTERM captured, initiating job termination'
+        action: store_true
+      notify:
+        regex: 'notifying process of SIGTERM'
+        action: store_true
+      failed:
+        regex: 'failed to terminate process'
+        action: store_false
+      exited:
+        regex: 'Error executing run_exec'
+        action: store_true
+  result_evaluate:
+    result: 'info and notify and failed and exited'

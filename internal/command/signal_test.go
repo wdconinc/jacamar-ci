@@ -2,11 +2,13 @@ package command
 
 import (
 	"context"
+	"io/ioutil"
 	"os"
 	"os/exec"
 	"testing"
 	"time"
 
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -21,6 +23,10 @@ type signalTests struct {
 }
 
 func TestAbstractCommander_MonitorSignal(t *testing.T) {
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
+
 	t.Run("signal identified, TermCaptured (use notifyProcess)", func(t *testing.T) {
 		ctx := context.Background()
 		sigCtx, cancelCtx := context.WithCancel(ctx)
@@ -34,7 +40,7 @@ func TestAbstractCommander_MonitorSignal(t *testing.T) {
 			proc := &os.Process{
 				Pid: os.Getpid(),
 			}
-			notifyProcess(proc)
+			notifyProcess(proc, sysLog)
 		}()
 
 		a.MonitorSignal()
@@ -43,6 +49,10 @@ func TestAbstractCommander_MonitorSignal(t *testing.T) {
 }
 
 func TestAbstractCommander_MonitorTermination(t *testing.T) {
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
+
 	tests := map[string]signalTests{
 		"nil command argument provided": {
 			a:   &AbstractCommander{},
@@ -104,6 +114,7 @@ func TestAbstractCommander_MonitorTermination(t *testing.T) {
 			sigCtx, cancelCtx := context.WithCancel(ctx)
 			tt.a.sigCtx = sigCtx
 			tt.a.cancelCtx = cancelCtx
+			tt.a.sysLog = sysLog
 
 			if tt.mockInteraction != nil {
 				go tt.mockInteraction(tt.cmd, cmdErr, tt.a)
