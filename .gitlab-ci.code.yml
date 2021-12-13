@@ -17,7 +17,7 @@ include:
   - local: '/build/ci/gitlab/pav.gitlab-ci.yml'
 
 variables:
-  GO_VERSION: "1.17.2"
+  GO_VERSION: "1.17.5"
   GOLANGCI_VERSION: "1.39.0"
   GOSEC_VERSION: "2.8.1"
   CONTAINER_RUNTIME: "docker"
