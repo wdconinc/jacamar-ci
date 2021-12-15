@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sirupsen/logrus"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
@@ -59,6 +61,7 @@ type AbstractCommander struct {
 
 	sigCtx    context.Context
 	cancelCtx context.CancelFunc
+	sysLog    *logrus.Entry
 }
 
 func (a *AbstractCommander) SigtermReceived() bool {
@@ -181,6 +184,7 @@ func NewAbsCmdr(
 	ctx context.Context,
 	gen configure.General,
 	msg logging.Messenger,
+	sysLog *logrus.Entry,
 ) *AbstractCommander {
 	t, err := time.ParseDuration(gen.KillTimeout)
 	if err != nil {
@@ -199,6 +203,7 @@ func NewAbsCmdr(
 		KillTimeout: t,
 		sigCtx:      sigCtx,
 		cancelCtx:   cancelCtx,
+		sysLog:      sysLog,
 	}
 
 	go a.MonitorSignal()

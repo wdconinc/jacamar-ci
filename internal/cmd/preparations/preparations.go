@@ -176,7 +176,7 @@ func NewCommander(
 	ctx context.Context,
 	c arguments.ConcreteArgs,
 ) (command.Commander, error) {
-	absCmdr := command.NewAbsCmdr(ctx, ae.Cfg.General(), ae.Msg)
+	absCmdr := command.NewAbsCmdr(ctx, ae.Cfg.General(), ae.Msg, ae.SysLog)
 
 	if c.NoAuth {
 		return nonAuthLevel(absCmdr, ae), nil

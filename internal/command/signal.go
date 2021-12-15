@@ -6,6 +6,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/sirupsen/logrus"
 )
 
 // MonitorSignal continuously monitors for SIGTERM until either it is
@@ -41,27 +43,39 @@ func (a *AbstractCommander) manageTermination(proc *os.Process) {
 		return
 	}
 
+	a.sysLog.Info("SIGTERM captured, initiating job termination")
+
 	if a.NotifyTerm {
-		notifyProcess(proc)
+		notifyProcess(proc, a.sysLog)
 		time.Sleep(a.KillTimeout) // Wait before killing process.
 	}
-	killProcess(proc)
+	killProcess(proc, a.sysLog)
 }
 
-func notifyProcess(proc *os.Process) {
+func notifyProcess(proc *os.Process, sysLog *logrus.Entry) {
 	if proc != nil {
+		sysLog.Debugf("notifying process of SIGTERM: %d", proc.Pid)
+
 		if err := proc.Signal(syscall.SIGTERM); err != nil {
 			return
 		}
 	}
 }
 
-func killProcess(proc *os.Process) {
+func killProcess(proc *os.Process, sysLog *logrus.Entry) {
 	if proc != nil {
+		var err error
+
+		sysLog.Debugf("stopping process: %d", proc.Pid)
+
 		if proc.Pid > 0 {
-			_ = syscall.Kill(-proc.Pid, syscall.SIGKILL)
+			err = syscall.Kill(-proc.Pid, syscall.SIGKILL)
 		} else {
-			_ = proc.Kill()
+			err = proc.Kill()
+		}
+
+		if err != nil {
+			sysLog.Errorf("failed to terminate process %d: %v", proc.Pid, err)
 		}
 	}
 }
