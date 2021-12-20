@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/ioutil"
 	"log"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -21,22 +22,37 @@ func main() {
 		log.Fatal("requires single toml file specified as argument")
 	}
 
-	contents, err := ioutil.ReadFile(filepath.Clean(flag.Arg(0)))
-	if err != nil {
-		log.Fatal("failed to load configuration: ", err)
-	}
+	if isFile(flag.Arg(0)) {
+		contents, err := ioutil.ReadFile(filepath.Clean(flag.Arg(0)))
+		if err != nil {
+			log.Fatal("failed to load configuration: ", err)
+		}
 
-	options, err := loadContents(string(contents))
-	if err != nil {
-		log.Fatal("failed to load contents: ", err)
-	}
+		options, err := loadContents(string(contents))
+		if err != nil {
+			log.Fatal("failed to load contents: ", err)
+		}
 
-	encoded, err := encode(options)
-	if err != nil {
-		log.Fatal("failed to encoded options, ", err)
-	}
+		encoded, err := encode(options)
+		if err != nil {
+			log.Fatal("failed to encoded options, ", err)
+		}
 
-	fmt.Println(encoded)
+		fmt.Println(encoded)
+	} else {
+		decoded, err := base64.StdEncoding.DecodeString(flag.Arg(0))
+		if err != nil {
+			log.Fatal("unable to decode string: ", err)
+		}
+		fmt.Println(string(decoded))
+	}
+}
+
+func isFile(path string) bool {
+	if _, err := os.Stat(path); err == nil {
+		return true
+	}
+	return false
 }
 
 func loadContents(contents string) (configure.Options, error) {
