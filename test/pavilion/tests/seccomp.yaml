@@ -1,0 +1,304 @@
+_cfg-env:
+  variables:
+    configs: $CI_PROJECT_DIR/test/pavilion/share/configs
+    scripts: $CI_PROJECT_DIR/test/pavilion/share/scripts
+    plugins: $CI_PROJECT_DIR/test/pavilion/share/go-plugins
+    responses: $CI_PROJECT_DIR/test/pavilion/share/responses
+    id_root: /usr/bin/id-root
+    io_test: /usr/bin/ioctl-test
+    mkdir_plugin: /root/mkdir.so
+    panic_plugin: /root/panic.so
+  run:
+    env:
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 123
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
+      CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt("default")}}'
+      CUSTOM_ENV_CI_RUNNER_VERSION: '14.5.0-rc1'
+      SYSTEM_FAILURE_EXIT_CODE: 2
+      BUILD_FAILURE_EXIT_CODE: 1
+      JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
+
+_user-home-dir:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /home/user/.jacamar-ci
+      JACAMAR_CI_BUILDS_DIR: /home/user/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR: /home/user/.jacamar-ci/cache
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/group/project/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: group/project
+
+_user-authorized-blockall:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/seccomp/user_authorized_blockall.toml")}}'
+
+_user-default-setuid:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/seccomp/user_default_setuid.toml")}}'
+
+_user-noseccomp-setuid:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/seccomp/user_noseccomp_setuid.toml")}}'
+
+_user-seccomp-setuid:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/seccomp/user_seccomp_setuid.toml")}}'
+
+_user-seccomp-su:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/seccomp/user_seccomp_setuid.toml")}}'
+
+_plugin-mkdir-setuid:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/seccomp/plugin_mkdir_setuid.toml")}}'
+
+_plugin-panic-setuid:
+  inherits_from: _user-home-dir
+  run:
+    env:
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/seccomp/plugin_panic_setuid.toml")}}'
+
+###############################################################################
+#  misc/basic tests
+###############################################################################
+
+seccomp-version:
+  summary: Build and verify Jacamar binary and version.
+  run:
+    cmds:
+      # Re-build to share same version of Go between dependencies.
+      - cd /builds/ecp-ci/jacamar-ci
+      - make build
+      - make install
+      - jacamar --help
+      - jacamar --version
+
+seccomp-prep:
+  inherits_from: _cfg-env
+  summary: Prepare scripts and environment for future tests.
+  run:
+    cmds:
+      - 'go version'
+      - 'cp /usr/bin/id {{id_root}}'
+      - 'chmod 755 {{id_root}} && chmod g+s {{id_root}}'
+      - 'su - user -c "mkdir /var/tmp/test-dir"'
+      # Build and verify ioctl program.
+      - 'go build -o {{io_test}} {{scripts}}/seccomp/ioctl.go'
+      - 'chmod 755 {{io_test}}'
+      - '{{io_test}}'
+      # Build mkdir plugin.
+      - 'CGO_ENABLED=1 go build -trimpath -buildmode=plugin -o {{mkdir_plugin}} {{scripts}}/seccomp/mkdir.go'
+      # Build panic plugin.
+      - 'CGO_ENABLED=1 go build -trimpath -buildmode=plugin -o {{panic_plugin}} {{scripts}}/seccomp/panic.go'
+
+###############################################################################
+# config_exec tests
+###############################################################################
+
+config-block-all:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with all systemcall blocked.
+  run:
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/seccomp/user_authorized_blockall.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'Segmentation fault'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 139'
+
+config-invalid-blocked:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with invalid calls blocked.
+  run:
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/seccomp/user_invalid_blocks.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'could not resolve name to syscall: "notasyscall"'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+###############################################################################
+# prepare_exec tests
+###############################################################################
+
+prepare-block-all:
+  inherits_from: _user-authorized-blockall
+  summary: All system calls blocked.
+  run:
+    cmds:
+      - 'jacamar-auth -u prepare'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'Segmentation fault'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 139'
+
+prepare-no-seccomp:
+  inherits_from: _user-noseccomp-setuid
+  summary: Prepare directory for future testing.
+  run:
+    cmds:
+      - 'jacamar-auth -u prepare'
+
+###############################################################################
+# run_exec tests
+###############################################################################
+
+run-default-block:
+  inherits_from: _user-default-setuid
+  summary: Default seccomp rules encountered.
+  variables:
+    script: /tmp/id-root.bash
+  run:
+    cmds:
+      - 'cp {{scripts}}/jobs/job-env.bash {{script}}'
+      - 'echo {{id_root}} >> {{script}}'
+      - 'jacamar-auth -u run {{script}} step_script'
+  result_parse:
+    regex:
+      output:
+        regex: 'uid=1000(user) gid=1000(user) groups=1000(user),1007(ci)'
+        action: store_false
+  result_evaluate:
+    result: 'output'
+
+run-no-seccomp:
+  inherits_from: _user-noseccomp-setuid
+  summary: Default seccomp rules disabled.
+  variables:
+    script: /tmp/id-root-pass.bash
+  run:
+    cmds:
+      - 'cp {{scripts}}/jobs/job-env.bash {{script}}'
+      - 'echo {{id_root}} >> {{script}}'
+      - 'jacamar-auth -u run {{script}} after_script'
+  result_parse:
+    regex:
+      output:
+        regex: 'egid=0(root) groups=0(root)'
+        action: store_false
+  result_evaluate:
+    result: 'output'
+
+run-seccomp-setuid:
+  inherits_from: _user-seccomp-setuid
+  summary: Seccomp rules prevent mkdir using setuid.
+  variables:
+    script: /tmp/seccomp-setuid.bash
+  run:
+    cmds:
+      - 'cp {{scripts}}/jobs/job-env.bash {{script}}'
+      - 'echo "whoami && mkdir /var/tmp/seccomp-setuid" >> {{script}}'
+      - 'jacamar-auth -u run {{script}} get_sources'
+  result_parse:
+    regex:
+      username:
+        regex: 'user'
+        action: store_true
+      error_msg:
+        regex: 'mkdir: cannot create directory.*Operation not permitted'
+        action: store_true
+  result_evaluate:
+    result: 'username and error_msg and return_value == 1'
+
+run-seccomp-su:
+  inherits_from: _user-seccomp-su
+  summary: Seccomp rules prevent mkdir using su.
+  variables:
+    script: /tmp/seccomp-su.bash
+  run:
+    cmds:
+      - 'cp {{scripts}}/jobs/job-env.bash {{script}}'
+      - 'echo "whoami && mkdir /var/tmp/seccomp-su" >> {{script}}'
+      - 'jacamar-auth -u run {{script}} restore_cache'
+  result_parse:
+    regex:
+      username:
+        regex: 'user'
+        action: store_true
+      error_msg:
+        regex: 'mkdir: cannot create directory.*Operation not permitted'
+        action: store_true
+  result_evaluate:
+    result: 'username and error_msg and return_value == 1'
+
+run-setuid-defaults:
+  inherits_from: _user-seccomp-setuid
+  summary: Seccomp defaults rules enforced for setuid.
+  variables:
+    script: /tmp/seccomp-ioctl.bash
+  run:
+    cmds:
+      - 'cp {{scripts}}/jobs/job-env.bash {{script}}'
+      - 'echo {{io_test}} >> {{script}}'
+      - 'jacamar-auth -u run {{script}} download_artifacts'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'operation not permitted'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 1'
+
+run-mkdir-plugin:
+  inherits_from: _plugin-mkdir-setuid
+  summary: Seccomp plugin rules prevent mkdir using setuid.
+  variables:
+    script: /tmp/mkdir-plugin.bash
+  run:
+    cmds:
+      - 'cp {{scripts}}/jobs/job-env.bash {{script}}'
+      - 'echo "whoami && mkdir /var/tmp/plugin-setuid" >> {{script}}'
+      - 'jacamar-auth -u run {{script}} step_script'
+  result_parse:
+    regex:
+      username:
+        regex: 'user'
+        action: store_true
+      error_msg:
+        regex: 'mkdir: cannot create directory.*Operation not permitted'
+        action: store_true
+  result_evaluate:
+    result: 'username and error_msg and return_value == 1'
+
+run-panic-plugin:
+  inherits_from: _plugin-panic-setuid
+  summary: Seccomp plugin panic handled
+  variables:
+    script: /tmp/panic-plugin.bash
+  run:
+    cmds:
+      - 'cp {{scripts}}/jobs/job-env.bash {{script}}'
+      - 'echo "whoami && mkdir /var/tmp/plugin-setuid" >> {{script}}'
+      - 'jacamar-auth -u run {{script}} step_script'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'panic encountered in plugin.*Panic'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'

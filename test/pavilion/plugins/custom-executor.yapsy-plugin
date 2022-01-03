@@ -1,0 +1,3 @@
+[Core]
+Name = Custom executor simulated environment
+Module = custom-executor

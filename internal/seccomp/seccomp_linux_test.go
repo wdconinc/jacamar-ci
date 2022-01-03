@@ -14,7 +14,7 @@ import (
 )
 
 // Successful creation and application of filters will remain part of integration testing
-// found in test/pavilion/container/tests/seccomp.yaml. Focus here should be on ensuring
+// found in test/pavilion/tests/seccomp.yaml. Focus here should be on ensuring
 // errors are handled as expected.
 
 func TestFactory_Establish(t *testing.T) {
@@ -249,7 +249,7 @@ func Test_config_applyPlugin(t *testing.T) {
 		"-buildmode=plugin",
 		"-o",
 		versionSO,
-		"../../test/pavilion/shared/scripts/seccomp/panic.go",
+		"../../test/pavilion/share/scripts/seccomp/panic.go",
 	}...)
 	_, err := cmd.CombinedOutput()
 	assert.Nil(t, err, "plugin build")
@@ -260,7 +260,7 @@ func Test_config_applyPlugin(t *testing.T) {
 		"-buildmode=plugin",
 		"-o",
 		panicSO,
-		"../../test/pavilion/shared/scripts/seccomp/panic.go",
+		"../../test/pavilion/share/scripts/seccomp/panic.go",
 	}...)
 	_, err = cmd.CombinedOutput()
 	assert.Nil(t, err, "plugin build")
@@ -271,7 +271,7 @@ func Test_config_applyPlugin(t *testing.T) {
 		"-buildmode=plugin",
 		"-o",
 		lookupSO,
-		"../../test/pavilion/shared/scripts/seccomp/lookup.go",
+		"../../test/pavilion/share/scripts/seccomp/lookup.go",
 	}...)
 	_, err = cmd.CombinedOutput()
 	assert.Nil(t, err, "plugin build")
@@ -282,7 +282,7 @@ func Test_config_applyPlugin(t *testing.T) {
 		"-buildmode=plugin",
 		"-o",
 		symSO,
-		"../../test/pavilion/shared/scripts/seccomp/symbol.go",
+		"../../test/pavilion/share/scripts/seccomp/symbol.go",
 	}...)
 	_, err = cmd.CombinedOutput()
 	assert.Nil(t, err, "plugin build")

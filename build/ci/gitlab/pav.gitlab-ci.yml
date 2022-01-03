@@ -21,10 +21,10 @@ auth-tests:
   script:
     - make pav-container-auth
 
-slurm-tests:
-  <<: *pavilion-tests
-  script:
-    - make pav-container-slurm
+#slurm-tests:
+#  <<: *pavilion-tests
+#  script:
+#    - make pav-container-slurm
 
 su-tests:
   <<: *pavilion-tests
@@ -45,3 +45,8 @@ sudo-test:
   <<: *pavilion-tests
   script:
     - make pav-container-sudo
+
+log-test:
+  <<: *pavilion-tests
+  script:
+    - make pav-container-log

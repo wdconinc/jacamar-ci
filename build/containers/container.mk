@@ -191,7 +191,11 @@ run-pav-tester:
 .PHONY: build-slurm-tester
 build-slurm-tester:
 	${CONTAINER_RUNTIME} build \
-		--build-arg PAV_SHA=${PAV_SHA} \
+		--build-arg PAV_TAG=${PAV_TAG} \
+		--build-arg GO_VERSION=${GO_VERSION} \
+		--build-arg GO_ARCH=${GO_ARCH} \
+		--build-arg GO_SHA=${GO_SHA} \
+		--build-arg GO_URL=${GO_URL} \
 		-t ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION} \
 		build/containers/slurm-tester
 
@@ -210,4 +214,4 @@ latest-slurm-tester:
 run-slurm-tester:
 	${CONTAINER_RUNTIME} run -h ernie \
 		--rm -v ${ROOT_DIR}:/jacamar-ci  -w /jacamar-ci \
-		-it ${CI_REGISTRY}/slurm-tester:${PBS_VERSION}
+		-it ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}

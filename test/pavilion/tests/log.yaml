@@ -1,0 +1,177 @@
+_cfg-env:
+  variables:
+    configs: $CI_PROJECT_DIR/test/pavilion/share/configs
+    scripts: $CI_PROJECT_DIR/test/pavilion/share/scripts
+    plugins: $CI_PROJECT_DIR/test/pavilion/share/go-plugins
+    responses: $CI_PROJECT_DIR/test/pavilion/share/responses
+  run:
+    env:
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 123
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
+      CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt("default")}}'
+      CUSTOM_ENV_CI_RUNNER_VERSION: '14.5.0-rc1'
+      SYSTEM_FAILURE_EXIT_CODE: 2
+      BUILD_FAILURE_EXIT_CODE: 1
+      JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
+
+_log-dir-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /logging/tests/user
+      JACAMAR_CI_BUILDS_DIR: /logging/tests/user/builds/setuidlog/000
+      JACAMAR_CI_CACHE_DIR: /logging/tests/user/cache
+      JACAMAR_CI_SCRIPT_DIR: /logging/tests/user/scripts/setuidlog/000/group/project/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: group/project
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/log/user_authorized_setuid.toml")}}'
+
+###############################################################################
+# logging tests
+###############################################################################
+
+setuid-syslog:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism, logged to syslog.
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: setuidlg
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/log/user_authorized_setuid.toml'
+      - 'cat /var/log/syslog | grep setuidlg'
+  result_parse:
+    regex:
+      auth:
+        regex: 'local account \(user\) authorized for CI job execution'
+        action: store_true
+      payload:
+        regex: 'configuration payload established'
+        action: store_true
+      setuid:
+        regex: 'setuid command target account: user'
+        action: store_true
+  result_evaluate:
+    result: 'auth and payload and setuid and return_value == 0'
+
+blocklist-file:
+  inherits_from: _cfg-env
+  summary: CI user blocklisted by configuration, logged to file.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/log/user_blocklisted.toml || echo "Result ${?}"'
+      - 'cat /logging/file.log'
+  result_parse:
+    regex:
+      value:
+        regex: 'Result 2'
+        action: store_true
+      message:
+        regex: 'user, is not in the user allowlist and is in the user blocklist'
+        action: store_true
+  result_evaluate:
+    result: 'value and message'
+
+valid-runas:
+  inherits_from: _cfg-env
+  summary: Validate runas user against script, logged to file
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: runasval
+      CUSTOM_ENV_RUNAS_TARGET: passtest
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/log/runas_enabled.toml'
+      - 'cat /logging/runas.log | grep runasval'
+  result_parse:
+    regex:
+      message:
+        regex: 'RunAs \(.*\) parsed successfully'
+        action: store_true
+      username:
+        regex: 'Username:passtest'
+        action: store_true
+  result_evaluate:
+    result: 'message and username and return_value == 0'
+
+invalid-runas:
+  inherits_from: _cfg-env
+  summary: Invalid runas user against script, logged to file
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: runasinv
+      CUSTOM_ENV_RUNAS_TARGET: failtest
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/log/runas_enabled.toml || echo "Result ${?}"'
+      - 'cat /logging/runas.log | grep runasinv'
+  result_parse:
+    regex:
+      value:
+        regex: 'Result 2'
+        action: store_true
+      message:
+        regex: 'RunAs script raw output: Failed RunAs Validation'
+        action: store_true
+      output:
+        regex: 'runas validation script failed: Failed RunAs Validation'
+        action: store_true
+  result_evaluate:
+    result: 'value and message and output'
+
+prepare-syslog:
+  inherits_from: _log-dir-env
+  summary: Verify basic logging during prepare stage
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: preplogs
+    cmds:
+      - 'jacamar-auth prepare'
+      - 'cat /var/log/syslog | grep preplogs'
+  result_parse:
+    regex:
+      auth:
+        regex: 'local account \(user\) processed from job state'
+        action: store_true
+      cmd:
+        regex: 'downscope command generated: /builds/ecp-ci/jacamar-ci/test/pavilion/share/path/jacamar --no-auth prepare'
+        action: store_true
+  result_evaluate:
+    result: 'auth and cmd and return_value == 0'
+
+run-sigterm:
+  inherits_from: _log-dir-env
+  summary: Verify logging for captured SIGTERM.
+  variables:
+    jobscript: /tmp/sigtermlogsrun.bash
+  run:
+    env:
+      JACAMAR_CI_SCRIPT_DIR: /logging/tests/user/scripts/sigtermlogs/000/group/project/123
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: sigtermlogs
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/log/user_complete_setuid.toml")}}'
+    cmds:
+      - "cp {{scripts}}/jobs/job-whoami.bash {{jobscript}}"
+      - "echo 'sleep 60' >> {{jobscript}}"
+      - "jacamar-auth prepare"
+      - "jacamar-auth run {{jobscript}} step_script &"
+      - "sleep 2"
+      - "kill -s SIGTERM $(ps -ef | grep root | awk '/[s]igtermlogs/{print $2}')"
+      - "sleep 7"
+      - "cat /var/log/syslog | grep sigtermlogs"
+      - "ps aux"
+  result_parse:
+    regex:
+      info:
+        regex: 'SIGTERM captured, initiating job termination'
+        action: store_true
+      notify:
+        regex: 'notifying process of SIGTERM'
+        action: store_true
+      failed:
+        regex: 'failed to terminate process'
+        action: store_false
+      exited:
+        regex: 'Error executing run_exec'
+        action: store_true
+  result_evaluate:
+    result: 'info and notify and failed and exited'
