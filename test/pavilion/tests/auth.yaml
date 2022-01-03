@@ -800,7 +800,7 @@ cleanup-bad-runas-checksum:
   summary: Validate script defined but invalid checksum identified.
   run:
     env:
-      CUSTOM_ENV_CI_JOB_JWT: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJhdXRoX3Rva2VuIjoib3ZlcnJpZGUiLCJmZWRlcmF0ZWRfdXNlcm5hbWUiOiJlbnZjaGVja2VyIiwiam9iX2lkIjoiMTIzIiwibmFtZXNwYWNlX2lkIjoiMTAwMSIsInBpcGVsaW5lX2lkIjoiNDU2IiwicHJvamVjdF9pZCI6IjIwMDIiLCJwcm9qZWN0X3BhdGgiOiJncm91cC9wcm9qZWN0IiwidXNlcl9lbWFpbCI6InVzZXJAZXhhbXBsZS5jb20iLCJ1c2VyX2xvZ2luIjoidXNlciIsInVzZXJfaWQiOiI3ODkiLCJzdWIiOiJqb2JfMTIzIiwiZXhwIjo0MTAyNDkxNjYxfQ.b0HKvgJyUrXEp38fMWCQ2ALmfstE7U_e9RjzoAGJG6Lp-sl3dOp7JHWlnuGU-NSzE5ZMauPZeVNmSpY7HPnWdH7AK1k12MPpDfIxRNhuAMV3KzyCZDsYw45G6VLaVnPhpHdf-5KlC-euLnc6i96ENA7B729zt2ZsR3cFgP1lKr1yqcb4x-US5K2qL1E7rQwwLvBLRpHJHmHv6logWrkHnNeBfpEO7sGRvm_zfhExgbwcwt2EajWk1Q3y4bvZZ492xeNfDaRMvH5HdVM7KQRi3m4TR2_LJSDV7Ti6BX5enfgQEAC3xzUWGlYRrPT7tspkDTXXF6xYW1AuVSZQoq4n5w'
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt("default")}}'
     cmds:
       - 'jacamar-auth cleanup --configuration {{configs}}/auth/validate_invalid_checksum.toml'
   result_parse:

@@ -57,10 +57,9 @@ type OverrideClaims struct {
 func (o OverrideClaims) Valid() error {
 	// Pass any registered claims that will be left unverified to the JWT package.
 	rc := jwt.RegisteredClaims{
-		Issuer:    o.Issuer,
-		Subject:   o.Subject,
-		NotBefore: o.NotBefore,
-		IssuedAt:  o.IssuedAt,
+		Issuer:   o.Issuer,
+		Subject:  o.Subject,
+		IssuedAt: o.IssuedAt,
 	}
 
 	return rc.Valid()
@@ -79,6 +78,22 @@ func (c Claims) verifyExpiresAt(now time.Time, delay time.Duration) error {
 		diff := now.Sub(c.ExpiresAt.Time)
 		round, _ := time.ParseDuration("1m")
 		return fmt.Errorf("token expired by: %v", diff.Round(round).String())
+	}
+
+	return nil
+}
+
+func (c Claims) verifyNotBefore(now time.Time) error {
+	if c.NotBefore == nil {
+		return errors.New("missing not valid before (nbf)")
+	}
+
+	// Provide an additional 30-second window to for minor differences.
+	now = now.Add(30 * time.Second)
+	if now.Before(c.NotBefore.Time) {
+		diff := c.NotBefore.Time.Sub(now)
+		round, _ := time.ParseDuration("1s")
+		return fmt.Errorf("token used before issued by: %v", diff.Round(round).String())
 	}
 
 	return nil
