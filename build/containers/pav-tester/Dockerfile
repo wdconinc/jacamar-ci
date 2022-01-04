@@ -38,7 +38,7 @@ RUN apt-get update \
         && mv RELEASE.txt /usr/local/ \
     && cd .. \
     && rm -rf pavilion2 \
-    && pip install pyyaml flask
+    && pip install pyyaml flask pyjwt[crypto]
 
 ARG GO_VERSION
 ARG GO_ARCH
