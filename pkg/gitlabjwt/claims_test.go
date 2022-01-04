@@ -62,6 +62,54 @@ func TestClaims_verifyExpiresAt(t *testing.T) {
 	}
 }
 
+func TestClaims_verifyNotBefore(t *testing.T) {
+	now := time.Now()
+
+	tests := map[string]jwtTest{
+		"nbf not defined": {
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "missing not valid before (nbf)")
+			},
+		},
+		"nbf outside 30 second window": {
+			claims: Claims{
+				OverrideClaims: OverrideClaims{
+					NotBefore: &jwt.NumericDate{
+						Time: now.Add(1 * time.Hour),
+					},
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+				if err != nil {
+					assert.Contains(t, err.Error(), "token used before issued by")
+				}
+			},
+		},
+		"nbf inside 30 second window": {
+			claims: Claims{
+				OverrideClaims: OverrideClaims{
+					NotBefore: &jwt.NumericDate{
+						Time: now.Add(10 * time.Second),
+					},
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			err := tt.claims.verifyNotBefore(now)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
+}
+
 func TestClaims_verifySubject(t *testing.T) {
 	tests := map[string]jwtTest{
 		"no subject in claims": {

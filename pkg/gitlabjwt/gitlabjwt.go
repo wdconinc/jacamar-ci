@@ -161,6 +161,8 @@ func (j job) verifications(jc Claims) (err error) {
 
 	if err = jc.verifyExpiresAt(now, j.expDelay); err != nil {
 		return
+	} else if err = jc.verifyNotBefore(now); err != nil {
+		return
 	} else if err = jc.verifyJobID(j.jobID); err != nil {
 		return
 	} else if err = jc.verifySubject(); err != nil {
