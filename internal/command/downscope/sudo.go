@@ -28,6 +28,7 @@ func (f Factory) buildSudo(
 ) *shell {
 	s := &shell{
 		abs: f.AbsCmdr,
+		sig: command.SystemSignals{},
 		cmd: nil,
 		pty: true,
 	}

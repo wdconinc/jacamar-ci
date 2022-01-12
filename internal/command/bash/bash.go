@@ -19,6 +19,7 @@ import (
 
 type shell struct {
 	abs   *command.AbstractCommander
+	sig   command.Signaler
 	cmd   *exec.Cmd
 	mutex sync.Mutex
 }
@@ -32,7 +33,7 @@ func (s *shell) PipeOutput(stdin string) error {
 	cmd.Stderr = io.MultiWriter(os.Stderr, &stderrBuf)
 	cmd.Stdin = bytes.NewBufferString(stdin)
 
-	return s.abs.RunCmd(cmd)
+	return s.abs.RunCmd(cmd, s.sig)
 }
 
 func (s *shell) ReturnOutput(stdin string) (string, error) {
@@ -44,7 +45,7 @@ func (s *shell) ReturnOutput(stdin string) (string, error) {
 	cmd.Stderr = &b
 	cmd.Stdin = bytes.NewBufferString(stdin)
 
-	err := s.abs.RunCmd(cmd)
+	err := s.abs.RunCmd(cmd, s.sig)
 
 	var sb strings.Builder
 	sb.Write(b.Bytes())
@@ -118,6 +119,7 @@ type Factory struct {
 func (f Factory) CreateBaseShell(auHome string) *shell {
 	s := &shell{
 		abs: f.AbsCmdr,
+		sig: command.SystemSignals{},
 		cmd: nil,
 	}
 

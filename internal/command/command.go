@@ -109,7 +109,7 @@ func NoOutputCmd(command string, arg ...string) {
 
 // RunCmd runs the provided exec.Cmd and integrates monitoring for SIGTERM into waiting for
 // any spawned processes to complete.
-func (a *AbstractCommander) RunCmd(cmd *exec.Cmd) (err error) {
+func (a *AbstractCommander) RunCmd(cmd *exec.Cmd, sig Signaler) (err error) {
 	err = cmd.Start()
 	if err != nil {
 		return err
@@ -118,7 +118,7 @@ func (a *AbstractCommander) RunCmd(cmd *exec.Cmd) (err error) {
 	cmdErr := make(chan error, 1)
 	defer close(cmdErr)
 
-	go a.MonitorTermination(cmd, cmdErr)
+	go a.MonitorTermination(cmd, cmdErr, sig)
 
 	err = cmd.Wait()
 	cmdErr <- err
