@@ -2,13 +2,12 @@ package command
 
 import (
 	"context"
-	"io/ioutil"
 	"os"
 	"os/exec"
 	"testing"
 	"time"
 
-	"github.com/sirupsen/logrus"
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -16,6 +15,7 @@ type signalTests struct {
 	a   *AbstractCommander
 	cmd *exec.Cmd
 
+	mockSignaler    func() Signaler
 	mockInteraction func(*exec.Cmd, chan error, *AbstractCommander)
 
 	assertCommand func(*testing.T, *exec.Cmd)
@@ -23,9 +23,8 @@ type signalTests struct {
 }
 
 func TestAbstractCommander_MonitorSignal(t *testing.T) {
-	ll := logrus.New()
-	ll.Out = ioutil.Discard
-	sysLog := logrus.NewEntry(ll)
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
 
 	t.Run("signal identified, TermCaptured (use notifyProcess)", func(t *testing.T) {
 		ctx := context.Background()
@@ -34,24 +33,31 @@ func TestAbstractCommander_MonitorSignal(t *testing.T) {
 		a := &AbstractCommander{
 			sigCtx:    sigCtx,
 			cancelCtx: cancelCtx,
+			sysLog:    defSysLog,
 		}
 		go func() {
 			time.Sleep(3 * time.Second)
 			proc := &os.Process{
 				Pid: os.Getpid(),
 			}
-			notifyProcess(proc, sysLog)
+
+			notifyProcess(proc, defSysLog, SystemSignals{})
 		}()
 
 		a.MonitorSignal()
 		assert.True(t, a.TermCaptured)
 	})
+	t.Run("no panic, nil notifyProcess", func(t *testing.T) {
+		notifyProcess(nil, defSysLog, SystemSignals{})
+	})
+	t.Run("no panic, nil killProcess", func(t *testing.T) {
+		killProcess(nil, defSysLog, SystemSignals{})
+	})
 }
 
 func TestAbstractCommander_MonitorTermination(t *testing.T) {
-	ll := logrus.New()
-	ll.Out = ioutil.Discard
-	sysLog := logrus.NewEntry(ll)
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
 
 	tests := map[string]signalTests{
 		"nil command argument provided": {
@@ -114,17 +120,28 @@ func TestAbstractCommander_MonitorTermination(t *testing.T) {
 			sigCtx, cancelCtx := context.WithCancel(ctx)
 			tt.a.sigCtx = sigCtx
 			tt.a.cancelCtx = cancelCtx
-			tt.a.sysLog = sysLog
+			tt.a.sysLog = defSysLog
 
 			if tt.mockInteraction != nil {
 				go tt.mockInteraction(tt.cmd, cmdErr, tt.a)
 			}
+			sig := generateSig(tt.mockSignaler)
 
-			tt.a.MonitorTermination(tt.cmd, cmdErr)
+			tt.a.MonitorTermination(tt.cmd, cmdErr, sig)
 
 			if tt.assertCommand != nil {
 				tt.assertCommand(t, tt.cmd)
 			}
 		})
 	}
+}
+
+func generateSig(mockSignaler func() Signaler) (sig Signaler) {
+	if mockSignaler != nil {
+		sig = mockSignaler()
+	} else {
+		sig = SystemSignals{}
+	}
+
+	return
 }

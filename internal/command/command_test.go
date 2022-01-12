@@ -21,10 +21,16 @@ import (
 
 var (
 	orgPath string
+	// defSysLog is a default logrus logger to avoid panic.
+	defSysLog *logrus.Entry
 )
 
 func init() {
 	orgPath = os.Getenv("PATH")
+
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	defSysLog = logrus.NewEntry(ll)
 }
 
 func TestNewAbsCmdr(t *testing.T) {
@@ -131,7 +137,9 @@ func TestAbstractCommander_RunCmd(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := tt.a.RunCmd(tt.cmd)
+			sig := generateSig(tt.mockSignaler)
+
+			err := tt.a.RunCmd(tt.cmd, sig)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -303,6 +311,7 @@ func TestAbstractCommander_SignalContext(t *testing.T) {
 
 		a := &AbstractCommander{
 			sigCtx: ctx,
+			sysLog: defSysLog,
 		}
 		got := a.SignalContext()
 
@@ -315,6 +324,7 @@ func TestAbstractCommander_SigtermReceived(t *testing.T) {
 	t.Run("expected sigterm returned", func(t *testing.T) {
 		a := &AbstractCommander{
 			TermCaptured: true,
+			sysLog:       defSysLog,
 		}
 		got := a.SigtermReceived()
 

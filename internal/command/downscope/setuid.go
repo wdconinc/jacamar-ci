@@ -21,6 +21,7 @@ import (
 func (f Factory) CreateSetuidShell() *shell {
 	s := &shell{
 		abs: f.AbsCmdr,
+		sig: command.SystemSignals{},
 		cmd: nil,
 	}
 

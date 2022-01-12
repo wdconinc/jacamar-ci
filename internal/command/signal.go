@@ -10,6 +10,13 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
+// Signaler interface provides system level interaction with any sub-process spawned
+// by jacamar-auth / jacamar based upon the configuration.
+type Signaler interface {
+	SIGTERM(pid int) error
+	SIGKILL(pid int) error
+}
+
 // MonitorSignal continuously monitors for SIGTERM until either it is
 // encountered of the channel closed.
 func (a *AbstractCommander) MonitorSignal() {
@@ -24,7 +31,7 @@ func (a *AbstractCommander) MonitorSignal() {
 
 // MonitorTermination associates a command with the process of awaiting an identified
 // termination signal. If encountered the commanded with be properly terminated.
-func (a *AbstractCommander) MonitorTermination(cmd *exec.Cmd, cmdErr chan error) {
+func (a *AbstractCommander) MonitorTermination(cmd *exec.Cmd, cmdErr chan error, sig Signaler) {
 	if cmd == nil {
 		return
 	}
@@ -34,11 +41,11 @@ func (a *AbstractCommander) MonitorTermination(cmd *exec.Cmd, cmdErr chan error)
 		// command stopped/failed so monitoring no longer required
 		return
 	case <-a.sigCtx.Done():
-		a.manageTermination(cmd.Process)
+		a.manageTermination(cmd.Process, sig)
 	}
 }
 
-func (a *AbstractCommander) manageTermination(proc *os.Process) {
+func (a *AbstractCommander) manageTermination(proc *os.Process, sig Signaler) {
 	if proc == nil {
 		return
 	}
@@ -46,36 +53,43 @@ func (a *AbstractCommander) manageTermination(proc *os.Process) {
 	a.sysLog.Info("SIGTERM captured, initiating job termination")
 
 	if a.NotifyTerm {
-		notifyProcess(proc, a.sysLog)
+		notifyProcess(proc, a.sysLog, sig)
 		time.Sleep(a.KillTimeout) // Wait before killing process.
 	}
-	killProcess(proc, a.sysLog)
+	killProcess(proc, a.sysLog, sig)
 }
 
-func notifyProcess(proc *os.Process, sysLog *logrus.Entry) {
-	if proc != nil {
-		sysLog.Debugf("notifying process of SIGTERM: %d", proc.Pid)
+func notifyProcess(proc *os.Process, sysLog *logrus.Entry, sig Signaler) {
+	if proc == nil {
+		sysLog.Error("attempted SIGTERM but no PID could be identified")
+		return
+	}
 
-		if err := proc.Signal(syscall.SIGTERM); err != nil {
-			return
-		}
+	sysLog.Debugf("notifying process of SIGTERM: %d", proc.Pid)
+	if err := sig.SIGTERM(proc.Pid); err != nil {
+		sysLog.Errorf("failed to notify process %d: %v", proc.Pid, err)
+		return
 	}
 }
 
-func killProcess(proc *os.Process, sysLog *logrus.Entry) {
-	if proc != nil {
-		var err error
-
-		sysLog.Debugf("stopping process: %d", proc.Pid)
-
-		if proc.Pid > 0 {
-			err = syscall.Kill(-proc.Pid, syscall.SIGKILL)
-		} else {
-			err = proc.Kill()
-		}
-
-		if err != nil {
-			sysLog.Errorf("failed to terminate process %d: %v", proc.Pid, err)
-		}
+func killProcess(proc *os.Process, sysLog *logrus.Entry, sig Signaler) {
+	if proc == nil {
+		sysLog.Error("attempted SIGKILL but no PID could be identified")
+		return
 	}
+
+	sysLog.Debugf("stopping process: %d", proc.Pid)
+	if err := sig.SIGKILL(proc.Pid); err != nil {
+		sysLog.Errorf("failed to terminate process %d: %v", proc.Pid, err)
+	}
+}
+
+type SystemSignals struct{}
+
+func (sys SystemSignals) SIGTERM(pid int) error {
+	return syscall.Kill(pid, syscall.SIGTERM)
+}
+
+func (sys SystemSignals) SIGKILL(pid int) error {
+	return syscall.Kill(-pid, syscall.SIGKILL)
 }
