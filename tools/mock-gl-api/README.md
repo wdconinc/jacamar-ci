@@ -22,3 +22,7 @@ with the endpoint.
 ## /-/jwks
 
 Replicate the functionality of a `gitlab.com/-/jwks` endpoint.
+
+## /api/v4/jobs
+
+Return jobs API based upon `JOB-TOKEN` supplied in header.
