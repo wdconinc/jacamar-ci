@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 import flask
-from flask import request, jsonify
+from flask import request, jsonify, Response
 
 app = flask.Flask(__name__)
 app.config["DEBUG"] = True
@@ -33,6 +33,24 @@ jwks = {
 @app.route('/-/jwks', methods=['GET'])
 def api_all():
     return jsonify(jwks)
+
+
+@app.route('/api/v4/job', methods=['GET'])
+def api_job():
+    token = request.headers.get('JOB-TOKEN')
+    if token is None:
+        return Response("404 Not Found", 404)
+
+    jobs = {
+        "user": {
+            "bot": False
+        }
+    }
+
+    if token.startswith('bot'):
+        jobs["user"]["bot"] = True
+
+    return jsonify(jobs)
 
 
 app.run()
