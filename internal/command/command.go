@@ -33,14 +33,14 @@ type Commander interface {
 	// on the underlying base/environment layer to avoid execution on such resources.
 	PipeOutput(stdin string) error
 	// ReturnOutput executes the provided stdin. All output from the command is returned
-	// as a string. Bypasses the runner command and instead rely solely on the its
+	// as a string. Bypasses the runner command and instead rely solely on the
 	// underlying base/environment layer to avoid execution on such resources.
 	ReturnOutput(stdin string) (string, error)
 	// CommandDir changes the directory where command will be executed.
 	CommandDir(dir string)
 	// SigtermReceived returns a boolean based upon if SIGTERM has been captured.
 	SigtermReceived() bool
-	// RequestContext returns the commander context, used to identify if a SIGTERM has been captured
+	// RequestContext returns the commander context, used to identify if SIGTERM has been captured
 	// and Jacamar must being a graceful shutdown process.
 	RequestContext() context.Context
 	// AppendEnv appends the provided slice to the command's environment.
@@ -79,7 +79,7 @@ func (a *AbstractCommander) EnableNotifyTerm() {
 
 // CloneCmd clones all values from the source exec.Cmd struct to the
 // provided destination.
-func (a *AbstractCommander) CloneCmd(src, dest *exec.Cmd) {
+func CloneCmd(src, dest *exec.Cmd) {
 	if src == nil || dest == nil {
 		// Lets avoid a panic.
 		return
@@ -173,6 +173,8 @@ func JacamarCmd(auth configure.Auth, c arguments.ConcreteArgs) (string, []string
 		args = []string{"--no-auth", "run", "env-script", c.Run.Stage}
 	case c.Cleanup != nil:
 		args = []string{"--no-auth", "cleanup", "--configuration", c.Cleanup.Configuration}
+	case c.Signal != nil:
+		args = []string{"--no-auth", "signal", c.Signal.Signal, c.Signal.PID}
 	}
 
 	return cmd.String(), args

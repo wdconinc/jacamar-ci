@@ -28,7 +28,7 @@ pav_series() {
 
     # Output organized results for easier visual review.
     printf "\n\n\n"
-    pav status --failed
+    pav status --failed --limit 1000
     printf "\n\n"
     pav status -s
 

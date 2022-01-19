@@ -126,6 +126,10 @@ func (a argumenter) subCommands(c *ConcreteArgs) string {
 	cleanupCmd := flag.NewFlagSet("cleanup", flag.ExitOnError)
 	cleanupCmd.StringVar(&cfgFile, "configuration", "", "Target configuration file/variable.")
 
+	signalCmd := flag.NewFlagSet("signal", flag.ExitOnError)
+	signalHelp := signalCmd.Bool("help", false, hlpOptHelp)
+	signalCmd.BoolVar(signalHelp, "h", false, "help")
+
 	switch a.nonFlagArgs[0] {
 	case "config":
 		_ = configCmd.Parse(a.nonFlagArgs[1:])
@@ -152,6 +156,18 @@ func (a argumenter) subCommands(c *ConcreteArgs) string {
 		c.Cleanup = &CleanupCmd{
 			Configuration: cfgFile,
 		}
+	case "signal":
+		if a.auth {
+			return missingSub
+		}
+		_ = signalCmd.Parse(a.nonFlagArgs[1:])
+		if signalCmd.NArg() < 2 || *signalHelp {
+			return fmt.Sprintf("Usage: %s [options] signal SIGNAL PID\n", a.name)
+		}
+		c.Signal = &SignalCmd{
+			Signal: signalCmd.Arg(0),
+			PID:    signalCmd.Arg(1),
+		}
 	default:
 		return missingSub
 	}
@@ -165,14 +181,20 @@ func buildHelp(auth bool, name string) string {
 	var sb strings.Builder
 
 	sb.WriteString(fmt.Sprintf(usage, name))
+
 	if auth {
 		sb.WriteString(fmt.Sprintf("  --unobfuscated, -u\t%s\n", obfOptHelp))
 	} else {
 		sb.WriteString(fmt.Sprintf("  --no-auth, -n\t%s\n", usrOptHelp))
 	}
+
 	sb.WriteString(fmt.Sprintf("  --help, -h\t%s\n", hlpOptHelp))
 	sb.WriteString(fmt.Sprintf("  --version, -v\t%s\n", verOptHelp))
 	sb.WriteString(subCmdHelp)
+
+	if !auth {
+		sb.WriteString("  signal   Wrapper to send signal to target process")
+	}
 
 	return sb.String()
 }

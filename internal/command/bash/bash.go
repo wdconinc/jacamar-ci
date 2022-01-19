@@ -26,7 +26,7 @@ type shell struct {
 
 func (s *shell) PipeOutput(stdin string) error {
 	cmd := &exec.Cmd{}
-	s.abs.CloneCmd(s.cmd, cmd)
+	command.CloneCmd(s.cmd, cmd)
 
 	var stdoutBuf, stderrBuf bytes.Buffer
 	cmd.Stdout = io.MultiWriter(os.Stdout, &stdoutBuf)
@@ -38,7 +38,7 @@ func (s *shell) PipeOutput(stdin string) error {
 
 func (s *shell) ReturnOutput(stdin string) (string, error) {
 	cmd := &exec.Cmd{}
-	s.abs.CloneCmd(s.cmd, cmd)
+	command.CloneCmd(s.cmd, cmd)
 
 	var b bytes.Buffer
 	cmd.Stdout = &b
@@ -80,7 +80,7 @@ func (s *shell) CopiedCmd() *exec.Cmd {
 	defer s.mutex.Unlock()
 
 	cmd := &exec.Cmd{}
-	s.abs.CloneCmd(s.cmd, cmd)
+	command.CloneCmd(s.cmd, cmd)
 
 	return cmd
 }

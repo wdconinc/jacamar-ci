@@ -6,10 +6,11 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 )
 
-// CreateSudoShell  generates a shell targeting the authorized user with downscoping via
-// sudo. All future commands will be executed within the user instance and the
-// environment for them is dictated by Jacamar's. It is expected that this is used only
-// as part of downscoping.
+// CreateSudoShell generates a sudo enabled userspace command that uses the authorized
+// user to execute the jacamar application (e.g., /opt/jacamar/bin/jacamar --no-auth ...).
+// All commands executed through this interface will be through the user scoped jacamar
+// application with a strictly controlled environment. It is expected that this is invoked
+// and utilized as part of a jacamar-auth application when the "sudo" downscope is specified.
 func (f Factory) CreateSudoShell() *shell {
 	// Build Sudo command with specific behaviors based upon manuals:
 	// sudo(8): https://man7.org/linux/man-pages/man8/sudo.8.html
@@ -22,13 +23,12 @@ func (f Factory) CreateSudoShell() *shell {
 	return f.buildSudo("sudo", args)
 }
 
-func (f Factory) buildSudo(
-	name string,
-	arg []string,
-) *shell {
+func (f Factory) buildSudo(name string, arg []string) *shell {
 	s := &shell{
 		abs: f.AbsCmdr,
-		sig: command.SystemSignals{},
+		sig: command.SystemSignals{
+			OptionalLog: f.SysLog,
+		},
 		cmd: nil,
 		pty: true,
 	}
@@ -41,7 +41,7 @@ func (f Factory) buildSudo(
 	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth())
 	s.CommandDir(f.identifyWorkDir())
 
-	f.SysLog.Debug("downscope command generated: ", strings.Join(s.cmd.Args, " "))
+	f.SysLog.Debugf("downscope command generated: %s", strings.Join(s.cmd.Args, " "))
 
 	return s
 }

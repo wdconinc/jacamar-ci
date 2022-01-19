@@ -71,6 +71,40 @@ _invalid_cfg_str:
       JACAMAR_CI_CONFIG_STR: INVALID123
 
 ###############################################################################
+# general tests
+###############################################################################
+
+signal-sub-command:
+  summary: Verify jacamar signal basic functionality.
+  run:
+    cmds:
+      - "sleep 60&"
+      - "export SIGTERM_PID=$!"
+      - "jacamar --no-auth signal SIGKILL ${SIGTERM_PID}"
+      - "ps -p $SIGTERM_PID > /dev/null && echo 'sleep process is still running'"
+  result_parse:
+    regex:
+      ps:
+        regex: 'sleep process is still running'
+        action: store_false
+  result_evaluate:
+    result: 'ps'
+
+missing-no-auth:
+  # Limit risk of accidental miss-configure.
+  summary: Cannot be run without no-auth flag.
+  run:
+    cmds:
+      - "jacamar run some-script.bash step_script"
+  result_parse:
+    regex:
+      error:
+        regex: 'Jacamar requires --no-auth in order to support execution requirements.'
+        action: store_true
+  result_evaluate:
+    result: 'error and return_value == 1'
+
+###############################################################################
 # config_exec tests
 ###############################################################################
 
@@ -408,3 +442,34 @@ cleanup-credentials-removed:
         action: store_true
   result_evaluate:
     result: 'output'
+
+###############################################################################
+# sigterm tests - separate to avoid potential collision with scripting
+###############################################################################
+
+run-sigterm:
+  inherits_from: _job-home-save
+  summary: Verify logging for captured SIGTERM.
+  variables:
+    jobscript: /tmp/sigtermlogsrun.bash
+  run:
+    cmds:
+      - "cp {{scripts}}/jobs/job-whoami.bash {{jobscript}}"
+      - "echo 'sleep 60' >> {{jobscript}}"
+      - "jacamar --no-auth prepare"
+      - "jacamar --no-auth run {{jobscript}} step_script &"
+      - "export SIGTERM_PID=$!"
+      - "sleep 2"
+      - "kill -s SIGTERM ${SIGTERM_PID}"
+      - "sleep 7"
+      - "ps -p $SIGTERM_PID > /dev/null && echo 'sigtermlogsrun process is still running'"
+  result_parse:
+    regex:
+      exited:
+        regex: 'encountered during job: signal: killed'
+        action: store_true
+      ps:
+        regex: 'sigtermlogs process is still running'
+        action: store_false
+  result_evaluate:
+    result: 'exited and ps'

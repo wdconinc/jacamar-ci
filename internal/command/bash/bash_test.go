@@ -17,7 +17,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
-	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type bashTests struct {
@@ -207,8 +206,9 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
+			for key, value := range tt.targetEnv {
+				t.Setenv(key, value)
+			}
 
 			f := Factory{
 				AbsCmdr: tt.absCmdr,

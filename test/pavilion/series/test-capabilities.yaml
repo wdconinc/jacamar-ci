@@ -58,7 +58,12 @@ series:
       - capabilities.scope-run-cleanup_file_variables
       - capabilities.scope-cleanup
 
+  capabilities-sigterm-tests:
+    depends_on: ['capabilities-scope-verify']
+    depends_pass: False
+    tests:
+      - capabilities.run-sigterm
+
 ordered: True
 simultaneous: 2
 restart: False
-

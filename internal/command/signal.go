@@ -23,10 +23,13 @@ func (a *AbstractCommander) MonitorSignal() {
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGTERM)
 
-	<-sig
-
-	a.TermCaptured = true
-	a.cancelCtx()
+	// We should only attempt to cancel context in cases where SIGTERM is encountered
+	// to avoid attempting to clean up an already finished task.
+	select {
+	case <-sig:
+		a.TermCaptured = true
+		a.cancelCtx()
+	}
 }
 
 // MonitorTermination associates a command with the process of awaiting an identified
@@ -84,12 +87,22 @@ func killProcess(proc *os.Process, sysLog *logrus.Entry, sig Signaler) {
 	}
 }
 
-type SystemSignals struct{}
+type SystemSignals struct {
+	OptionalLog *logrus.Entry
+}
 
 func (sys SystemSignals) SIGTERM(pid int) error {
+	if sys.OptionalLog != nil {
+		sys.OptionalLog.Debugf("prepared kill(2) signal: %v", syscall.SIGTERM)
+	}
+
 	return syscall.Kill(pid, syscall.SIGTERM)
 }
 
 func (sys SystemSignals) SIGKILL(pid int) error {
+	if sys.OptionalLog != nil {
+		sys.OptionalLog.Debugf("prepared kill(2) signal: %v", syscall.SIGKILL)
+	}
+
 	return syscall.Kill(-pid, syscall.SIGKILL)
 }
