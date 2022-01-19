@@ -106,6 +106,37 @@ func Test_subCommands(t *testing.T) {
 				assert.Equal(t, args.Cleanup.Configuration, "/file.toml")
 			},
 		},
+		"attempt signal during auth": {
+			a: argumenter{
+				auth:        true,
+				name:        "jacamar",
+				nonFlagArgs: []string{"signal", "SIGTERM", "123"},
+			},
+			assertStr: func(t *testing.T, s string) {
+				assert.Equal(t, s, missingSub)
+			},
+		},
+		"signal valid": {
+			a: argumenter{
+				name:        "jacamar",
+				nonFlagArgs: []string{"signal", "SIGTERM", "456"},
+			},
+			c: &ConcreteArgs{},
+			assertArgs: func(t *testing.T, args *ConcreteArgs) {
+				assert.NotNil(t, args.Signal)
+				assert.Equal(t, args.Signal.Signal, "SIGTERM")
+				assert.Equal(t, args.Signal.PID, "456")
+			},
+		},
+		"signal help": {
+			a: argumenter{
+				name:        "jacamar",
+				nonFlagArgs: []string{"signal", "--help"},
+			},
+			assertStr: func(t *testing.T, s string) {
+				assert.Equal(t, "Usage: jacamar [options] signal SIGNAL PID\n", s)
+			},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

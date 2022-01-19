@@ -4,6 +4,8 @@ series:
       - shared.jacamar-version
       - shared.auth-version
       - shared.local-jwks
+      - jacamar.signal-sub-command
+      - jacamar.missing-no-auth
 
   jacamar-config-exec:
     depends_on: ['jacamar-basic-tests']
@@ -44,6 +46,12 @@ series:
       - jacamar.cleanup-missing-directories
       - jacamar.cleanup-verify-script
       - jacamar.cleanup-credentials-removed
+
+  jacamar-signal:
+    depends_on: ['jacamar-cleanup-exec']
+    depends_pass: False
+    tests:
+      - jacamar.run-sigterm
 
 ordered: True
 simultaneous: 2

@@ -9,3 +9,7 @@ func CurrentExec(c arguments.ConcreteArgs, msg logging.Messenger, sysExit func()
 	msg.Error("Capabilities only supported Linux.")
 	sysExit()
 }
+
+func SignalAllowed() bool {
+	return false
+}

@@ -63,6 +63,13 @@ _user-dir-chown:
       JACAMAR_CI_PROJECT_PATH: group/project
       JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/capabilities/chown_dir_setuid.toml")}}'
 
+_user-authorized-sigterm:
+  inherits_from: _user-home-setuid
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: sigtermlogs
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/capabilities/user_home_sigterm.toml")}}'
+
 ###############################################################################
 #  misc/basic tests
 ###############################################################################
@@ -538,3 +545,44 @@ scope-cleanup:
         action: store_true
   result_evaluate:
     result: 'uid and gid and return_value == 0'
+
+###############################################################################
+# sigterm tests - separate to avoid potential collision with scripting
+###############################################################################
+
+run-sigterm:
+  inherits_from: _user-authorized-sigterm
+  summary: Verify logging for captured SIGTERM.
+  variables:
+    jobscript: /tmp/sigtermlogsrun.bash
+  run:
+    cmds:
+      - "cp {{scripts}}/jobs/job-whoami.bash {{jobscript}}"
+      - "echo 'sleep 60' >> {{jobscript}}"
+      - "{{jacamar_auth}} prepare"
+      - "{{jacamar_auth}} run {{jobscript}} step_script &"
+      - "export SIGTERM_PID=$!"
+      - "sleep 2"
+      - "kill -s SIGTERM ${SIGTERM_PID}"
+      - "sleep 7"
+      - "cat /tmp/sigterm.log"
+      - "ps -p $SIGTERM_PID > /dev/null && echo 'sigtermlogsrun process is still running'"
+  result_parse:
+    regex:
+      info:
+        regex: 'SIGTERM captured, initiating job termination'
+        action: store_true
+      notify:
+        regex: 'notifying process of SIGTERM'
+        action: store_true
+      failed:
+        regex: 'failed to terminate process'
+        action: store_false
+      exited:
+        regex: 'Error executing run_exec'
+        action: store_true
+      ps:
+        regex: 'sigtermlogs process is still running'
+        action: store_false
+  result_evaluate:
+    result: 'info and notify and failed and exited and ps'

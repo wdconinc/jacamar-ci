@@ -1,6 +1,7 @@
 package verifycaps
 
 import (
+	"errors"
 	"os"
 	"os/user"
 	"runtime"
@@ -15,7 +16,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
-func Test_checkFile(t *testing.T) {
+func Test_checkCapRules(t *testing.T) {
 	usr, _ := user.Current()
 	if runtime.GOOS != "linux" && usr.Uid == "0" {
 		t.Skip("tests only for Linux w/Root")
@@ -26,12 +27,6 @@ func Test_checkFile(t *testing.T) {
 		mockFile    func(*testing.T, string)
 		assertError func(*testing.T, error)
 	}{
-		"unable to locate jacamar-auth binary": {
-			path: "/invalid/file/path/auth.exe",
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to evaluate path for Jacamar-Auth executable")
-			},
-		},
 		"no capabilities found on file": {
 			path: "/bin/bash",
 			assertError: func(t *testing.T, err error) {
@@ -125,7 +120,7 @@ func Test_checkFile(t *testing.T) {
 				tt.mockFile(t, tt.path)
 			}
 
-			err := checkFile(tt.path)
+			err := checkCapRules(tt.path)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -139,13 +134,17 @@ func TestCurrentExec(t *testing.T) {
 	defer ctrl.Finish()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Stderr(gomock.Any(), gomock.Any())
 
-	tests := map[string]struct {
-		c       arguments.ConcreteArgs
-		msg     logging.Messenger
-		sysExit func()
+	tests := []struct {
+		name       string
+		c          arguments.ConcreteArgs
+		msg        logging.Messenger
+		mockIDExec func()
+		sysExit    func()
 	}{
-		"no capabilities detected": {
+		{
+			name: "no capabilities detected",
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{},
 			},
@@ -154,11 +153,115 @@ func TestCurrentExec(t *testing.T) {
 				assert.True(t, false, "sysExit triggered incorrectly")
 			},
 		},
+		{
+			name: "failed to identify executable/user",
+			mockIDExec: func() {
+				identifyExecutable = func() (string, error) {
+					return "", errors.New("failed to identify exec")
+				}
+			},
+			msg:     msg,
+			sysExit: func() {},
+		},
 	}
 
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.mockIDExec != nil {
+				tt.mockIDExec()
+			}
+
+			CurrentExec(tt.c, tt.msg, tt.sysExit)
+		})
+	}
+}
+
+func TestSignalAllowed(t *testing.T) {
+	tests := []struct {
+		name       string
+		mockIDExec func()
+		assertBool func(*testing.T, bool)
+	}{
+		{
+			name: "user detected",
+			mockIDExec: func() {
+				identifyExecutable = identifyExec
+			},
+			assertBool: func(t *testing.T, b bool) {
+				curUsr, _ := user.Current()
+				if curUsr.Uid == "0" {
+					assert.True(t, b, "root user")
+				} else {
+					assert.False(t, b, "non root-user")
+				}
+			},
+		},
+		{
+			name: "failed to identify executable/user",
+			mockIDExec: func() {
+				identifyExecutable = func() (string, error) {
+					return "", errors.New("failed to identify exec")
+				}
+			},
+			assertBool: func(t *testing.T, b bool) {
+				assert.False(t, b)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.mockIDExec != nil {
+				tt.mockIDExec()
+			}
+
+			got := SignalAllowed()
+			tt.assertBool(t, got)
+		})
+	}
+}
+
+func Test_checkSignalRules(t *testing.T) {
+	capPath := t.TempDir() + "/jacamar-auth"
+	file, err := os.Create(capPath)
+	assert.NoError(t, err, "generating test file")
+	file.Close()
+
+	_ = os.Chmod(capPath, 0700)
+	caps, _ := cap.FromText("cap_kill,cap_setgid,cap_setuid=ep")
+	err = caps.SetFile(capPath)
+	assert.NoError(t, err, "failed to set test capabilities")
+
+	tests := map[string]struct {
+		uid        string
+		path       string
+		assertBool func(*testing.T, bool)
+	}{
+		"root user": {
+			uid: "0",
+			assertBool: func(t *testing.T, b bool) {
+				assert.True(t, b)
+			},
+		},
+		"non-root invalid path": {
+			uid:  "1001",
+			path: t.TempDir() + "/invalid/path",
+			assertBool: func(t *testing.T, b bool) {
+				assert.False(t, b)
+			},
+		},
+		"non-root cap_kill": {
+			uid:  "1001",
+			path: capPath,
+			assertBool: func(t *testing.T, b bool) {
+				assert.True(t, b)
+			},
+		},
+	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			CurrentExec(tt.c, tt.msg, tt.sysExit)
+			got := checkSignalRules(tt.uid, tt.path)
+			tt.assertBool(t, got)
 		})
 	}
 }

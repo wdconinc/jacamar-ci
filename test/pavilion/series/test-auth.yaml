@@ -90,6 +90,12 @@ series:
       - auth.scope-run-cleanup_file_variables
       - auth.scope-cleanup
 
+  auth-signal:
+    depends_on: ['auth-scope-verify']
+    depends_pass: False
+    tests:
+      - auth.run-sigterm
+
 ordered: True
 simultaneous: 2
 restart: False

@@ -23,7 +23,7 @@ import (
 
 var (
 	// Function to facilitate associated process exit.
-	sysExit, buildExit func()
+	sysExit, buildExit, exitZero func()
 )
 
 // Start initializes the jacamar-ci application process, requires valid command arguments and
@@ -34,18 +34,19 @@ func Start(c arguments.ConcreteArgs) {
 
 	defer exitPanic(msg)
 
-	if c.Cleanup != nil {
+	switch {
+	case c.Signal != nil:
+		usertools.ManageSignal(msg, *c.Signal, sysExit, exitZero)
+		return
+	case c.Cleanup != nil:
 		sysExit = func() { os.Exit(0) }
 	}
 
 	ae := establishAbstract(ctx, c, msg)
 
-	if c.Config != nil {
-		preparations.ConfigExec(ae, c, sysExit)
-		return
-	}
-
 	switch {
+	case c.Config != nil:
+		preparations.ConfigExec(ae, c, sysExit)
 	case c.Prepare != nil:
 		prepareExec(ae, c)
 	case c.Run != nil:
@@ -158,4 +159,5 @@ func init() {
 	sys, build := envparser.ExitCodes()
 	sysExit = func() { os.Exit(sys) }
 	buildExit = func() { os.Exit(build) }
+	exitZero = func() { os.Exit(0) }
 }

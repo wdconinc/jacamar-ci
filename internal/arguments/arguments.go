@@ -26,12 +26,20 @@ type CleanupCmd struct {
 	Configuration string
 }
 
+// SignalCmd defined the arguments for Jacamar application wrapper around
+// a Linux kill(2) system call.
+type SignalCmd struct {
+	Signal string
+	PID    string
+}
+
 // ConcreteArgs organizes all supported subcommands.
 type ConcreteArgs struct {
 	Config  *ConfigCmd
 	Prepare *PrepareCmd
 	Run     *RunCmd
 	Cleanup *CleanupCmd
+	Signal  *SignalCmd
 	// UnobfuscatedError removes the default obfuscation from all errors.
 	UnobfuscatedError bool
 	// NoAuth skip all authorization level functionality.
