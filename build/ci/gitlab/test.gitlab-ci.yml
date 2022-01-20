@@ -14,6 +14,13 @@ security:
     - curl -sfL https://raw.githubusercontent.com/securego/gosec/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v${GOSEC_VERSION}
     - make test-security
 
+go-mod:
+  extends:
+    - .test-stage
+  stage: lint
+  script:
+    - make check-mod
+
 gotest:
   extends:
     - .test-stage
