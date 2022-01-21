@@ -13,6 +13,8 @@ export PAVILION_IMG=${CI_REGISTRY}/pav-tester:${GO_VERSION}
 export SLURM_IMG=${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
 export GO_IMG=${CI_REGISTRY}/go-tester:${GO_VERSION}
 
+ci_dir=/builds/ecp-ci/jacamar-ci
+
 #
 # build/containers/centos7-builder
 .PHONY: build-centos7-builder
@@ -39,7 +41,9 @@ latest-centos7-builder:
 .PHONY: run-centos7-builder
 run-centos7-builder:
 	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:/jacamar-ci -w /jacamar-ci  \
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/centos7-builder:${GO_VERSION} /bin/bash
 
 
@@ -69,7 +73,9 @@ latest-fedora-builder:
 .PHONY: run-fedora-builder
 run-fedora-builder:
 	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:/jacamar-ci -w /jacamar-ci \
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/fedora-builder:${GO_VERSION} /bin/bash
 
 
@@ -96,7 +102,9 @@ latest-go-tester:
 .PHONY: run-go-tester
 run-go-tester:
 	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:/jacamar-ci  -w /jacamar-ci \
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/go-tester:${GO_VERSION} /bin/bash
 
 
@@ -126,7 +134,9 @@ latest-opensuse-builder:
 .PHONY: run-opensuse-builder
 run-opensuse-builder:
 	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:/jacamar-ci  -w /jacamar-ci \
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/opensuse-builder:${GO_VERSION} /bin/bash
 
 
@@ -183,7 +193,9 @@ latest-pav-tester:
 .PHONY: run-pav-tester
 run-pav-tester:
 	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:/jacamar-ci  -w /jacamar-ci \
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/pav-tester:${GO_VERSION} /bin/bash
 
 #
@@ -213,5 +225,7 @@ latest-slurm-tester:
 .PHONY: run-slurm-tester
 run-slurm-tester:
 	${CONTAINER_RUNTIME} run -h ernie \
-		--rm -v ${ROOT_DIR}:/jacamar-ci  -w /jacamar-ci \
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
