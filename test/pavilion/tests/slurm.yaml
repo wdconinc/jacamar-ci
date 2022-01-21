@@ -27,7 +27,7 @@ _job-home-env:
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/group/project/123
       JACAMAR_CI_AUTH_USERNAME: user
       JACAMAR_CI_PROJECT_PATH: group/project
-      JACAMAR_CI_CONFIG_STR: '{{config_base64("${CI_PROJECT_DIR}/test/pavilion/share/configs/general/home_slurm.toml")}}'
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/general/home_slurm.toml")}}'
 
 _job-dir-env:
   inherits_from: _cfg-env
@@ -39,13 +39,13 @@ _job-dir-env:
       JACAMAR_CI_SCRIPT_DIR: /var/tmp/user/scripts/group/project/123
       JACAMAR_CI_AUTH_USERNAME: user
       JACAMAR_CI_PROJECT_PATH: group/project
-      JACAMAR_CI_CONFIG_STR: '{{config_base64("${CI_PROJECT_DIR}/test/pavilion/share/configs/general/custom_slurm.toml")}}'
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/general/custom_slurm.toml")}}'
 
 _job-invalid-nfs:
   inherits_from: _job-home-env
   run:
     env:
-      JACAMAR_CI_CONFIG_STR: '{{config_base64("${CI_PROJECT_DIR}/test/pavilion/share/configs/general/slurm_invalid_nfs.toml")}}'
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/general/slurm_invalid_nfs.toml")}}'
 
 ###############################################################################
 # prepare_exec tests
@@ -185,7 +185,7 @@ run-compute-login-env:
 
 run-precreate-output:
   inherits_from: _job-home-env
-  summary: Precreate job output.
+  summary: Wait in queue for existing job to pass.
   run:
     env:
       CUSTOM_ENV_CI_JOB_ID: 1415
@@ -196,10 +196,15 @@ run-precreate-output:
       - 'cp {{scripts}}/jobs/job-whoami.bash /tmp/sleep-whoami.bash'
       - 'echo "sleep 20" >> /tmp/sleep-whoami.bash'
       - 'sbatch -N5 /tmp/sleep-whoami.bash'
-      - 'cp {{scripts}}jobs/job-pass.bash /tmp/precreate-pass.bash'
+      - 'cp {{scripts}}/jobs/job-pass.bash /tmp/precreate-pass.bash'
       - 'jacamar --no-auth run /tmp/precreate-pass.bash step_script'
+  result_parse:
+    regex:
+      slurm_output:
+        regex: 'Purposely Passing'
+        action: store_true
   result_evaluate:
-    result: 'return_value == 0'
+    result: 'slurm_output and return_value == 0'
 
 run-invalid-nfs:
   inherits_from: _job-invalid-nfs
@@ -266,17 +271,16 @@ run-nfs-timeout-stdout:
       CUSTOM_ENV_CI_JOB_ID: 1819
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/group/project/1819
       CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N2"
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/general/nfs_slurm.toml")}}'
     cmds:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
-      - 'cp {{scripts}}/jobs/job-env.bash /tmp/nfs-timeout-env.bash'
-      - 'echo "sleep 3 ; echo TEST-DELAYED-OUTPUT > /home/user/.jacamar-ci/scripts/slug/test/1819/slurm-ci-1819.out" >> /tmp/1819-delay.bash'
-      - 'chmod +x /tmp/1819-delay.bash'
-      - 'bash /tmp/1819-delay.bash&'
-      - 'jacamar --no-auth run /tmp/fail-env.bash step_script'
+      - 'cp {{scripts}}/jobs/job-failure.bash /tmp/job-failure.bash'
+      - 'bash {{scripts}}/slurm/script-delay.bash&'
+      - 'jacamar --no-auth run /tmp/job-failure.bash step_script'
   result_parse:
     regex:
-      slurm_output:
+      delay_output:
         regex: 'TEST-DELAYED-OUTPUT'
         action: store_true
   result_evaluate:
-    result: 'slurm_output and return_value == 1'
+    result: 'delay_output and return_value == 1'
