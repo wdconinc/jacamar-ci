@@ -16,6 +16,7 @@ _cfg-env:
       SYSTEM_FAILURE_EXIT_CODE: 2
       BUILD_FAILURE_EXIT_CODE: 1
       JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
+      JACAMAR_CI_RUNNER_TIMEOUT: '1h0m0s'
 
 _job-home-env:
   inherits_from: _cfg-env
@@ -284,3 +285,57 @@ run-nfs-timeout-stdout:
         action: store_true
   result_evaluate:
     result: 'delay_output and return_value == 1'
+
+run-sigterm:
+  inherits_from: _job-home-env
+  summary: Verify logging for captured SIGTERM.
+  variables:
+    jobscript: /tmp/sigtermlogsrun.bash
+  run:
+    cmds:
+      - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
+      - "jacamar --no-auth prepare"
+      - "jacamar --no-auth run {{jobscript}} step_script &"
+      - "export SIGTERM_PID=$!"
+      - "sleep 2"
+      - "kill -s SIGTERM ${SIGTERM_PID}"
+      - "sleep 7"
+      - "ps -p $SIGTERM_PID > /dev/null && echo 'sigtermlogsrun process is still running'"
+      - 'cat /tmp/background-${CUSTOM_ENV_CI_JOB_ID} || echo "SUCCESS-BACKGROUND"'
+  result_parse:
+    regex:
+      exited:
+        regex: 'encountered during job: signal: killed'
+        action: store_true
+      ps:
+        regex: 'sigtermlogs process is still running'
+        action: store_false
+      output:
+        regex: 'SUCCESS-BACKGROUND'
+        action: store_true
+  result_evaluate:
+    result: 'exited and ps and output'
+
+run-context-timeout:
+  inherits_from: _job-home-env
+  summary: Encounter response defined timeout and cancle job.
+  variables:
+    jobscript: /tmp/contexttimeout.bash
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 5000
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/group/project/5000
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
+      JACAMAR_CI_RUNNER_TIMEOUT: '4s'
+    cmds:
+      - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
+      - 'jacamar --no-auth prepare'
+      - 'jacamar --no-auth run {{jobscript}} step_script'
+      - 'cat /tmp/background-${CUSTOM_ENV_CI_JOB_ID} || echo "SUCCESS-CONTEXT-TIMEOUT"'
+  result_parse:
+    regex:
+      output:
+        regex: 'SUCCESS-CONTEXT-TIMEOUT'
+        action: store_true
+  result_evaluate:
+    result: 'output'

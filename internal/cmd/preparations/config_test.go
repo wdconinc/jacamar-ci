@@ -160,12 +160,13 @@ func Test_buildState(t *testing.T) {
 			},
 			assertMap: func(t *testing.T, m map[string]string) {
 				req := map[string]string{
-					"JACAMAR_CI_AUTH_USERNAME": "user",
-					"JACAMAR_CI_BASE_DIR":      "/base",
-					"JACAMAR_CI_BUILDS_DIR":    "/builds",
-					"JACAMAR_CI_CACHE_DIR":     "/cache",
-					"JACAMAR_CI_SCRIPT_DIR":    "/script",
-					"JACAMAR_CI_PROJECT_PATH":  "group/project",
+					"JACAMAR_CI_AUTH_USERNAME":  "user",
+					"JACAMAR_CI_BASE_DIR":       "/base",
+					"JACAMAR_CI_BUILDS_DIR":     "/builds",
+					"JACAMAR_CI_CACHE_DIR":      "/cache",
+					"JACAMAR_CI_SCRIPT_DIR":     "/script",
+					"JACAMAR_CI_PROJECT_PATH":   "group/project",
+					"JACAMAR_CI_RUNNER_TIMEOUT": "60m",
 				}
 				assert.Equal(t, req, m)
 			},

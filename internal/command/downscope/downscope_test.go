@@ -15,6 +15,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -79,13 +80,13 @@ func Test_shell_PipeOutput(t *testing.T) {
 	)
 
 	bash := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		cmd: nil,
 	}
 	bash.build("/bin/bash")
 
 	pty := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		cmd: nil,
 		pty: true,
 	}
@@ -141,13 +142,13 @@ func Test_shell_ReturnOutput(t *testing.T) {
 	)
 
 	bash := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		cmd: nil,
 	}
 	bash.build("/bin/bash")
 
 	pty := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		cmd: nil,
 		pty: true,
 	}
@@ -215,7 +216,7 @@ func Test_MiscInterface(t *testing.T) {
 	)
 
 	s := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		cmd: nil,
 	}
 	s.build("/usr/bin/env", "-i", "--login")

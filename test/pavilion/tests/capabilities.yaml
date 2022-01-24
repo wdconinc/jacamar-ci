@@ -20,6 +20,7 @@ _cfg-env:
       SYSTEM_FAILURE_EXIT_CODE: 2
       BUILD_FAILURE_EXIT_CODE: 1
       JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
+      JACAMAR_CI_RUNNER_TIMEOUT: '1h0m0s'
 
 _user-home-setuid:
   inherits_from: _cfg-env

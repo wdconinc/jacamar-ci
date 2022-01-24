@@ -27,7 +27,7 @@ func (a *AbstractCommander) MonitorSignal() {
 	// to avoid attempting to clean up an already finished task.
 	select {
 	case <-sig:
-		a.TermCaptured = true
+		a.CaptureSigterm()
 		a.cancelCtx()
 	}
 }
@@ -41,9 +41,10 @@ func (a *AbstractCommander) MonitorTermination(cmd *exec.Cmd, cmdErr chan error,
 
 	select {
 	case <-cmdErr:
-		// command stopped/failed so monitoring no longer required
-		return
 	case <-a.sigCtx.Done():
+		// We treat timeout context similar to capturing SIGTERM and expect
+		// related shutdown to occur. Enforcing TermCapture is true will do this.
+		a.CaptureSigterm()
 		a.manageTermination(cmd.Process, sig)
 	}
 }

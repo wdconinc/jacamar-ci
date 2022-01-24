@@ -84,7 +84,7 @@ func stagePrep(c arguments.ConcreteArgs, msg logging.Messenger) {
 	switch {
 	case c.Config != nil:
 		// Runner version validation may not be required longer term but offers us the
-		// ability to provided a better actionable error message that would otherwise
+		// ability to provide a better actionable error message that would otherwise
 		// rely upon missing environment variables.
 		if !envparser.ValidRunnerVersion(minMajor, minMinor) {
 			msg.Stderr(fmt.Sprintf(

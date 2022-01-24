@@ -93,10 +93,13 @@ func Test_responseFlow(t *testing.T) {
 			tst.SetEnv(tt.targetEnv)
 			defer tst.UnsetEnv(tt.targetEnv)
 
-			err := responseFlow(*tt.req, tt.c, tt.opt)
+			resp, err := responseFlow(*tt.req, tt.c, tt.opt)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
+			}
+			if tt.assertResponse != nil {
+				tt.assertResponse(t, resp)
 			}
 		})
 	}
@@ -336,6 +339,36 @@ func TestJobResponse_secondaryVerification(t *testing.T) {
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
+		})
+	}
+}
+
+func TestJobResponse_runnerTimeout(t *testing.T) {
+	tests := map[string]struct {
+		timeout int
+		want    string
+	}{
+		"default timeout": {
+			timeout: 0,
+			want:    defaultTimeout,
+		},
+		"duration parsed": {
+			timeout: 300,
+			want:    "5m0s",
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			j := JobResponse{
+				RunnerInfo: RunnerInfo{
+					Timeout: tt.timeout,
+				},
+			}
+			s := StatefulEnv{}
+			j.ExpandState(&s)
+
+			assert.Equal(t, tt.want, s.RunnerTimeout)
 		})
 	}
 }

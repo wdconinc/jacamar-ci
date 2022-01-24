@@ -16,6 +16,7 @@ _cfg-env:
       SYSTEM_FAILURE_EXIT_CODE: 2
       BUILD_FAILURE_EXIT_CODE: 1
       JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
+      JACAMAR_CI_RUNNER_TIMEOUT: '1h0m0s'
 
 _job-home-env:
   inherits_from: _cfg-env
@@ -341,11 +342,11 @@ run-background-script:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/jobs/job-background.bash /var/tmp/job-background.bash'
       - 'jacamar --no-auth run /var/tmp/job-background.bash step_script'
-      - 'pgrep sleep -u $(whoami) || echo "SUCCESS-303"'
+      - 'cat /tmp/background-${CUSTOM_ENV_CI_JOB_ID} || echo "SUCCESS-BACKGROUND"'
   result_parse:
     regex:
       output:
-        regex: 'SUCCESS-303'
+        regex: 'SUCCESS-BACKGROUND'
         action: store_true
   result_evaluate:
     result: 'output'
@@ -362,6 +363,29 @@ run-none-downscope:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/jobs/job-pass.bash /var/tmp/job-downscope.bash'
       - 'jacamar-auth -u run /var/tmp/job-downscope.bash step_script'
+
+run-context-timeout:
+  inherits_from: _job-home-env
+  summary: Encounter response defined timeout and cancle job.
+  variables:
+    jobscript: /tmp/contexttimeout.bash
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 5000
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/group/project/5000
+      JACAMAR_CI_RUNNER_TIMEOUT: '4s'
+    cmds:
+      - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
+      - 'jacamar --no-auth prepare'
+      - 'jacamar --no-auth run {{jobscript}} step_script'
+      - 'cat /tmp/background-${CUSTOM_ENV_CI_JOB_ID} || echo "SUCCESS-CONTEXT-TIMEOUT"'
+  result_parse:
+    regex:
+      output:
+        regex: 'SUCCESS-CONTEXT-TIMEOUT'
+        action: store_true
+  result_evaluate:
+    result: 'output'
 
 ###############################################################################
 # cleanup_exec tests

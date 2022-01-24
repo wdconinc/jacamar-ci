@@ -11,6 +11,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
@@ -60,7 +61,7 @@ func Test_shell_PipeOutput(t *testing.T) {
 	cur, _ := user.Current()
 
 	bash := (Factory{
-		AbsCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
+		AbsCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		Cfg:     cfg,
 	}).CreateBaseShell(cur.HomeDir)
 
@@ -112,7 +113,7 @@ func Test_shell_ReturnOutput(t *testing.T) {
 	cur, _ := user.Current()
 
 	bash := (Factory{
-		AbsCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
+		AbsCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		Cfg:     cfg,
 	}).CreateBaseShell(cur.HomeDir)
 
@@ -169,7 +170,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 
 	tests := map[string]bashTests{
 		"valid base bash command generated": {
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
 				ep, _ := exec.LookPath("env")
@@ -180,7 +181,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE": "true",
 			},
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
 				// Specifying --noprofile will result in no PATH.
@@ -193,7 +194,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY": "true",
 			},
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
 				// Source /etc/project will establish a PATH.
@@ -232,7 +233,7 @@ func Test_MiscInterface(t *testing.T) {
 	cfg := mockGenConfig(ctrl)
 
 	s := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		cmd: nil,
 	}
 	s.build("/usr/bin/env", "-i", "--login")

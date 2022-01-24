@@ -12,6 +12,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -55,7 +56,7 @@ func TestNewAbsCmdr(t *testing.T) {
 	sysLog := logrus.NewEntry(ll)
 
 	t.Run("enforce new abstract commander default behavior", func(t *testing.T) {
-		a := NewAbsCmdr(ctx, cfg.General(), m, sysLog)
+		a := NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, sysLog)
 
 		assert.False(t, a.NotifyTerm, "NotifyTerm expected default is false")
 		assert.False(t, a.TermCaptured, "TermCaptured expected default is false")
@@ -338,11 +339,15 @@ func TestAbstractCommander_SigtermReceived(t *testing.T) {
 
 	t.Run("expected sigterm returned", func(t *testing.T) {
 		a := &AbstractCommander{
-			TermCaptured: true,
+			TermCaptured: false,
 			sysLog:       defSysLog,
 		}
 		got := a.SigtermReceived()
+		assert.False(t, got)
 
+		a.CaptureSigterm()
+
+		got = a.SigtermReceived()
 		assert.True(t, got)
 	})
 	t.Run("SIGTERM optionally logged", func(t *testing.T) {
