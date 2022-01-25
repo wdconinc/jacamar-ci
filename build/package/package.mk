@@ -29,6 +29,7 @@ rpm-container: #P Generate RPM directory/tar via a container.
 		-v "${CI_PROJECT_DIR}:${ci_dir}:z" \
 		-e "CI_PROJECT_DIR=${ci_dir}" \
 		-e "CI_PROJECT_NAME=${CI_PROJECT_NAME}" \
+		-e "VERSION=${VERSION}" \
 		-w ${ci_dir} \
 		-t ${BUILD_IMG} \
 		bash -c "make release"
@@ -43,6 +44,7 @@ rpm-caps-container: #P Generate RPM directory/tar via a container for official r
 		-e "CI_PROJECT_NAME=${CI_PROJECT_NAME}" \
 		-e "JACAMAR_CI_RPM_SPEC=${JACAMAR_CI_RPM_SPEC}" \
 		-e "CAPABILITIES_USER=${CAPABILITIES_USER}" \
+		-e "VERSION=${VERSION}" \
 		-w ${ci_dir} \
 		-t ${BUILD_IMG} \
 		bash -c "make release-caps"
