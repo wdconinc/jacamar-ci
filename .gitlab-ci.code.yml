@@ -85,7 +85,7 @@ workflow:
 
 .pavilion-stage:
   stage: pavilion
-  timeout: 7m
+  timeout: 10m
 
 .test-stage:
   stage: test

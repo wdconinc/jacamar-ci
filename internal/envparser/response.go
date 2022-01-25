@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -23,10 +24,11 @@ import (
 // to realize the majority of the functionality.
 // https://gitlab.com/gitlab-org/gitlab-runner/-/blob/main/common/network.go
 type JobResponse struct {
-	ID        int        `json:"id"`
-	Token     string     `json:"token"`
-	GitInfo   GitInfo    `json:"git_info"`
-	Variables []Variable `json:"variables"`
+	ID         int        `json:"id"`
+	Token      string     `json:"token"`
+	GitInfo    GitInfo    `json:"git_info"`
+	Variables  []Variable `json:"variables"`
+	RunnerInfo RunnerInfo `json:"runner_info"`
 }
 
 type GitInfo struct {
@@ -41,22 +43,28 @@ type Variable struct {
 	Value string `json:"value"`
 }
 
-func responseFlow(req RequiredEnv, c arguments.ConcreteArgs, opts configure.Options) error {
+type RunnerInfo struct {
+	Timeout int `json:"timeout"`
+}
+
+func responseFlow(req RequiredEnv, c arguments.ConcreteArgs, opts configure.Options) (JobResponse, error) {
 	if (c.Config == nil && c.Cleanup == nil) || c.NoAuth {
 		// Skip, either file no longer required or we in a no-auth mode. There is currently
 		// no identified use for this information outside of config_exec's authorization flow or
 		// re-validation during cleanup (accounting for a failed config).
-		return nil
+		return JobResponse{}, nil
 	}
 
 	file, found := os.LookupEnv(envkeys.JobResponse)
 	if !found {
-		return fmt.Errorf("no %s variable found, verify runner version 14.1+", envkeys.JobResponse)
+		return JobResponse{}, fmt.Errorf(
+			"no %s variable found, verify runner version 14.1+", envkeys.JobResponse,
+		)
 	}
 
 	resp, err := obtainResponse(file)
 	if err != nil {
-		return fmt.Errorf("identifying job response file: %w", err)
+		return resp, fmt.Errorf("identifying job response file: %w", err)
 	}
 
 	err = resp.secondaryVerification(req, opts)
@@ -69,7 +77,7 @@ func responseFlow(req RequiredEnv, c arguments.ConcreteArgs, opts configure.Opti
 		))
 	}
 
-	return err
+	return resp, err
 }
 
 func obtainResponse(file string) (resp JobResponse, err error) {
@@ -156,4 +164,19 @@ func (j JobResponse) checkServerURL(totalVars map[string]int, req RequiredEnv, o
 	}
 
 	return totalVars["CI_SERVER_URL"] > 1
+}
+
+// ExpandState utilizes select elements of the server's response payload to expand
+// the stateful variables during the config_exec stage.
+func (j JobResponse) ExpandState(state *StatefulEnv) {
+	state.RunnerTimeout = j.runnerTimeout()
+}
+
+func (j JobResponse) runnerTimeout() string {
+	if j.RunnerInfo.Timeout == 0 {
+		// A zero timeout is not expected by the server or supported by the server.
+		return defaultTimeout
+	}
+
+	return (time.Duration(j.RunnerInfo.Timeout) * time.Second).String()
 }

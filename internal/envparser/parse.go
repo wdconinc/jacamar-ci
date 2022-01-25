@@ -33,6 +33,7 @@ const (
 	// required. This should be observed, jobs without required variable(s) must fail.
 	RequiredKey     = "required"
 	regexpRunnerVer = `(\d+)\.(\d+)\.(\d+)[a-zA-Z0-9.\-&_]{0,10}`
+	defaultTimeout  = "60m"
 )
 
 // RequiredEnv identifies variables from the CustomEnv for easy retrieval. During configuration
@@ -66,6 +67,8 @@ type StatefulEnv struct {
 	SharedGroup string `key:"JACAMAR_CI_SHARED_GROUP" required:"false"`
 	// ProjectPath JWT.project_path - Optional
 	ProjectPath string `key:"JACAMAR_CI_PROJECT_PATH" required:"false"`
+	// RunnerTimeout maximum job timeout identified in job response - Required
+	RunnerTimeout string `key:"JACAMAR_CI_RUNNER_TIMEOUT" required:"true"`
 }
 
 // ExecutorEnv maintains a view of all environment variables that are necessary for the completion
@@ -74,6 +77,8 @@ type StatefulEnv struct {
 type ExecutorEnv struct {
 	RequiredEnv
 	StatefulEnv
+	// JobResponse is a selected sub-set of variables and only available during configuration actions.
+	JobResponse
 }
 
 // ExitCodes returns both the SYSTEM_FAILURE_EXIT_CODE (default: 2) and BUILD_FAILURE_EXIT_CODE
@@ -205,9 +210,11 @@ func Fetcher(
 		return
 	}
 
-	if err = responseFlow(je.RequiredEnv, c, opt); err != nil {
+	resp, err := responseFlow(je.RequiredEnv, c, opt)
+	if err != nil {
 		return
 	}
+	je.JobResponse = resp
 
 	if stateReq {
 		if err = KeyVarMapping(&je.StatefulEnv, env); err != nil {
@@ -215,7 +222,7 @@ func Fetcher(
 		}
 	}
 
-	return
+	return je, err
 }
 
 // envMap returns current OS Environment as a map of [key] = value pairs

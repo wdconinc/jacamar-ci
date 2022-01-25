@@ -8,12 +8,14 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/sirupsen/logrus"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
@@ -62,10 +64,23 @@ type AbstractCommander struct {
 	sigCtx    context.Context
 	cancelCtx context.CancelFunc
 	sysLog    *logrus.Entry
+	max       time.Duration
+	mutex     sync.Mutex
 }
 
 func (a *AbstractCommander) SigtermReceived() bool {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+
 	return a.TermCaptured
+}
+
+// CaptureSigterm update TermCaptured, indicating SIGTERM has been received.
+func (a *AbstractCommander) CaptureSigterm() {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+
+	a.TermCaptured = true
 }
 
 func (a *AbstractCommander) SignalContext() context.Context {
@@ -74,6 +89,9 @@ func (a *AbstractCommander) SignalContext() context.Context {
 
 // EnableNotifyTerm safely enables the use of SIGKILL.
 func (a *AbstractCommander) EnableNotifyTerm() {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+
 	a.NotifyTerm = true
 }
 
@@ -186,6 +204,7 @@ func NewAbsCmdr(
 	ctx context.Context,
 	gen configure.General,
 	msg logging.Messenger,
+	env envparser.ExecutorEnv,
 	sysLog *logrus.Entry,
 ) *AbstractCommander {
 	t, err := time.ParseDuration(gen.KillTimeout)
@@ -198,7 +217,7 @@ func NewAbsCmdr(
 		}
 	}
 
-	sigCtx, cancelCtx := context.WithCancel(ctx)
+	sigCtx, cancelCtx := context.WithTimeout(ctx, timeoutCtx(env.StatefulEnv.RunnerTimeout))
 
 	a := &AbstractCommander{
 		NotifyTerm:  false,
@@ -206,9 +225,18 @@ func NewAbsCmdr(
 		sigCtx:      sigCtx,
 		cancelCtx:   cancelCtx,
 		sysLog:      sysLog,
+		max:         timeoutCtx(env.StatefulEnv.RunnerTimeout),
 	}
 
 	go a.MonitorSignal()
 
 	return a
+}
+
+func timeoutCtx(t string) time.Duration {
+	dur, err := time.ParseDuration(t)
+	if err != nil {
+		dur = 60 * time.Second
+	}
+	return dur
 }

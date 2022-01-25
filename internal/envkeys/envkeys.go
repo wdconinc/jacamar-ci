@@ -23,6 +23,8 @@ const (
 	CustomBuildsDir = "CUSTOM_CI_BUILDS_DIR"
 	// CopySchedulerLogs key for user proposed location to copy batch scheduling related logs.
 	CopySchedulerLogs = "COPY_SCHEDULER_LOGS"
+	// RunnerTimeout key for stateful runner timeout, string duration.
+	RunnerTimeout = StatefulEnvPrefix + "RUNNER_TIMEOUT"
 
 	CIJobJWT    = "CI_JOB_JWT"
 	CIRunnerVer = "CI_RUNNER_VERSION"

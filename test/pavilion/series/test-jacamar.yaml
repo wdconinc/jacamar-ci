@@ -37,6 +37,7 @@ series:
       - jacamar.run-fail-script
       - jacamar.run-background-script
       - jacamar.run-none-downscope
+      - jacamar.run-context-timeout
 
   jacamar-cleanup-exec:
     depends_on: ['jacamar-run-exec']

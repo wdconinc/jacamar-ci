@@ -9,6 +9,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
@@ -29,14 +30,14 @@ func TestFactory_CreateStdShell(t *testing.T) {
 	)
 
 	bash := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		cmd: nil,
 	}
 	bash.build("/bin/bash")
 
 	tests := map[string]downTests{
 		"valid standard bash command generated": {
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, testSysLog),
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 			auth:    mockAuthWorkingID(ctrl),
 			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
