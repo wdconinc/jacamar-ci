@@ -2,10 +2,10 @@ package errorhandling
 
 import (
 	"errors"
-	"testing"
-
+	"fmt"
 	"github.com/golang/mock/gomock"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"testing"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -55,12 +55,40 @@ func TestMessageErr(t *testing.T) {
 			e:   NewAuthError(errors.New("auth error")),
 			msg: mockStderr(ctrl, stderrPrefix, usrAuthorization+usrPostfix),
 		},
+		"new user error nested in obfuscated auth error config stage": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			e:   NewAuthError(fmt.Errorf("hidden error: %w", NewUserError(errors.New("user auth error")))),
+			msg: mockStderr(ctrl, stderrPrefix, "user auth error"),
+		},
+		"new user error nested in obfuscated auth error cleanup stage": {
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{},
+			},
+			e:   NewAuthError(fmt.Errorf("hidden error: %w", NewUserError(errors.New("user auth error")))),
+			msg: mockStderr(ctrl, stderrPrefix, "hidden error: user auth error"+cleanCtx),
+		},
+		"new user error very-nested in obfuscated auth error config stage": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			e:   NewAuthError(fmt.Errorf("yet another: %w", fmt.Errorf("another hidden: %w", fmt.Errorf("hidden error: %w", NewUserError(errors.New("user auth error")))))),
+			msg: mockStderr(ctrl, stderrPrefix, "user auth error"),
+		},
 		"obfuscated run mechanism error run stage": {
 			c: arguments.ConcreteArgs{
 				Run: &arguments.RunCmd{},
 			},
 			e:   NewRunMechanismError(errors.New("run error")),
 			msg: mockWarn(ctrl, stderrPrefix, usrRunMechanism+usrPostfix),
+		},
+		"obfuscated new user error run stage": {
+			c: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{},
+			},
+			e:   NewUserError(errors.New("run error")),
+			msg: mockWarn(ctrl, stderrPrefix, "run error"),
 		},
 		"un-obfuscated job context error cleanup stage": {
 			c: arguments.ConcreteArgs{
@@ -133,6 +161,29 @@ func TestIsObfuscatedErr(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			if got := IsObfuscatedErr(tt.e, &tmpErr); got != tt.want {
 				t.Errorf("IsObfuscatedErr() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestIsUserSafeErr(t *testing.T) {
+	tests := map[string]struct {
+		e    error
+		want bool
+	}{
+		"base error": {
+			e:    errors.New("test"),
+			want: false,
+		},
+		"user error": {
+			e:    NewUserError(errors.New("authorization")),
+			want: true,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if got := IsUserSafeErr(tt.e); got != tt.want {
+				t.Errorf("IsUserSafeErr() = %v, want %v", got, tt.want)
 			}
 		})
 	}

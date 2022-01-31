@@ -1,4 +1,6 @@
 RPMBUILD_DIR ?= "${HOME}"
+CAPABILITIES_USER ?= "gitlab-runner"
+
 ci_dir="/builds/ecp-ci/jacamar-ci"
 
 .PHONY: release
@@ -10,7 +12,7 @@ release: #P Generate release RPM directory/tar locally.
 .PHONY: release-caps
 release-caps: #P Generate release RPM directory/tar locally for official runner deployments with capabilities.
 	$(MAKE) rpmdev-setup
-	VERSION=${VERSION} RPMBUILD_DIR=${RPMBUILD_DIR} \
+	VERSION=${VERSION} RPMBUILD_DIR=${RPMBUILD_DIR} CAPABILITIES_USER=${CAPABILITIES_USER} \
 		bash ./test/scripts/package/rpm-caps.bash
 
 .PHONY: rpmdev-setup
@@ -18,10 +20,6 @@ rpmdev-setup:
 	$(MAKE) clean
 	mkdir -p ${RPMBUILD_DIR}/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
 	mkdir -p ${CI_PROJECT_DIR}/rpms
-
-.PHONY: spack-ci
-spack-ci: #P Test Spack packages during CI workflow only.
-	@bash ./test/scripts/package/spack-ci.bash
 
 .PHONY: rpm-container
 rpm-container: #P Generate RPM directory/tar via a container.
@@ -31,6 +29,7 @@ rpm-container: #P Generate RPM directory/tar via a container.
 		-v "${CI_PROJECT_DIR}:${ci_dir}:z" \
 		-e "CI_PROJECT_DIR=${ci_dir}" \
 		-e "CI_PROJECT_NAME=${CI_PROJECT_NAME}" \
+		-e "VERSION=${VERSION}" \
 		-w ${ci_dir} \
 		-t ${BUILD_IMG} \
 		bash -c "make release"
@@ -44,22 +43,11 @@ rpm-caps-container: #P Generate RPM directory/tar via a container for official r
 		-e "CI_PROJECT_DIR=${ci_dir}" \
 		-e "CI_PROJECT_NAME=${CI_PROJECT_NAME}" \
 		-e "JACAMAR_CI_RPM_SPEC=${JACAMAR_CI_RPM_SPEC}" \
+		-e "CAPABILITIES_USER=${CAPABILITIES_USER}" \
+		-e "VERSION=${VERSION}" \
 		-w ${ci_dir} \
 		-t ${BUILD_IMG} \
 		bash -c "make release-caps"
-
-.PHONY: spack-container
-spack-container: #P Test Spack packages in a container.
-	@echo "Running Spack builds in ${CONTAINER_RUNTIME}"
-	${CONTAINER_RUNTIME} run \
-		--rm \
-		-v "${CI_PROJECT_DIR}:/builds/ecp-ci/jacamar-ci:z" \
-		-e "CI_PROJECT_DIR=/builds/ecp-ci/jacamar-ci" \
-		-e "CI_PROJECT_NAME=${CI_PROJECT_NAME}" \
-		-e "JACAMAR_CI_RPM_SPEC=${JACAMAR_CI_RPM_SPEC}" \
-		-w /builds/ecp-ci/jacamar-ci \
-		-t ${GO_IMG} \
-		bash -c "make spack-ci"
 
 ############################################################
 # Keep Docker commands to support backwards compatability. #

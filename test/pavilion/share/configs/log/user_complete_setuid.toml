@@ -1,0 +1,12 @@
+[general]
+executor = "shell"
+data_dir = "/logging/tests"
+kill_timeout = "5s"
+
+[auth]
+downscope = "setuid"
+max_env_chars = 5000
+
+[auth.logging]
+enabled = true
+log_level = "debug"

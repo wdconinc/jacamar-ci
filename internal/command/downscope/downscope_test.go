@@ -3,6 +3,7 @@ package downscope
 import (
 	"context"
 	"io/ioutil"
+	"os/exec"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -13,6 +14,8 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -26,6 +29,8 @@ type downTests struct {
 	cfg     configure.Configurer
 	absCmdr *command.AbstractCommander
 	auth    *mock_authuser.MockAuthorized
+
+	mockSignalsAllowed func() bool
 
 	assertError  func(*testing.T, error)
 	assertShell  func(*testing.T, *shell)
@@ -41,12 +46,10 @@ func init() {
 	testSysLog = logrus.NewEntry(ll)
 }
 
-func mockGenConfig(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
+func mockGenConfig(ctrl *gomock.Controller, auth configure.Auth, gen configure.General) *mock_configure.MockConfigurer {
 	m := mock_configure.NewMockConfigurer(ctrl)
-	m.EXPECT().General().Return(configure.General{
-		KillTimeout: "5s",
-	}).AnyTimes()
-	m.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
+	m.EXPECT().General().Return(gen).AnyTimes()
+	m.EXPECT().Auth().Return(auth).AnyTimes()
 	return m
 }
 
@@ -68,16 +71,22 @@ func Test_shell_PipeOutput(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_logging.NewMockMessenger(ctrl)
-	cfg := mockGenConfig(ctrl)
+	cfg := mockGenConfig(
+		ctrl,
+		configure.Auth{},
+		configure.General{
+			KillTimeout: "5s",
+		},
+	)
 
 	bash := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		cmd: nil,
 	}
 	bash.build("/bin/bash")
 
 	pty := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		cmd: nil,
 		pty: true,
 	}
@@ -124,16 +133,22 @@ func Test_shell_ReturnOutput(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_logging.NewMockMessenger(ctrl)
-	cfg := mockGenConfig(ctrl)
+	cfg := mockGenConfig(
+		ctrl,
+		configure.Auth{},
+		configure.General{
+			KillTimeout: "5s",
+		},
+	)
 
 	bash := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		cmd: nil,
 	}
 	bash.build("/bin/bash")
 
 	pty := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		cmd: nil,
 		pty: true,
 	}
@@ -186,59 +201,22 @@ func Test_shell_ReturnOutput(t *testing.T) {
 	}
 }
 
-func TestFactory_CreateStdShell(t *testing.T) {
-	ctx := context.TODO() // Not utilized in tests.
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	m := mock_logging.NewMockMessenger(ctrl)
-	cfg := mockGenConfig(ctrl)
-	cfg.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
-
-	bash := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
-		cmd: nil,
-	}
-	bash.build("/bin/bash")
-
-	tests := map[string]downTests{
-		"valid standard bash command generated": {
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m),
-			auth:    mockAuthWorkingID(ctrl),
-			cfg:     cfg,
-			assertShell: func(t *testing.T, s *shell) {
-				assert.NotNil(t, s.cmd)
-				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", s.cmd.Path)
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			f := Factory{
-				AbsCmdr:  tt.absCmdr,
-				AuthUser: tt.auth,
-				Cfg:      tt.cfg,
-			}
-			s := f.CreateStdShell()
-
-			if tt.assertShell != nil {
-				tt.assertShell(t, s)
-			}
-		})
-	}
-}
-
 func Test_MiscInterface(t *testing.T) {
 	ctx := context.TODO() // Not utilized in tests.
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	m := mock_logging.NewMockMessenger(ctrl)
-	cfg := mockGenConfig(ctrl)
+	cfg := mockGenConfig(
+		ctrl,
+		configure.Auth{},
+		configure.General{
+			KillTimeout: "5s",
+		},
+	)
 
 	s := &shell{
-		abs: command.NewAbsCmdr(ctx, cfg.General(), m),
+		abs: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		cmd: nil,
 	}
 	s.build("/usr/bin/env", "-i", "--login")
@@ -269,6 +247,11 @@ func Test_MiscInterface(t *testing.T) {
 		s.ModifyCmd("date")
 		assert.NotNil(t, s.cmd)
 		assert.Equal(t, got, s.cmd)
+	})
+	t.Run("successful command, no output", func(t *testing.T) {
+		cmd := exec.Command("date")
+		err := runSuppressOutput(cmd)
+		assert.NoError(t, err)
 	})
 }
 
@@ -322,6 +305,65 @@ func TestFactory_identifyWorkDir(t *testing.T) {
 			if tt.assertString != nil {
 				tt.assertString(t, got)
 			}
+		})
+	}
+}
+
+func Test_safeEnv(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_authuser.NewMockAuthorized(ctrl)
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		Username: "user",
+		HomeDir:  "/home/user",
+	}).AnyTimes()
+
+	tests := map[string]struct {
+		cfg       configure.Auth
+		auth      *mock_authuser.MockAuthorized
+		targetEnv map[string]string
+		assertEnv func(*testing.T, []string)
+	}{
+		"standard \"safe\" environment": {
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + "A":          "foo",
+				envkeys.StatefulEnvPrefix + "B":      "bar",
+				envkeys.UserEnvPrefix + "CI_JOB_JWT": "T0k3n",
+			},
+			auth: m,
+			assertEnv: func(t *testing.T, e []string) {
+				assert.Contains(t, e, "HOME=/home/user")
+				assert.Contains(t, e, envkeys.UserEnvPrefix+"A"+"=foo")
+				assert.Contains(t, e, envkeys.StatefulEnvPrefix+"B"+"=bar")
+				assert.Contains(t, e, "PATH=/usr/bin:/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin")
+				assert.NotContains(t, e, "Tok3n")
+			},
+		},
+		"included downscope_env configuration": {
+			targetEnv: map[string]string{},
+			auth:      m,
+			cfg: configure.Auth{
+				DownscopeEnv: []string{
+					"HELLO=WORLD",
+					"TESTING=123",
+				},
+			},
+			assertEnv: func(t *testing.T, e []string) {
+				assert.Contains(t, e, "HOME=/home/user")
+				assert.Contains(t, e, "HELLO=WORLD")
+				assert.Contains(t, e, "TESTING=123")
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			for key, value := range tt.targetEnv {
+				t.Setenv(key, value)
+			}
+
+			got := safeEnv(tt.auth, tt.cfg)
+			tt.assertEnv(t, got)
 		})
 	}
 }

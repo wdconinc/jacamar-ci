@@ -1,11 +1,12 @@
 // Package arguments manages the command line subcommands and shared arguments
 // for the Jacamar CI applications. This structure is to support the multi-application
-// requirements along with some aspects of the go-args library currently being used.
+// requirements and custom executor defined interactions.
 package arguments
 
 // ConfigCmd define the arguments for config_exec stage.
 type ConfigCmd struct {
-	Configuration string `arg:"required" help:"Target configuration for the runner, expected full path to TOML compliant file."`
+	// Configuration for the runner, expected TOML file or environment key.
+	Configuration string
 }
 
 // PrepareCmd defines the arguments for the prepare_exec stage.
@@ -13,32 +14,34 @@ type PrepareCmd struct{}
 
 // RunCmd defines the arguments for the run_exec stage.
 type RunCmd struct {
-	Script string `arg:"positional" help:"The path to the script that GitLab Runner creates for the Custom executor to run."`
-	Stage  string `arg:"positional" help:"Name of the stage."`
+	// Script that the runner generates or environment key.
+	Script string
+	// Stage within run_exec.
+	Stage string
 }
 
 // CleanupCmd defines the arguments for the cleanup_exec stage.
 type CleanupCmd struct {
-	Configuration string `arg:"required" help:"Target configuration for the runner, expected full path to TOML compliant file."`
+	// Configuration for the runner, expected TOML file or environment key.
+	Configuration string
 }
 
-// TranslateCmd defines arguments for the utils package support for TOML translation.
-type TranslateCmd struct {
-	Source string `arg:"positional" help:"The GitLab configuration TOML you wish to translate (default: /etc/gitlab-runner/config.toml)." default:"/etc/gitlab-runner/config.toml"`
-	Target string `arg:"positional" help:"Optional target file for the newly generated Jacamar configuration file, default to current working directory when not provided."`
+// SignalCmd defined the arguments for Jacamar application wrapper around
+// a Linux kill(2) system call.
+type SignalCmd struct {
+	Signal string
+	PID    string
 }
 
 // ConcreteArgs organizes all supported subcommands.
 type ConcreteArgs struct {
-	Config    *ConfigCmd
-	Prepare   *PrepareCmd
-	Run       *RunCmd
-	Cleanup   *CleanupCmd
-	Translate *TranslateCmd
-	// UnobfuscatedError removes the default obfuscation from all authorization level errors.
+	Config  *ConfigCmd
+	Prepare *PrepareCmd
+	Run     *RunCmd
+	Cleanup *CleanupCmd
+	Signal  *SignalCmd
+	// UnobfuscatedError removes the default obfuscation from all errors.
 	UnobfuscatedError bool
-	// NoAuth skip all authorization level functionality (controlled via the [auth] table in
-	// configuration). This is only advised if either downscoping has already occurred or jobs
-	// are meant to execute under the runner user.
+	// NoAuth skip all authorization level functionality.
 	NoAuth bool
 }

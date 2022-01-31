@@ -8,10 +8,14 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync"
 	"time"
+
+	"github.com/sirupsen/logrus"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
@@ -31,14 +35,14 @@ type Commander interface {
 	// on the underlying base/environment layer to avoid execution on such resources.
 	PipeOutput(stdin string) error
 	// ReturnOutput executes the provided stdin. All output from the command is returned
-	// as a string. Bypasses the runner command and instead rely solely on the its
+	// as a string. Bypasses the runner command and instead rely solely on the
 	// underlying base/environment layer to avoid execution on such resources.
 	ReturnOutput(stdin string) (string, error)
 	// CommandDir changes the directory where command will be executed.
 	CommandDir(dir string)
 	// SigtermReceived returns a boolean based upon if SIGTERM has been captured.
 	SigtermReceived() bool
-	// RequestContext returns the commander context, used to identify if a SIGTERM has been captured
+	// RequestContext returns the commander context, used to identify if SIGTERM has been captured
 	// and Jacamar must being a graceful shutdown process.
 	RequestContext() context.Context
 	// AppendEnv appends the provided slice to the command's environment.
@@ -59,10 +63,24 @@ type AbstractCommander struct {
 
 	sigCtx    context.Context
 	cancelCtx context.CancelFunc
+	sysLog    *logrus.Entry
+	max       time.Duration
+	mutex     sync.Mutex
 }
 
 func (a *AbstractCommander) SigtermReceived() bool {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+
 	return a.TermCaptured
+}
+
+// CaptureSigterm update TermCaptured, indicating SIGTERM has been received.
+func (a *AbstractCommander) CaptureSigterm() {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+
+	a.TermCaptured = true
 }
 
 func (a *AbstractCommander) SignalContext() context.Context {
@@ -71,12 +89,15 @@ func (a *AbstractCommander) SignalContext() context.Context {
 
 // EnableNotifyTerm safely enables the use of SIGKILL.
 func (a *AbstractCommander) EnableNotifyTerm() {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+
 	a.NotifyTerm = true
 }
 
 // CloneCmd clones all values from the source exec.Cmd struct to the
 // provided destination.
-func (a *AbstractCommander) CloneCmd(src, dest *exec.Cmd) {
+func CloneCmd(src, dest *exec.Cmd) {
 	if src == nil || dest == nil {
 		// Lets avoid a panic.
 		return
@@ -106,7 +127,7 @@ func NoOutputCmd(command string, arg ...string) {
 
 // RunCmd runs the provided exec.Cmd and integrates monitoring for SIGTERM into waiting for
 // any spawned processes to complete.
-func (a *AbstractCommander) RunCmd(cmd *exec.Cmd) (err error) {
+func (a *AbstractCommander) RunCmd(cmd *exec.Cmd, sig Signaler) (err error) {
 	err = cmd.Start()
 	if err != nil {
 		return err
@@ -115,7 +136,7 @@ func (a *AbstractCommander) RunCmd(cmd *exec.Cmd) (err error) {
 	cmdErr := make(chan error, 1)
 	defer close(cmdErr)
 
-	go a.MonitorTermination(cmd, cmdErr)
+	go a.MonitorTermination(cmd, cmdErr, sig)
 
 	err = cmd.Wait()
 	cmdErr <- err
@@ -170,6 +191,8 @@ func JacamarCmd(auth configure.Auth, c arguments.ConcreteArgs) (string, []string
 		args = []string{"--no-auth", "run", "env-script", c.Run.Stage}
 	case c.Cleanup != nil:
 		args = []string{"--no-auth", "cleanup", "--configuration", c.Cleanup.Configuration}
+	case c.Signal != nil:
+		args = []string{"--no-auth", "signal", c.Signal.Signal, c.Signal.PID}
 	}
 
 	return cmd.String(), args
@@ -181,6 +204,8 @@ func NewAbsCmdr(
 	ctx context.Context,
 	gen configure.General,
 	msg logging.Messenger,
+	env envparser.ExecutorEnv,
+	sysLog *logrus.Entry,
 ) *AbstractCommander {
 	t, err := time.ParseDuration(gen.KillTimeout)
 	if err != nil {
@@ -192,16 +217,26 @@ func NewAbsCmdr(
 		}
 	}
 
-	sigCtx, cancelCtx := context.WithCancel(ctx)
+	sigCtx, cancelCtx := context.WithTimeout(ctx, timeoutCtx(env.StatefulEnv.RunnerTimeout))
 
 	a := &AbstractCommander{
 		NotifyTerm:  false,
 		KillTimeout: t,
 		sigCtx:      sigCtx,
 		cancelCtx:   cancelCtx,
+		sysLog:      sysLog,
+		max:         timeoutCtx(env.StatefulEnv.RunnerTimeout),
 	}
 
 	go a.MonitorSignal()
 
 	return a
+}
+
+func timeoutCtx(t string) time.Duration {
+	dur, err := time.ParseDuration(t)
+	if err != nil {
+		dur = 60 * time.Second
+	}
+	return dur
 }

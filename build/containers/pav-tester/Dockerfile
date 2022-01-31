@@ -20,6 +20,7 @@ RUN apt-get update \
         libcap2-bin \
         libseccomp-dev \
         make \
+        pkg-config \
         procps \
         sudo \
         rsync \
@@ -37,7 +38,7 @@ RUN apt-get update \
         && mv RELEASE.txt /usr/local/ \
     && cd .. \
     && rm -rf pavilion2 \
-    && pip install pyyaml flask
+    && pip install pyyaml flask pyjwt[crypto]
 
 ARG GO_VERSION
 ARG GO_ARCH

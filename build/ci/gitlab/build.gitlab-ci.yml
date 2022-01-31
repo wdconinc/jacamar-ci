@@ -1,12 +1,22 @@
-binaries-x86_64:
+.build-jobs:
   extends:
     - .build-stage
-    - .centos7-go
-  script:
-    - make version
-    - make build
   artifacts:
+    name: "$CI_JOB_NAME"
     paths:
       - binaries/
     expire_in: 1 day
+  script:
+    - make version
+    - make build
   timeout: 5m
+
+binaries-x86_64:
+  extends:
+    - .build-jobs
+    - .centos7-go
+
+binaries-opensuse:
+  extends:
+    - .build-jobs
+    - .opensuse-go

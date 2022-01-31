@@ -1,0 +1,101 @@
+series:
+  auth-basic-tests:
+    tests:
+      - shared.jacamar-version
+      - shared.auth-version
+      - shared.local-jwks
+      - shared.root-log-prepare
+      - auth.federation-test-prep
+
+  auth-config-exec:
+    depends_on: ['auth-basic-tests']
+    depends_pass: False
+    tests:
+      - auth.config-setuid-valid
+      - auth.config-dir-valid
+      - auth.config-not-found-obfuscated
+      - auth.config-not-found-unobfuscated
+      - auth.config-user-blocklist
+      - auth.config-group-blocklist
+      - auth.config-pipeline-source-allowlist
+      - auth.config-federation-username
+      - auth.config-blocklist-unobfuscated
+      - auth.config-miss-downscope
+      - auth.config-user-root
+      - auth.config-complete-authflow
+      - auth.config-valid-runas
+      - auth.config-valid-federation
+      - auth.config-multi-echo-runas
+      - auth.config-failed-jwt
+      - auth.config-root-dir-creation
+      - auth.config-runas-datadir
+      - auth.config-server-response-invalid
+      - auth.config-runner-version-error
+      - auth.config-custom-builds-vars
+
+  auth-prepare-exec:
+    depends_on: ['auth-config-exec']
+    depends_pass: False
+    tests:
+      - auth.prepare-no-state
+      - auth.prepare-setuid-valid
+      - auth.prepare-root-creation
+      - auth.prepare-verify-uid-gid
+      - auth.prepare-failed-jwt
+      - auth.prepare-incorrect-env-cfg
+
+  auth-run-exec:
+    depends_on: ['auth-prepare-exec']
+    depends_pass: False
+    tests:
+      - auth.run-setuid-valid
+      - auth.run-background-script
+      - auth.run-root-creation
+      - auth.run-check-groups
+      - auth.run-setgid-script
+      - auth.run-setgid-directory
+      - auth.run-verify-egid-noseccomp
+      - auth.run-failed-jwt
+
+  auth-cleanup-exec:
+    depends_on: ['auth-run-exec']
+    depends_pass: False
+    tests:
+      - auth.cleanup-blocklist-user
+      - auth.cleanup-blocklist-group
+      - auth.cleanup-user-root
+      - auth.cleanup-setuid-valid
+      - auth.cleanup-always-exit0
+      - auth.cleanup-fail-federation
+      - auth.cleanup-fail-runas
+      - auth.cleanup-miss-downscope
+      - auth.cleanup-bad-runas-checksum
+      - auth.cleanup-valid-federation
+      - auth.cleanup-failed-jwt
+      - auth.cleanup-server-response-invalid
+
+  auth-scope-verify:
+    depends_on: ['auth-cleanup-exec']
+    depends_pass: False
+    tests:
+      - auth.scope-preapre
+      - auth.scope-run-prepare_script
+      - auth.scope-run-get_sources
+      - auth.scope-run-restore_cache
+      - auth.scope-run-download_artifacts
+      - auth.scope-run-step_script
+      - auth.scope-run-after_script
+      - auth.scope-run-archive_cache
+      - auth.scope-run-upload_artifacts_on_success
+      - auth.scope-run-cleanup_file_variables
+      - auth.scope-cleanup
+
+  auth-signal:
+    depends_on: ['auth-scope-verify']
+    depends_pass: False
+    tests:
+      - auth.run-sigterm
+
+ordered: True
+simultaneous: 2
+restart: False

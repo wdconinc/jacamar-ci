@@ -3,6 +3,7 @@ package downscope
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"log"
 	"os"
@@ -13,15 +14,38 @@ import (
 	"syscall"
 
 	"github.com/sirupsen/logrus"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
+
+var (
+	// signalsAllowed identify if traditional kill(2) signals can be used
+	// with setuid or if wrapper required.
+	signalsAllowed func() bool
+)
+
+func init() {
+	signalsAllowed = verifycaps.SignalAllowed
+}
+
+// Factory is used to defined requirements and interface to all related methods.
+type Factory struct {
+	AbsCmdr  *command.AbstractCommander
+	SysLog   *logrus.Entry
+	Cfg      configure.Configurer
+	AuthUser authuser.Authorized
+	Concrete arguments.ConcreteArgs
+}
 
 type shell struct {
 	abs   *command.AbstractCommander
+	sig   command.Signaler
 	cmd   *exec.Cmd
 	pty   bool
 	mutex sync.Mutex
@@ -37,7 +61,7 @@ func (s *shell) PipeOutput(stdin string) error {
 		s.prepStdin(stdin, cmd)
 	}
 
-	return s.abs.RunCmd(cmd)
+	return s.abs.RunCmd(cmd, s.sig)
 }
 
 func (s *shell) ReturnOutput(stdin string) (string, error) {
@@ -50,7 +74,7 @@ func (s *shell) ReturnOutput(stdin string) (string, error) {
 		s.prepStdin(stdin, cmd)
 	}
 
-	err := s.abs.RunCmd(cmd)
+	err := s.abs.RunCmd(cmd, s.sig)
 
 	var sb strings.Builder
 	sb.Write(b.Bytes())
@@ -85,7 +109,7 @@ func (s *shell) CopiedCmd() *exec.Cmd {
 	defer s.mutex.Unlock()
 
 	cmd := &exec.Cmd{}
-	s.abs.CloneCmd(s.cmd, cmd)
+	command.CloneCmd(s.cmd, cmd)
 
 	return cmd
 }
@@ -124,30 +148,44 @@ func (f Factory) identifyWorkDir() string {
 	return filepath.Dir(path)
 }
 
-// Factory is used to defined requirements and interface to all related methods.
-type Factory struct {
-	AbsCmdr  *command.AbstractCommander
-	SysLog   *logrus.Entry
-	Cfg      configure.Configurer
-	AuthUser authuser.Authorized
-	Concrete arguments.ConcreteArgs
-}
-
-// CreateStdShell generates a shell that is targeted at authorization level command execution.
-// Upon successful creation a command ($ bash) will be defined for future runs, via
-// stdin. No setuid (or similar) mechanism are enabled and the current environment is
-// replicated in the command. It is expected that this is used as part of a Jacamar-Auth
-// application with no downscoping specified.
-func (f Factory) CreateStdShell() *shell {
-	s := &shell{
-		abs: f.AbsCmdr,
-		cmd: nil,
+// safeEnv generate a safe exec.Command environment for any downscoping by
+// limiting scope to a select number of predefined variables and plausible
+// CUSTOM_ENV_ and JACAMAR_CI_ ones.
+func safeEnv(au authuser.Authorized, cfg configure.Auth) []string {
+	var safe []string
+	for _, e := range os.Environ() {
+		if envparser.SupportedPrefix(e) {
+			safe = append(safe, e)
+		}
 	}
 
-	name, args := command.JacamarCmd(f.Cfg.Auth(), f.Concrete)
-	s.build(name, args...)
-	s.cmd.Env = os.Environ()
-	s.CommandDir(f.identifyWorkDir())
+	name := au.CIUser().Username
+	sys, build := envparser.ExitCodes()
 
-	return s
+	safe = append(safe, []string{
+		fmt.Sprintf("%s=%d", envkeys.SysExitCode, sys),
+		fmt.Sprintf("%s=%d", envkeys.BuildExitCode, build),
+		fmt.Sprintf("USER=%s", name),
+		fmt.Sprintf("LOGNAME=%s", name),
+		fmt.Sprintf("HOME=%s", au.CIUser().HomeDir),
+		"PATH=/usr/bin:/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin",
+	}...)
+
+	return append(safe, cfg.DownscopeEnv...)
+}
+
+// runSuppressOutput run the provided command with all stdout/stderr discarded.
+// This is used in cases where output would be ignored by the runner
+// (e.g., during job termination).
+func runSuppressOutput(cmd *exec.Cmd) (err error) {
+	cmd.Stdout = io.Discard
+	cmd.Stderr = io.Discard
+	cmd.Stdin = nil
+
+	err = cmd.Start()
+	if err == nil {
+		err = cmd.Wait()
+	}
+
+	return
 }

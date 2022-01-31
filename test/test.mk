@@ -21,9 +21,20 @@ test-security: #T Go security check (requires: https://github.com/securego/gosec
 	gosec --version
 	gosec -exclude-dir=tools -exclude-dir=test  -exclude-dir=build ./...
 
+.PHONY: check-mod
+check-mod: #T Check if modifications to go.sum required during CI/CD.
+	${GOCMD} mod tidy
+	git diff --exit-code -- go.sum
+
 .PHONY: coverage
 coverage: #M Analyze Go coverage profile.
 	${GOCMD} tool cover -func=${COVER_REPORT}
+
+TARGET_JOB_ID ?= ""
+
+.PHONY: buildtest-nersc
+buildtest-nersc:
+	@bash ./test/buildtest/nersc/run.bash ${TARGET_JOB_ID}
 
 ############################################################
 # Keep Docker commands to support backwards compatability. #

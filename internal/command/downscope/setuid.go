@@ -1,23 +1,25 @@
 package downscope
 
 import (
-	"fmt"
-	"os"
+	"os/exec"
+	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 
+	"github.com/sirupsen/logrus"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
-// CreateSetuidShell generates a setuid enabled shell targeting the authorized user.
-// Upon successful creation a command ($ bash) will be defined for future
-// runs, via stdin. Runs are always presented with a controlled command environment. Only
-// custom executor defined variables (e.g. CUSTOM_ENV_) will be replicated. It is
-// expected that this is used as part of a Jacamar-Auth application when downscoping is specified.
+// CreateSetuidShell generates a setuid enabled userspace command that uses the authorized
+// user to execute the jacamar application (e.g., /opt/jacamar/bin/jacamar --no-auth ...).
+// All commands executed through this interface will be through the user scoped jacamar
+// application with a strictly controlled environment. It is expected that this is invoked
+// and utilized as part of a jacamar-auth application when the "setuid" downscope is specified.
 func (f Factory) CreateSetuidShell() *shell {
 	s := &shell{
 		abs: f.AbsCmdr,
@@ -27,11 +29,12 @@ func (f Factory) CreateSetuidShell() *shell {
 	name, args := command.JacamarCmd(f.Cfg.Auth(), f.Concrete)
 	s.build(name, args...)
 
-	usrCtx := f.AuthUser.CIUser()
-
-	s.targetValidUser(usrCtx)
+	s.targetValidUser(f.AuthUser.CIUser())
 	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth())
 	s.CommandDir(f.identifyWorkDir())
+
+	// Build signal interface using current command as a base.
+	s.sig = f.createSetuidSignals(s.CopiedCmd())
 
 	f.SysLog.Info("setuid command target account: ", f.AuthUser.CIUser().Username)
 	f.SysLog.Debug("downscope command generated: ", strings.Join(s.cmd.Args, " "))
@@ -48,25 +51,59 @@ func (s *shell) targetValidUser(usrCtx authuser.UserContext) {
 	}
 }
 
-func safeEnv(au authuser.Authorized, cfg configure.Auth) []string {
-	var safe []string
-	for _, e := range os.Environ() {
-		if envparser.SupportedPrefix(e) {
-			safe = append(safe, e)
+func (f Factory) createSetuidSignals(baseCmd *exec.Cmd) command.Signaler {
+	if signalsAllowed() {
+		return command.SystemSignals{
+			OptionalLog: f.SysLog,
 		}
 	}
 
-	name := au.CIUser().Username
-	sys, build := envparser.ExitCodes()
+	return &setuidSignals{
+		baseCmd: baseCmd,
+		sysLog:  f.SysLog,
+		auth:    f.Cfg.Auth(),
+	}
+}
 
-	safe = append(safe, []string{
-		fmt.Sprintf("%s=%d", envkeys.SysExitCode, sys),
-		fmt.Sprintf("%s=%d", envkeys.BuildExitCode, build),
-		fmt.Sprintf("USER=%s", name),
-		fmt.Sprintf("LOGNAME=%s", name),
-		fmt.Sprintf("HOME=%s", au.CIUser().HomeDir),
-		"PATH=/usr/bin:/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin",
-	}...)
+type setuidSignals struct {
+	// baseCmd expected duplicate of validate setuid downscope command that
+	// can be modified as required to account for signal requirements.
+	baseCmd *exec.Cmd
+	sysLog  *logrus.Entry
+	auth    configure.Auth
+	mutex   sync.Mutex
+}
 
-	return append(safe, cfg.DownscopeEnv...)
+func (sys *setuidSignals) SIGTERM(pid int) error {
+	return sys.execSignal("SIGTERM", strconv.Itoa(pid))
+}
+
+func (sys *setuidSignals) SIGKILL(pid int) error {
+	return sys.execSignal("SIGKILL", strconv.Itoa(pid))
+}
+
+func (sys *setuidSignals) execSignal(signal, pid string) error {
+	sys.mutex.Lock()
+	// Avoid attempting to create cmd or send signal while waiting
+	// on a similarly existing command to finish.
+	defer sys.mutex.Unlock()
+
+	cmd := &exec.Cmd{}
+	command.CloneCmd(sys.baseCmd, cmd)
+
+	name, args := command.JacamarCmd(sys.auth, arguments.ConcreteArgs{
+		Signal: &arguments.SignalCmd{
+			Signal: signal,
+			PID:    pid,
+		},
+	})
+	modifySetuid(cmd, name, args)
+	sys.sysLog.Debugf("prepared setuid signal cmd: %v", cmd)
+
+	return runSuppressOutput(cmd)
+}
+
+func modifySetuid(cmd *exec.Cmd, name string, args []string) {
+	cmd.Path = name
+	cmd.Args = append([]string{name}, args...)
 }

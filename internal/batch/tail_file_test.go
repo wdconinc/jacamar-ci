@@ -15,6 +15,7 @@ import (
 )
 
 const (
+	one    = 1 * time.Second
 	two    = 2 * time.Second
 	ten    = 10 * time.Second
 	twelve = 12 * time.Second
@@ -154,17 +155,31 @@ func Test_waitFile(t *testing.T) {
 }
 
 func Test_watch(t *testing.T) {
+	// limit interval to seep up tests
+	checkInterval = one
+
 	f1, _ := ioutil.TempFile(t.TempDir(), "watch")
 	f2, _ := ioutil.TempFile(t.TempDir(), "watch")
+	f3, _ := ioutil.TempFile(t.TempDir(), "watch")
 
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	noFile := mock_logging.NewMockMessenger(ctrl)
 	noFile.EXPECT().Warn("open /random/file/123.txt: no such file or directory").AnyTimes()
+
 	helloWorld := mock_logging.NewMockMessenger(ctrl)
 	helloWorld.EXPECT().Stdout("Hello").Times(1)
 	helloWorld.EXPECT().Stdout("World!").Times(1)
+
+	countFile := mock_logging.NewMockMessenger(ctrl)
+	countFile.EXPECT().Stdout("1").Times(1)
+	countFile.EXPECT().Stdout("2").Times(1)
+	countFile.EXPECT().Stdout("3").Times(1)
+	countFile.EXPECT().Stdout("4").Times(1)
+
+	warnAny := mock_logging.NewMockMessenger(ctrl)
+	warnAny.EXPECT().Warn("Error while attempting to watch: %s, file removed", "").Times(1)
 
 	tests := map[string]tailTests{
 		"valid file provided and contents written": {
@@ -180,6 +195,7 @@ func Test_watch(t *testing.T) {
 		},
 		"no filename provided": {
 			file: "",
+			msg:  warnAny,
 			done: make(chan struct{}),
 		},
 		"invalid filename provided": {
@@ -190,11 +206,28 @@ func Test_watch(t *testing.T) {
 		"valid file provided and removed unexpectedly": {
 			file: f2.Name(),
 			done: make(chan struct{}),
-			// Simulating the w.Error event cannot be done predictably.
+			// Simulating stat error event cannot be done predictably.
 			msg: logging.NewMessenger(),
 			manageFile: func(filename string) {
 				time.Sleep(two)
 				_ = os.Remove(filename)
+			},
+		},
+		"eowf reached": {
+			file: f3.Name(),
+			done: make(chan struct{}),
+			msg:  countFile,
+			manageFile: func(filename string) {
+				f, _ := os.OpenFile(filename, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 700)
+				_, _ = f.WriteString("1\n")
+				time.Sleep(one)
+				_, _ = f.WriteString("2\n")
+				time.Sleep(one)
+				_, _ = f.WriteString("3\n")
+				time.Sleep(one)
+				_, _ = f.WriteString("4\n")
+				time.Sleep(one)
+				_ = f.Close()
 			},
 		},
 	}

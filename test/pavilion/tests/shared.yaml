@@ -1,0 +1,26 @@
+jacamar-version:
+  summary: Verify jacamar binary and version.
+  run:
+    cmds:
+      - jacamar --help
+      - jacamar --version
+
+auth-version:
+  summary: Verify jacamar-auth binary and version.
+  run:
+    cmds:
+      - jacamar-auth --help
+      - jacamar-auth --version
+
+local-jwks:
+  summary: Curl local JWKS test endpoint.
+  run:
+    cmds:
+      - curl 127.0.0.1:5000/-/jwks
+
+root-log-prepare:
+  summary: Prepare scripts and environment for system logger tests.
+  run:
+    cmds:
+      - 'mkdir -p /logging/tests && chmod -R 777 /logging'
+      - 'rsyslogd || echo "not required"'

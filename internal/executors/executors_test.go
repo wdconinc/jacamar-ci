@@ -11,9 +11,10 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
@@ -23,10 +24,6 @@ import (
 )
 
 type executorsTests struct {
-	auth        *mock_authuser.MockAuthorized
-	cfg         *mock_configure.MockConfigurer
-	runner      *mock_runmechanisms.MockRunner
-	env         envparser.ExecutorEnv
 	scriptPath  string
 	execOptions string
 	targetPath  string
@@ -34,7 +31,11 @@ type executorsTests struct {
 	buildsDir   string
 	targetEnv   map[string]string
 
-	exec mock_executors.MockExecutor
+	auth   *mock_authuser.MockAuthorized
+	cfg    *mock_configure.MockConfigurer
+	runner *mock_runmechanisms.MockRunner
+	env    envparser.ExecutorEnv
+	exec   mock_executors.MockExecutor
 
 	assertError  func(t *testing.T, err error)
 	assertMap    func(t *testing.T, m map[string]string)
@@ -113,6 +114,9 @@ func sha256File(file string) (string, error) {
 }
 
 func Test_relocateJobScript(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
 	dir, _ := ioutil.TempDir(t.TempDir(), "relocateJobScript")
 
 	tests := map[string]executorsTests{
@@ -205,7 +209,17 @@ func Test_relocateJobScript(t *testing.T) {
 			jacamartst.SetEnv(tt.targetEnv)
 			defer jacamartst.UnsetEnv(tt.targetEnv)
 
-			err := relocateJobScript(tt.scriptPath, tt.targetPath, tt.stage, tt.env)
+			cfg := mock_configure.NewMockConfigurer(ctrl)
+			cfg.EXPECT().General().Return(configure.General{}).AnyTimes()
+
+			a := &AbstractExecutor{
+				ScriptPath: tt.scriptPath,
+				Stage:      tt.stage,
+				Env:        tt.env,
+				Cfg:        cfg,
+			}
+
+			err := a.relocateJobScript(tt.targetPath)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

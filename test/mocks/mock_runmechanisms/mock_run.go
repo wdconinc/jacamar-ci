@@ -144,17 +144,17 @@ func (mr *MockRunnerMockRecorder) RequestContext() *gomock.Call {
 }
 
 // TransferScript mocks base method
-func (m *MockRunner) TransferScript(path, stage string, env envparser.ExecutorEnv, cfg configure.Auth) error {
+func (m *MockRunner) TransferScript(path, stage string, env envparser.ExecutorEnv, opt configure.Options) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "TransferScript", path, stage, env, cfg)
+	ret := m.ctrl.Call(m, "TransferScript", path, stage, env, opt)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // TransferScript indicates an expected call of TransferScript
-func (mr *MockRunnerMockRecorder) TransferScript(path, stage, env, cfg interface{}) *gomock.Call {
+func (mr *MockRunnerMockRecorder) TransferScript(path, stage, env, opt interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferScript", reflect.TypeOf((*MockRunner)(nil).TransferScript), path, stage, env, cfg)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferScript", reflect.TypeOf((*MockRunner)(nil).TransferScript), path, stage, env, opt)
 }
 
 // BuildsDir mocks base method

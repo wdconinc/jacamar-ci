@@ -4,11 +4,9 @@ go 1.17
 
 require (
 	github.com/BurntSushi/toml v0.4.1
-	github.com/alexflint/go-arg v1.4.2
-	github.com/dgrijalva/jwt-go v3.2.0+incompatible
 	github.com/go-playground/validator/v10 v10.8.0
+	github.com/golang-jwt/jwt/v4 v4.1.0
 	github.com/golang/mock v1.4.3
-	github.com/radovskyb/watcher v1.0.7
 	github.com/seccomp/libseccomp-golang v0.9.1
 	github.com/sirupsen/logrus v1.8.1
 	github.com/stretchr/testify v1.7.0
@@ -16,7 +14,6 @@ require (
 )
 
 require (
-	github.com/alexflint/go-scalar v1.0.0 // indirect
 	github.com/davecgh/go-spew v1.1.1 // indirect
 	github.com/go-playground/locales v0.13.0 // indirect
 	github.com/go-playground/universal-translator v0.17.0 // indirect

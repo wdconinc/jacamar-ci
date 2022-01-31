@@ -19,32 +19,33 @@ import (
 
 type shell struct {
 	abs   *command.AbstractCommander
+	sig   command.Signaler
 	cmd   *exec.Cmd
 	mutex sync.Mutex
 }
 
 func (s *shell) PipeOutput(stdin string) error {
 	cmd := &exec.Cmd{}
-	s.abs.CloneCmd(s.cmd, cmd)
+	command.CloneCmd(s.cmd, cmd)
 
 	var stdoutBuf, stderrBuf bytes.Buffer
 	cmd.Stdout = io.MultiWriter(os.Stdout, &stdoutBuf)
 	cmd.Stderr = io.MultiWriter(os.Stderr, &stderrBuf)
 	cmd.Stdin = bytes.NewBufferString(stdin)
 
-	return s.abs.RunCmd(cmd)
+	return s.abs.RunCmd(cmd, s.sig)
 }
 
 func (s *shell) ReturnOutput(stdin string) (string, error) {
 	cmd := &exec.Cmd{}
-	s.abs.CloneCmd(s.cmd, cmd)
+	command.CloneCmd(s.cmd, cmd)
 
 	var b bytes.Buffer
 	cmd.Stdout = &b
 	cmd.Stderr = &b
 	cmd.Stdin = bytes.NewBufferString(stdin)
 
-	err := s.abs.RunCmd(cmd)
+	err := s.abs.RunCmd(cmd, s.sig)
 
 	var sb strings.Builder
 	sb.Write(b.Bytes())
@@ -79,7 +80,7 @@ func (s *shell) CopiedCmd() *exec.Cmd {
 	defer s.mutex.Unlock()
 
 	cmd := &exec.Cmd{}
-	s.abs.CloneCmd(s.cmd, cmd)
+	command.CloneCmd(s.cmd, cmd)
 
 	return cmd
 }
@@ -118,6 +119,7 @@ type Factory struct {
 func (f Factory) CreateBaseShell(auHome string) *shell {
 	s := &shell{
 		abs: f.AbsCmdr,
+		sig: command.SystemSignals{},
 		cmd: nil,
 	}
 

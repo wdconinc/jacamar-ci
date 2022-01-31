@@ -1,3 +1,57 @@
+## v0.10.0 (January 31, 2022)
+
+### Admin Changes
+
+* JSON Web Token package updates and configurable expiration delay
+  ([!301](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/301))
+* Added option for unrestricted command line arguments
+  ([!294](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/294))
+* Improved default seccomp and added plugin feature flag support
+  ([!286](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/286))
+* Manage signals in non-root for `setuid` with a constructed
+  `jacamar signal SIGNAL PID` command
+  ([!316](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/316))
+* Added system logging when `jacamar-auth` encounters `SIGTERM`
+  ([!305](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/305))
+* Timeout established for `jacamar` and `jacamar-auth` from job response
+  ([!311](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/311))
+
+### Bug & Development Fixes
+
+* Error handling enhancements for internal API
+  ([!302](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/302))
+* GitLab license scanning to verify compliance
+  ([!298](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/298))
+* Minimize argument requirements while keeping existing support
+  ([!288](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/288))
+* `Signaler` interface added to command structure
+  ([!313](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/313))
+* Removed watcher package in favor of more minimal system packages
+  ([!300](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/300))
+* Improved Pavilion test result output
+  ([!299](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/299))
+* Updated all build tag formats for Go *1.17*
+  ([!293](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/293))
+* Clarified function name and documentation in `verifycaps` package
+  ([!287](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/287))
+* Added basic tests for NERSC instance
+  ([!292](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/292))
+* `VERSION` provided during container builds
+  ([!321](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/321))
+* Corrected Slurm test image and test syntax
+  ([!319](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/319))
+* Verify ``go.mod`` changes are committed during CI
+  ([!318](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/318))
+* Mock `/jobs` endpoint for Pavilion test scripts
+  ([!317](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/317))
+
+## v0.9.1 (December 13, 2021)
+
+### Bug & Development Fixes
+
+* Upgrade to Go version 1.17.5
+  ([!303](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/303))
+
 ## v0.9.0 (October 22, 2021)
 
 ### Admin Changes

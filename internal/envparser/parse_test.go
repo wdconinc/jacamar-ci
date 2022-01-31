@@ -34,6 +34,7 @@ type envTests struct {
 
 	assertExecutorEnv func(*testing.T, ExecutorEnv)
 	assertRequiredEnv func(*testing.T, *RequiredEnv)
+	assertResponse    func(*testing.T, JobResponse)
 	assertExitStatus  func(*testing.T, int, int)
 	assertError       func(*testing.T, error)
 	assertString      func(*testing.T, string)
@@ -217,6 +218,7 @@ func TestFetcher(t *testing.T) {
 				envkeys.StatefulEnvPrefix + "CACHE_DIR":         "/ci/cache",
 				envkeys.StatefulEnvPrefix + "SCRIPT_DIR":        "/ci/script",
 				envkeys.StatefulEnvPrefix + "PROJECT_PATH":      "group/project",
+				envkeys.RunnerTimeout:                           "300s",
 				"BUILD_FAILURE_EXIT_CODE":                       "1",
 				"TEST_PATH":                                     "/usr/bin:/usr/sbin",
 			},
@@ -224,25 +226,23 @@ func TestFetcher(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertExecutorEnv: func(t *testing.T, env ExecutorEnv) {
-				expected := ExecutorEnv{
-					RequiredEnv: RequiredEnv{
-						ConcurrentID: validConcurrentID,
-						JobID:        validJobID,
-						JobToken:     validJobToken,
-						RunnerShort:  validRunnerShort,
-						ServerURL:    validServerURL,
-						CIJobJWT:     validJWT,
-					},
-					StatefulEnv: StatefulEnv{
-						Username:    "tester",
-						BaseDir:     "/ci",
-						BuildsDir:   "/ci/builds",
-						CacheDir:    "/ci/cache",
-						ScriptDir:   "/ci/script",
-						ProjectPath: "group/project",
-					},
-				}
-				assert.Equal(t, expected, env)
+				assert.Equal(t, RequiredEnv{
+					ConcurrentID: validConcurrentID,
+					JobID:        validJobID,
+					JobToken:     validJobToken,
+					RunnerShort:  validRunnerShort,
+					ServerURL:    validServerURL,
+					CIJobJWT:     validJWT,
+				}, env.RequiredEnv)
+				assert.Equal(t, StatefulEnv{
+					Username:      "tester",
+					BaseDir:       "/ci",
+					BuildsDir:     "/ci/builds",
+					CacheDir:      "/ci/cache",
+					ScriptDir:     "/ci/script",
+					ProjectPath:   "group/project",
+					RunnerTimeout: "300s",
+				}, env.StatefulEnv)
 			},
 		},
 		"missing variables in CI environment, config_exec": {
@@ -423,6 +423,7 @@ func TestFetcher(t *testing.T) {
 				envkeys.StatefulEnvPrefix + "CACHE_DIR":         "/ci/cache",
 				envkeys.StatefulEnvPrefix + "SCRIPT_DIR":        "/ci/script",
 				envkeys.StatefulEnvPrefix + "PROJECT_PATH":      "group/project",
+				envkeys.RunnerTimeout:                           "300s",
 				"BUILD_FAILURE_EXIT_CODE":                       "1",
 				"TEST_PATH":                                     "/usr/bin:/usr/sbin",
 			},
@@ -431,6 +432,41 @@ func TestFetcher(t *testing.T) {
 			},
 			assertExecutorEnv: func(t *testing.T, env ExecutorEnv) {
 				assert.Equal(t, "https://example.com/gitlab", env.ServerURL)
+			},
+		},
+		"complete test environment provided, config_exec": {
+			stateReq: false,
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
+				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
+				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
+				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
+				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
+				envkeys.UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
+				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
+				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
+				"BUILD_FAILURE_EXIT_CODE":                       "1",
+				"TEST_PATH":                                     "/usr/bin:/usr/sbin",
+				envkeys.JobResponse:                             "../../test/testdata/valid_job_response.json",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertExecutorEnv: func(t *testing.T, env ExecutorEnv) {
+				assert.Equal(t, RequiredEnv{
+					ConcurrentID: validConcurrentID,
+					JobID:        validJobID,
+					JobToken:     validJobToken,
+					RunnerShort:  validRunnerShort,
+					ServerURL:    validServerURL,
+					CIJobJWT:     validJWT,
+				}, env.RequiredEnv)
+				assert.Equal(t, 3600, env.JobResponse.RunnerInfo.Timeout)
 			},
 		},
 	}

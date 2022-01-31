@@ -1,6 +1,6 @@
-GO_VERSION ?= 1.17.2
+GO_VERSION ?= 1.17.5
 GO_ARCH ?= amd64
-GO_SHA ?= f242a9db6a0ad1846de7b6d94d507915d14062660616a61ef7c808a76e4f1676
+GO_SHA ?= bd78114b0d441b029c8fe0341f4910370925a4d270a6a590668840675b0c653e
 GO_URL ?= https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
@@ -12,6 +12,8 @@ export BUILD_IMG=${CI_REGISTRY}/centos7-builder:${GO_VERSION}
 export PAVILION_IMG=${CI_REGISTRY}/pav-tester:${GO_VERSION}
 export SLURM_IMG=${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
 export GO_IMG=${CI_REGISTRY}/go-tester:${GO_VERSION}
+
+ci_dir=/builds/ecp-ci/jacamar-ci
 
 #
 # build/containers/centos7-builder
@@ -39,7 +41,9 @@ latest-centos7-builder:
 .PHONY: run-centos7-builder
 run-centos7-builder:
 	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:/jacamar-ci -w /jacamar-ci  \
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/centos7-builder:${GO_VERSION} /bin/bash
 
 
@@ -69,7 +73,9 @@ latest-fedora-builder:
 .PHONY: run-fedora-builder
 run-fedora-builder:
 	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:/jacamar-ci -w /jacamar-ci \
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/fedora-builder:${GO_VERSION} /bin/bash
 
 
@@ -96,7 +102,9 @@ latest-go-tester:
 .PHONY: run-go-tester
 run-go-tester:
 	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:/jacamar-ci  -w /jacamar-ci \
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/go-tester:${GO_VERSION} /bin/bash
 
 
@@ -126,7 +134,9 @@ latest-opensuse-builder:
 .PHONY: run-opensuse-builder
 run-opensuse-builder:
 	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:/jacamar-ci  -w /jacamar-ci \
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/opensuse-builder:${GO_VERSION} /bin/bash
 
 
@@ -183,7 +193,9 @@ latest-pav-tester:
 .PHONY: run-pav-tester
 run-pav-tester:
 	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:/jacamar-ci  -w /jacamar-ci \
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/pav-tester:${GO_VERSION} /bin/bash
 
 #
@@ -191,7 +203,11 @@ run-pav-tester:
 .PHONY: build-slurm-tester
 build-slurm-tester:
 	${CONTAINER_RUNTIME} build \
-		--build-arg PAV_SHA=${PAV_SHA} \
+		--build-arg PAV_TAG=${PAV_TAG} \
+		--build-arg GO_VERSION=${GO_VERSION} \
+		--build-arg GO_ARCH=${GO_ARCH} \
+		--build-arg GO_SHA=${GO_SHA} \
+		--build-arg GO_URL=${GO_URL} \
 		-t ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION} \
 		build/containers/slurm-tester
 
@@ -209,5 +225,7 @@ latest-slurm-tester:
 .PHONY: run-slurm-tester
 run-slurm-tester:
 	${CONTAINER_RUNTIME} run -h ernie \
-		--rm -v ${ROOT_DIR}:/jacamar-ci  -w /jacamar-ci \
-		-it ${CI_REGISTRY}/slurm-tester:${PBS_VERSION}
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
+		-it ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}

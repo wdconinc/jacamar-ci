@@ -9,6 +9,7 @@ import (
 	"os"
 
 	"github.com/sirupsen/logrus"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
@@ -41,7 +42,7 @@ func Start(c arguments.ConcreteArgs) {
 
 	defer exitPanic(c, msg)
 
-	verifycaps.RestrictCapabilities(c, msg, sysExit)
+	verifycaps.CurrentExec(c, msg, sysExit)
 	stagePrep(c, msg)
 
 	ae, err := establishAbstract(ctx, c, msg)
@@ -53,7 +54,12 @@ func Start(c arguments.ConcreteArgs) {
 		return
 	}
 
-	if err = seccomp.Establish(ae.Cfg.Options()); err != nil {
+	err = seccomp.Factory{
+		Stage: ae.Stage,
+		Opt:   ae.Cfg.Options(),
+		Usr:   ae.Auth.CIUser(),
+	}.Establish()
+	if err != nil {
 		ae.SysLog.Error("unable to establish seccomp filter: ", err.Error())
 		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
 	}
@@ -78,7 +84,7 @@ func stagePrep(c arguments.ConcreteArgs, msg logging.Messenger) {
 	switch {
 	case c.Config != nil:
 		// Runner version validation may not be required longer term but offers us the
-		// ability to provided a better actionable error message that would otherwise
+		// ability to provide a better actionable error message that would otherwise
 		// rely upon missing environment variables.
 		if !envparser.ValidRunnerVersion(minMajor, minMinor) {
 			msg.Stderr(fmt.Sprintf(
@@ -143,7 +149,7 @@ func prepareExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 }
 
 func runExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
-	err := ae.Runner.TransferScript(c.Run.Script, c.Run.Stage, ae.Env, ae.Cfg.Auth())
+	err := ae.Runner.TransferScript(c.Run.Script, c.Run.Stage, ae.Env, ae.Cfg.Options())
 	if err != nil {
 		errMsg := fmt.Sprintf("Failed to transfer job script (%s): %s", c.Run.Stage, err.Error())
 		ae.SysLog.Warning(errMsg)

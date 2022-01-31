@@ -1,0 +1,21 @@
+series:
+  basic-tests:
+    tests:
+      - shared.jacamar-version
+      - shared.auth-version
+      - shared.root-log-prepare
+
+  logger-verify:
+    depends_on: ['basic-tests']
+    depends_pass: False
+    tests:
+      - log.setuid-syslog
+      - log.blocklist-file
+      - log.valid-runas
+      - log.invalid-runas
+      - log.prepare-syslog
+      - log.run-sigterm
+
+ordered: True
+simultaneous: 2
+restart: False

@@ -45,3 +45,8 @@ sudo-test:
   <<: *pavilion-tests
   script:
     - make pav-container-sudo
+
+log-test:
+  <<: *pavilion-tests
+  script:
+    - make pav-container-log

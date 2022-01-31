@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
@@ -29,7 +30,7 @@ type Rules struct {
 	// break concurrently running job.
 	AllowUserCredentials bool
 	// RedactedEnvVars can be defined with a list of environment variable keys of which
-	// whose values will be redacted from the script. All keys are case sensitive.
+	// whose values will be redacted from the script. All keys are case-sensitive.
 	RedactedEnvVars  []string
 	redactedPrefixes []string
 }
@@ -42,13 +43,15 @@ const (
 	gitRemote  = `$\'git\' "remote"`
 )
 
-// JobScript accepts a filepath  of a CI job script as well as the associated
-// sub-stage (https://docs.gitlab.com/runner/executors/custom.html#run) identified
-// during run_exec as well as a trust CI_PROJECT_DIR equivalent.
-// These details are used in conjunction with the constraints
+// JobScript accepts the filepath of a CI job script, the associated sub-stage
+// (https://docs.gitlab.com/runner/executors/custom.html#run), and a trusted
+// CI_PROJECT_DIR equivalent. These details are used in conjunction with the constraints
 // established by the rules to ingest the script and restructure it accordingly.
 // The finalized script is returned in its completion as an un-encoded string.
-func (r Rules) JobScript(filepath, stage string, env envparser.ExecutorEnv) (string, error) {
+func (r Rules) JobScript(
+	filepath, stage string,
+	env envparser.ExecutorEnv,
+) (string, error) {
 	contents, err := openScript(filepath)
 	if err != nil {
 		return "", err
@@ -139,7 +142,7 @@ func containsAction(eval []string, substr string, action func(string) string) []
 // `$\'git\' "config" "-f" "/builds-dir/project.tmp/git-template/config" "???"\n`
 // Since the target configuration file directory is not known we extract it from a matching command and
 // use it when constructing the required configurations. If no matching command found the process
-// will complete without error/modification to the slice under evaluation..
+// will complete without error/modification to the slice under evaluation.
 func (r Rules) restrictUserCreds(eval []string) []string {
 	updated := false // If eval has been updated and process can be stopped?
 
@@ -242,8 +245,9 @@ func CreateGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger) error {
 
 // CleanupGitAskpass removes the previously creates GIT_ASKPASS related script. Any error
 // encountered in the process will be ignored.
-func CleanupGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger) {
-	if env.StatefulEnv.BuildsDir != "" {
+func CleanupGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger, gen configure.General) {
+	// In cases where UnrestrictedCmdline is enabled there will be no file to remove.
+	if env.StatefulEnv.BuildsDir != "" && !gen.UnrestrictedCmdline {
 		file := gitAskpassFile(env)
 		err := os.Remove(file)
 		if err == nil && envparser.GitTrace() {

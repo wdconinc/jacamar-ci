@@ -1,8 +1,8 @@
 // Package preparations realizes universal actions taken by different
 // Jacamar applications / sub-commands to prepare for an upcoming
-// CI job. Additionally stage specific triggers to the appropriate
+// CI job. Additionally, stage specific triggers to the appropriate
 // execution layer can be maintained here. Distinctions in workflows
-// should be realized in the appropriate command package.
+// should be realized in the command package.
 package preparations
 
 import (
@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
@@ -25,7 +24,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
-var estValid func(configure.Options, envparser.ExecutorEnv) (authuser.Validators, error)
+var estValid func(string, configure.Options, envparser.ExecutorEnv) (authuser.Validators, error)
 
 // StdError output provided message using mechanism appropriate to the current stage.
 func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, exit func()) {
@@ -75,7 +74,7 @@ func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecu
 func NewAuthorizedUser(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) (err error) {
 	var auth authuser.Authorized
 
-	valid, err := estValid(ae.Cfg.Options(), ae.Env)
+	valid, err := estValid(ae.Stage, ae.Cfg.Options(), ae.Env)
 	if err != nil {
 		return err
 	}
@@ -177,7 +176,7 @@ func NewCommander(
 	ctx context.Context,
 	c arguments.ConcreteArgs,
 ) (command.Commander, error) {
-	absCmdr := command.NewAbsCmdr(ctx, ae.Cfg.General(), ae.Msg)
+	absCmdr := command.NewAbsCmdr(ctx, ae.Cfg.General(), ae.Msg, ae.Env, ae.SysLog)
 
 	if c.NoAuth {
 		return nonAuthLevel(absCmdr, ae), nil
@@ -204,7 +203,7 @@ func authorizationLevel(
 		Concrete: c,
 	}
 
-	target := strings.ToLower(ae.Cfg.Auth().Downscope)
+	target := ae.Cfg.Auth().Downscope
 	switch target {
 	case "setuid":
 		cmdr = factory.CreateSetuidShell()

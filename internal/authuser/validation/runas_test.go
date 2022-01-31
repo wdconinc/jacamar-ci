@@ -6,7 +6,6 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/dgrijalva/jwt-go"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
@@ -34,19 +33,17 @@ func Test_runasEnv(t *testing.T) {
 		}.create(testJWT, "currentUser")
 
 		got := runasEnv(i)
-		assert.Equal(t, []string{
-			"RUNAS_TARGET_USER=targetUser",
-			"RUNAS_CURRENT_USER=currentUser",
-			"JWT_ISS=gitlab.example.com",
-			"JWT_JOB_ID=jobID",
-			"JWT_NAMESPACE_ID=namespaceID",
-			"JWT_PIPELINE_ID=pipelineID",
-			"JWT_PROJECT_ID=projectID",
-			"JWT_PROJECT_PATH=project/path",
-			"JWT_USER_EMAIL=user@example.com",
-			"JWT_USER_LOGIN=user",
-			"JWT_USER_ID=userID",
-		}, got)
+		assert.Contains(t, got, "RUNAS_TARGET_USER=targetUser")
+		assert.Contains(t, got, "RUNAS_CURRENT_USER=currentUser")
+		assert.Contains(t, got, "JWT_ISS=gitlab.example.com")
+		assert.Contains(t, got, "JWT_NAMESPACE_ID=namespaceID")
+		assert.Contains(t, got, "JWT_PROJECT_ID=projectID")
+		assert.Contains(t, got, "JWT_PROJECT_PATH=project/path")
+		assert.Contains(t, got, "JWT_USER_ID=userID")
+		assert.Contains(t, got, "JWT_USER_EMAIL=user@example.com")
+		assert.Contains(t, got, "JWT_USER_LOGIN=user")
+		assert.Contains(t, got, "JWT_PIPELINE_ID=pipelineID")
+		assert.Contains(t, got, "JWT_JOB_ID=jobID")
 	})
 
 	t.Run("federation enabled, should override current username", func(t *testing.T) {
@@ -60,21 +57,9 @@ func Test_runasEnv(t *testing.T) {
 		}.create(fedJWT, "currentUser")
 
 		got := runasEnv(i)
-		assert.Equal(t, []string{
-			"RUNAS_TARGET_USER=targetUser",
-			"RUNAS_CURRENT_USER=federatedUser",
-			"FEDERATED_AUTH_TOKEN=T0k3n",
-			"FEDERATED_USERNAME=federatedUser",
-			"JWT_ISS=gitlab.example.com",
-			"JWT_JOB_ID=jobID",
-			"JWT_NAMESPACE_ID=namespaceID",
-			"JWT_PIPELINE_ID=pipelineID",
-			"JWT_PROJECT_ID=projectID",
-			"JWT_PROJECT_PATH=project/path",
-			"JWT_USER_EMAIL=user@example.com",
-			"JWT_USER_LOGIN=user",
-			"JWT_USER_ID=userID",
-		}, got)
+		assert.Contains(t, got, "RUNAS_TARGET_USER=targetUser")
+		assert.Contains(t, got, "RUNAS_CURRENT_USER=federatedUser")
+		assert.Contains(t, got, "JWT_USER_LOGIN=user")
 	})
 }
 
@@ -353,7 +338,7 @@ func init() {
 		UserEmail:   "user@example.com",
 		UserID:      "userID",
 		UserLogin:   "user",
-		StandardClaims: jwt.StandardClaims{
+		OverrideClaims: gitlabjwt.OverrideClaims{
 			Issuer: "gitlab.example.com",
 		},
 	}

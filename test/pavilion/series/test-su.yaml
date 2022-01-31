@@ -1,0 +1,52 @@
+series:
+  su-basic-tests:
+    tests:
+      - shared.jacamar-version
+      - shared.auth-version
+      - shared.local-jwks
+
+  su-config-exec:
+    depends_on: ['su-basic-tests']
+    depends_pass: False
+    tests:
+      - su.config-setuid-valid
+
+  su-prepare-exec:
+    depends_on: ['su-config-exec']
+    depends_pass: False
+    tests:
+      - su.prepare-setuid-valid
+      - su.prepare-root-creation
+
+  su-run-exec:
+    depends_on: ['su-prepare-exec']
+    depends_pass: False
+    tests:
+      - su.run-setuid-valid
+      - su.run-background-script
+
+  su-cleanup-exec:
+    depends_on: ['su-run-exec']
+    depends_pass: False
+    tests:
+      - su.cleanup-setuid-valid
+
+  su-scope-verify:
+    depends_on: ['su-cleanup-exec']
+    depends_pass: False
+    tests:
+      - su.scope-preapre
+      - su.scope-run-prepare_script
+      - su.scope-run-get_sources
+      - su.scope-run-restore_cache
+      - su.scope-run-download_artifacts
+      - su.scope-run-step_script
+      - su.scope-run-after_script
+      - su.scope-run-archive_cache
+      - su.scope-run-upload_artifacts_on_success
+      - su.scope-run-cleanup_file_variables
+      - su.scope-cleanup
+
+ordered: True
+simultaneous: 2
+restart: False

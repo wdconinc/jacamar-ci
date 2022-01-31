@@ -11,6 +11,7 @@ const (
 	defKillTimeout = "30s"
 	defLogLevel    = "debug"
 	defLogLocation = "syslog"
+	defJWTExpDelay = "15m"
 )
 
 // Configurer implements an interface for loading and interacting with the executor's
@@ -77,13 +78,16 @@ type Seccomp struct {
 	// AllowCalls list of system call that will be allowed, this take precedence over
 	// any manually or system defined blocked calls.
 	AllowCalls []string `toml:"allow_calls"`
+
+	// FFEnablePlugin [Feature Flag] Allow for the utilization of seccomp plugin support.
+	FFEnablePlugin bool `toml:"ff_enable_plugin"`
+	// FilterPlugin [ff required] path to a Go plugin where the filter can be modified.
+	FilterPlugin string `toml:"validation_plugin"`
 }
 
 // Auth represents authorization process configuration for establishing a local
 // target account that is associated with the GitLab user who trigger the job.
 type Auth struct {
-	RunAs RunAs `toml:"runas"`
-
 	// UserAllowlist is an authoritative list of users who can execute CI jobs.
 	UserAllowlist []string `toml:"user_allowlist"`
 	// UserBlocklist is a list of usernames that are not allowed to run CI jobs. More
@@ -125,7 +129,13 @@ type Auth struct {
 	// should be allowed in downscoping workflows. By default, encountering these results
 	// in job failure if a valid downscoping method is defined.
 	AllowBotAccounts bool `toml:"allow_bot_accounts"`
+	// JWTExpDelay a configurable delay allowed in a JWT's expiration in select cases to allow
+	// for automated cleanup related actions even after a job has expired. This will only be
+	// allowed in stages related to artifacts, caching, and cleanup_exec (when stateful variables
+	// are present). By default, this will be set to "15m".
+	JWTExpDelay string `toml:"jwt_exp_delay"`
 
+	RunAs   RunAs   `toml:"runas"`
 	Logging Logging `toml:"logging"`
 	Seccomp Seccomp `toml:"seccomp"`
 }
@@ -187,6 +197,9 @@ type General struct {
 	// application. Please note runner configuration will likely be required to support its job
 	// script requirements.
 	TLSCAFile string `toml:"tls-ca-file"`
+	// UnrestrictedCmdline allows for unfettered usages of tokens via the command line by all
+	// runner generated job scripts.
+	UnrestrictedCmdline bool `toml:"unrestricted_cmd_line"`
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`

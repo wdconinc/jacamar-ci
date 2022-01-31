@@ -1,96 +1,145 @@
-// Package seccomp for managing Jacamar's bindings for libseccomp.
+// Package seccomp manages bindings for libseccomp.
 package seccomp
 
 import (
-	"syscall"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"plugin"
 
 	libseccomp "github.com/seccomp/libseccomp-golang"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
 )
 
-// Establish generated and enforces all rules for seccomp filters based upon the administratively
-// controlled Jacamar configuration and currently identified job context.
-func Establish(opt configure.Options) (err error) {
-	if opt.Auth.Seccomp.Disabled {
+type Factory struct {
+	Stage string
+	Opt   configure.Options
+	Usr   authuser.UserContext
+}
+
+var pluginErr error
+
+// Establish generates and enforces all rules for seccomp filters based upon the administratively
+// controlled configuration and currently identified job context.
+func (f Factory) Establish() (err error) {
+	if f.Opt.Auth.Seccomp.Disabled {
 		return
 	}
 
-	r := generate(opt)
+	c := f.generate()
 
-	if len(r.calls) == 0 && r.defaultAction != blockAct {
+	if len(c.rules) == 0 && c.defaultAction != blockAct && c.pluginFile == "" {
 		// No rules enforced, process can be skipped.
 		return
 	}
 
-	err = r.enable()
-	if err != nil {
-		// Obfuscate any error identified.
+	if err = c.enable(); err != nil {
 		err = errorhandling.NewSeccompError(err)
 	}
 
 	return
 }
 
-// enable establishes and loads appropriate filters based upon a set of Rules.
+// enable establishes and loads appropriate filters based upon the set of rules.
 // Errors generated during this should be observed and result in a system failure.
-func (r rules) enable() error {
-	filter, err := libseccomp.NewFilter(r.defaultAction)
+func (c config) enable() (err error) {
+	filter, err := libseccomp.NewFilter(c.defaultAction)
 	if err != nil {
-		return err
+		return
 	}
 
-	if err = r.applyRules(filter); err != nil {
-		return err
+	if err = c.applyRules(filter); err != nil {
+		return
 	}
 
-	if err = filter.Load(); err != nil {
-		return errorhandling.NewSeccompError(err)
+	err = c.applyPlugin(filter)
+	if err != nil {
+		return fmt.Errorf("plugin error: %w", err)
+	} else if pluginErr != nil {
+		return pluginErr
+	}
+
+	return filter.Load()
+}
+
+func (c config) applyRules(filter *libseccomp.ScmpFilter) error {
+	for _, tarRule := range c.rules {
+		if tarRule.action == c.defaultAction {
+			// Avoid conflicting with default actions.
+			continue
+		}
+
+		callID, err := libseccomp.GetSyscallFromName(tarRule.callName)
+		if err != nil {
+			return err
+		}
+
+		if len(tarRule.conditions) > 0 {
+			var scmpCond []libseccomp.ScmpCondition
+			scmpCond, err = establishConditions(tarRule.conditions)
+			if err == nil {
+				err = filter.AddRuleConditional(callID, tarRule.action, scmpCond)
+			}
+		} else {
+			err = filter.AddRule(callID, tarRule.action)
+		}
+
+		if err != nil {
+			return err
+		}
 	}
 
 	return nil
 }
 
-func (r rules) applyRules(filter *libseccomp.ScmpFilter) (err error) {
-	var syscallID libseccomp.ScmpSyscall
+func establishConditions(conditions []condition) ([]libseccomp.ScmpCondition, error) {
+	var scmpCond []libseccomp.ScmpCondition
 
-	for call, act := range r.calls {
-		if act == r.defaultAction {
-			// Avoid conflicting with default actions.
-			continue
-		}
-
-		syscallID, err = libseccomp.GetSyscallFromName(call)
-		if err == nil {
-			err = filter.AddRule(syscallID, act)
-		}
+	for _, cond := range conditions {
+		sc, err := libseccomp.MakeCondition(cond.arg, cond.compare, cond.val)
 		if err != nil {
-			return
+			return scmpCond, err
 		}
+		scmpCond = append(scmpCond, sc)
 	}
 
-	err = r.setuidRules(filter)
-
-	return
+	return scmpCond, nil
 }
 
-func (r rules) setuidRules(filter *libseccomp.ScmpFilter) error {
-	if !r.setuid || (r.defaultAction == blockAct && r.calls["ioctl"] != allowAct) {
-		// Avoid rule based upon admin defined criteria or identified allowed actions.
-		// At this time we only manage a single system call based upon these rules.
+func (c config) applyPlugin(filter *libseccomp.ScmpFilter) error {
+	if c.pluginFile == "" {
 		return nil
 	}
 
-	call, err := libseccomp.GetSyscallFromName("ioctl")
+	p, err := plugin.Open(filepath.Clean(c.pluginFile))
 	if err != nil {
 		return err
 	}
 
-	cond, err := libseccomp.MakeCondition(1, libseccomp.CompareEqual, syscall.TIOCSTI)
+	sym, err := p.Lookup("SeccompExpansion")
 	if err != nil {
 		return err
 	}
 
-	return filter.AddRuleConditional(call, blockAct, []libseccomp.ScmpCondition{cond})
+	expFunc, ok := sym.(func(*libseccomp.ScmpFilter, string) error)
+	if !ok {
+		return errors.New(
+			"unable to locate 'SeccompExpansion(*libseccomp.ScmpFilter, string) error'",
+		)
+	}
+
+	defer handlePanic()
+
+	return expFunc(filter, c.stage)
+}
+
+// handlePanic attempts to gracefully handle a panic caused by an administrative plugin
+// by assigning the associated error to the pluginErr variable.
+func handlePanic() {
+	if r := recover(); r != nil {
+		pluginErr = fmt.Errorf("panic encountered in plugin: %v", r)
+	}
 }

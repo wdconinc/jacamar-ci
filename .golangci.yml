@@ -101,5 +101,8 @@ issues:
     - path: internal/verifycaps/verifycaps_linux.go
       linters:
         - nilerr
+    - path: internal/arguments/resolve.go
+      linters:
+        - funlen
   max-issues-per-linter: 0
   max-same-issues: 0

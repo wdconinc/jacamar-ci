@@ -1,86 +1,116 @@
+//go:build linux
 // +build linux
 
 package seccomp
 
 import (
+	"syscall"
 	"testing"
 
 	libseccomp "github.com/seccomp/libseccomp-golang"
 	"github.com/stretchr/testify/assert"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
-func Test_generate(t *testing.T) {
-	type args struct {
-		opt configure.Options
-	}
+func TestFactory_generate(t *testing.T) {
 	tests := map[string]struct {
-		args  args
-		wantR rules
+		f         Factory
+		assertCfg func(*testing.T, config)
 	}{
-		"standard rules enforced for setuid": {
-			args: args{
-				opt: configure.Options{
+		"downscope setuid default rules": {
+			f: Factory{
+				Opt: configure.Options{
 					Auth: configure.Auth{
 						Downscope: "setuid",
 					},
 				},
+				Usr: authuser.UserContext{
+					UID: 1000,
+					GID: 2000,
+				},
 			},
-			wantR: rules{
-				setuid:        true,
-				defaultAction: allowAct,
-				calls:         make(map[string]libseccomp.ScmpAction),
+			assertCfg: func(t *testing.T, c config) {
+				assert.Equal(t, allowAct, c.defaultAction)
+				assert.Len(t, c.rules, 3)
+
+				// setuid + setgid rules
+				assert.Contains(t, c.rules, rule{"setuid", blockAct, []condition{condition{libseccomp.CompareNotEqual, 0, uint64(1000)}}})
+				assert.Contains(t, c.rules, rule{"setgid", blockAct, []condition{condition{libseccomp.CompareNotEqual, 0, uint64(2000)}}})
 			},
 		},
-		"standard rules enforced for block by default": {
-			args: args{
-				opt: configure.Options{
+		"block all by default": {
+			f: Factory{
+				Opt: configure.Options{
 					Auth: configure.Auth{
-						Downscope: "setuid",
 						Seccomp: configure.Seccomp{
-							BlockAll: true,
+							BlockAll:   true,
+							AllowCalls: []string{"mkdir", "setuid"},
 						},
 					},
 				},
 			},
-			wantR: rules{
-				setuid:        true,
-				defaultAction: blockAct,
-				calls:         make(map[string]libseccomp.ScmpAction),
+			assertCfg: func(t *testing.T, c config) {
+				assert.Equal(t, blockAct, c.defaultAction)
+
+				assert.Equal(t, c.adminRules["mkdir"], allowAct)
+				assert.Equal(t, c.adminRules["setuid"], allowAct)
 			},
 		},
-		"allow rules override block": {
-			args: args{
-				opt: configure.Options{
+		"skip ioctl when already blocked": {
+			f: Factory{
+				Opt: configure.Options{
 					Auth: configure.Auth{
 						Downscope: "setuid",
 						Seccomp: configure.Seccomp{
-							BlockAll: true,
-							AllowCalls: []string{
-								"read",
-							},
-							BlockCalls: []string{
-								"read",
-							},
+							BlockCalls: []string{"ioctl"},
 						},
 					},
 				},
 			},
-			wantR: rules{
-				setuid:        true,
-				defaultAction: blockAct,
-				calls: map[string]libseccomp.ScmpAction{
-					"read": allowAct,
+			assertCfg: func(t *testing.T, c config) {
+				assert.NotContains(t, c.rules, rule{"ioctl", blockAct, []condition{condition{libseccomp.CompareEqual, 1, syscall.TIOCSTI}}})
+			},
+		},
+		"observer admin block rules": {
+			f: Factory{
+				Opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "sudo",
+						Seccomp: configure.Seccomp{
+							BlockCalls: []string{"mkdir"},
+						},
+					},
 				},
+			},
+			assertCfg: func(t *testing.T, c config) {
+				assert.Equal(t, c.adminRules["mkdir"], blockAct)
+			},
+		},
+		"plugin feature flag observed": {
+			f: Factory{
+				Opt: configure.Options{
+					Auth: configure.Auth{
+						Seccomp: configure.Seccomp{
+							FFEnablePlugin: true,
+							FilterPlugin:   "/opt/jacamar/plugin/seccomp.so",
+						},
+					},
+				},
+			},
+			assertCfg: func(t *testing.T, c config) {
+				assert.Equal(t, "/opt/jacamar/plugin/seccomp.so", c.pluginFile)
 			},
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			gotR := generate(tt.args.opt)
+			got := tt.f.generate()
 
-			assert.Equal(t, tt.wantR, gotR)
+			if tt.assertCfg != nil {
+				tt.assertCfg(t, got)
+			}
 		})
 	}
 }

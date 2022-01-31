@@ -61,7 +61,7 @@ func (a *AbstractExecutor) Prepare() error {
 // provided Executor.
 func (a *AbstractExecutor) Run(e Executor) error {
 	tar := fmt.Sprintf("%s/%s.bash", a.Auth.CIUser().ScriptDir, a.Stage)
-	err := relocateJobScript(a.ScriptPath, tar, a.Stage, a.Env)
+	err := a.relocateJobScript(tar)
 	if err != nil {
 		return fmt.Errorf("unable to relocateJobScript (%s): %w", a.ScriptPath, err)
 	}
@@ -89,7 +89,7 @@ func (a *AbstractExecutor) Cleanup() {
 	defer a.cleanupScriptDir()
 
 	// Remove GitAskPass file if it had been created.
-	augmenter.CleanupGitAskpass(a.Env, a.Msg)
+	augmenter.CleanupGitAskpass(a.Env, a.Msg, a.Cfg.General())
 }
 
 func (a *AbstractExecutor) printPrepareMessage() string {
@@ -141,21 +141,19 @@ func (a *AbstractExecutor) cleanupScriptDir() {
 // relocateJobScript ensures the proper relocations of a job script from the source path
 // provided via command line arguments to the target. The current run_exec stage along with
 // the established builds_dir must be provided.
-func relocateJobScript(srcPath, tarPath, stage string, env envparser.ExecutorEnv) (err error) {
+func (a *AbstractExecutor) relocateJobScript(tarPath string) (err error) {
 	var contents string
 
-	if srcPath == "env-script" {
+	if a.ScriptPath == "env-script" {
 		contents, err = envparser.RetrieveScriptEnv()
 		if err != nil {
 			return fmt.Errorf("unable to RetrieveScriptEnv: %w", err)
 		}
 	} else {
-		rules := augmenter.Rules{} // Default rules only
-		contents, err = rules.JobScript(
-			srcPath,
-			stage,
-			env,
-		)
+		rules := augmenter.Rules{
+			UnrestrictedCmdline: a.Cfg.General().UnrestrictedCmdline,
+		} // Default rules only
+		contents, err = rules.JobScript(a.ScriptPath, a.Stage, a.Env)
 		if err != nil {
 			return fmt.Errorf("unable to augment CI JobScript: %w", err)
 		}

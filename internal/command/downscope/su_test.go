@@ -10,6 +10,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
@@ -29,7 +30,7 @@ func TestFactory_CreateSu_Sudo(t *testing.T) {
 	cfg.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
 
 	f := Factory{
-		AbsCmdr:  command.NewAbsCmdr(ctx, cfg.General(), m),
+		AbsCmdr:  command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
 		SysLog:   testSysLog,
 		Cfg:      cfg,
 		AuthUser: mockAuthWorkingID(ctrl),

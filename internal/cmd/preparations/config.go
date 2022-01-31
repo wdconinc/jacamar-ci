@@ -77,6 +77,7 @@ func configJSON(ae *executors.AbstractExecutor) (string, error) {
 // variable management.
 func buildState(ae *executors.AbstractExecutor) (map[string]string, error) {
 	state := ae.Auth.BuildState()
+	ae.Env.JobResponse.ExpandState(&state)
 
 	env := make(map[string]string)
 

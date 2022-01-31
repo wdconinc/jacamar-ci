@@ -5,10 +5,17 @@ package seccomp
 import (
 	"errors"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
+type Factory struct {
+	Stage string
+	Opt   configure.Options
+	Usr   authuser.UserContext
+}
+
 // Establish will fail on Darwin.
-func Establish(opt configure.Options) error {
+func (f Factory) Establish() error {
 	return errors.New("seccomp not supported on MacOS")
 }

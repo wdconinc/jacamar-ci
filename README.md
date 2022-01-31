@@ -8,7 +8,7 @@ Jacamar CI is the HPC focused CI/CD driver for GitLab’s
 [custom executor](https://docs.gitlab.com/runner/executors/custom.html).
 The core goal of this project is to establish a maintainable, yet extensively configurable
 tool that will allow for the use of [GitLab’s](https://gitlab.com) robust testing model
-on unique HPC test resources. Allowing code teams to integrate potentially existing
+on unique test resources. Allowing code teams to integrate potentially existing
 pipelines on powerful scientific development environments.
 
 ![Jacamar CI Logo](build/images/jacamar_ci_logo_md.png)
@@ -22,21 +22,20 @@ Jacamar CI please see [ecp-ci.gitlab.io](https://ecp-ci.gitlab.io/docs/admin.htm
 
 If new to Jacamar CI we recommend viewing the
 [administrator tutorial](https://ecp-ci.gitlab.io/docs/admin/jacamar/tutorial.html)
-before continuing. This hands-on tutorial will only take ~15 minutes. It will
-provide you with a basic introduction to deployment, configuration of the
-custom executor, and provide an easy to manage process to testing the majority
-of functionality safely with a container/virtual-environment.
+before continuing. This hands-on tutorial will take ~15 minutes. It will
+provide a basic introduction to deployment, configuration, and a simple
+process for testing the majority of functionality within a
+container/virtual-environment.
 
 ### Installation
 
 See our [documentation](https://ecp-ci.gitlab.io/docs/admin/jacamar/deployment.html#packages)
-on installing the release RPM. However, if you wish to build from source you will
-require:
+on installing the release RPM. If you wish to build from source you will need:
 
 * Bash
 * Git versions 2.9+
-* GitLab Runner 14.1+
-* Go versions 1.17+ (see [official instructions](https://golang.org/doc/install))
+* GitLab Runner 14.3+
+* Go versions 1.17.5+ (see [official instructions](https://golang.org/doc/install))
 * libc
 * [libseccomp](https://github.com/seccomp/libseccomp)
 * Make
@@ -50,7 +49,7 @@ make install PREFIX=/usr/local
 
 Though the custom executor has been officially supported through the GitLab
 Runner for several major releases, due to required functionality Jacamar CI
-necessitates the use of upstream runner version `14.1+`. Please see the
+necessitates the use of upstream runner version `14.3+`. Please see the
 [official releases](https://packages.gitlab.com/runner/gitlab-runner) to
 obtain your required version.
 
@@ -58,16 +57,17 @@ obtain your required version.
 
 If you've administered a GitLab Runner before, the
 [configuration](https://docs.gitlab.com/runner/configuration/advanced-configuration.html)
-will be familiar. With Jacamar CI, it is no different as it not only relies upon
-specific management of the upstream runner but also its own configuration. Both
-configurations leverage [TOML](https://github.com/toml-lang/toml).
+will be familiar. With Jacamar CI, it not only relies upon specific
+management of the upstream runner but also its own configuration. Both
+applications leverage [TOML](https://github.com/toml-lang/toml).
 
 #### GitLab Runner
 
 When using the [custom executor](https://docs.gitlab.com/runner/executors/custom.html)
-there are additional one time configuration requirements that must be accounted for.
-This example targets the full path to our `jacamar-auth` application as we wish to
-leverage the supported [authorization and downscoping mechanisms](https://ecp-ci.gitlab.io/docs/admin/jacamar/auth.html).
+there are additional one time configuration (e.g., `/etc/gitlab-runner/config.toml`)
+requirements. This example targets the full path to our `jacamar-auth`
+application as we wish to leverage the supported
+[authorization and downscoping mechanisms](https://ecp-ci.gitlab.io/docs/admin/jacamar/auth.html).
 Please note that the `*_args` are required as shown.
 
 ```TOML
@@ -105,10 +105,10 @@ data_dir = "/ecp"
 [auth]
 downscope = "setuid"
 ```
-This example demonstrates the minimally required
-configuration options in order to run. We highly encourage you to explore
-our documentation for a comprehensive look at options available and
-recommended practices.
+
+The above demonstrates the minimally required configuration in order
+to run. We highly encourage you to explore our documentation for a
+comprehensive look at options available and recommended practices.
 
 # Attributions
 
@@ -117,4 +117,3 @@ recommended practices.
   by [Charles J. Sharp](https://www.wikidata.org/wiki/Q54800218)
   from [Sharp Photography](http://www.sharpphotography.co.uk/),
   licensed under [CC BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0).
-  

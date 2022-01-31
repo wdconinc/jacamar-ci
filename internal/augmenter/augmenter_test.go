@@ -10,6 +10,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
@@ -242,6 +243,20 @@ exit 0
 					len(match),
 					"expected that two add remote commands have been updated",
 				)
+			},
+		},
+		"unrestricted command line augmenter": {
+			filepath: "../../test/testdata/job-scripts/get_sources_default",
+			r: Rules{
+				UnrestrictedCmdline: true,
+			},
+			stage: "get_sources",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Contains(t, s, "https://gitlab-ci-token:ciJobToken@gitlab.example.com/user/scratch-space.git")
+				assert.Contains(t, s, gitHelpers)
 			},
 		},
 	}
@@ -504,11 +519,11 @@ func TestCleanupGitAskpass(t *testing.T) {
 
 	t.Run("no builds directory defined (lacking state)", func(t *testing.T) {
 		// Nothing should occur...
-		CleanupGitAskpass(envparser.ExecutorEnv{}, nil)
+		CleanupGitAskpass(envparser.ExecutorEnv{}, nil, configure.General{})
 	})
 	t.Run("file cannot be removed", func(t *testing.T) {
 		// Nothing should occur...
-		CleanupGitAskpass(envparser.ExecutorEnv{}, nil)
+		CleanupGitAskpass(envparser.ExecutorEnv{}, nil, configure.General{})
 	})
 	t.Run("file removed, GIT_TRACE", func(t *testing.T) {
 		folder := t.TempDir()
@@ -530,6 +545,12 @@ func TestCleanupGitAskpass(t *testing.T) {
 		msg := mock_logging.NewMockMessenger(ctrl)
 		msg.EXPECT().Stdout("GIT_ASKPASS script removed: %s", gomock.Any())
 
-		CleanupGitAskpass(env, msg)
+		CleanupGitAskpass(env, msg, configure.General{})
+	})
+	t.Run("script augmenter disabled", func(t *testing.T) {
+		// Nothing should occur...
+		CleanupGitAskpass(envparser.ExecutorEnv{}, nil, configure.General{
+			UnrestrictedCmdline: true,
+		})
 	})
 }

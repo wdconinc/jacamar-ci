@@ -2,6 +2,7 @@ package command
 
 import (
 	"context"
+	"io/ioutil"
 	"os"
 	"os/exec"
 	"reflect"
@@ -9,7 +10,9 @@ import (
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -19,10 +22,16 @@ import (
 
 var (
 	orgPath string
+	// defSysLog is a default logrus logger to avoid panic.
+	defSysLog *logrus.Entry
 )
 
 func init() {
 	orgPath = os.Getenv("PATH")
+
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	defSysLog = logrus.NewEntry(ll)
 }
 
 func TestNewAbsCmdr(t *testing.T) {
@@ -42,8 +51,12 @@ func TestNewAbsCmdr(t *testing.T) {
 	ctx := context.Background()
 	ctx, cancel := context.WithCancel(ctx)
 
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
+
 	t.Run("enforce new abstract commander default behavior", func(t *testing.T) {
-		a := NewAbsCmdr(ctx, cfg.General(), m)
+		a := NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, sysLog)
 
 		assert.False(t, a.NotifyTerm, "NotifyTerm expected default is false")
 		assert.False(t, a.TermCaptured, "TermCaptured expected default is false")
@@ -87,8 +100,7 @@ func TestCloneCmd(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			a := &AbstractCommander{}
-			a.CloneCmd(tt.src, tt.dest)
+			CloneCmd(tt.src, tt.dest)
 
 			if tt.dest != nil && tt.src != nil {
 				assert.True(t, reflect.DeepEqual(tt.src, tt.dest))
@@ -106,6 +118,7 @@ func TestAbstractCommander_RunCmd(t *testing.T) {
 			a: &AbstractCommander{
 				sigCtx:    ctx,
 				cancelCtx: cancel,
+				sysLog:    defSysLog,
 			},
 			cmd: exec.Command("date"),
 			assertError: func(t *testing.T, err error) {
@@ -116,6 +129,7 @@ func TestAbstractCommander_RunCmd(t *testing.T) {
 			a: &AbstractCommander{
 				sigCtx:    ctx,
 				cancelCtx: cancel,
+				sysLog:    defSysLog,
 			},
 			cmd: exec.Command("exit", "1"),
 			assertError: func(t *testing.T, err error) {
@@ -125,7 +139,9 @@ func TestAbstractCommander_RunCmd(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := tt.a.RunCmd(tt.cmd)
+			sig := generateSig(tt.mockSignaler)
+
+			err := tt.a.RunCmd(tt.cmd, sig)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -231,6 +247,19 @@ func TestJacamarCmd(t *testing.T) {
 			name: "/dir/doesnt/exist/bin/jacamar",
 			args: []string{"--no-auth", "cleanup", "--configuration", "/dir/config.toml"},
 		},
+		"jacamar path defined, signal": {
+			auth: configure.Auth{
+				JacamarPath: "/bin",
+			},
+			c: arguments.ConcreteArgs{
+				Signal: &arguments.SignalCmd{
+					Signal: "SIGTERM",
+					PID:    "1234",
+				},
+			},
+			name: "/bin/jacamar",
+			args: []string{"--no-auth", "signal", "SIGTERM", "1234"},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -252,8 +281,6 @@ func TestJacamarCmd(t *testing.T) {
 
 func TestNoOutputCmd(t *testing.T) {
 	tmpFile := t.TempDir() + "/test"
-
-	_ = os.Setenv("PATH", orgPath)
 
 	tests := map[string]struct {
 		command      string
@@ -297,6 +324,7 @@ func TestAbstractCommander_SignalContext(t *testing.T) {
 
 		a := &AbstractCommander{
 			sigCtx: ctx,
+			sysLog: defSysLog,
 		}
 		got := a.SignalContext()
 
@@ -306,12 +334,32 @@ func TestAbstractCommander_SignalContext(t *testing.T) {
 }
 
 func TestAbstractCommander_SigtermReceived(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
 	t.Run("expected sigterm returned", func(t *testing.T) {
 		a := &AbstractCommander{
-			TermCaptured: true,
+			TermCaptured: false,
+			sysLog:       defSysLog,
 		}
 		got := a.SigtermReceived()
+		assert.False(t, got)
 
+		a.CaptureSigterm()
+
+		got = a.SigtermReceived()
 		assert.True(t, got)
+	})
+	t.Run("SIGTERM optionally logged", func(t *testing.T) {
+		err := SystemSignals{
+			OptionalLog: defSysLog,
+		}.SIGTERM(999999)
+		assert.Error(t, err)
+	})
+	t.Run("SIGKILL optionally logged", func(t *testing.T) {
+		err := SystemSignals{
+			OptionalLog: defSysLog,
+		}.SIGKILL(999999)
+		assert.Error(t, err)
 	})
 }

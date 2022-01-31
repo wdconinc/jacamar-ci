@@ -9,9 +9,11 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
-// CreateSuShell  generates a shell targeting the authorized user with downscoping via
-// su. This shares the same functionality as 'CreateSudoShell' only with the use
-// of the sudo application.
+// CreateSuShell generates a su enabled userspace command that uses the authorized
+// user to execute the jacamar application (e.g., /opt/jacamar/bin/jacamar --no-auth ...).
+// All commands executed through this interface will be through the user scoped jacamar
+// application with a strictly controlled environment. It is expected that this is invoked
+// and utilized as part of a jacamar-auth application when the "su" downscope is specified.
 func (f Factory) CreateSuShell() *shell {
 	f.SysLog.Info("su command target account: ", f.AuthUser.CIUser().Username)
 
@@ -21,6 +23,7 @@ func (f Factory) CreateSuShell() *shell {
 func (f Factory) buildSu(name string, arg []string) *shell {
 	s := &shell{
 		abs: f.AbsCmdr,
+		sig: command.SystemSignals{},
 		cmd: nil,
 		pty: true,
 	}

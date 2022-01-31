@@ -1,0 +1,11 @@
+[general]
+executor = "shell"
+data_dir = "/tmp"
+
+[auth]
+downscope = "setuid"
+max_env_chars = 10000
+
+[auth.seccomp]
+ff_enable_plugin = true
+validation_plugin = "/root/panic.so"
