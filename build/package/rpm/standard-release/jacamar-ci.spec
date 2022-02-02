@@ -1,4 +1,4 @@
-%{!?_version: %define _version 0.9.1 }
+%{!?_version: %define _version 0.10.0 }
 %{!?_opt_prefix: %define _opt_prefix /opt }
 
 # https://github.com/rpm-software-management/rpm/blob/master/macros.in
