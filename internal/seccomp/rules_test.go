@@ -19,11 +19,14 @@ func TestFactory_generate(t *testing.T) {
 		f         Factory
 		assertCfg func(*testing.T, config)
 	}{
-		"downscope setuid default rules": {
+		"downscope setuid rules": {
 			f: Factory{
 				Opt: configure.Options{
 					Auth: configure.Auth{
 						Downscope: "setuid",
+						Seccomp: configure.Seccomp{
+							LimitSetuid: true,
+						},
 					},
 				},
 				Usr: authuser.UserContext{
@@ -38,6 +41,26 @@ func TestFactory_generate(t *testing.T) {
 				// setuid + setgid rules
 				assert.Contains(t, c.rules, rule{"setuid", blockAct, []condition{condition{libseccomp.CompareNotEqual, 0, uint64(1000)}}})
 				assert.Contains(t, c.rules, rule{"setgid", blockAct, []condition{condition{libseccomp.CompareNotEqual, 0, uint64(2000)}}})
+			},
+		},
+		"downscope no setuid rules": {
+			f: Factory{
+				Opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "setuid",
+						Seccomp: configure.Seccomp{
+							LimitSetuid: false,
+						},
+					},
+				},
+				Usr: authuser.UserContext{
+					UID: 1000,
+					GID: 2000,
+				},
+			},
+			assertCfg: func(t *testing.T, c config) {
+				assert.NotContains(t, c.rules, rule{"setuid", blockAct, []condition{condition{libseccomp.CompareNotEqual, 0, uint64(1000)}}})
+				assert.NotContains(t, c.rules, rule{"setgid", blockAct, []condition{condition{libseccomp.CompareNotEqual, 0, uint64(2000)}}})
 			},
 		},
 		"block all by default": {
