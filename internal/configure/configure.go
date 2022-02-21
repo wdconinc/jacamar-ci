@@ -78,6 +78,9 @@ type Seccomp struct {
 	// AllowCalls list of system call that will be allowed, this take precedence over
 	// any manually or system defined blocked calls.
 	AllowCalls []string `toml:"allow_calls"`
+	// LimitSetuid limits potential setuid/setgid to target only the authorized user.
+	// This is only observed during "setuid" downscope.
+	LimitSetuid bool `toml:"limit_setuid"`
 
 	// FFEnablePlugin [Feature Flag] Allow for the utilization of seccomp plugin support.
 	FFEnablePlugin bool `toml:"ff_enable_plugin"`

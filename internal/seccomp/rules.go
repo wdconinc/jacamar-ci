@@ -103,30 +103,30 @@ func setuidRules(c *config, opt configure.Options) {
 
 func downscopeRules(c *config, opt configure.Options, usr authuser.UserContext) {
 	if opt.Auth.Downscope == "setuid" {
-		// Whenever setuid/gid are involved in a range of downscoping options we must
-		// limit their usage to the established user context.
-		uid := rule{
-			callName: "setuid",
-			action:   blockAct,
-			conditions: []condition{
-				{
-					compare: libseccomp.CompareNotEqual,
-					arg:     0,
-					val:     uint64(usr.UID),
+		if opt.Auth.Seccomp.LimitSetuid {
+			uid := rule{
+				callName: "setuid",
+				action:   blockAct,
+				conditions: []condition{
+					{
+						compare: libseccomp.CompareNotEqual,
+						arg:     0,
+						val:     uint64(usr.UID),
+					},
 				},
-			},
-		}
-		gid := rule{
-			callName: "setgid",
-			action:   blockAct,
-			conditions: []condition{
-				{
-					compare: libseccomp.CompareNotEqual,
-					arg:     0,
-					val:     uint64(usr.GID),
+			}
+			gid := rule{
+				callName: "setgid",
+				action:   blockAct,
+				conditions: []condition{
+					{
+						compare: libseccomp.CompareNotEqual,
+						arg:     0,
+						val:     uint64(usr.GID),
+					},
 				},
-			},
+			}
+			c.rules = append(c.rules, uid, gid)
 		}
-		c.rules = append(c.rules, uid, gid)
 	}
 }
