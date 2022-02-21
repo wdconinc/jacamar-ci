@@ -1,3 +1,8 @@
+## v0.10.1 (February 21, 2022)
+
+* Move `setuid`/`setgid` Seccomp to `limit_setuid` config option
+  ([!323](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/323))
+
 ## v0.10.0 (January 31, 2022)
 
 ### Admin Changes
