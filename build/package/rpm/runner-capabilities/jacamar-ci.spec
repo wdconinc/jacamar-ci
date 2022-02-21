@@ -1,4 +1,4 @@
-%{!?_version: %define _version 0.9.1 }
+%{!?_version: %define _version 0.10.1 }
 %{!?_opt_prefix: %define _opt_prefix /opt }
 %{!?_user: %define _user gitlab-runner }
 
