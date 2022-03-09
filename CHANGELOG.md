@@ -1,3 +1,10 @@
+## v0.10.2 (March 9, 2022)
+
+* Add `gitlab-runner` group for RPM w/capabilities to address
+  missing GID in select cases
+  ([!328](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/328),
+  [!329](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/329))
+
 ## v0.10.1 (February 21, 2022)
 
 * Move `setuid`/`setgid` Seccomp to `limit_setuid` config option
