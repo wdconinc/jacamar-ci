@@ -9,6 +9,7 @@
 
 %global jac %{_opt_prefix}/jacamar
 %global user %{_user}
+%global group %{_user}
 %global core_name jacamar-ci
 
 Name:       %{core_name}-caps
@@ -53,9 +54,18 @@ powerful scientific development environments.
 make build VERSION=%{version}
 
 %pre
-if ! id -u "%{user}" >/dev/null 2>/dev/null; then
+if ! id -u "%{user}" &>/dev/null; then
   echo "GitLab user (%{user}) not found on system, must be present for installation."
   exit 1
+fi
+
+# In limited cases SLES does not generate a "gitlab-runner" group during the
+# runner installation. Though we enforce the existence of the user pre-install
+# a missing group should be accounted for to avoid permission issues during
+# supported configuration/workflows.
+if ! getent group "%{group}" &>/dev/null; then
+    groupadd --system %{group}
+    usermod --gid %{group} %{user}
 fi
 
 %install
@@ -64,5 +74,5 @@ make install PREFIX=%{buildroot}%{jac}
 
 %files
 %attr(0555, root, root) %{jac}
-%attr(0500, %{user}, %{user})  %{jac}/bin/jacamar-auth
+%attr(0500, %{user}, %{group})  %{jac}/bin/jacamar-auth
 %caps(cap_setuid,cap_setgid+ep) %{jac}/bin/jacamar-auth
