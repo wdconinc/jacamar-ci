@@ -54,7 +54,7 @@ powerful scientific development environments.
 make build VERSION=%{version}
 
 %pre
-if ! id -u "%{user}" >/dev/null 2>/dev/null; then
+if ! id -u "%{user}" &>/dev/null; then
   echo "GitLab user (%{user}) not found on system, must be present for installation."
   exit 1
 fi
@@ -63,9 +63,9 @@ fi
 # runner installation. Though we enforce the existence of the user pre-install
 # a missing group should be accounted for to avoid permission issues during
 # supported configuration/workflows.
-if ! getent group "%{group}" >/dev/null 2>/dev/null; then
-    /usr/sbin/groupadd --system %{group}
-    /usr/sbin/usermod --gid %{group} %{user}
+if ! getent group "%{group}" &>/dev/null; then
+    groupadd --system %{group}
+    usermod --gid %{group} %{user}
 fi
 
 %install
