@@ -11,6 +11,7 @@ CI_REGISTRY=registry.gitlab.com/ecp-ci/jacamar-ci
 export BUILD_IMG=${CI_REGISTRY}/centos7-builder:${GO_VERSION}
 export PAVILION_IMG=${CI_REGISTRY}/pav-tester:${GO_VERSION}
 export SLURM_IMG=${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
+export PBS_IMG=${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
 export GO_IMG=${CI_REGISTRY}/go-tester:${GO_VERSION}
 
 ci_dir=/builds/ecp-ci/jacamar-ci
@@ -146,12 +147,17 @@ run-opensuse-builder:
 build-pbs-tester:
 	${CONTAINER_RUNTIME} build \
 		--build-arg PBS_VER=${PBS_VERSION} \
-		-t ${CI_REGISTRY}/pbs-tester:${PBS_VERSION} \
+		--build-arg PAV_TAG=${PAV_TAG} \
+		--build-arg GO_VERSION=${GO_VERSION} \
+		--build-arg GO_ARCH=${GO_ARCH} \
+		--build-arg GO_SHA=${GO_SHA} \
+		--build-arg GO_URL=${GO_URL} \
+		-t ${PBS_IMG} \
 		build/containers/pbs-tester
 
 .PHONY: push-pbs-tester
 push-pbs-tester:
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
+	${CONTAINER_RUNTIME} push ${PBS_IMG}
 
 .PHONY: latest-pbs-tester
 latest-pbs-tester:
@@ -163,8 +169,10 @@ latest-pbs-tester:
 .PHONY: run-pbs-tester
 run-pbs-tester:
 	${CONTAINER_RUNTIME} run -h buildkitsandbox \
-		--rm -v ${ROOT_DIR}:/jacamar-ci  -w /jacamar-ci \
-		-it ${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir} \
+		-it ${PBS_IMG}
 
 #
 # build/containers/pav-tester
