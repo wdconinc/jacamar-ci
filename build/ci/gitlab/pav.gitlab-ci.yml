@@ -21,6 +21,11 @@ auth-tests:
   script:
     - make pav-container-auth
 
+pbs-tests:
+  <<: *pavilion-tests
+  script:
+    - make pav-container-pbs
+
 slurm-tests:
   <<: *pavilion-tests
   script:
