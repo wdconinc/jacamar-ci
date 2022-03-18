@@ -8,6 +8,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
@@ -45,7 +46,7 @@ exit 0
 	_ = ioutil.WriteFile(tmpJobScript, []byte(jobScript), 0700)
 
 	jobCfg := mock_configure.NewMockConfigurer(ctrl)
-	jobCfg.EXPECT().Batch().Return(configure.Batch{})
+	jobCfg.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()
 
 	jobRun := mock_runmechanisms.NewMockRunner(ctrl)
 	jobRun.EXPECT().JobScriptOutput(gomock.Any(), gomock.Any()).
@@ -146,17 +147,30 @@ func TestNewExecutor(t *testing.T) {
 
 	cfg := mock_configure.NewMockConfigurer(ctrl)
 	cfg.EXPECT().Batch().Return(configure.Batch{
-		NFSTimeout: "5s",
-	})
+		NFSTimeout:       "5s",
+		AllowIllegalArgs: false,
+	}).AnyTimes()
 
 	binCfg := mock_configure.NewMockConfigurer(ctrl)
 	binCfg.EXPECT().Batch().Return(configure.Batch{
-		SchedulerBin: "/ci/test/bin",
-		NFSTimeout:   "5s",
-	})
+		SchedulerBin:     "/ci/test/bin",
+		NFSTimeout:       "5s",
+		AllowIllegalArgs: false,
+	}).AnyTimes()
+
+	allowCfg := mock_configure.NewMockConfigurer(ctrl)
+	allowCfg.EXPECT().Batch().Return(configure.Batch{
+		NFSTimeout:       "5s",
+		AllowIllegalArgs: true,
+	}).AnyTimes()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
 	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").Times(2)
+
+	illegalMsg := mock_logging.NewMockMessenger(ctrl)
+	illegalMsg.EXPECT().Warn(
+		gomock.Eq("Illegal argument detected. Please remove: -J"),
+	).Times(2)
 
 	auth := mock_authuser.NewMockAuthorized(ctrl)
 	auth.EXPECT().CIUser().Return(authuser.UserContext{
@@ -165,6 +179,8 @@ func TestNewExecutor(t *testing.T) {
 
 	tests := map[string]struct {
 		ae             *executors.AbstractExecutor
+		prepare        func(*testing.T)
+		assertError    func(*testing.T, error)
 		assertExecutor func(*testing.T, *executor)
 	}{
 		// We don't need to test for many failure states as we can
@@ -176,6 +192,9 @@ func TestNewExecutor(t *testing.T) {
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
 				assert.Equal(t, e.absExec.Stage, "after_script")
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 		},
 		"build Slurm executor for step_script": {
@@ -196,6 +215,9 @@ func TestNewExecutor(t *testing.T) {
 				assert.Contains(t, e.jobName, "ci-101_")
 				assert.Equal(t, tempDir+"/slurm-ci-101.out", e.outFile)
 			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"scheduler bin observed": {
 			ae: &executors.AbstractExecutor{
@@ -214,13 +236,67 @@ func TestNewExecutor(t *testing.T) {
 				assert.Equal(t, "/ci/test/bin/sbatch", e.mng.BatchCmd(""))
 				assert.Equal(t, "/ci/test/bin/scancel", e.mng.StopCmd())
 			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"illegal argument results in error": {
+			ae: &executors.AbstractExecutor{
+				Auth: auth,
+				Cfg:  cfg,
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						JobID: "101",
+					},
+				},
+				Msg:   illegalMsg,
+				Stage: "step_script",
+			},
+			prepare: func(t *testing.T) {
+				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "-J custom_name")
+			},
+			assertExecutor: func(t *testing.T, e *executor) {
+				assert.Nil(t, e)
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
+			},
+		},
+		"illegal argument allowed": {
+			ae: &executors.AbstractExecutor{
+				Auth: auth,
+				Cfg:  allowCfg,
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						JobID: "101",
+					},
+				},
+				Msg:   illegalMsg,
+				Stage: "step_script",
+			},
+			prepare: func(t *testing.T) {
+				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "-J custom_name")
+			},
+			assertExecutor: func(t *testing.T, e *executor) {
+				assert.NotNil(t, e)
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got := NewExecutor(tt.ae)
+			if tt.prepare != nil {
+				tt.prepare(t)
+			}
 
+			got, err := NewExecutor(tt.ae)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
 			if tt.assertExecutor != nil {
 				tt.assertExecutor(t, got)
 			}

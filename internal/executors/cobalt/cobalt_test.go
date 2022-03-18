@@ -7,10 +7,10 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
@@ -18,7 +18,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
-	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 // Testing the entirety of Cobalt requires extensive mocking, we'll
@@ -31,6 +30,7 @@ type cobaltTests struct {
 	log    string
 	outLog string
 	errLog string
+	ae     *executors.AbstractExecutor
 
 	auth *mock_authuser.MockAuthorized
 	cfg  *mock_configure.MockConfigurer
@@ -40,8 +40,9 @@ type cobaltTests struct {
 
 	prepare func(t *testing.T, s string)
 
-	assertError func(t *testing.T, err error)
-	assertSlice func(t *testing.T, s []string)
+	assertError    func(t *testing.T, err error)
+	assertExecutor func(*testing.T, *executor)
+	assertSlice    func(t *testing.T, s []string)
 }
 
 func mockCfgAny(ctrl *gomock.Controller, opt configure.Options) *mock_configure.MockConfigurer {
@@ -77,10 +78,10 @@ func TestNewExecutor(t *testing.T) {
 	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").AnyTimes()
 	msg.EXPECT().Warn("Invalid command_delay specified by runner configuration: %s", gomock.Any()).AnyTimes()
 
-	tests := map[string]struct {
-		ae             *executors.AbstractExecutor
-		assertExecutor func(*testing.T, *executor)
-	}{
+	illegalMsg := mock_logging.NewMockMessenger(ctrl)
+	illegalMsg.EXPECT().Warn("Illegal argument detected. Please remove: -o").Times(1)
+
+	tests := map[string]cobaltTests{
 		"non-step_script, minimal executor scope": {
 			ae: &executors.AbstractExecutor{
 				Stage: "get_sources",
@@ -89,6 +90,9 @@ func TestNewExecutor(t *testing.T) {
 				assert.Equal(t, *e.absExec, executors.AbstractExecutor{
 					Stage: "get_sources",
 				})
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 		},
 		"step_script batch executor prepared": {
@@ -103,6 +107,9 @@ func TestNewExecutor(t *testing.T) {
 				// default command_delay when none configured.
 				assert.Equal(t, e.sleepTime, 30*time.Second)
 			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"invalid command_delay": {
 			ae: &executors.AbstractExecutor{
@@ -114,6 +121,9 @@ func TestNewExecutor(t *testing.T) {
 				assert.NotNil(t, e.mng)
 				assert.Equal(t, e.sleepTime, 30*time.Second)
 			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"valid command_delay": {
 			ae: &executors.AbstractExecutor{
@@ -124,6 +134,9 @@ func TestNewExecutor(t *testing.T) {
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
 				assert.Equal(t, e.sleepTime, 5*time.Second)
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 		},
 		"verify completeMsg": {
@@ -141,6 +154,9 @@ func TestNewExecutor(t *testing.T) {
 				assert.NotNil(t, e.mng)
 				assert.Equal(t, e.completeMsg, "Cobalt CI Job 42 completed.")
 			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"step_script batch executor prepared with configured bin": {
 			ae: &executors.AbstractExecutor{
@@ -154,12 +170,34 @@ func TestNewExecutor(t *testing.T) {
 				// default command_delay when none configured.
 				assert.Equal(t, e.sleepTime, 30*time.Second)
 			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"illegal arguments error observed": {
+			ae: &executors.AbstractExecutor{
+				Cfg:   binCfg,
+				Msg:   illegalMsg,
+				Stage: "step_script",
+			},
+			prepare: func(t *testing.T, s string) {
+				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "-o custom.output")
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
+			},
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got := NewExecutor(tt.ae)
+			if tt.prepare != nil {
+				tt.prepare(t, "")
+			}
+			got, err := NewExecutor(tt.ae)
 
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
 			if tt.assertExecutor != nil {
 				tt.assertExecutor(t, got)
 			}
@@ -194,7 +232,9 @@ func Test_executor_Run(t *testing.T) {
 					ScriptPath: "/dir/after_script.bash",
 				},
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"command modified with error": {
 			fields: fields{

@@ -138,8 +138,9 @@ func (e *executor) monitorJob() error {
 }
 
 // NewExecutor generates a valid Slurm executor that fulfills the executors.Executor interface.
-func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
-	e = &executor{
+func NewExecutor(ae *executors.AbstractExecutor) (*executor, error) {
+	var err error
+	e := &executor{
 		absExec: ae,
 	}
 
@@ -150,11 +151,14 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 			StopCmd:     "qdel",
 			IllegalArgs: []string{"-o", "--output", "-e", "--error", "--debuglog"},
 		}
-		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
+		e.mng, err = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
+		if err != nil {
+			return nil, err
+		}
 
 		e.completeMsg = fmt.Sprintf("Cobalt CI Job %s completed.", ae.Env.RequiredEnv.JobID)
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
 	}
 
-	return
+	return e, nil
 }

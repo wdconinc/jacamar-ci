@@ -84,7 +84,7 @@ stages:
   stage: pavilion
   extends:
     - .merge-only
-  timeout: 15m
+  timeout: 10m
 
 .test-stage:
   stage: test

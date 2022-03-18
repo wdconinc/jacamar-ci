@@ -6,6 +6,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
@@ -75,7 +76,9 @@ exit 0
 					Msg:        msg,
 				},
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"failing get_sources launched locally": {
 			fields: fields{
@@ -86,7 +89,9 @@ exit 0
 					Msg:        msg,
 				},
 			},
-			assertError: tst.AssertError,
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
 		},
 		"non-existent script path defined": {
 			fields: fields{
@@ -112,7 +117,9 @@ exit 0
 				jobName: "pass",
 				outFile: outFile,
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 	}
 	for name, tt := range tests {
@@ -142,7 +149,7 @@ func TestNewExecutor(t *testing.T) {
 	cfg := mock_configure.NewMockConfigurer(ctrl)
 	cfg.EXPECT().Batch().Return(configure.Batch{
 		NFSTimeout: "5s",
-	})
+	}).AnyTimes()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
 	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS")
@@ -152,16 +159,24 @@ func TestNewExecutor(t *testing.T) {
 		ScriptDir: tempDir,
 	}).AnyTimes()
 
+	illegalMsg := mock_logging.NewMockMessenger(ctrl)
+	illegalMsg.EXPECT().Warn("Illegal argument detected. Please remove: -o").Times(1)
+
 	tests := map[string]struct {
 		ae             *executors.AbstractExecutor
+		prepare        func(*testing.T)
+		assertError    func(*testing.T, error)
 		assertExecutor func(*testing.T, *executor)
 	}{
 		// We don't need to test for many failure states as we can
-		// rely that the data provided has already been parsed.
+		// rely on that the data provided has already been parsed.
 		"basic Slurm executor created for non step_script stage": {
 			ae: &executors.AbstractExecutor{
 				Stage: "after_script",
 				Msg:   msg,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
@@ -180,6 +195,9 @@ func TestNewExecutor(t *testing.T) {
 				Msg:   msg,
 				Stage: "step_script",
 			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
 				assert.NotNil(t, e.mng)
@@ -187,11 +205,40 @@ func TestNewExecutor(t *testing.T) {
 				assert.Equal(t, tempDir+"/pbs-ci-101.out", e.outFile)
 			},
 		},
+		"illegal argument results in error": {
+			ae: &executors.AbstractExecutor{
+				Auth: auth,
+				Cfg:  cfg,
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						JobID: "101",
+					},
+				},
+				Msg:   illegalMsg,
+				Stage: "step_script",
+			},
+			prepare: func(t *testing.T) {
+				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "-o /custom/output/file.log")
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
+			},
+			assertExecutor: func(t *testing.T, e *executor) {
+				assert.Nil(t, e)
+			},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got := NewExecutor(tt.ae)
+			if tt.prepare != nil {
+				tt.prepare(t)
+			}
 
+			got, err := NewExecutor(tt.ae)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
 			if tt.assertExecutor != nil {
 				tt.assertExecutor(t, got)
 			}
