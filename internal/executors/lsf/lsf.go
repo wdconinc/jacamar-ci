@@ -30,8 +30,9 @@ func (e *executor) Run() error {
 }
 
 // NewExecutor generates a valid LSF executor that fulfills the executors.Executor interface.
-func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
-	e = &executor{
+func NewExecutor(ae *executors.AbstractExecutor) (*executor, error) {
+	var err error
+	e := &executor{
 		absExec: ae,
 	}
 
@@ -40,8 +41,12 @@ func NewExecutor(ae *executors.AbstractExecutor) (e *executor) {
 			BatchCmd:    "bsub",
 			IllegalArgs: []string{"-e", "-o", "-eo", "-I"},
 		}
-		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
+
+		e.mng, err = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	return
+	return e, nil
 }

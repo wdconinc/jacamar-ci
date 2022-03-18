@@ -162,6 +162,9 @@ type Batch struct {
 	SkipCobaltLog bool `toml:"skip_cobalt_log"`
 	// EnvVars list of key=value pairs that are used when building job submission command.
 	EnvVars []string `toml:"env_vars"`
+	// AllowIllegalArgs enabled will accept all arguments from a user's variable regardless
+	// of potential for collision with default workflows.
+	AllowIllegalArgs bool `toml:"allow_illegal_args"`
 }
 
 // General represents configuration options that can apply throughout the job (from authorization

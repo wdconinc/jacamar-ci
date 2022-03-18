@@ -30,6 +30,7 @@ slurm-tests:
   <<: *pavilion-tests
   script:
     - make pav-container-slurm
+  timeout: 30m
 
 su-tests:
   <<: *pavilion-tests

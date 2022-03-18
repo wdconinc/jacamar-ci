@@ -2,6 +2,7 @@ package batch
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -155,7 +156,7 @@ func PrefixSchedulerPath(app, path string) string {
 
 // checkIllegalArgs compares the provided list of arguments against the scheduler  system defined
 // list of illegal arguments. A warning message is returned.
-func (j Job) checkIllegalArgs(msg logging.Messenger) {
+func (j Job) checkIllegalArgs(msg logging.Messenger) (err error) {
 	var warnings string
 	for i := range j.userArgs {
 		for k := range j.illegalArgs {
@@ -167,7 +168,10 @@ func (j Job) checkIllegalArgs(msg logging.Messenger) {
 
 	if warnings != "" {
 		msg.Warn("Illegal argument detected. Please remove:" + warnings)
+		err = errors.New("illegal arguments must be addressed before continuing")
 	}
+
+	return
 }
 
 // identifyUserArgs parses an environment provided by the custom executor. Will observer default
@@ -196,7 +200,7 @@ func identifyUserArgs(keys []string, msg logging.Messenger) []string {
 // managing a scheduled CI job. At the same time warning messages will be created when
 // potentially undesirable states (e.g. illegal arguments or missing parameters)
 // are encountered.
-func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) Manager {
+func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) (Manager, error) {
 	mgr := Job{
 		batchCmd:    PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
 		stateCmd:    PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
@@ -205,7 +209,12 @@ func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) Manager
 		userArgs:    identifyUserArgs(opt.ArgumentsVariable, msg),
 		envVars:     opt.EnvVars,
 	}
-	mgr.checkIllegalArgs(msg)
 
-	return mgr
+	err := mgr.checkIllegalArgs(msg)
+	if opt.AllowIllegalArgs {
+		// Ignore any error if allowed through configuration.
+		err = nil
+	}
+
+	return mgr, err
 }
