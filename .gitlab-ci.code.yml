@@ -10,11 +10,11 @@ stages:
   - package
 
 include:
-  - local: '/build/ci/gitlab/test.gitlab-ci.yml'
-  - local: '/build/ci/gitlab/build.gitlab-ci.yml'
-  - local: '/build/ci/gitlab/package.gitlab-ci.yml'
-  - local: '/build/ci/gitlab/containers.gitlab-ci.yml'
-  - local: '/build/ci/gitlab/pav.gitlab-ci.yml'
+  - local: '/.gitlab/ci/test.gitlab-ci.yml'
+  - local: '/.gitlab/ci/build.gitlab-ci.yml'
+  - local: '/.gitlab/ci/package.gitlab-ci.yml'
+  - local: '/.gitlab/ci/containers.gitlab-ci.yml'
+  - local: '/.gitlab/ci/pav.gitlab-ci.yml'
 
 variables:
   GO_VERSION: "1.17.5"
