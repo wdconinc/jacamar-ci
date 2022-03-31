@@ -157,7 +157,7 @@ func Test_NewBatchJob(t *testing.T) {
 				StopCmd:  "stop",
 			},
 			batch: configure.Batch{
-				SchedulerBin: "/ci",
+				SchedulerBin: "/ci/",
 			},
 			msg: emptyMsg,
 			arg: "--foo=bar -a",
