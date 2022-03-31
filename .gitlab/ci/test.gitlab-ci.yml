@@ -25,6 +25,7 @@ gotest:
   extends:
     - .test-stage
   stage: test
+  coverage: '/total:\s*\(statements\)\s*\d+.\d+\%/'
   script:
     - make test
   after_script:
