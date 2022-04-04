@@ -39,9 +39,6 @@ type RunAs struct {
 	// RunAsVariable defines the name of the variable the RunAs user will be passed in as
 	// from the .gitlab-ci.yml file.
 	RunAsVariable string `toml:"user_variable"`
-	// Federated enables the any validation script/plugin to be provided additional
-	// federated context.
-	Federated bool
 	// ValidationEnv manages a list of "key=value" strings that an administrator can use
 	// to dictate additional context to the validation script. These will take lowest
 	// priority so avoid using the key for any existing RunAs or system environment

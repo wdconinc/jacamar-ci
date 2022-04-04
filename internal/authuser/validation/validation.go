@@ -15,9 +15,9 @@ import (
 	"reflect"
 
 	"github.com/sirupsen/logrus"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
@@ -66,7 +66,6 @@ func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
 	rc := runAsCfg{
 		sha256:     auth.RunAs.SHA256,
 		targetUser: target,
-		federated:  auth.RunAs.Federated,
 		env:        auth.RunAs.ValidationEnv,
 	}
 

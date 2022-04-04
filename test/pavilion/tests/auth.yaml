@@ -82,17 +82,6 @@ _user-authorized-sigterm:
 #  misc/basic tests
 ###############################################################################
 
-federation-test-prep:
-  inherits_from: _cfg-env
-  summary: Prepare script for federation related testing.
-  run:
-    cmds:
-      - 'mkdir -p /tmp/federation_override'
-      - 'cp /builds/ecp-ci/jacamar-ci/test/pavilion/share/path/jacamar /tmp/federation_override/jacamar'
-      - 'chmod -R 755 /tmp/federation_override'
-  result_evaluate:
-    result: 'return_value == 0'
-
 ###############################################################################
 # config_exec tests
 ###############################################################################
@@ -204,22 +193,6 @@ config-pipeline-source-allowlist:
   result_evaluate:
     result: 'error_msg and return_value == 2'
 
-config-federation-username:
-  inherits_from: _cfg-env
-  summary: Verify federation username is used as the current user when enabled.
-  run:
-    env:
-      CUSTOM_ENV_CI_JOB_JWT: '{{jwt(["auth_token=SecretT0k3n","federated_username=passtest"])}}'
-    cmds:
-      - 'jacamar-auth -u config --configuration {{configs}}/auth/federation_enabled.toml'
-  result_parse:
-    regex:
-      username:
-        regex: '"JACAMAR_CI_AUTH_USERNAME":"passtest"'
-        action: store_true
-  result_evaluate:
-    result: 'username and return_value == 0'
-
 config-blocklist-unobfuscated:
   inherits_from: _cfg-env
   summary: CI user blocklisted by configuration, config_exec detailed warning. Expect expanded error message.
@@ -266,22 +239,6 @@ config-user-root:
   result_evaluate:
     result: 'error_msg and return_value == 2'
 
-config-complete-authflow:
-  inherits_from: _cfg-env
-  summary: Validate federation and runas via scripts, successful flow desired.
-  run:
-    env:
-      CUSTOM_ENV_CI_JOB_JWT: '{{jwt(["auth_token=abc123","federated_username=fedUser"])}}'
-    cmds:
-      - 'jacamar-auth -u config --configuration {{configs}}/auth/complete_auth_flow.toml'
-  result_parse:
-    regex:
-      username:
-        regex: '"JACAMAR_CI_AUTH_USERNAME":"newuser"'
-        action: store_true
-  result_evaluate:
-    result: 'username and return_value == 0'
-
 config-valid-runas:
   inherits_from: _cfg-env
   summary: Validate runas user against script, using user defined target.
@@ -294,22 +251,6 @@ config-valid-runas:
     regex:
       username:
         regex: '"JACAMAR_CI_AUTH_USERNAME":"passtest"'
-        action: store_true
-  result_evaluate:
-    result: 'username and return_value == 0'
-
-config-valid-federation:
-  inherits_from: _cfg-env
-  summary: Validate federation user against script, user overrode by payload.
-  run:
-    env:
-      CUSTOM_ENV_CI_JOB_JWT: '{{jwt(["auth_token=override","federated_username=fedUser"])}}'
-    cmds:
-      - 'jacamar-auth config --configuration {{configs}}/auth/federation_enabled.toml'
-  result_parse:
-    regex:
-      username:
-        regex: '"JACAMAR_CI_AUTH_USERNAME":"overuser"'
         action: store_true
   result_evaluate:
     result: 'username and return_value == 0'
@@ -754,30 +695,14 @@ cleanup-always-exit0:
   result_evaluate:
     result: 'error_msg and return_value == 0'
 
-cleanup-fail-federation:
-  inherits_from: _cfg-env
-  summary: Failed federation validation.
-  run:
-    env:
-      CUSTOM_ENV_CI_JOB_JWT: '{{jwt(["auth_token=jsonError", "federated_username=fedUser"])}}'
-    cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
-  result_parse:
-    regex:
-      error_msg:
-        regex: "invalid character ':' after top-level value"
-        action: store_true
-  result_evaluate:
-    result: 'error_msg and return_value == 0'
-
 cleanup-fail-runas:
   inherits_from: _cfg-env
-  summary: Failed federation validation.
+  summary: Failed runas validation.
   run:
     env:
       CUSTOM_ENV_RUNAS_TARGET: failtest
     cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
+      - 'jacamar-auth cleanup --configuration {{configs}}/auth/runas_enabled.toml'
   result_parse:
     regex:
       error_msg:
@@ -818,22 +743,6 @@ cleanup-bad-runas-checksum:
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 0'
-
-cleanup-valid-federation:
-  inherits_from: _cfg-env
-  summary: Validate federation user against script, user ovveride by payload.
-  run:
-    env:
-      CUSTOM_ENV_CI_JOB_JWT: '{{jwt(["auth_token=override", "federated_username=fedUser"])}}'
-    cmds:
-      - 'jacamar-auth cleanup --configuration {{configs}}/auth/federation_enabled.toml'
-  result_parse:
-    regex:
-      output:
-        regex: 'uid=\d*\(overuser\)'
-        action: store_true
-  result_evaluate:
-    result: 'output and return_value == 0'
 
 cleanup-failed-jwt:
   inherits_from: _cfg-env

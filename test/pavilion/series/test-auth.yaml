@@ -5,7 +5,6 @@ series:
       - shared.auth-version
       - shared.local-jwks
       - shared.root-log-prepare
-      - auth.federation-test-prep
 
   auth-config-exec:
     depends_on: ['auth-basic-tests']
@@ -18,13 +17,10 @@ series:
       - auth.config-user-blocklist
       - auth.config-group-blocklist
       - auth.config-pipeline-source-allowlist
-      - auth.config-federation-username
       - auth.config-blocklist-unobfuscated
       - auth.config-miss-downscope
       - auth.config-user-root
-      - auth.config-complete-authflow
       - auth.config-valid-runas
-      - auth.config-valid-federation
       - auth.config-multi-echo-runas
       - auth.config-failed-jwt
       - auth.config-root-dir-creation
@@ -66,11 +62,9 @@ series:
       - auth.cleanup-user-root
       - auth.cleanup-setuid-valid
       - auth.cleanup-always-exit0
-      - auth.cleanup-fail-federation
       - auth.cleanup-fail-runas
       - auth.cleanup-miss-downscope
       - auth.cleanup-bad-runas-checksum
-      - auth.cleanup-valid-federation
       - auth.cleanup-failed-jwt
       - auth.cleanup-server-response-invalid
 

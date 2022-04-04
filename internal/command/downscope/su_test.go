@@ -2,6 +2,7 @@ package downscope
 
 import (
 	"context"
+	"runtime"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -16,6 +17,10 @@ import (
 )
 
 func TestFactory_CreateSu_Sudo(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("tests only for Linux")
+	}
+
 	ctx := context.TODO() // Not utilized in tests.
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
