@@ -8,8 +8,10 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
@@ -116,6 +118,9 @@ func Test_checkUserContext(t *testing.T) {
 }
 
 func TestUserContext_checkLists(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
 	opt := buildMockFullOpt()
 
 	t.Run("list error encountered", func(t *testing.T) {
@@ -154,11 +159,17 @@ func TestUserContext_checkLists(t *testing.T) {
 			Username: currentUsr.Username,
 		}
 		opt.Auth.PipelineSourceAllowlist = []string{"web", "push"}
+		opt.Auth.ShellAllowlist = []string{}
 
 		err := Factory{
 			Opt: opt,
+			Msg: func() logging.Messenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Error(gomock.Any())
+				return m
+			}(),
 		}.checkLists(u, currentUsr, jwt)
-		assert.Error(t, err)
+		assert.EqualError(t, err, "invalid pipeline trigger source (unexpected) detected")
 	})
 }
 

@@ -32,11 +32,6 @@ type Claims struct {
 
 	// OverrideClaims https://tools.ietf.org/html/rfc7519#section-4.1
 	OverrideClaims
-
-	// AuthToken is an optional token established during federation by the auth source.
-	AuthToken string `json:"auth_token" validate:"authToken"`
-	// FedUserName is an optional username established during federation by the auth source.
-	FedUserName string `json:"federated_username" validate:"username"`
 }
 
 type OverrideClaims struct {

@@ -298,8 +298,6 @@ func Test_job_Parse(t *testing.T) {
 					PipelineID:     "456",
 					PipelineSource: "",
 					UserID:         "789",
-					FedUserName:    "fed_user",
-					AuthToken:      "tok3n",
 					NamespaceID:    "1001",
 				}, c)
 			},
@@ -372,8 +370,6 @@ func Test_job_parseClaims(t *testing.T) {
 					PipelineSource: "",
 					PipelineID:     "456",
 					UserID:         "789",
-					FedUserName:    "fed_user",
-					AuthToken:      "tok3n",
 				}, c)
 			},
 		},

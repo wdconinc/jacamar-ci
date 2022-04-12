@@ -17,7 +17,7 @@ import (
 // configuration as well as context from the custom executor. The process supporting this will
 // ensure the entire authorization flow is strictly observed, as  such it is recommended to
 // leverage stateful variables to store key aspects of the user context after a successful
-// authorization. Any issues encountered during this process will results in an error returned.
+// authorization. Any issues encountered during this process will result in an error returned.
 // Though steps are taken to return a safe error externally defined scripts/syscall are made
 // that may return more information than required. It is strongly advised that the error message
 // presented to a CI user only inform them of the general failures and more details are logged
@@ -30,7 +30,7 @@ func (f Factory) processFlow(jwt gitlabjwt.Claims) (authuser.UserContext, error)
 	}
 
 	// Root can be a valid GitLab account and should not be allowed to run while auth is
-	// enabled and a non standard downscope has been identified we enforce not using it
+	// enabled and a non-standard downscope has been identified we enforce not using it
 	// of the current service account.
 	if err := checkUserContext(*u, f.Opt.Auth); err != nil {
 		return *u, err
@@ -189,7 +189,7 @@ func (f Factory) checkLists(
 // establishGroups within the validation works uses the authorized target user to create
 // a list of groups they belong to and update the UserContext accordingly.
 func establishGroups(u *authuser.UserContext) error {
-	// Need to lookup the currently identified username.
+	// Need to look up the currently identified username.
 	usr, err := user.Lookup(u.Username)
 	if err != nil {
 		return fmt.Errorf("failed user.Lookup, verify system expectations: %w", err)
@@ -207,15 +207,19 @@ func establishGroups(u *authuser.UserContext) error {
 // lookupGroups checks the local system for the declared user and group memberships.
 func lookupGroups(target *user.User, auth configure.Auth) (groups []string, err error) {
 	if len(auth.GroupAllowlist) > 0 || len(auth.GroupBlocklist) > 0 {
-		groupids, err := target.GroupIds()
+		var groupids []string
+		var groupptr *user.Group
+
+		groupids, err = target.GroupIds()
 		if err != nil {
 			return []string{}, fmt.Errorf(
 				"unable to identify groups (usr.GroupIds) that user %s is a member of",
 				target.Username,
 			)
 		}
+
 		for _, gid := range groupids {
-			groupptr, err := user.LookupGroupId(gid)
+			groupptr, err = user.LookupGroupId(gid)
 			if err != nil {
 				return []string{}, fmt.Errorf("unable to lookup group id %s: %w", gid, err)
 			}

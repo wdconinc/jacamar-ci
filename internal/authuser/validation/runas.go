@@ -21,7 +21,6 @@ type runAsCfg struct {
 	sha256 string
 	// targetUser is a user proposed login (e.g. service account)
 	targetUser string
-	federated  bool
 	env        []string
 }
 
@@ -38,10 +37,6 @@ type RunAsInit struct {
 	// This can differ from the JWT's UserLogin depending on configuration of the authorization,
 	// and should be observed when attempting to approve a local user account.
 	CurrentUser string `env:"RUNAS_CURRENT_USER"`
-	// AuthToken the IdP supplied token during a federated workflow.
-	AuthToken string `env:"FEDERATED_AUTH_TOKEN"`
-	// FedUsername the IdP supplied username during a federated workflow.
-	FedUsername string `env:"FEDERATED_USERNAME"`
 	// Issuer (iss) of jwt from payload.
 	Issuer string `env:"JWT_ISS"`
 	JobJWT gitlabjwt.Claims
@@ -103,17 +98,6 @@ func (rc runAsCfg) create(pay gitlabjwt.Claims, username string) RunAsInit {
 		CurrentUser: username,
 		JobJWT:      pay,
 		Issuer:      pay.Issuer,
-	}
-
-	if rc.federated {
-		// Only need to provide if federation is enabled/expected.
-		ra.AuthToken = pay.AuthToken
-		ra.FedUsername = pay.FedUserName
-		if ra.FedUsername != "" {
-			// If a federated username is provided it should be assumed
-			// this is the current username (e.g. overwrite user login).
-			ra.CurrentUser = ra.FedUsername
-		}
 	}
 
 	return ra

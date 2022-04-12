@@ -140,7 +140,7 @@ func scriptDir(base string, req envparser.RequiredEnv, jwtClaims gitlabjwt.Claim
 	}, "")
 }
 
-// customBuildsDir updates the BuildsDir if appropriate environmental variable identified.
+// customBuildsDir updates the BuildsDir if the appropriate environment variable identified.
 // If an error is encountered no changes to the UserContext are made.
 func customBuildsDir(
 	u *authuser.UserContext,
