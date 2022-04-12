@@ -1,6 +1,6 @@
-GO_VERSION ?= 1.17.5
+GO_VERSION ?= 1.18.1
 GO_ARCH ?= amd64
-GO_SHA ?= bd78114b0d441b029c8fe0341f4910370925a4d270a6a590668840675b0c653e
+GO_SHA ?= b3b815f47ababac13810fc6021eb73d65478e0b2db4b09d348eefad9581a2334
 GO_URL ?= https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
@@ -15,6 +15,36 @@ export PBS_IMG=${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
 export GO_IMG=${CI_REGISTRY}/go-tester:${GO_VERSION}
 
 ci_dir=/builds/ecp-ci/jacamar-ci
+
+#
+# rebuild/release images using Go
+.PHONY: build-go-images
+build-go-images:
+	$(MAKE) build-centos7-builder
+	$(MAKE) build-fedora-builder
+	$(MAKE) build-opensuse-builder
+	$(MAKE) build-go-tester
+	$(MAKE) build-pav-tester
+	$(MAKE) build-slurm-tester
+
+.PHONY: push-go-images
+push-go-images:
+	$(MAKE) push-centos7-builder
+	$(MAKE) push-fedora-builder
+	$(MAKE) push-opensuse-builder
+	$(MAKE) push-go-tester
+	$(MAKE) push-pav-tester
+	$(MAKE) push-slurm-tester
+
+.PHONY: latest-go-images
+latest-go-images:
+	$(MAKE) latest-centos7-builder
+	$(MAKE) latest-fedora-builder
+	$(MAKE) latest-opensuse-builder
+	$(MAKE) latest-go-tester
+	$(MAKE) latest-pav-tester
+	$(MAKE) latest-slurm-tester
+
 
 #
 # build/containers/centos7-builder
