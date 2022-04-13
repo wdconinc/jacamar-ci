@@ -5,6 +5,7 @@ _cfg-env:
     plugins: $CI_PROJECT_DIR/test/pavilion/share/go-plugins
     responses: $CI_PROJECT_DIR/test/pavilion/share/responses
   run:
+    timeout: 90
     env:
       CUSTOM_ENV_CI_CONCURRENT_ID: 0
       CUSTOM_ENV_CI_JOB_ID: 123
@@ -16,7 +17,7 @@ _cfg-env:
       SYSTEM_FAILURE_EXIT_CODE: 2
       BUILD_FAILURE_EXIT_CODE: 1
       JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
-      JACAMAR_CI_RUNNER_TIMEOUT: '1h0m0s'
+      JACAMAR_CI_RUNNER_TIMEOUT: '0h3m0s'
 
 _job-home-env:
   inherits_from: _cfg-env

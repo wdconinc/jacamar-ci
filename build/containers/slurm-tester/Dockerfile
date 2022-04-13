@@ -1,7 +1,7 @@
 # Self-manage fork for Slurm Docker Container on CentOS7
 # Origional: https://github.com/giovtorres/docker-centos7-slurm
 # Fork: https://github.com/paulbry/docker-centos7-slurm
-FROM registry.gitlab.com/ecp-ci/jacamar-ci/docker-centos7-slurm:20.11.3
+FROM registry.gitlab.com/ecp-ci/jacamar-ci/docker-centos7-slurm:20.11.3 as build
 
 RUN useradd -ms /bin/bash user \
     && echo "user ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
@@ -34,6 +34,9 @@ RUN wget https://mirrors.edge.kernel.org/pub/software/scm/git/git-${GIT_VER}.tar
     && popd \
     && rm -rf git-${GIT_VER}*
 
+FROM scratch
+COPY --from=build / /
+
 ARG PAV_TAG
 RUN git clone https://github.com/hpc/pavilion2.git \
     && cd pavilion2 \
@@ -60,5 +63,9 @@ RUN mkdir -p "$GOPATH/"{src,bin} \
 	&& tar -C /usr/local -xzf go.tgz \
 	&& rm go.tgz
 
-ENV PATH $GOPATH/bin:/usr/local/go/bin:$PATH
-WORKDIR /
+ENV PATH "$GOPATH/bin:/usr/local/go/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/bin"
+ENV LD_LIBRARY_PATH "/usr/lib:/usr/lib64:/usr/local/lib:/usr/local/lib64"
+VOLUME ["/var/lib/mysql", "/var/lib/slurmd", "/var/spool/slurmd", "/var/log/slurm"]
+
+ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/docker-entrypoint.sh"]
+CMD ["/bin/bash"]
