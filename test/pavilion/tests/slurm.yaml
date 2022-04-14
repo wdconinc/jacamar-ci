@@ -315,6 +315,7 @@ run-sigterm:
   summary: Verify logging for captured SIGTERM.
   variables:
     jobscript: /tmp/sigtermlogsrun.bash
+    SLURM_CI_PARAMETERS: "-N1"
   run:
     cmds:
       - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
@@ -323,7 +324,9 @@ run-sigterm:
       - "export SIGTERM_PID=$!"
       - "sleep 2"
       - "kill -s SIGTERM ${SIGTERM_PID}"
-      - "sleep 7"
+      # Wait long enough for all output from the job to be picked up. Changes
+      # to file tailing may leave process open for additional time.
+      - "sleep 30"
       - "ps -p $SIGTERM_PID > /dev/null && echo 'sigtermlogsrun process is still running'"
       - 'cat /tmp/background-${CUSTOM_ENV_CI_JOB_ID} || echo "SUCCESS-BACKGROUND"'
   result_parse:

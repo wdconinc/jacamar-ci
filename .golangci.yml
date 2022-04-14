@@ -80,10 +80,11 @@ issues:
         - gocyclo
         - errcheck
         - dupl
-    # File tailing needs a series refactor.
+    # Ignore complexity in file tailing.
     - path: internal/batch/tail_file.go
       linters:
         - gocognit
+        - funlen
     # We only need to account for known types.
     - source: "switch vf.Kind()"
       path: internal/authuser/validation/validation.go
