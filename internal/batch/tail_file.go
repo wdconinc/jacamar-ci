@@ -85,7 +85,13 @@ func watch(filename string, done chan struct{}, msg logging.Messenger) error {
 		return err
 	}
 
+	endC := make(chan struct{}, 1)
 	errC := make(chan error, 1)
+	defer func() {
+		close(errC)
+		close(endC)
+	}()
+
 	var wg sync.WaitGroup
 	wg.Add(1)
 
@@ -118,7 +124,7 @@ func watch(filename string, done chan struct{}, msg logging.Messenger) error {
 			}
 
 			select {
-			case <-done:
+			case <-endC:
 				finished = true
 			default:
 				continue
@@ -128,6 +134,7 @@ func watch(filename string, done chan struct{}, msg logging.Messenger) error {
 
 	select {
 	case <-done:
+		endC <- struct{}{}
 	case err = <-errC:
 	}
 
