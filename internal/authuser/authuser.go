@@ -9,10 +9,11 @@ import (
 	"strconv"
 	"time"
 
+	"gitlab.com/ecp-ci/gljobctx-go"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
 // Authorized implements an interface allowing read-only access to the established user
@@ -28,7 +29,7 @@ type Authorized interface {
 	PrepareNotification() string
 	// JobJWT returns a subset of the claims from a validated JSON web token  associated
 	// with the  current CI job. This is only present when authorization has not been disabled.
-	JobJWT() gitlabjwt.Claims
+	JobJWT() gljobctx.Claims
 }
 
 // UserContext contains validated user details for the current CI job.
@@ -91,10 +92,10 @@ func SetIntIDs(uid, gid string, u *UserContext) error {
 
 // VerifySetJWT using the supplied validator, check to ensure the JWT is signed and contains
 // an expected payload. Update the UserContext accordingly.
-func VerifySetJWT(jobJWT gitlabjwt.Validator) (gitlabjwt.Claims, error) {
-	jwtClaims, err := jobJWT.Parse()
+func VerifySetJWT(jobJWT gljobctx.Validater, req envparser.RequiredEnv) (gljobctx.Claims, error) {
+	jwtClaims, err := jobJWT.ValidateJWT(req.CIJobJWT, req.ServerURL)
 	if err != nil {
-		return gitlabjwt.Claims{}, fmt.Errorf("unable to parse supplied CI_JOB_JWT: %w", err)
+		return gljobctx.Claims{}, fmt.Errorf("unable to parse supplied CI_JOB_JWT: %w", err)
 	}
 
 	return jwtClaims, nil
@@ -102,7 +103,7 @@ func VerifySetJWT(jobJWT gitlabjwt.Validator) (gitlabjwt.Claims, error) {
 
 type Validators struct {
 	RunAs  validation.RunAsValidator
-	JobJWT gitlabjwt.Validator
+	JobJWT gljobctx.Validater
 }
 
 // EstablishValidators create a series of Validators based upon configuration and identifiable job context.
@@ -121,11 +122,12 @@ func EstablishValidators(
 		return Validators{}, err
 	}
 
-	jobJWT, err := gitlabjwt.Options{
-		JobID:     env.RequiredEnv.JobID,
-		TLSCAFile: opt.General.TLSCAFile,
-		ExpDelay:  expDelay,
-	}.NewValidator(env.RequiredEnv.CIJobJWT, env.RequiredEnv.ServerURL)
+	jobJWT := gljobctx.Options{
+		JobID:               env.RequiredEnv.JobID,
+		TLSCAFile:           opt.General.TLSCAFile,
+		ExpDelay:            expDelay,
+		ClaimsEnvValidation: true,
+	}
 
 	return Validators{
 		RunAs:  rs,

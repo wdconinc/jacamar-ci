@@ -10,10 +10,10 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"github.com/sirupsen/logrus"
+	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/rules"
 )
 
 type runAsCfg struct {
@@ -39,11 +39,11 @@ type RunAsInit struct {
 	CurrentUser string `env:"RUNAS_CURRENT_USER"`
 	// Issuer (iss) of jwt from payload.
 	Issuer string `env:"JWT_ISS"`
-	JobJWT gitlabjwt.Claims
+	JobJWT gljobctx.Claims
 }
 
 func (rs runAsScript) Execute(
-	pay gitlabjwt.Claims,
+	pay gljobctx.Claims,
 	username string,
 	sysLog *logrus.Entry,
 ) (over RunAsOverride, err error) {
@@ -82,7 +82,7 @@ func finalizeOverride(initializer RunAsInit, over RunAsOverride) (RunAsOverride,
 	return over, nil
 }
 
-func (rc runAsCfg) runAsPrep(pay gitlabjwt.Claims, username string) (RunAsInit, error) {
+func (rc runAsCfg) runAsPrep(pay gljobctx.Claims, username string) (RunAsInit, error) {
 	if username == "" {
 		return RunAsInit{},
 			errors.New("unexpected system error encountered, no current user can be identified")
@@ -92,7 +92,7 @@ func (rc runAsCfg) runAsPrep(pay gitlabjwt.Claims, username string) (RunAsInit, 
 	return rc.create(pay, username), err
 }
 
-func (rc runAsCfg) create(pay gitlabjwt.Claims, username string) RunAsInit {
+func (rc runAsCfg) create(pay gljobctx.Claims, username string) RunAsInit {
 	ra := RunAsInit{
 		TargetUser:  rc.targetUser,
 		CurrentUser: username,

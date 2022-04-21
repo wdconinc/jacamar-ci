@@ -10,12 +10,13 @@ import (
 	"path/filepath"
 	"strings"
 
+	"gitlab.com/ecp-ci/gljobctx-go"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
 const (
@@ -31,7 +32,7 @@ func IdentifyDirectories(
 	u *authuser.UserContext,
 	opt configure.Options,
 	req envparser.RequiredEnv,
-	jwt gitlabjwt.Claims,
+	jwt gljobctx.Claims,
 	msg logging.Messenger,
 ) (err error) {
 	if u.HomeDir == "" || u.Username == "" {
@@ -131,7 +132,7 @@ func cacheDir(base string) string {
 
 // scriptDir returns target for CI job's DefaultCacheDir:
 // <base_dir>/scripts/<project-path>/<CI_JOB_ID>.
-func scriptDir(base string, req envparser.RequiredEnv, jwtClaims gitlabjwt.Claims) string {
+func scriptDir(base string, req envparser.RequiredEnv, jwtClaims gljobctx.Claims) string {
 	return strings.Join([]string{base,
 		"/scripts/", req.RunnerShort,
 		"/", zeroPadConcurrent(req),
@@ -146,7 +147,7 @@ func customBuildsDir(
 	u *authuser.UserContext,
 	opt configure.Options,
 	req envparser.RequiredEnv,
-	jwt gitlabjwt.Claims,
+	jwt gljobctx.Claims,
 	msg logging.Messenger,
 ) error {
 	// Root directory creation + custom directory not supported.
@@ -169,7 +170,7 @@ func customBuildsDir(
 func realizeCustomDir(
 	u *authuser.UserContext,
 	req envparser.RequiredEnv,
-	jwt gitlabjwt.Claims,
+	jwt gljobctx.Claims,
 	opt configure.Options,
 ) error {
 	dir, found, err := envparser.CustomBuildsDir()

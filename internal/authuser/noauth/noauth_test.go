@@ -7,12 +7,12 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/gljobctx-go"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gljobctx"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gitlabjwt"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -20,11 +20,17 @@ func TestFactory_EstablishUser(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	jwtError := mock_gitlabjwt.NewMockValidator(ctrl)
-	jwtError.EXPECT().Parse().Return(gitlabjwt.Claims{}, errors.New("error message")).AnyTimes()
-
-	jwtSuccess := mock_gitlabjwt.NewMockValidator(ctrl)
-	jwtSuccess.EXPECT().Parse().Return(gitlabjwt.Claims{}, nil).AnyTimes()
+	jwtTest := mock_gljobctx.NewMockValidater(ctrl)
+	jwtTest.EXPECT().ValidateJWT(
+		gomock.Eq("jwt.failed.example"),
+		gomock.Eq("failed.example"),
+	).Return(gljobctx.Claims{}, errors.New("error message")).AnyTimes()
+	jwtTest.EXPECT().ValidateJWT(
+		gomock.Eq("jwt.success.example"),
+		gomock.Eq("success.example"),
+	).Return(gljobctx.Claims{
+		JobID: "12345",
+	}, nil).AnyTimes()
 
 	cur, _ := authuser.CurrentUser()
 
@@ -79,7 +85,13 @@ func TestFactory_EstablishUser(t *testing.T) {
 		"process current user, jwt error": {
 			f: Factory{
 				Valid: authuser.Validators{
-					JobJWT: jwtError,
+					JobJWT: jwtTest,
+				},
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.failed.example",
+						ServerURL: "failed.example",
+					},
 				},
 			},
 			mockUser: func() {
@@ -92,7 +104,13 @@ func TestFactory_EstablishUser(t *testing.T) {
 		"process current user, data_dir error": {
 			f: Factory{
 				Valid: authuser.Validators{
-					JobJWT: jwtSuccess,
+					JobJWT: jwtTest,
+				},
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						ServerURL: "success.example",
+					},
 				},
 			},
 			mockUser: func() {
@@ -109,8 +127,14 @@ func TestFactory_EstablishUser(t *testing.T) {
 						DataDir: "/ci",
 					},
 				},
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						ServerURL: "success.example",
+					},
+				},
 				Valid: authuser.Validators{
-					JobJWT: jwtSuccess,
+					JobJWT: jwtTest,
 				},
 			},
 			mockUser: func() {
@@ -150,7 +174,7 @@ func Test_Authorized_Interface(t *testing.T) {
 			CacheDir:  "/cache",
 			ScriptDir: "/script",
 		},
-		jwt: gitlabjwt.Claims{
+		jwt: gljobctx.Claims{
 			JobID: "123",
 		},
 	}
@@ -158,7 +182,7 @@ func Test_Authorized_Interface(t *testing.T) {
 	t.Run("verify basic interface functionality implemented", func(tt *testing.T) {
 		working.BuildState()
 		assert.Equal(tt, "Running as username UID: 1000 GID: 2000\n", working.PrepareNotification())
-		assert.Equal(tt, gitlabjwt.Claims{
+		assert.Equal(tt, gljobctx.Claims{
 			JobID: "123",
 		}, working.JobJWT())
 	})

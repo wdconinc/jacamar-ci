@@ -9,13 +9,13 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gljobctx"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_validation"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
@@ -29,7 +29,7 @@ type authTests struct {
 	cfg     configure.Configurer
 	env     envparser.ExecutorEnv
 	factory Factory
-	jwt     gitlabjwt.Claims
+	jwt     gljobctx.Claims
 	u       *authuser.UserContext
 	valid   authuser.Validators
 
@@ -74,11 +74,15 @@ func TestFactory_EstablishUser(t *testing.T) {
 	ll.Out = ioutil.Discard
 	sysLog := logrus.NewEntry(ll)
 
-	jwtError := mock_gitlabjwt.NewMockValidator(ctrl)
-	jwtError.EXPECT().Parse().Return(gitlabjwt.Claims{}, errors.New("error message")).AnyTimes()
-
-	jwtSuccess := mock_gitlabjwt.NewMockValidator(ctrl)
-	jwtSuccess.EXPECT().Parse().Return(gitlabjwt.Claims{
+	jwtTest := mock_gljobctx.NewMockValidater(ctrl)
+	jwtTest.EXPECT().ValidateJWT(
+		gomock.Eq("jwt.failed.example"),
+		gomock.Eq("failed.example"),
+	).Return(gljobctx.Claims{}, errors.New("error message")).AnyTimes()
+	jwtTest.EXPECT().ValidateJWT(
+		gomock.Eq("jwt.success.example"),
+		gomock.Eq("success.example"),
+	).Return(gljobctx.Claims{
 		JobID:     "123",
 		UserLogin: currentUsr.Username,
 	}, nil).AnyTimes()
@@ -90,7 +94,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 	runasOverride.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any()).Return(validation.RunAsOverride{
 		Username: currentUsr.Username,
 		DataDir:  "/override/dir",
-	}, nil)
+	}, nil).AnyTimes()
 
 	tests := map[string]authTests{
 		"invalid stateful username": {
@@ -99,10 +103,14 @@ func TestFactory_EstablishUser(t *testing.T) {
 					StatefulEnv: envparser.StatefulEnv{
 						Username: "invalid-user",
 					},
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						ServerURL: "success.example",
+					},
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtSuccess,
+					JobJWT: jwtTest,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -111,8 +119,14 @@ func TestFactory_EstablishUser(t *testing.T) {
 		},
 		"invalid jwt": {
 			factory: Factory{
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.failed.example",
+						ServerURL: "failed.example",
+					},
+				},
 				Valid: authuser.Validators{
-					JobJWT: jwtError,
+					JobJWT: jwtTest,
 				},
 				SysLog: sysLog,
 			},
@@ -126,10 +140,14 @@ func TestFactory_EstablishUser(t *testing.T) {
 					StatefulEnv: envparser.StatefulEnv{
 						Username: currentUsr.Username,
 					},
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						ServerURL: "success.example",
+					},
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtSuccess,
+					JobJWT: jwtTest,
 				},
 			},
 			assertError: tst.AssertNoError,
@@ -140,6 +158,10 @@ func TestFactory_EstablishUser(t *testing.T) {
 					StatefulEnv: envparser.StatefulEnv{
 						Username: currentUsr.Username,
 					},
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						ServerURL: "success.example",
+					},
 				},
 				Opt: configure.Options{
 					Auth: configure.Auth{
@@ -148,7 +170,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtSuccess,
+					JobJWT: jwtTest,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -158,6 +180,15 @@ func TestFactory_EstablishUser(t *testing.T) {
 		},
 		"processes failed from jwt, setuid downscope": {
 			factory: Factory{
+				Env: envparser.ExecutorEnv{
+					StatefulEnv: envparser.StatefulEnv{
+						Username: currentUsr.Username,
+					},
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						ServerURL: "success.example",
+					},
+				},
 				Opt: configure.Options{
 					Auth: configure.Auth{
 						Downscope: "setuid",
@@ -165,7 +196,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtSuccess,
+					JobJWT: jwtTest,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -175,6 +206,12 @@ func TestFactory_EstablishUser(t *testing.T) {
 		},
 		"processes from jwt, no downscope": {
 			factory: Factory{
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						ServerURL: "success.example",
+					},
+				},
 				Opt: configure.Options{
 					General: configure.General{
 						DataDir: "/ci",
@@ -182,7 +219,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtSuccess,
+					JobJWT: jwtTest,
 				},
 			},
 			assertError: tst.AssertNoError,
@@ -192,6 +229,12 @@ func TestFactory_EstablishUser(t *testing.T) {
 		},
 		"processes from jwt, invalid directory configurations": {
 			factory: Factory{
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						ServerURL: "success.example",
+					},
+				},
 				Opt: configure.Options{
 					General: configure.General{
 						DataDir:        "/ci",
@@ -203,13 +246,19 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtSuccess,
+					JobJWT: jwtTest,
 				},
 			},
 			assertError: tst.AssertError,
 		},
 		"processes from jwt, user block list pre-validation": {
 			factory: Factory{
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						ServerURL: "success.example",
+					},
+				},
 				Opt: configure.Options{
 					General: configure.General{
 						DataDir: "/ci",
@@ -223,7 +272,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtSuccess,
+					JobJWT: jwtTest,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -233,6 +282,12 @@ func TestFactory_EstablishUser(t *testing.T) {
 		},
 		"processes from jwt, user block list": {
 			factory: Factory{
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						ServerURL: "success.example",
+					},
+				},
 				Opt: configure.Options{
 					General: configure.General{
 						DataDir: "/ci",
@@ -245,7 +300,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtSuccess,
+					JobJWT: jwtTest,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -255,6 +310,12 @@ func TestFactory_EstablishUser(t *testing.T) {
 		},
 		"processes from jwt, runas failure": {
 			factory: Factory{
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						ServerURL: "success.example",
+					},
+				},
 				Opt: configure.Options{
 					General: configure.General{
 						DataDir: "/ci",
@@ -268,7 +329,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				SysLog: sysLog,
 				Valid: authuser.Validators{
 					RunAs:  runasErr,
-					JobJWT: jwtSuccess,
+					JobJWT: jwtTest,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -277,6 +338,12 @@ func TestFactory_EstablishUser(t *testing.T) {
 		},
 		"processes from jwt, runas override": {
 			factory: Factory{
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						ServerURL: "success.example",
+					},
+				},
 				Opt: configure.Options{
 					General: configure.General{
 						DataDir: "/ci",
@@ -285,7 +352,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				SysLog: sysLog,
 				Valid: authuser.Validators{
 					RunAs:  runasOverride,
-					JobJWT: jwtSuccess,
+					JobJWT: jwtTest,
 				},
 			},
 			assertError: tst.AssertNoError,
@@ -322,7 +389,7 @@ func Test_Authorized_Interface(t *testing.T) {
 			CacheDir:  "/cache",
 			ScriptDir: "/script",
 		},
-		jwt: gitlabjwt.Claims{
+		jwt: gljobctx.Claims{
 			JobID: "123",
 		},
 	}
@@ -330,7 +397,7 @@ func Test_Authorized_Interface(t *testing.T) {
 	t.Run("verify basic interface functionality implemented", func(tt *testing.T) {
 		working.BuildState()
 		assert.Equal(tt, "Running as username UID: 1000 GID: 2000\n", working.PrepareNotification())
-		assert.Equal(tt, gitlabjwt.Claims{
+		assert.Equal(tt, gljobctx.Claims{
 			JobID: "123",
 		}, working.JobJWT())
 	})

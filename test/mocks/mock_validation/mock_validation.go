@@ -7,8 +7,8 @@ package mock_validation
 import (
 	gomock "github.com/golang/mock/gomock"
 	logrus "github.com/sirupsen/logrus"
+	gljobctx "gitlab.com/ecp-ci/gljobctx-go"
 	validation "gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
-	gitlabjwt "gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	reflect "reflect"
 )
 
@@ -36,7 +36,7 @@ func (m *MockRunAsValidator) EXPECT() *MockRunAsValidatorMockRecorder {
 }
 
 // Execute mocks base method
-func (m *MockRunAsValidator) Execute(pay gitlabjwt.Claims, username string, sysLog *logrus.Entry) (validation.RunAsOverride, error) {
+func (m *MockRunAsValidator) Execute(pay gljobctx.Claims, username string, sysLog *logrus.Entry) (validation.RunAsOverride, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Execute", pay, username, sysLog)
 	ret0, _ := ret[0].(validation.RunAsOverride)

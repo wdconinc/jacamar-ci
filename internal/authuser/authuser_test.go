@@ -2,18 +2,19 @@ package authuser_test
 
 import (
 	"errors"
+	"os"
 	"os/user"
 	"strconv"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gljobctx"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
@@ -101,61 +102,49 @@ func TestVerifySetJWT(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	jwtError := mock_gitlabjwt.NewMockValidator(ctrl)
-	jwtError.EXPECT().Parse().Return(gitlabjwt.Claims{}, errors.New("error message"))
-
-	jwtSuccess := mock_gitlabjwt.NewMockValidator(ctrl)
-	jwtSuccess.EXPECT().Parse().Return(gitlabjwt.Claims{
+	jwtTest := mock_gljobctx.NewMockValidater(ctrl)
+	jwtTest.EXPECT().ValidateJWT(
+		gomock.Eq("jwt.failed.example"),
+		gomock.Eq("failed.example"),
+	).Return(gljobctx.Claims{}, errors.New("error message"))
+	jwtTest.EXPECT().ValidateJWT(
+		gomock.Eq("jwt.success.example"),
+		gomock.Eq("success.example"),
+	).Return(gljobctx.Claims{
 		JobID: "12345",
 	}, nil)
 
 	t.Run("jwt validation error observed", func(t *testing.T) {
-		_, err := authuser.VerifySetJWT(jwtError)
+		_, err := authuser.VerifySetJWT(jwtTest, envparser.RequiredEnv{
+			CIJobJWT:  "jwt.failed.example",
+			ServerURL: "failed.example",
+		})
 		assert.EqualError(t, err, "unable to parse supplied CI_JOB_JWT: error message")
 	})
+
 	t.Run("jwt validation successful", func(t *testing.T) {
-		got, err := authuser.VerifySetJWT(jwtSuccess)
+		got, err := authuser.VerifySetJWT(jwtTest, envparser.RequiredEnv{
+			CIJobJWT:  "jwt.success.example",
+			ServerURL: "success.example",
+		})
 		assert.NoError(t, err)
 		assert.Equal(t, "12345", got.JobID)
 	})
 }
 
 func TestEstablishValidators(t *testing.T) {
-	// Testing validators is a goal within Pavilion, we should verify basic conditions here.
-
 	type args struct {
 		stage string
 		opt   configure.Options
 		env   envparser.ExecutorEnv
 	}
-	tests := map[string]struct {
+	type estValidTests struct {
 		args             args
 		assertValidators func(*testing.T, authuser.Validators)
 		assertError      func(*testing.T, error)
-	}{
-		"observer gitlabjwt factory errors": {
-			args: args{
-				stage: "config_exec",
-				opt: configure.Options{
-					General: configure.General{
-						TLSCAFile: t.TempDir() + "/missing.crt",
-					},
-				},
-				env: envparser.ExecutorEnv{
-					RequiredEnv: envparser.RequiredEnv{
-						JobID:     "1",
-						ServerURL: "https://gitlab.example.com/",
-						CIJobJWT:  "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
-					},
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-				if err != nil {
-					assert.Contains(t, err.Error(), "invalid TLS CA file supplied")
-				}
-			},
-		},
+	}
+
+	tests := map[string]estValidTests{
 		"standard validators, no runas": {
 			args: args{
 				stage: "config_exec",
@@ -164,7 +153,6 @@ func TestEstablishValidators(t *testing.T) {
 					RequiredEnv: envparser.RequiredEnv{
 						JobID:     "1",
 						ServerURL: "https://gitlab.example.com/",
-						CIJobJWT:  "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
 					},
 				},
 			},
@@ -222,6 +210,77 @@ func TestEstablishValidators(t *testing.T) {
 			},
 		},
 	}
+
+	tlsFile := os.Getenv("CI_SERVER_TLS_CA_FILE")
+	encoded := os.Getenv("CI_JOB_JWT")
+	encodedV2 := os.Getenv("CI_JOB_JWT_V2")
+	server := os.Getenv("CI_SERVER_URL")
+	jobID := os.Getenv("CI_JOB_ID")
+
+	if encoded != "" {
+		tests["valid CI_JOB_JWT test"] = estValidTests{
+			args: args{
+				stage: "config_exec",
+				opt: configure.Options{
+					General: configure.General{
+						TLSCAFile: tlsFile,
+					},
+				},
+				env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						JobID:     jobID,
+						ServerURL: server,
+					},
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertValidators: func(t *testing.T, validators authuser.Validators) {
+				assert.Nil(t, validators.RunAs, "RunAs validator")
+				assert.NotNil(t, validators.JobJWT, "JWT validator")
+
+				if validators.JobJWT != nil {
+					claims, err := validators.JobJWT.ValidateJWT(encoded, server)
+					assert.NoError(t, err)
+					assert.Equal(t, jobID, claims.JobID)
+				}
+			},
+		}
+	}
+
+	if encodedV2 != "" {
+		tests["valid CI_JOB_JWT test"] = estValidTests{
+			args: args{
+				stage: "config_exec",
+				opt: configure.Options{
+					General: configure.General{
+						TLSCAFile: tlsFile,
+					},
+				},
+				env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						JobID:     jobID,
+						ServerURL: server,
+					},
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertValidators: func(t *testing.T, validators authuser.Validators) {
+				assert.Nil(t, validators.RunAs, "RunAs validator")
+				assert.NotNil(t, validators.JobJWT, "JWT validator")
+
+				if validators.JobJWT != nil {
+					claims, err := validators.JobJWT.ValidateJWT(encodedV2, server)
+					assert.NoError(t, err)
+					assert.Equal(t, jobID, claims.JobID)
+				}
+			},
+		}
+	}
+
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			got, err := authuser.EstablishValidators(tt.args.stage, tt.args.opt, tt.args.env)

@@ -5,17 +5,17 @@ import (
 	"os/user"
 
 	"github.com/sirupsen/logrus"
+	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
 type targetCtx struct {
 	usrCtx authuser.UserContext
-	jwt    gitlabjwt.Claims
+	jwt    gljobctx.Claims
 }
 
 func (t targetCtx) CIUser() authuser.UserContext {
@@ -42,7 +42,7 @@ func (t targetCtx) PrepareNotification() string {
 	)
 }
 
-func (t targetCtx) JobJWT() gitlabjwt.Claims {
+func (t targetCtx) JobJWT() gljobctx.Claims {
 	return t.jwt
 }
 
@@ -63,7 +63,7 @@ func (f Factory) EstablishUser() (authuser.Authorized, error) {
 	u := authuser.UserContext{}
 
 	// No-auth will only validate the JWT during initial user identification (config_exec).
-	jwt, err := authuser.VerifySetJWT(f.Valid.JobJWT)
+	jwt, err := authuser.VerifySetJWT(f.Valid.JobJWT, f.Env.RequiredEnv)
 	if err != nil {
 		err = fmt.Errorf("unable to parse supplied CI_JOB_JWT: %w", err)
 		f.SysLog.Error(err)

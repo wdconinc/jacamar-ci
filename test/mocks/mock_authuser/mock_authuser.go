@@ -6,9 +6,9 @@ package mock_authuser
 
 import (
 	gomock "github.com/golang/mock/gomock"
+	gljobctx "gitlab.com/ecp-ci/gljobctx-go"
 	authuser "gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	envparser "gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	gitlabjwt "gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	reflect "reflect"
 )
 
@@ -78,10 +78,10 @@ func (mr *MockAuthorizedMockRecorder) PrepareNotification() *gomock.Call {
 }
 
 // JobJWT mocks base method
-func (m *MockAuthorized) JobJWT() gitlabjwt.Claims {
+func (m *MockAuthorized) JobJWT() gljobctx.Claims {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "JobJWT")
-	ret0, _ := ret[0].(gitlabjwt.Claims)
+	ret0, _ := ret[0].(gljobctx.Claims)
 	return ret0
 }
 
