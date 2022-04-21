@@ -79,12 +79,20 @@ stages:
     - .merge-only
   dependencies: []
   timeout: 10m
+  # Tests not required in all cases and can be skipped.
+  # Manually enforced on appropriate MRs to avoid spending
+  # additional CI minutes.
+  allow_failure: true
 
 .pavilion-stage:
   stage: pavilion
   extends:
     - .merge-only
   timeout: 10m
+  # Tests not required in all cases and can be skipped.
+  # Manually enforced on appropriate MRs to avoid spending
+  # additional CI minutes.
+  allow_failure: true
 
 .test-stage:
   stage: test
