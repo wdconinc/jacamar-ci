@@ -122,6 +122,28 @@ capabilities() {
     bash -c "${tmp_dir}/test/pavilion/run/capabilities.bash"
 }
 
+strace() {
+  echo "Testing Strace Authorization..."
+  echo "Image: ${PAVILION_IMG}"
+  ${CONTAINER_RUNTIME} run \
+    --rm \
+    --cap-add=SYS_PTRACE \
+    -v "${root_dir}:${tmp_dir}:z" \
+    -v "${root_dir}/binaries:/usr/local/sbin" \
+    -e "CI_PROJECT_DIR=${ci_dir}" \
+    -e "PAV_TARGET=test-strace" \
+    -t  ${PAVILION_IMG} \
+    bash -c "bash ${tmp_dir}/test/pavilion/run/general.bash"
+
+    pushd "${root_dir}" > /dev/null
+        mkdir -p "strace-results"
+        for i in `find "test/pavilion/working_dir" -name "*.strace" -type f`; do
+          echo "$i"
+          cp "$i" "strace-results/"
+        done
+    popd > /dev/null
+}
+
 ###########################
 # Slurm testing functions #
 ###########################
@@ -192,6 +214,9 @@ case "${1}" in
     ;;
   slurm)
     slurm
+    ;;
+  strace)
+    strace
     ;;
   su)
     su_test

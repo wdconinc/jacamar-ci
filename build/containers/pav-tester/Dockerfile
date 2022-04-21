@@ -23,9 +23,10 @@ RUN apt-get update \
         make \
         pkg-config \
         procps \
-        sudo \
         rsync \
         rsyslog \
+        strace \
+        sudo \
         wget \
         vim \
     && echo "sudo_user ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \

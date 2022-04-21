@@ -57,6 +57,12 @@ pav-container-sudo: #T Test jacamar-auth with Linux sudo(8) using Pavilion2 via 
 	$(MAKE) pav-clean
 	@bash ./test/pavilion/run/start.bash sudo
 
+.PHONY: pav-container-strace
+pav-container-strace:
+	$(MAKE) pav-clean
+	@bash ./test/pavilion/run/start.bash strace
+
+
 ############################################################
 # Keep Docker commands to support backwards compatability. #
 ############################################################

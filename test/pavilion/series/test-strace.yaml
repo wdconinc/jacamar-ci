@@ -1,0 +1,35 @@
+series:
+  strace-basic-tests:
+    tests:
+      - shared.jacamar-version
+      - shared.auth-version
+      - shared.local-jwks
+      - strace.strace-version
+
+  strace-config-exec:
+    depends_on: ['strace-basic-tests']
+    depends_pass: False
+    tests:
+      - strace.config-setuid-valid
+
+  strace-prepare-exec:
+    depends_on: ['strace-config-exec']
+    depends_pass: False
+    tests:
+      - strace.prepare-setuid-valid
+
+  strace-run-exec:
+    depends_on: ['strace-prepare-exec']
+    depends_pass: False
+    tests:
+      - strace.run-setuid-valid
+
+  strace-cleanup-exec:
+    depends_on: [ 'strace-run-exec' ]
+    depends_pass: False
+    tests:
+      - strace.cleanup-setuid-valid
+
+ordered: True
+simultaneous: 2
+restart: False
