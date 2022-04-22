@@ -25,6 +25,8 @@ const (
 	CopySchedulerLogs = "COPY_SCHEDULER_LOGS"
 	// RunnerTimeout key for stateful runner timeout, string duration.
 	RunnerTimeout = StatefulEnvPrefix + "RUNNER_TIMEOUT"
+	// JacamarShell key to indicate to user profile Jacamar CI is in use.
+	JacamarShell = "JACAMAR_CI_SHELL"
 
 	CIJobJWT    = "CI_JOB_JWT"
 	CIRunnerVer = "CI_RUNNER_VERSION"

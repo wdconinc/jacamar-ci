@@ -497,3 +497,27 @@ run-sigterm:
         action: store_false
   result_evaluate:
     result: 'exited and ps'
+
+###############################################################################
+# shell-profile tests - separate to avoid potential collision with profile
+###############################################################################
+
+run-jacamar-shell:
+  inherits_from: _job-home-env
+  summary: Enforce that a user's profile should expect the JACAMAR_CI_SHELL
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 123
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/group/project/123
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/jobs/job-pass.bash /var/tmp/job-pass.bash'
+      - 'echo "env | grep JACAMAR_CI_SHELL && echo "PASS_SHELL"" >> /home/user/.profile'
+      - 'jacamar --no-auth run /var/tmp/job-pass.bash step_script'
+  result_parse:
+    regex:
+      shell:
+        regex: 'PASS_SHELL'
+        action: store_true
+  result_evaluate:
+    result: 'shell'
