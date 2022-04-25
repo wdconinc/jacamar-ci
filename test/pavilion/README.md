@@ -19,17 +19,18 @@ have been accounted for.
 
 ### Supported Tests
 
-| Make | Description |
-| -----| ----------- |
-| `pav-container-build` | Build applications in the appropriate builder container for all subsequent tests. |
+| Make | Description                                                                          |
+| -----|--------------------------------------------------------------------------------------|
+| `pav-container-build` | Build applications in the appropriate builder container for all subsequent tests.    |
 | `pav-container-auth` | Test general `jacamar-auth` functionality with `root` user and `setuid` downscoping. |
-| `pav-container-capabilities` | Test select `jacamar-auth` functionality with Linux capabilities. |
-| `pav-container-jacamar` | Test general `jacamar` workflows in userspace. |
-| `pav-container-log` | Verify system/files logging with `root` user. |
-| `pav-container-slurm` | Test Slurm specific `jacamar` workflows in userspace. |
-| `pav-container-seccomp` | Test limitations in seccomp filters enforced from `jacamar-auth` | 
-| `pav-container-su` | Test `su` specific downscoping workflows. |
-| `pav-container-sudo` | Test `sudo` specific downscoping workflows. |
+| `pav-container-capabilities` | Test select `jacamar-auth` functionality with Linux capabilities.                    |
+| `pav-container-jacamar` | Test general `jacamar` workflows in userspace.                                       |
+| `pav-container-log` | Verify system/files logging with `root` user.                                        |
+| `pav-container-slurm` | Test Slurm specific `jacamar` workflows in userspace.                                |
+| `pav-container-seccomp` | Test limitations in seccomp filters enforced from `jacamar-auth`                     | 
+| `pav-container-su` | Test `su` specific downscoping workflows.                                            |
+| `pav-container-sudo` | Test `sudo` specific downscoping workflows.                                          |
+| `pav-container-strace` | Capture summary results of `strace` on shell focused `jacamar-auth` workflows.       |
 
 ### Plugins
 

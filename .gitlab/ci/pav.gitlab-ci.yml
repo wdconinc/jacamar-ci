@@ -52,3 +52,12 @@ log-test:
   <<: *pavilion-tests
   script:
     - make pav-container-log
+
+strace-test:
+  <<: *pavilion-tests
+  script:
+    - make pav-container-strace
+  artifacts:
+    paths:
+      - strace-results
+    expire_in: 5 days
