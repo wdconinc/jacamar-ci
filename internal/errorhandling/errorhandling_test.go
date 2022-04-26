@@ -3,12 +3,13 @@ package errorhandling
 import (
 	"errors"
 	"fmt"
-	"github.com/golang/mock/gomock"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"testing"
+
+	"github.com/golang/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
@@ -96,6 +97,13 @@ func TestMessageErr(t *testing.T) {
 			},
 			e:   NewJobCtxError(errors.New("job context error")),
 			msg: mockStderr(ctrl, stderrPrefix, "job context error"+cleanCtx),
+		},
+		"obfuscated job context error prepare stage": {
+			c: arguments.ConcreteArgs{
+				Prepare: &arguments.PrepareCmd{},
+			},
+			e:   NewJobCtxError(errors.New("job context error")),
+			msg: mockWarn(ctrl, stderrPrefix, usrJobCtx+usrPostfix),
 		},
 		"UnobfuscatedError enabled": {
 			c: arguments.ConcreteArgs{

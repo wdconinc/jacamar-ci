@@ -2,6 +2,7 @@ package preparations
 
 import (
 	"context"
+	"errors"
 	"io/ioutil"
 	"os"
 	"path/filepath"
@@ -22,7 +23,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
-	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type prepTests struct {
@@ -150,12 +150,37 @@ func TestJobContext(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
+		"cleanup_exec - valid configuration but missing environment": {
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{
+					Configuration: "../../../test/testdata/configs/valid_exec.toml",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+				if err != nil {
+					assert.Contains(t, err.Error(), "unable to identify ExecutorEnv")
+				}
+			},
+		},
+		"cleanup_exec - valid configuration and environment": {
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{
+					Configuration: "../../../test/testdata/configs/valid_exec.toml",
+				},
+			},
+			targetEnv: workingContext,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
 
 			_, err := JobContext(tt.c, func() {})
 			if tt.assertError != nil {
@@ -450,8 +475,10 @@ func Test_NewCommander(t *testing.T) {
 				Cfg:  missing,
 				Msg:  msg,
 			},
-			c:           noAuthPrepare,
-			assertError: jacamartst.AssertNoError,
+			c: noAuthPrepare,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertCommander: func(t *testing.T, cmd command.Commander) {
 				assert.Equal(t, "/usr/bin/env", cmd.CopiedCmd().Path)
 			},
@@ -461,8 +488,10 @@ func Test_NewCommander(t *testing.T) {
 				Cfg:  none,
 				Auth: pass,
 			},
-			c:           authPrepare,
-			assertError: jacamartst.AssertNoError,
+			c: authPrepare,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertCommander: func(t *testing.T, cmd command.Commander) {
 				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", cmd.CopiedCmd().Path)
 			},
@@ -472,8 +501,10 @@ func Test_NewCommander(t *testing.T) {
 				Cfg:  su,
 				Auth: pass,
 			},
-			c:           authPrepare,
-			assertError: jacamartst.AssertNoError,
+			c: authPrepare,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertCommander: func(t *testing.T, cmd command.Commander) {
 				assert.Contains(t, cmd.CopiedCmd().Path, "/bin/su")
 			},
@@ -483,8 +514,10 @@ func Test_NewCommander(t *testing.T) {
 				Cfg:  sudo,
 				Auth: pass,
 			},
-			c:           authPrepare,
-			assertError: jacamartst.AssertNoError,
+			c: authPrepare,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertCommander: func(t *testing.T, cmd command.Commander) {
 				assert.Contains(t, cmd.CopiedCmd().Path, "sudo")
 			},
@@ -502,8 +535,10 @@ func Test_NewCommander(t *testing.T) {
 				Cfg:  setuid,
 				Auth: pass,
 			},
-			c:           authPrepare,
-			assertError: jacamartst.AssertNoError,
+			c: authPrepare,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertCommander: func(t *testing.T, cmd command.Commander) {
 				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", cmd.CopiedCmd().Path)
 			},
@@ -522,6 +557,36 @@ func Test_NewCommander(t *testing.T) {
 			if tt.assertCommander != nil {
 				tt.assertCommander(t, cmd)
 			}
+		})
+	}
+}
+
+func Test_execOptions(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	msg := logging.NewMessenger()
+
+	cfg := mock_configure.NewMockConfigurer(ctrl)
+	cfg.EXPECT().PrepareState(gomock.Eq(true)).Return("", errors.New("error message"))
+
+	tests := map[string]struct {
+		ae *executors.AbstractExecutor
+		c  arguments.ConcreteArgs
+	}{
+		"properly handle error in PrepareState": {
+			ae: &executors.AbstractExecutor{
+				Msg: msg,
+				Cfg: cfg,
+			},
+			c: arguments.ConcreteArgs{
+				Prepare: &arguments.PrepareCmd{},
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			execOptions(tt.ae, tt.c, func() { return })
 		})
 	}
 }
