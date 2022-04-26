@@ -91,7 +91,25 @@ config-setuid-valid:
   summary: Load a basic valid configuration with a setuid run mechanism.
   run:
     cmds:
-      - 'echo $CUSTOM_ENV_CI_JOB_JWT'
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+        action: store_true
+      builds_dir:
+        regex: '"JACAMAR_CI_BASE_DIR":"/home/user/.jacamar-ci"'
+        action: store_true
+  result_evaluate:
+    result: 'username and builds_dir and return_value == 0'
+
+config-setuid-valid-v1:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism with CI_JOB_JWT_V1.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt("version1")}}'
+    cmds:
       - 'jacamar-auth -u config --configuration {{configs}}/auth/user_authorized_setuid.toml'
   result_parse:
     regex:
@@ -366,6 +384,24 @@ config-custom-builds-vars:
         action: store_true
   result_evaluate:
     result: 'builds_dir'
+
+config-invalid-jwt-claim:
+  inherits_from: _cfg-env
+  summary: Allowed to validated jwt (bad project_id) during debug.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt(["project_id=test"])}}'
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/dir_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'unable to parse supplied CI_JOB_JWT'
+        action: store_true
+      error_details:
+        regex: 'Error\:Field validation for .ProjectID. failed'
+  result_evaluate:
+    result: 'error_msg and error_details and return_value == 2'
 
 ###############################################################################
 # prepare_exec tests

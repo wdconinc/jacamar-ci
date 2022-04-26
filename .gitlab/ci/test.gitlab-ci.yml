@@ -29,7 +29,11 @@ gotest:
   script:
     - make test
   after_script:
-    - go get github.com/boumenot/gocover-cobertura
+    - git clone https://github.com/boumenot/gocover-cobertura.git /tmp/gocover-cobertura
+    - pushd /tmp/gocover-cobertura
+    - git checkout v1.2.0
+    - go build -o /usr/bin/gocover-cobertura .
+    - popd
     - gocover-cobertura < cover.out > cover.xml
   artifacts:
     reports:

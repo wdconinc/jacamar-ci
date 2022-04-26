@@ -3,28 +3,6 @@
 // that have been defined realize the validator.Func interface for the
 // github.com/go-playground/validator/v10 and are meant to be a component in
 // any validation strategy.
-//
-// Example code:
-//
-//      type Header struct {
-//      	Alg string `json:"alg" validate:"len=5,alphanum"`
-//	        Kid string `json:"kid" validate:"kid"`
-//	        Typ string `json:"typ" validate:"eq=JWT"`
-//      }
-//
-//      func Assert(h Header) error {
-//          v := validator.New()
-//	        _ = v.RegisterValidation("kid", rules.CheckKID)
-//          return v.Struct(h)
-//      }
-//
-// When using any rules within this package ensure that the desired value is
-// optional or required. Many rules established are labeled as optional, meaning
-// the lack of an expected value is acceptable. In these cases combining rules
-// others found in validator package may be required. Additionally, always check
-// the expected value type outlined in the function documentation. Type
-// conversations are not handled and strict expectation are required to avoid failures.
-//
 package rules
 
 import (
@@ -37,8 +15,8 @@ import (
 )
 
 const (
-	// Observe 8k fond in Nginx to set a potential maximum
-	// (nginx.org/en/docs/http/ngx_http_core_module.html).
+	// Observe 8KB size maximum fallback for any check. Most can enforce
+	// lower values if identified (nginx.org/en/docs/http/ngx_http_core_module.html).
 	maxHeaderKB = 8192
 )
 
@@ -89,21 +67,6 @@ func CheckProjectPath(v validator.FieldLevel) bool {
 	}
 
 	matched, _ := regexp.MatchString(`^[a-zA-Z0-9][a-zA-Z0-9-_./]+$`, str)
-
-	return matched
-}
-
-// CheckKID ensures a valid Key ID in a JWT header, implement validator.Func for string type.
-func CheckKID(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
-	}
-
-	if maximumHeader([]byte(v.Field().String())) {
-		return false
-	}
-
-	matched, _ := regexp.MatchString(`^[a-zA-Z0-9-_]+$`, v.Field().String())
 
 	return matched
 }
@@ -211,22 +174,6 @@ func cleanPath(path string) bool {
 	}
 
 	return true
-}
-
-// CheckPipelineSource verifies the structure of a CI_PIPELINE_SOURCE string and no potentially
-// illegal characters. The string itself is not checked ot ensure it is recognized as a source.
-// Implements validator.Func for String types only.
-func CheckPipelineSource(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
-	}
-
-	matched, _ := regexp.MatchString(
-		`^[a-z_]*$`,
-		v.Field().String(),
-	)
-
-	return matched
 }
 
 func maximumHeader(b []byte) bool {

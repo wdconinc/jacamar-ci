@@ -8,18 +8,18 @@ import (
 
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
-var testJWT gitlabjwt.Claims
+var testJWT gljobctx.Claims
 
 type runasTests struct {
 	auth        configure.Auth
-	jwtClaims   gitlabjwt.Claims
+	jwtClaims   gljobctx.Claims
 	curUsername string
 
 	assertError         func(*testing.T, error)
@@ -242,7 +242,7 @@ func Test_finalizeOverride(t *testing.T) {
 			args: args{
 				initializer: RunAsInit{
 					CurrentUser: "current",
-					JobJWT: gitlabjwt.Claims{
+					JobJWT: gljobctx.Claims{
 						UserLogin: "login",
 					},
 				},
@@ -255,7 +255,7 @@ func Test_finalizeOverride(t *testing.T) {
 			args: args{
 				initializer: RunAsInit{
 					CurrentUser: "current",
-					JobJWT: gitlabjwt.Claims{
+					JobJWT: gljobctx.Claims{
 						UserLogin: "login",
 					},
 				},
@@ -272,7 +272,7 @@ func Test_finalizeOverride(t *testing.T) {
 			args: args{
 				initializer: RunAsInit{
 					CurrentUser: "current",
-					JobJWT: gitlabjwt.Claims{
+					JobJWT: gljobctx.Claims{
 						UserLogin: "login",
 					},
 				},
@@ -299,7 +299,7 @@ func Test_finalizeOverride(t *testing.T) {
 }
 
 func init() {
-	testJWT = gitlabjwt.Claims{
+	testJWT = gljobctx.Claims{
 		JobID:       "jobID",
 		NamespaceID: "namespaceID",
 		PipelineID:  "pipelineID",
@@ -308,7 +308,7 @@ func init() {
 		UserEmail:   "user@example.com",
 		UserID:      "userID",
 		UserLogin:   "user",
-		OverrideClaims: gitlabjwt.OverrideClaims{
+		OverrideClaims: gljobctx.OverrideClaims{
 			Issuer: "gitlab.example.com",
 		},
 	}

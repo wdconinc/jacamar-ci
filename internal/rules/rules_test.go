@@ -6,7 +6,7 @@ import (
 	"github.com/go-playground/validator/v10"
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/rules"
 )
 
 const (
@@ -204,63 +204,6 @@ func TestProjectPath(t *testing.T) {
 	t.Run("invalid variable type", func(t *testing.T) {
 		type typeTest struct {
 			Token int `validate:"projectPath"`
-		}
-		err := validate.Struct(typeTest{
-			Token: 1,
-		})
-		assert.Error(t, err)
-	})
-}
-
-func TestKID(t *testing.T) {
-	validate := validator.New()
-	_ = validate.RegisterValidation("kid", rules.CheckKID)
-
-	type myTest struct {
-		ID string `validate:"kid"`
-	}
-
-	tests := map[string]struct {
-		id      string
-		wantErr bool
-	}{
-		"empty": {
-			id:      "",
-			wantErr: true,
-		},
-		"too long (201)": {
-			id:      makeIllegalStringLength(),
-			wantErr: true,
-		},
-		"invalid characters": {
-			id:      "group/$(project)/1",
-			wantErr: true,
-		},
-		"valid kid (gitlab.com/-/jwks - 0)": {
-			id:      "kewiQq9jiC84CvSsJYOB-N6A8WFLSV20Mb-y7IlWDSQ",
-			wantErr: false,
-		},
-		"valid kid (gitlab.com/-/jwks - 1)": {
-			id:      "4i3sFE7sxqNPOT7FdvcGA1ZVGGI_r-tsDXnEuYT4ZqE",
-			wantErr: false,
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			v := myTest{
-				ID: tt.id,
-			}
-
-			if err := validate.Struct(v); (err != nil) != tt.wantErr {
-				t.Errorf("CheckKID() return = %v, want %v", err, tt.wantErr)
-			}
-		})
-	}
-
-	t.Run("invalid variable type", func(t *testing.T) {
-		type typeTest struct {
-			Token int `validate:"kid"`
 		}
 		err := validate.Struct(typeTest{
 			Token: 1,
@@ -476,6 +419,10 @@ func TestDirectory(t *testing.T) {
 			file:    "/folder/user/../test",
 			wantErr: false,
 		},
+		"backslash": {
+			file:    "/test\n\\/folder",
+			wantErr: true,
+		},
 	}
 
 	for name, tt := range tests {
@@ -624,59 +571,6 @@ func TestCheckUnexpandedDirectory(t *testing.T) {
 	t.Run("invalid variable type", func(t *testing.T) {
 		type typeTest struct {
 			Token int `validate:"unexpandedDirectory"`
-		}
-		err := validate.Struct(typeTest{
-			Token: 1,
-		})
-		assert.Error(t, err)
-	})
-}
-
-func TestPipelineSource(t *testing.T) {
-	validate := validator.New()
-	_ = validate.RegisterValidation("pipelineSource", rules.CheckPipelineSource)
-
-	type myTest struct {
-		Source string `validate:"pipelineSource"`
-	}
-
-	tests := map[string]struct {
-		source  string
-		wantErr bool
-	}{
-		"empty": {
-			source:  "",
-			wantErr: false,
-		},
-		"invalid, alphanumeric": {
-			source:  "EArXoCj8gmiAa8eZzPiR",
-			wantErr: true,
-		},
-		"invalid, uppercase encountered": {
-			source:  "PG_buQjszuoCoxxayMZG",
-			wantErr: true,
-		},
-		"valid, lowercase and underscore encountered": {
-			source:  "pg_buqjszuocoxxaymzg",
-			wantErr: false,
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			v := myTest{
-				Source: tt.source,
-			}
-
-			if err := validate.Struct(v); (err != nil) != tt.wantErr {
-				t.Errorf("CheckPipelineSource() return = %v, want %v", err, tt.wantErr)
-			}
-		})
-	}
-
-	t.Run("invalid variable type", func(t *testing.T) {
-		type typeTest struct {
-			Token int `validate:"pipelineSource"`
 		}
 		err := validate.Struct(typeTest{
 			Token: 1,

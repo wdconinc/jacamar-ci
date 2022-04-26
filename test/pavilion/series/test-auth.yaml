@@ -28,6 +28,7 @@ series:
       - auth.config-server-response-invalid
       - auth.config-runner-version-error
       - auth.config-custom-builds-vars
+      - auth.config-invalid-jwt-claim
 
   auth-prepare-exec:
     depends_on: ['auth-config-exec']

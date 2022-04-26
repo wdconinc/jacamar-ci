@@ -129,7 +129,7 @@ type Auth struct {
 	// should be allowed in downscoping workflows. By default, encountering these results
 	// in job failure if a valid downscoping method is defined.
 	AllowBotAccounts bool `toml:"allow_bot_accounts"`
-	// JWTExpDelay a configurable delay allowed in a JWT's expiration in select cases to allow
+	// JWTExpDelay a configurable delay allowed in a JWTs expiration in select cases to allow
 	// for automated cleanup related actions even after a job has expired. This will only be
 	// allowed in stages related to artifacts, caching, and cleanup_exec (when stateful variables
 	// are present). By default, this will be set to "15m".
@@ -206,6 +206,9 @@ type General struct {
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`
+	// FFJWTV2 [Feature Flag] Leverage CI_JOB_JWT_V2 for testing purposes in advanced
+	// of an upstream server version 15.0 release.
+	FFJWTV2 bool `toml:"ff_jwt_v2"`
 }
 
 // Options represent all defined aspects of a potential job that are
