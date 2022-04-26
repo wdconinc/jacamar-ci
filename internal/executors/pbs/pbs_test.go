@@ -1,18 +1,20 @@
 package pbs
 
 import (
+	"context"
 	"errors"
+	"os/user"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
@@ -20,6 +22,31 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
+
+type pbsTests struct {
+	e         *executor
+	ae        *executors.AbstractExecutor
+	targetEnv map[string]string
+
+	assertError func(*testing.T, error)
+	assertExec  func(*testing.T, *executor)
+}
+
+func authCurrentUser(ctrl *gomock.Controller, tempDir string) authuser.Authorized {
+	usr, _ := user.Current()
+
+	m := mock_authuser.NewMockAuthorized(ctrl)
+	m.EXPECT().CIUser().Return(authuser.UserContext{
+		Username:  usr.Username,
+		HomeDir:   usr.HomeDir,
+		BaseDir:   tempDir + "/" + usr.Username,
+		BuildsDir: tempDir + "/" + usr.Username + "/builds",
+		ScriptDir: tempDir + "/" + usr.Username + "/script",
+		CacheDir:  tempDir + "/" + usr.Username + "/cache",
+	}).AnyTimes()
+
+	return m
+}
 
 // We should mainly rely on Pavilion + Facility/Container to realize more comprehensive
 // testing against PBS. Use these tests to ensure we properly handle errors, goroutines,
@@ -29,109 +56,131 @@ func Test_executor_Run(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	outFile := t.TempDir() + "/job.log"
+	ctx := context.TODO()
+
+	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Notify("The PBS executor for Jacamar CI is currently under active developments, changes will occur.").AnyTimes()
+	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
+	msg.EXPECT().Warn(gomock.Any(), gomock.Any()).AnyTimes()
+
+	qsub := mock_batch.NewMockManager(ctrl)
+	qsub.EXPECT().StateCmd().Return("qstat").AnyTimes()
+	qsub.EXPECT().StopCmd().Return("qdel").AnyTimes()
+	qsub.EXPECT().UserArgs().Return("--args").AnyTimes()
+	qsub.EXPECT().BatchCmd(gomock.Any()).Return("qsub --args").AnyTimes()
+	qsub.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	qsub.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).AnyTimes()
+	qsub.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Eq("0.hostname")).Return().AnyTimes()
+
 	passScript := tst.WriteTmpFile(t, "pass_script", `#!/bin/bash
 
 job script contents ...
 exit 0
 `)
 
-	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Notify("The PBS executor for Jacamar CI is currently under active developments, changes will occur.").AnyTimes()
-
-	run := mock_runmechanisms.NewMockRunner(ctrl)
-	run.EXPECT().JobScriptOutput("/working/after_script.bash").Return(nil)
-	run.EXPECT().JobScriptOutput("/failing/get_sources.bash").Return(errors.New("error message"))
-
-	qsubCmd := mock_runmechanisms.NewMockRunner(ctrl)
-	qsubCmd.EXPECT().JobScriptOutput(
-		passScript,
-		"qsub -Wblock=true -j eo -o "+outFile+" -N pass -N 12 -A account123",
-	).Return(nil)
-
-	qsubMng := mock_batch.NewMockManager(ctrl)
-	qsubMng.EXPECT().BatchCmd(
-		"-Wblock=true -j eo -o " + outFile + " -N pass -N 12 -A account123",
-	).Return(
-		"qsub -Wblock=true -j eo -o " + outFile + " -N pass -N 12 -A account123",
-	).AnyTimes()
-	qsubMng.EXPECT().UserArgs().Return("-N 12 -A account123").AnyTimes()
-
-	type fields struct {
-		absExec *executors.AbstractExecutor
-		mng     batch.Manager
-		outFile string
-		jobName string
-	}
-	tests := map[string]struct {
-		fields      fields
-		assertError func(*testing.T, error)
-	}{
-		"working after_script launched locally": {
-			fields: fields{
+	tests := map[string]pbsTests{
+		"successful get_sources": {
+			e: &executor{
 				absExec: &executors.AbstractExecutor{
-					Runner:     run,
-					ScriptPath: "/working/after_script.bash",
-					Stage:      "after_script",
-					Msg:        msg,
+					Runner: func() runmechanisms.Runner {
+						m := mock_runmechanisms.NewMockRunner(ctrl)
+						m.EXPECT().JobScriptOutput("/example/script.bash").Return(nil)
+						return m
+					}(),
+					ScriptPath: "/example/script.bash",
+					Stage:      "get_sources",
 				},
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
-		"failing get_sources launched locally": {
-			fields: fields{
+		"failed after_script": {
+			e: &executor{
 				absExec: &executors.AbstractExecutor{
-					Runner:     run,
-					ScriptPath: "/failing/get_sources.bash",
-					Stage:      "get_sources",
-					Msg:        msg,
+					Msg: msg,
+					Runner: func() runmechanisms.Runner {
+						m := mock_runmechanisms.NewMockRunner(ctrl)
+						m.EXPECT().JobScriptOutput("/example/script.bash").Return(errors.New("error message"))
+						return m
+					}(),
+					ScriptPath: "/example/script.bash",
+					Stage:      "after_script",
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
+				assert.EqualError(t, err, "error message")
 			},
 		},
-		"non-existent script path defined": {
-			fields: fields{
+		"step_script missing script": {
+			e: &executor{
 				absExec: &executors.AbstractExecutor{
-					ScriptPath: "/file/does/not/exist.bash",
-					Stage:      "step_script",
+					Auth:       authCurrentUser(ctrl, t.TempDir()),
 					Msg:        msg,
+					ScriptPath: t.TempDir() + "/missing.file",
+					Stage:      "step_script",
 				},
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "failed to updated PBS job script: unexpect script detected, only runner generated currently supported")
 			},
 		},
-		"compute job successful": {
-			fields: fields{
+		"functional step_script": {
+			e: &executor{
 				absExec: &executors.AbstractExecutor{
-					Runner:     qsubCmd,
+					Auth:       authCurrentUser(ctrl, t.TempDir()),
+					Msg:        msg,
 					ScriptPath: passScript,
 					Stage:      "step_script",
-					Msg:        msg,
+					Runner: func() runmechanisms.Runner {
+						m := mock_runmechanisms.NewMockRunner(ctrl)
+						m.EXPECT().JobScriptReturn(gomock.Any(), gomock.Eq("qsub --args")).Return("0.hostname", nil)
+						m.EXPECT().ReturnOutput("qstat 0.hostname").Return("", errors.New("job completed"))
+						m.EXPECT().ReturnOutput("qstat -x -f -F json 0.hostname").Return(qstatExitZero, nil)
+						m.EXPECT().RequestContext().Return(ctx).AnyTimes()
+						return m
+					}(),
+					Cfg: func() configure.Configurer {
+						m := mock_configure.NewMockConfigurer(ctrl)
+						m.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()
+						return m
+					}(),
 				},
-				mng:     qsubMng,
-				jobName: "pass",
-				outFile: outFile,
+				mng: qsub,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
+		"invalid qsub submission": {
+			e: &executor{
+				absExec: &executors.AbstractExecutor{
+					Auth:       authCurrentUser(ctrl, t.TempDir()),
+					Msg:        msg,
+					ScriptPath: passScript,
+					Stage:      "step_script",
+					Runner: func() runmechanisms.Runner {
+						m := mock_runmechanisms.NewMockRunner(ctrl)
+						m.EXPECT().JobScriptReturn(gomock.Any(), gomock.Any()).Return("qsub message", errors.New("error message"))
+						return m
+					}(),
+					Cfg: func() configure.Configurer {
+						m := mock_configure.NewMockConfigurer(ctrl)
+						m.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()
+						return m
+					}(),
+				},
+				mng: qsub,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "job submission failed: qsub message")
+			},
+		},
 	}
+
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			e := &executor{
-				absExec: tt.fields.absExec,
-				mng:     tt.fields.mng,
-				jobName: tt.fields.jobName,
-				outFile: tt.fields.outFile,
-			}
-
-			err := e.Run()
+			err := tt.e.Run()
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -144,94 +193,67 @@ func TestNewExecutor(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	tempDir := t.TempDir()
+	msg := logging.NewMessenger()
 
-	cfg := mock_configure.NewMockConfigurer(ctrl)
-	cfg.EXPECT().Batch().Return(configure.Batch{
-		NFSTimeout: "5s",
-	}).AnyTimes()
-
-	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS")
-
-	auth := mock_authuser.NewMockAuthorized(ctrl)
-	auth.EXPECT().CIUser().Return(authuser.UserContext{
-		ScriptDir: tempDir,
-	}).AnyTimes()
-
-	illegalMsg := mock_logging.NewMockMessenger(ctrl)
-	illegalMsg.EXPECT().Warn("Illegal argument detected. Please remove: -o").Times(1)
-
-	tests := map[string]struct {
-		ae             *executors.AbstractExecutor
-		prepare        func(*testing.T)
-		assertError    func(*testing.T, error)
-		assertExecutor func(*testing.T, *executor)
-	}{
-		// We don't need to test for many failure states as we can
-		// rely on that the data provided has already been parsed.
-		"basic Slurm executor created for non step_script stage": {
+	tests := map[string]pbsTests{
+		"after_script executor": {
 			ae: &executors.AbstractExecutor{
 				Stage: "after_script",
-				Msg:   msg,
+			},
+			assertExec: func(t *testing.T, e *executor) {
+				assert.NotNil(t, e)
+				if e != nil {
+					assert.Empty(t, e.outFile)
+				}
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
-			assertExecutor: func(t *testing.T, e *executor) {
-				assert.NotNil(t, e)
-				assert.Equal(t, e.absExec.Stage, "after_script")
+		},
+		"step_script illegal arguments": {
+			ae: &executors.AbstractExecutor{
+				Stage: "step_script",
+				Auth:  authCurrentUser(ctrl, t.TempDir()),
+				Msg:   msg,
+				Cfg: func() configure.Configurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Batch().Return(configure.Batch{
+						ArgumentsVariable: []string{"ILLEGAL_SCHEDULER_PARAMETERS"},
+					}).AnyTimes()
+					return m
+				}(),
+			},
+			targetEnv: map[string]string{
+				"ILLEGAL_SCHEDULER_PARAMETERS": "-j eo",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
 			},
 		},
-		"build Slurm executor for step_script": {
+		"step_script functional": {
 			ae: &executors.AbstractExecutor{
-				Auth: auth,
-				Cfg:  cfg,
-				Env: envparser.ExecutorEnv{
-					RequiredEnv: envparser.RequiredEnv{
-						JobID: "101",
-					},
-				},
-				Msg:   msg,
 				Stage: "step_script",
+				Auth:  authCurrentUser(ctrl, t.TempDir()),
+				Msg:   msg,
+				Cfg: func() configure.Configurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()
+					return m
+				}(),
+			},
+			targetEnv: map[string]string{
+				"SCHEDULER_PARAMETERS": "-A account01",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
-			},
-			assertExecutor: func(t *testing.T, e *executor) {
-				assert.NotNil(t, e)
-				assert.NotNil(t, e.mng)
-				assert.Contains(t, e.jobName, "ci-101_")
-				assert.Equal(t, tempDir+"/pbs-ci-101.out", e.outFile)
-			},
-		},
-		"illegal argument results in error": {
-			ae: &executors.AbstractExecutor{
-				Auth: auth,
-				Cfg:  cfg,
-				Env: envparser.ExecutorEnv{
-					RequiredEnv: envparser.RequiredEnv{
-						JobID: "101",
-					},
-				},
-				Msg:   illegalMsg,
-				Stage: "step_script",
-			},
-			prepare: func(t *testing.T) {
-				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "-o /custom/output/file.log")
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
-			},
-			assertExecutor: func(t *testing.T, e *executor) {
-				assert.Nil(t, e)
 			},
 		},
 	}
+
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			if tt.prepare != nil {
-				tt.prepare(t)
+			for k, v := range tt.targetEnv {
+				t.Setenv(envkeys.UserEnvPrefix+k, v)
 			}
 
 			got, err := NewExecutor(tt.ae)
@@ -239,8 +261,8 @@ func TestNewExecutor(t *testing.T) {
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
-			if tt.assertExecutor != nil {
-				tt.assertExecutor(t, got)
+			if tt.assertExec != nil {
+				tt.assertExec(t, got)
 			}
 		})
 	}
