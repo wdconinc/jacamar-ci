@@ -11,7 +11,6 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
@@ -20,7 +19,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_executors"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
-	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type executorsTests struct {
@@ -206,8 +204,9 @@ func Test_relocateJobScript(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
 
 			cfg := mock_configure.NewMockConfigurer(ctrl)
 			cfg.EXPECT().General().Return(configure.General{}).AnyTimes()
@@ -226,6 +225,55 @@ func Test_relocateJobScript(t *testing.T) {
 			}
 			if tt.assertString != nil {
 				tt.assertString(t, tt.targetPath)
+			}
+		})
+	}
+}
+
+func TestAbstractExecutor_Prepare(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	tests := map[string]struct {
+		abs         *AbstractExecutor
+		assertError func(*testing.T, error)
+	}{
+		"error encountered creating dirs": {
+			abs: &AbstractExecutor{
+				Auth: func() authuser.Authorized {
+					m := mock_authuser.NewMockAuthorized(ctrl)
+					m.EXPECT().CIUser().Return(authuser.UserContext{})
+					return m
+				}(),
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "no base directory defined, verify runner configuration")
+			},
+		},
+		"valid directory structure created": {
+			abs: &AbstractExecutor{
+				Auth: func() authuser.Authorized {
+					m := mock_authuser.NewMockAuthorized(ctrl)
+					m.EXPECT().CIUser().Return(authuser.UserContext{
+						BaseDir:   t.TempDir() + "/user",
+						BuildsDir: t.TempDir() + "/user/builds",
+						CacheDir:  t.TempDir() + "/user/cache",
+						ScriptDir: t.TempDir() + "/user/script",
+					})
+					return m
+				}(),
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			err := tt.abs.Prepare()
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
 			}
 		})
 	}
