@@ -5,6 +5,7 @@ _cfg-env:
     plugins: $CI_PROJECT_DIR/test/pavilion/share/go-plugins
     responses: $CI_PROJECT_DIR/test/pavilion/share/responses
   run:
+    timeout: 90
     env:
       CUSTOM_ENV_CI_CONCURRENT_ID: 0
       CUSTOM_ENV_CI_JOB_ID: 123
@@ -66,10 +67,9 @@ run-default-invalid-submission:
   summary: Invalid schedule parameters.
   run:
     env:
-      CUSTOM_ENV_SCHEDULER_PARAMETERS: "--invalid_arg"
+      CUSTOM_ENV_PBS_CI_PARAMETERS: '"--invalid_arg"'
     cmds:
       - 'cp {{scripts}}/jobs/job-env.bash /tmp/job-env.bash'
-      - 'echo "echo "PASS"" >> /tmp/job-env.bash'
       - 'jacamar --no-auth run /tmp/job-env.bash step_script'
   result_parse:
     regex:
@@ -78,3 +78,47 @@ run-default-invalid-submission:
         action: store_true
   result_evaluate:
     result: 'qsub_err and return_value == 1'
+
+run-single-node:
+  inherits_from: _job-home-env
+  summary: Run a valid PBS job on a single node.
+  variables:
+    job_script: '/tmp/job-env-node.bash'
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 456
+      JACAMAR_CI_SCRIPT_DIR: /home/pbsadmin/.jacamar-ci/scripts/group/project/456
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: '"-l walltime=0:05:00"'
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/jobs/job-env.bash {{job_script}}'
+      - 'jacamar --no-auth run {{job_script}} step_script'
+  result_parse:
+    regex:
+      psb_jobid:
+        regex: 'PBS_JOBID=.*buildkitsandbox'
+        action: store_true
+  result_evaluate:
+    result: 'psb_jobid and return_value == 0'
+
+run-failing-job:
+  inherits_from: _job-home-env
+  summary: Run a failing PBS job on a single node.
+  variables:
+    job_script: '/tmp/job-failure-node.bash'
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 789
+      JACAMAR_CI_SCRIPT_DIR: /home/pbsadmin/.jacamar-ci/scripts/group/project/789
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: '"-l walltime=0:05:00"'
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/jobs/job-failure.bash {{job_script}}'
+      - 'jacamar --no-auth run {{job_script}} step_script'
+  result_parse:
+    regex:
+      jacamar_error:
+        regex: 'non\-zero exit status encountered'
+        action: store_true
+  result_evaluate:
+    result: 'jacamar_error and return_value == 1'

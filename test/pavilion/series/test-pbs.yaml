@@ -17,6 +17,8 @@ series:
     depends_pass: False
     tests:
       - pbs.run-default-invalid-submission
+      - pbs.run-single-node
+      - pbs.run-failing-job
 
 ordered: True
 simultaneous: 2

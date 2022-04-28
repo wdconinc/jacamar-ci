@@ -117,13 +117,9 @@ func NewExecutor(ae *executors.AbstractExecutor) (*executor, error) {
 			IllegalArgs: []string{
 				"-o",
 				"--output",
-				"-e",
-				"--error",
 				"-J",
 				"--job-name",
-				"-W",
 				"--wait",
-				"--wait-all-nodes",
 			},
 		}
 

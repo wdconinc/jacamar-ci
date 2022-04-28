@@ -200,6 +200,8 @@ latest-pbs-tester:
 run-pbs-tester:
 	${CONTAINER_RUNTIME} run -h buildkitsandbox \
 		--rm -v ${ROOT_DIR}:${ci_dir} \
+		--cap-add=SYS_PTRACE \
+		--cap-add=CAP_SYS_RESOURCE \
 		-e "CI_PROJECT_DIR=${ci_dir}" \
 		-w ${ci_dir} \
 		-it ${PBS_IMG}

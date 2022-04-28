@@ -167,11 +167,21 @@ slurm() {
 ###########################
 
 pbs() {
+  if [ "${CONTAINER_RUNTIME}" == "podman" ] ; then
+    echo "*****************************************************"
+    echo "Warning: 'setrlimit NPROC' may be encountered using"
+    echo "Podman, preventing test completion."
+    echo "See: https://github.com/containers/podman/issues/6389"
+    echo "*****************************************************"
+  fi
+
   echo "Testing Jacamar + PBS (CLI) Executor..."
   echo "Image: ${PBS_IMG}"
   ${CONTAINER_RUNTIME} run \
     -h buildkitsandbox \
     --rm \
+    --cap-add=SYS_PTRACE \
+    --cap-add=CAP_SYS_RESOURCE \
     -v "${root_dir}:${tmp_dir}:z" \
     -v "${root_dir}/binaries:/usr/local/sbin" \
     -e "CI_PROJECT_DIR=${ci_dir}" \

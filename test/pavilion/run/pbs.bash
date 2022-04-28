@@ -8,6 +8,7 @@ source /tmp/jacamar-ci/test/pavilion/run/functions.bash
 cp /usr/local/sbin/* /usr/local/bin
 
 /etc/init.d/pbs start
+/opt/pbs/bin/qmgr -c "set server job_history_enable=1"
 
 migrate
 mock_gl_api
