@@ -653,7 +653,7 @@ func TestRequiredEnv_override(t *testing.T) {
 				},
 			},
 			targetEnv: map[string]string{
-				envkeys.CIJobJWTV2: "",
+				envkeys.UserEnvPrefix + envkeys.CIJobJWTV2: "",
 			},
 			assertRequiredEnv: func(t *testing.T, env *RequiredEnv) {
 				assert.Equal(t, "example.working.jwt", env.CIJobJWT)
@@ -669,7 +669,7 @@ func TestRequiredEnv_override(t *testing.T) {
 				},
 			},
 			targetEnv: map[string]string{
-				envkeys.CIJobJWTV2: "version.two.jwt",
+				envkeys.UserEnvPrefix + envkeys.CIJobJWTV2: "version.two.jwt",
 			},
 			assertRequiredEnv: func(t *testing.T, env *RequiredEnv) {
 				assert.Equal(t, "version.two.jwt", env.CIJobJWT)

@@ -258,7 +258,7 @@ func (r *RequiredEnv) jwtV2() string {
 	jwtV2 := struct {
 		encoded string `validate:"jwt"`
 	}{
-		encoded: os.Getenv(envkeys.CIJobJWTV2),
+		encoded: os.Getenv(envkeys.UserEnvPrefix + envkeys.CIJobJWTV2),
 	}
 
 	err := vv.Struct(jwtV2)
