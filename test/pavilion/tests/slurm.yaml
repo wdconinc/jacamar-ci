@@ -5,6 +5,7 @@ _cfg-env:
     plugins: $CI_PROJECT_DIR/test/pavilion/share/go-plugins
     responses: $CI_PROJECT_DIR/test/pavilion/share/responses
   run:
+    timeout: 90
     env:
       CUSTOM_ENV_CI_CONCURRENT_ID: 0
       CUSTOM_ENV_CI_JOB_ID: 123
@@ -16,7 +17,7 @@ _cfg-env:
       SYSTEM_FAILURE_EXIT_CODE: 2
       BUILD_FAILURE_EXIT_CODE: 1
       JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
-      JACAMAR_CI_RUNNER_TIMEOUT: '1h0m0s'
+      JACAMAR_CI_RUNNER_TIMEOUT: '0h3m0s'
 
 _job-home-env:
   inherits_from: _cfg-env
@@ -260,6 +261,29 @@ run-streaming-submission:
   result_evaluate:
     result: 'order_output and return_value == 0'
 
+run-invalid-parameters:
+  inherits_from: _job-invalid-nfs
+  summary: Invalid NFS caught and defaults used.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 2002
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/group/project/2002
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "--job-name=custom_job_name"
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/jobs/job-pass.bash /tmp/nfs-job-pass.bash'
+      - 'jacamar --no-auth run /tmp/nfs-job-pass.bash step_script'
+  result_parse:
+    regex:
+      warn_output:
+        regex: 'Illegal argument detected\. Please remove\: --job-name'
+        action: store_true
+      error_output:
+        regex: 'illegal arguments must be addressed before continuing'
+        action: store_true
+  result_evaluate:
+    result: 'warn_output and error_output and return_value == 2'
+
 ###############################################################################
 # timeout tests
 ###############################################################################
@@ -291,6 +315,7 @@ run-sigterm:
   summary: Verify logging for captured SIGTERM.
   variables:
     jobscript: /tmp/sigtermlogsrun.bash
+    SLURM_CI_PARAMETERS: "-N1"
   run:
     cmds:
       - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
@@ -299,7 +324,9 @@ run-sigterm:
       - "export SIGTERM_PID=$!"
       - "sleep 2"
       - "kill -s SIGTERM ${SIGTERM_PID}"
-      - "sleep 7"
+      # Wait long enough for all output from the job to be picked up. Changes
+      # to file tailing may leave process open for additional time.
+      - "sleep 30"
       - "ps -p $SIGTERM_PID > /dev/null && echo 'sigtermlogsrun process is still running'"
       - 'cat /tmp/background-${CUSTOM_ENV_CI_JOB_ID} || echo "SUCCESS-BACKGROUND"'
   result_parse:

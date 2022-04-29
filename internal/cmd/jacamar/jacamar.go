@@ -135,13 +135,13 @@ func NewExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
 	case "shell":
 		return shell.NewExecutor(ae), nil
 	case "cobalt", "qsub":
-		return cobalt.NewExecutor(ae), nil
+		return cobalt.NewExecutor(ae)
 	case "lsf", "bsub":
-		return lsf.NewExecutor(ae), nil
+		return lsf.NewExecutor(ae)
 	case "pbs":
-		return pbs.NewExecutor(ae), nil
+		return pbs.NewExecutor(ae)
 	case "slurm", "sbatch":
-		return slurm.NewExecutor(ae), nil
+		return slurm.NewExecutor(ae)
 	default:
 		return nil, errors.New("unrecognized executor type defined in configuration")
 	}

@@ -7,22 +7,23 @@ import (
 	"regexp"
 	"strconv"
 
+	"gitlab.com/ecp-ci/gljobctx-go"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/datadir"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 )
 
 // processFlow manages all aspects of the user authorization flow, leveraging the supplied
 // configuration as well as context from the custom executor. The process supporting this will
 // ensure the entire authorization flow is strictly observed, as  such it is recommended to
 // leverage stateful variables to store key aspects of the user context after a successful
-// authorization. Any issues encountered during this process will results in an error returned.
+// authorization. Any issues encountered during this process will result in an error returned.
 // Though steps are taken to return a safe error externally defined scripts/syscall are made
 // that may return more information than required. It is strongly advised that the error message
 // presented to a CI user only inform them of the general failures and more details are logged
 // by the privileged user.
-func (f Factory) processFlow(jwt gitlabjwt.Claims) (authuser.UserContext, error) {
+func (f Factory) processFlow(jwt gljobctx.Claims) (authuser.UserContext, error) {
 	u := &authuser.UserContext{}
 
 	if err := f.validateUser(u, jwt); err != nil {
@@ -30,7 +31,7 @@ func (f Factory) processFlow(jwt gitlabjwt.Claims) (authuser.UserContext, error)
 	}
 
 	// Root can be a valid GitLab account and should not be allowed to run while auth is
-	// enabled and a non standard downscope has been identified we enforce not using it
+	// enabled and a non-standard downscope has been identified we enforce not using it
 	// of the current service account.
 	if err := checkUserContext(*u, f.Opt.Auth); err != nil {
 		return *u, err
@@ -85,7 +86,7 @@ func groupIDs(usr *user.User) (groups []uint32, err error) {
 	return groups, err
 }
 
-func (f Factory) validateUser(u *authuser.UserContext, jwt gitlabjwt.Claims) error {
+func (f Factory) validateUser(u *authuser.UserContext, jwt gljobctx.Claims) error {
 	if err := f.checkBotAccount(jwt); err != nil {
 		return err
 	}
@@ -115,7 +116,7 @@ func (f Factory) validateUser(u *authuser.UserContext, jwt gitlabjwt.Claims) err
 
 // checkBotAccount verifies the JWT does not belong to a bot account, only if a
 // downscoping target is configured. Users will be warned of error if encountered.
-func (f Factory) checkBotAccount(jwt gitlabjwt.Claims) (err error) {
+func (f Factory) checkBotAccount(jwt gljobctx.Claims) (err error) {
 	if f.Opt.Auth.AllowBotAccounts || f.Opt.Auth.Downscope == "none" {
 		// In these cases the use of a bot account does not present an issue
 		// in any authorization level workflows.
@@ -133,7 +134,7 @@ func (f Factory) checkBotAccount(jwt gitlabjwt.Claims) (err error) {
 	return
 }
 
-func (f Factory) processRunAs(u *authuser.UserContext, jwt gitlabjwt.Claims) error {
+func (f Factory) processRunAs(u *authuser.UserContext, jwt gljobctx.Claims) error {
 	override, err := f.Valid.RunAs.Execute(jwt, u.Username, f.SysLog)
 	if err != nil {
 		return err
@@ -148,7 +149,7 @@ func (f Factory) processRunAs(u *authuser.UserContext, jwt gitlabjwt.Claims) err
 	return nil
 }
 
-func (f Factory) preUserCheckList(u *authuser.UserContext, jwt gitlabjwt.Claims) error {
+func (f Factory) preUserCheckList(u *authuser.UserContext, jwt gljobctx.Claims) error {
 	target, err := user.Lookup(u.Username)
 	if err != nil {
 		return fmt.Errorf("failed user.Lookup, verify system expectations: %w", err)
@@ -162,7 +163,7 @@ func (f Factory) preUserCheckList(u *authuser.UserContext, jwt gitlabjwt.Claims)
 func (f Factory) checkLists(
 	u *authuser.UserContext,
 	target *user.User,
-	jwt gitlabjwt.Claims,
+	jwt gljobctx.Claims,
 ) error {
 	groups, err := lookupGroups(target, f.Opt.Auth)
 	if err != nil {
@@ -189,7 +190,7 @@ func (f Factory) checkLists(
 // establishGroups within the validation works uses the authorized target user to create
 // a list of groups they belong to and update the UserContext accordingly.
 func establishGroups(u *authuser.UserContext) error {
-	// Need to lookup the currently identified username.
+	// Need to look up the currently identified username.
 	usr, err := user.Lookup(u.Username)
 	if err != nil {
 		return fmt.Errorf("failed user.Lookup, verify system expectations: %w", err)
@@ -207,15 +208,19 @@ func establishGroups(u *authuser.UserContext) error {
 // lookupGroups checks the local system for the declared user and group memberships.
 func lookupGroups(target *user.User, auth configure.Auth) (groups []string, err error) {
 	if len(auth.GroupAllowlist) > 0 || len(auth.GroupBlocklist) > 0 {
-		groupids, err := target.GroupIds()
+		var groupids []string
+		var groupptr *user.Group
+
+		groupids, err = target.GroupIds()
 		if err != nil {
 			return []string{}, fmt.Errorf(
 				"unable to identify groups (usr.GroupIds) that user %s is a member of",
 				target.Username,
 			)
 		}
+
 		for _, gid := range groupids {
-			groupptr, err := user.LookupGroupId(gid)
+			groupptr, err = user.LookupGroupId(gid)
 			if err != nil {
 				return []string{}, fmt.Errorf("unable to lookup group id %s: %w", gid, err)
 			}

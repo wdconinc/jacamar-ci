@@ -39,9 +39,6 @@ type RunAs struct {
 	// RunAsVariable defines the name of the variable the RunAs user will be passed in as
 	// from the .gitlab-ci.yml file.
 	RunAsVariable string `toml:"user_variable"`
-	// Federated enables the any validation script/plugin to be provided additional
-	// federated context.
-	Federated bool
 	// ValidationEnv manages a list of "key=value" strings that an administrator can use
 	// to dictate additional context to the validation script. These will take lowest
 	// priority so avoid using the key for any existing RunAs or system environment
@@ -132,7 +129,7 @@ type Auth struct {
 	// should be allowed in downscoping workflows. By default, encountering these results
 	// in job failure if a valid downscoping method is defined.
 	AllowBotAccounts bool `toml:"allow_bot_accounts"`
-	// JWTExpDelay a configurable delay allowed in a JWT's expiration in select cases to allow
+	// JWTExpDelay a configurable delay allowed in a JWTs expiration in select cases to allow
 	// for automated cleanup related actions even after a job has expired. This will only be
 	// allowed in stages related to artifacts, caching, and cleanup_exec (when stateful variables
 	// are present). By default, this will be set to "15m".
@@ -162,6 +159,9 @@ type Batch struct {
 	SkipCobaltLog bool `toml:"skip_cobalt_log"`
 	// EnvVars list of key=value pairs that are used when building job submission command.
 	EnvVars []string `toml:"env_vars"`
+	// AllowIllegalArgs enabled will accept all arguments from a user's variable regardless
+	// of potential for collision with default workflows.
+	AllowIllegalArgs bool `toml:"allow_illegal_args"`
 }
 
 // General represents configuration options that can apply throughout the job (from authorization
@@ -206,6 +206,9 @@ type General struct {
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`
+	// FFJWTV2 [Feature Flag] Leverage CI_JOB_JWT_V2 for testing purposes in advanced
+	// of an upstream server version 15.0 release.
+	FFJWTV2 bool `toml:"ff_jwt_v2"`
 }
 
 // Options represent all defined aspects of a potential job that are

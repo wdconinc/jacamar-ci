@@ -42,6 +42,10 @@ pav_series() {
 
 relocate() {
   echo "Relocating test results: test/pavilion"
+
+  # Avoid issues copying builds files.
+  rm -rf "${PAV_CI_DIR}/test/pavilion/working_dir/builds"
+
   cp -R "${PAV_CI_DIR}/test/pavilion/working_dir" \
     "${PAV_TMP_DIR}/test/pavilion" > /dev/null
 }

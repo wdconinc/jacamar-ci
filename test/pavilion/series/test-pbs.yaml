@@ -1,0 +1,25 @@
+series:
+  pbs-basic-tests:
+    tests:
+      - shared.jacamar-version
+      - shared.auth-version
+      - shared.local-jwks
+      - pbs.qsub-version
+
+  pbs-prepare-exec:
+    depends_on: [ 'pbs-basic-tests' ]
+    depends_pass: False
+    tests:
+      - pbs.prepare-home-dir
+
+  pbs-run-exec:
+    depends_on: ['pbs-prepare-exec']
+    depends_pass: False
+    tests:
+      - pbs.run-default-invalid-submission
+      - pbs.run-single-node
+      - pbs.run-failing-job
+
+ordered: True
+simultaneous: 2
+restart: False

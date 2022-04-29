@@ -54,6 +54,12 @@ series:
     tests:
       - jacamar.run-sigterm
 
+  shell-profile:
+    depends_on: ['jacamar-signal']
+    depends_pass: False
+    tests:
+      - jacamar.run-jacamar-shell
+
 ordered: True
 simultaneous: 2
 restart: False

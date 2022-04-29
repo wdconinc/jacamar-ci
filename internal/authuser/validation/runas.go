@@ -10,10 +10,10 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"github.com/sirupsen/logrus"
+	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/rules"
 )
 
 type runAsCfg struct {
@@ -21,7 +21,6 @@ type runAsCfg struct {
 	sha256 string
 	// targetUser is a user proposed login (e.g. service account)
 	targetUser string
-	federated  bool
 	env        []string
 }
 
@@ -38,17 +37,13 @@ type RunAsInit struct {
 	// This can differ from the JWT's UserLogin depending on configuration of the authorization,
 	// and should be observed when attempting to approve a local user account.
 	CurrentUser string `env:"RUNAS_CURRENT_USER"`
-	// AuthToken the IdP supplied token during a federated workflow.
-	AuthToken string `env:"FEDERATED_AUTH_TOKEN"`
-	// FedUsername the IdP supplied username during a federated workflow.
-	FedUsername string `env:"FEDERATED_USERNAME"`
 	// Issuer (iss) of jwt from payload.
 	Issuer string `env:"JWT_ISS"`
-	JobJWT gitlabjwt.Claims
+	JobJWT gljobctx.Claims
 }
 
 func (rs runAsScript) Execute(
-	pay gitlabjwt.Claims,
+	pay gljobctx.Claims,
 	username string,
 	sysLog *logrus.Entry,
 ) (over RunAsOverride, err error) {
@@ -87,7 +82,7 @@ func finalizeOverride(initializer RunAsInit, over RunAsOverride) (RunAsOverride,
 	return over, nil
 }
 
-func (rc runAsCfg) runAsPrep(pay gitlabjwt.Claims, username string) (RunAsInit, error) {
+func (rc runAsCfg) runAsPrep(pay gljobctx.Claims, username string) (RunAsInit, error) {
 	if username == "" {
 		return RunAsInit{},
 			errors.New("unexpected system error encountered, no current user can be identified")
@@ -97,23 +92,12 @@ func (rc runAsCfg) runAsPrep(pay gitlabjwt.Claims, username string) (RunAsInit, 
 	return rc.create(pay, username), err
 }
 
-func (rc runAsCfg) create(pay gitlabjwt.Claims, username string) RunAsInit {
+func (rc runAsCfg) create(pay gljobctx.Claims, username string) RunAsInit {
 	ra := RunAsInit{
 		TargetUser:  rc.targetUser,
 		CurrentUser: username,
 		JobJWT:      pay,
 		Issuer:      pay.Issuer,
-	}
-
-	if rc.federated {
-		// Only need to provide if federation is enabled/expected.
-		ra.AuthToken = pay.AuthToken
-		ra.FedUsername = pay.FedUserName
-		if ra.FedUsername != "" {
-			// If a federated username is provided it should be assumed
-			// this is the current username (e.g. overwrite user login).
-			ra.CurrentUser = ra.FedUsername
-		}
 	}
 
 	return ra

@@ -130,11 +130,18 @@ VBIovic5l0xFkEHskAjFTevO86Fsz1C2aSeRKSqGFoOQ0tmJzBEs1R6KqnHInicD
 TQrKhArgLXX4v3CddjfTRJkFWDbE/CkvKZNOrcf1nhaGCPspRJj2KUkj1Fhl9Cnc
 dn/RsYEONbwQSjIfMPkvxF+8HQ==
 -----END PRIVATE KEY-----"""
+
         self.default_payload = {
             "project_path": "group/project",
             "job_id": "123",
-            "sub": "job_123",
+            "ref": "main",
+            "ref_protected": "false",
+            "ref_type": "branch",
+            "sub": "project_path:group/project:ref_type:branch:ref:main",
+            "aud": "http://127.0.0.1:5000",
+            "iss": "http://127.0.0.1:5000",
             "namespace_id": "1001",
+            "namespace_path": "group",
             "pipeline_id": "456",
             "project_id": "2002",
             "user_login": "user",
@@ -174,6 +181,10 @@ dn/RsYEONbwQSjIfMPkvxF+8HQ==
             return self._sign(payload, kid="fail")
         elif arg == "hs256":
             return self._sign(payload, alg="HS256")
+        elif arg == "version1":
+            payload.pop("aud", None)
+            payload["sub"] = "job_123"
+            return self._sign(payload)
         else:
             sys.exit("unsupported default proposed")
 

@@ -36,8 +36,3 @@ mockgen -source=internal/authuser/validation/validation.go \
 mockgen -source=internal/gitwebapis/gitwebapis.go \
     -destination=test/mocks/mock_gitwebapis/gitwebapis_mock.go \
     -package=mock_gitwebapis
-
-# Public Packages
-mockgen -source=pkg/gitlabjwt/gitlabjwt.go \
-    -destination=test/mocks/mock_gitlabjwt/gitlabjwt_mock.go \
-    -package=mock_gitlabjwt

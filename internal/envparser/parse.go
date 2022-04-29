@@ -20,7 +20,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/rules"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/rules"
 )
 
 var vv *validator.Validate
@@ -246,6 +246,30 @@ func (r *RequiredEnv) override(opt configure.Options) {
 	if opt.General.GitLabServer != "" {
 		r.ServerURL = opt.General.GitLabServer
 	}
+
+	if opt.General.FFJWTV2 {
+		r.CIJobJWT = r.jwtV2()
+	}
+}
+
+// jwtV2 observes the FFJWTV2 option and attempts to fetch the related
+// value. If not encountered a warning will be printed and the old JWT used.
+func (r *RequiredEnv) jwtV2() string {
+	jwtV2 := struct {
+		encoded string `validate:"jwt"`
+	}{
+		encoded: os.Getenv(envkeys.UserEnvPrefix + envkeys.CIJobJWTV2),
+	}
+
+	err := vv.Struct(jwtV2)
+	if err != nil || jwtV2.encoded == "" {
+		// Since FFJWTV2 is labeled as a debug option, simply print to stderr
+		// without worrying about obfuscation.
+		_, _ = fmt.Fprintln(os.Stderr, "Invalid V2 JWT encountered, reverting to V1")
+		jwtV2.encoded = r.CIJobJWT
+	}
+
+	return jwtV2.encoded
 }
 
 // KeyVarMapping maps the expected key (struct tag UserVarTagName) to the

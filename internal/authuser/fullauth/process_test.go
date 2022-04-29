@@ -8,9 +8,11 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/gljobctx-go"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
@@ -116,6 +118,9 @@ func Test_checkUserContext(t *testing.T) {
 }
 
 func TestUserContext_checkLists(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
 	opt := buildMockFullOpt()
 
 	t.Run("list error encountered", func(t *testing.T) {
@@ -125,7 +130,7 @@ func TestUserContext_checkLists(t *testing.T) {
 
 		err := Factory{
 			Opt: opt,
-		}.checkLists(u, currentUsr, gitlabjwt.Claims{})
+		}.checkLists(u, currentUsr, gljobctx.Claims{})
 		assert.Error(t, err)
 	})
 
@@ -141,12 +146,12 @@ func TestUserContext_checkLists(t *testing.T) {
 
 		err := Factory{
 			Opt: opt,
-		}.checkLists(u, currentUsr, gitlabjwt.Claims{})
+		}.checkLists(u, currentUsr, gljobctx.Claims{})
 		assert.Error(t, err)
 	})
 
 	t.Run("list error encountered", func(t *testing.T) {
-		jwt := gitlabjwt.Claims{
+		jwt := gljobctx.Claims{
 			PipelineSource: "unexpected",
 		}
 
@@ -154,10 +159,33 @@ func TestUserContext_checkLists(t *testing.T) {
 			Username: currentUsr.Username,
 		}
 		opt.Auth.PipelineSourceAllowlist = []string{"web", "push"}
+		opt.Auth.ShellAllowlist = []string{}
 
 		err := Factory{
 			Opt: opt,
+			Msg: func() logging.Messenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Error(gomock.Any())
+				return m
+			}(),
 		}.checkLists(u, currentUsr, jwt)
+		assert.EqualError(t, err, "invalid pipeline trigger source (unexpected) detected")
+	})
+
+	t.Run("list error encountered", func(t *testing.T) {
+		u := &authuser.UserContext{
+			Username: currentUsr.Username,
+		}
+
+		invalidUser := &user.User{
+			Uid:      "12345",
+			Gid:      "54321",
+			Username: "invalid",
+		}
+
+		err := Factory{
+			Opt: opt,
+		}.checkLists(u, invalidUser, gljobctx.Claims{})
 		assert.Error(t, err)
 	})
 }
@@ -178,7 +206,7 @@ func TestFactory_checkBotAccount(t *testing.T) {
 					},
 				},
 			},
-			jwt: gitlabjwt.Claims{
+			jwt: gljobctx.Claims{
 				UserLogin: "project_1_bot",
 			},
 			assertError: func(t *testing.T, err error) {
@@ -193,7 +221,7 @@ func TestFactory_checkBotAccount(t *testing.T) {
 					},
 				},
 			},
-			jwt: gitlabjwt.Claims{
+			jwt: gljobctx.Claims{
 				UserLogin: "project_1_bot",
 			},
 			assertError: func(t *testing.T, err error) {
@@ -201,7 +229,7 @@ func TestFactory_checkBotAccount(t *testing.T) {
 			},
 		},
 		"standard username encountered": {
-			jwt: gitlabjwt.Claims{
+			jwt: gljobctx.Claims{
 				UserLogin: "project",
 			},
 			assertError: func(t *testing.T, err error) {
@@ -212,7 +240,7 @@ func TestFactory_checkBotAccount(t *testing.T) {
 			factory: Factory{
 				Msg: errMsg,
 			},
-			jwt: gitlabjwt.Claims{
+			jwt: gljobctx.Claims{
 				UserLogin: "project_123_bot",
 			},
 			assertError: func(t *testing.T, err error) {
@@ -223,7 +251,7 @@ func TestFactory_checkBotAccount(t *testing.T) {
 			factory: Factory{
 				Msg: errMsg,
 			},
-			jwt: gitlabjwt.Claims{
+			jwt: gljobctx.Claims{
 				UserLogin: "group_123_bot1",
 			},
 			assertError: func(t *testing.T, err error) {
@@ -231,7 +259,7 @@ func TestFactory_checkBotAccount(t *testing.T) {
 			},
 		},
 		"standard project bot account": {
-			jwt: gitlabjwt.Claims{
+			jwt: gljobctx.Claims{
 				UserLogin: "project_bot",
 			},
 			assertError: func(t *testing.T, err error) {
@@ -248,4 +276,19 @@ func TestFactory_checkBotAccount(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestFactory_preUserCheckList(t *testing.T) {
+	t.Run("user lookup error observed", func(t *testing.T) {
+		f := Factory{}
+		err := f.preUserCheckList(&authuser.UserContext{Username: "notauser"}, gljobctx.Claims{})
+		assert.Error(t, err)
+	})
+}
+
+func Test_establishGroups(t *testing.T) {
+	t.Run("user lookup error observed", func(t *testing.T) {
+		err := establishGroups(&authuser.UserContext{Username: "notauser"})
+		assert.Error(t, err)
+	})
 }

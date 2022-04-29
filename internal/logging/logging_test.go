@@ -28,6 +28,15 @@ func Test_Messengers(t *testing.T) {
 }
 
 func TestEstablishLogger(t *testing.T) {
+	t.Run("observe write error", func(t *testing.T) {
+		l := LogFile{
+			file: "",
+		}
+		_, err := l.Write([]byte("Hello, World!"))
+
+		assert.Error(t, err)
+	})
+
 	if runtime.GOOS != "linux" {
 		t.Skip("tests only for Linux")
 	}
@@ -109,6 +118,27 @@ func TestEstablishLogger(t *testing.T) {
 				assert.NotContains(t, string(f), "ci test debug")
 			},
 		},
+		"invalid logging level configured, revert to debug": {
+			args: args{
+				stage: "cleanup",
+				opts: configure.Options{
+					Auth: configure.Auth{
+						Logging: configure.Logging{
+							Enabled:  true,
+							Level:    "invalid",
+							Location: location,
+						},
+					},
+				},
+				req: envparser.RequiredEnv{
+					JobID:       "123",
+					RunnerShort: "short",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
 	}
 
 	for name, tt := range tests {
@@ -120,6 +150,37 @@ func TestEstablishLogger(t *testing.T) {
 			}
 			if tt.assertLogrus != nil {
 				tt.assertLogrus(t, got)
+			}
+		})
+	}
+}
+
+func Test_fields(t *testing.T) {
+	tests := map[string]struct {
+		stage        string
+		opts         configure.Options
+		req          envparser.RequiredEnv
+		assertFields func(*testing.T, logrus.Fields)
+	}{
+		"all field provided": {
+			stage: "step_script",
+			opts: configure.Options{
+				General: configure.General{
+					Name: "test",
+				},
+			},
+			req: envparser.RequiredEnv{
+				JobID:       "123",
+				RunnerShort: "short",
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			log := fields(tt.stage, tt.opts, tt.req)
+
+			if tt.assertFields != nil {
+				tt.assertFields(t, log)
 			}
 		})
 	}

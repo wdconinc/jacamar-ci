@@ -6,12 +6,12 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
@@ -20,7 +20,7 @@ type dirTest struct {
 	cfg      configure.Options
 	req      envparser.RequiredEnv
 	user     *authuser.UserContext
-	claims   gitlabjwt.Claims
+	claims   gljobctx.Claims
 
 	mockMsg func(*gomock.Controller) *mock_logging.MockMessenger
 
@@ -29,7 +29,7 @@ type dirTest struct {
 }
 
 var testRedEnv envparser.RequiredEnv
-var testRedClaims gitlabjwt.Claims
+var testRedClaims gljobctx.Claims
 
 func init() {
 	testRedEnv = envparser.RequiredEnv{
@@ -37,7 +37,7 @@ func init() {
 		JobID:        "123",
 		RunnerShort:  "short",
 	}
-	testRedClaims = gitlabjwt.Claims{
+	testRedClaims = gljobctx.Claims{
 		ProjectPath: "group/project",
 		UserLogin:   "tester",
 	}
@@ -570,5 +570,22 @@ func Test_resolveDir(t *testing.T) {
 		got, err := resolveDir(u, "$HOME/$USER")
 		assert.NoError(t, err)
 		assert.Equal(t, "/home/name/name", got)
+	})
+}
+
+func Test_customBuildsDir(t *testing.T) {
+	t.Run("disallow root directory creation", func(t *testing.T) {
+		err := customBuildsDir(nil,
+			configure.Options{
+				Auth: configure.Auth{
+					RootDirCreation: true,
+				},
+			},
+			envparser.RequiredEnv{},
+			gljobctx.Claims{},
+			nil,
+		)
+
+		assert.EqualError(t, err, "unsupported configuration, root_dir_creation cannot be used with custom builds")
 	})
 }

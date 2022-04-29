@@ -1,4 +1,37 @@
+## v0.11.0 (April 29, 2022)
+
+### User Changes
+
+* Provide `JACAMAR_CI_SHELL` variable to Bash login
+  ([!345](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/345))
+* Illegal argument result in job failure
+  ([!326](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/326))
+* Corrected scheduler file tailing
+  ([!335](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/335),
+  [!340](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/340))
+
+### Admin Changes
+
+* Update JWT package and support both V1 and V2
+  ([!342](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/342))
+* PBS executor more closely aligns with Cobalt and expanded testing
+  ([!348](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/348),
+  [!346](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/346))
+
+### Bug & Development Fixes
+
+* Upgraded to Go version *1.18.1* and dependencies
+  ([!338](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/338))
+* Removed un-supported federation options
+  ([!337](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/337))
+* CI file organization and testing coverage expanded
+  ([!332](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/332),
+  [!336](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/336),
+  [!347](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/347))
+
 ## v0.10.2 (March 9, 2022)
+
+### Admin Changes
 
 * Add `gitlab-runner` group for RPM w/capabilities to address
   missing GID in select cases
@@ -6,6 +39,8 @@
   [!329](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/329))
 
 ## v0.10.1 (February 21, 2022)
+
+### Admin Changes
 
 * Move `setuid`/`setgid` Seccomp to `limit_setuid` config option
   ([!323](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/323))

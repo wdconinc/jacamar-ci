@@ -15,6 +15,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 )
 
 type shell struct {
@@ -130,6 +131,7 @@ func (f Factory) CreateBaseShell(auHome string) *shell {
 		"/usr/bin/env",
 		"-i",
 		fmt.Sprintf("HOME=%s", auHome),
+		fmt.Sprintf("%s=1", envkeys.JacamarShell),
 		command.IdentifyShell(f.Cfg.General()),
 		"--login",
 	)

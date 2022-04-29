@@ -2,7 +2,6 @@ package lsf
 
 import (
 	"errors"
-	"os"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -118,9 +117,6 @@ func Test_executor_Run(t *testing.T) {
 }
 
 func TestNewExecutor(t *testing.T) {
-	_ = os.Setenv(envkeys.UserEnvPrefix+"TEST_BSUB_PARAMETERS", "-e test.txt")
-	defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + "TEST_BSUB_PARAMETERS") }()
-
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -140,6 +136,8 @@ func TestNewExecutor(t *testing.T) {
 	}
 	tests := map[string]struct {
 		args           args
+		prepare        func(*testing.T)
+		assertError    func(*testing.T, error)
 		assertExecutor func(*testing.T, *executor)
 	}{
 		"new executor for step_script": {
@@ -150,8 +148,29 @@ func TestNewExecutor(t *testing.T) {
 					Stage: "step_script",
 				},
 			},
+			prepare: func(t *testing.T) {
+				t.Setenv(envkeys.UserEnvPrefix+"TEST_BSUB_PARAMETERS", "-A account123")
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"illegal argument results in error": {
+			args: args{
+				ae: &executors.AbstractExecutor{
+					Cfg:   cfg,
+					Msg:   msg,
+					Stage: "step_script",
+				},
+			},
+			prepare: func(t *testing.T) {
+				t.Setenv(envkeys.UserEnvPrefix+"TEST_BSUB_PARAMETERS", "-e test.txt")
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
+			},
 			assertExecutor: func(t *testing.T, e *executor) {
-				assert.NotNil(t, e)
+				assert.Nil(t, e)
 			},
 		},
 		"new executor for after_script": {
@@ -160,6 +179,9 @@ func TestNewExecutor(t *testing.T) {
 					Stage: "after_script",
 				},
 			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
 			},
@@ -167,8 +189,15 @@ func TestNewExecutor(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got := NewExecutor(tt.args.ae)
+			if tt.prepare != nil {
+				tt.prepare(t)
+			}
 
+			got, err := NewExecutor(tt.args.ae)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
 			if tt.assertExecutor != nil {
 				tt.assertExecutor(t, got)
 			}

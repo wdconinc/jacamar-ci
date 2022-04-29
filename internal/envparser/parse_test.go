@@ -8,7 +8,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 const (
@@ -71,8 +70,9 @@ func TestExitCodes(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
 
 			sys, build := ExitCodes()
 
@@ -179,8 +179,9 @@ func TestRetrieveScriptEnv(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
 
 			got, err := RetrieveScriptEnv()
 
@@ -473,8 +474,9 @@ func TestFetcher(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
 
 			env, err := Fetcher(tt.stateReq, tt.c, tt.opt)
 
@@ -521,7 +523,9 @@ func TestKeyVarMapping(t *testing.T) {
 				"TEST_ID":  "123",
 				"TEST_SHA": "e258d248fda94c63753607f7c4494ee0fcbe92f1a76bfdac795c9d84101eb317",
 			},
-			assertError: jacamartst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertInterface: func(t *testing.T, i interface{}) {
 				assert.Equal(t, &StandardTest{
 					ID:  "123",
@@ -535,7 +539,9 @@ func TestKeyVarMapping(t *testing.T) {
 				"TEST_ID":    "123",
 				"TEST_TOKEN": "T0k3n",
 			},
-			assertError: jacamartst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertInterface: func(t *testing.T, i interface{}) {
 				assert.Equal(t, &RequiredTest{
 					ID:    "123",
@@ -557,7 +563,9 @@ func TestKeyVarMapping(t *testing.T) {
 			env: map[string]string{
 				"TEST_TOKEN": "T0k3n",
 			},
-			assertError: jacamartst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertInterface: func(t *testing.T, i interface{}) {
 				assert.Equal(t, &RequiredTest{
 					Token: "T0k3n",
@@ -598,6 +606,87 @@ func TestKeyVarMapping(t *testing.T) {
 				"TEST_ID": "123",
 			})
 			assert.EqualError(t, err, "missing required environment variable TEST_TOKEN")
+		})
+	}
+}
+
+func TestRequiredEnv_override(t *testing.T) {
+	tests := map[string]envTests{
+		"no changes required": {
+			req: &RequiredEnv{
+				ServerURL: "example.com",
+				JobID:     "123",
+				CIJobJWT:  "example.working.jwt",
+			},
+			assertRequiredEnv: func(t *testing.T, env *RequiredEnv) {
+				assert.Equal(
+					t,
+					RequiredEnv{
+						ServerURL: "example.com",
+						JobID:     "123",
+						CIJobJWT:  "example.working.jwt",
+					},
+					*env,
+				)
+			},
+		},
+		"override server url": {
+			req: &RequiredEnv{
+				CIJobJWT: "example.com",
+			},
+			opt: configure.Options{
+				General: configure.General{
+					GitLabServer: "https://example.com/server",
+				},
+			},
+			assertRequiredEnv: func(t *testing.T, env *RequiredEnv) {
+				assert.Equal(t, "https://example.com/server", env.ServerURL)
+			},
+		},
+		"fail to override jwt": {
+			req: &RequiredEnv{
+				CIJobJWT: "example.working.jwt",
+			},
+			opt: configure.Options{
+				General: configure.General{
+					FFJWTV2: true,
+				},
+			},
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.CIJobJWTV2: "",
+			},
+			assertRequiredEnv: func(t *testing.T, env *RequiredEnv) {
+				assert.Equal(t, "example.working.jwt", env.CIJobJWT)
+			},
+		},
+		"override jwt": {
+			req: &RequiredEnv{
+				CIJobJWT: "example.working.jwt",
+			},
+			opt: configure.Options{
+				General: configure.General{
+					FFJWTV2: true,
+				},
+			},
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.CIJobJWTV2: "version.two.jwt",
+			},
+			assertRequiredEnv: func(t *testing.T, env *RequiredEnv) {
+				assert.Equal(t, "version.two.jwt", env.CIJobJWT)
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
+
+			tt.req.override(tt.opt)
+
+			if tt.assertRequiredEnv != nil {
+				tt.assertRequiredEnv(t, tt.req)
+			}
 		})
 	}
 }

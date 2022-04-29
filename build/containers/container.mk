@@ -1,6 +1,6 @@
-GO_VERSION ?= 1.17.5
+GO_VERSION ?= 1.18.1
 GO_ARCH ?= amd64
-GO_SHA ?= bd78114b0d441b029c8fe0341f4910370925a4d270a6a590668840675b0c653e
+GO_SHA ?= b3b815f47ababac13810fc6021eb73d65478e0b2db4b09d348eefad9581a2334
 GO_URL ?= https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
@@ -11,9 +11,40 @@ CI_REGISTRY=registry.gitlab.com/ecp-ci/jacamar-ci
 export BUILD_IMG=${CI_REGISTRY}/centos7-builder:${GO_VERSION}
 export PAVILION_IMG=${CI_REGISTRY}/pav-tester:${GO_VERSION}
 export SLURM_IMG=${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
+export PBS_IMG=${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
 export GO_IMG=${CI_REGISTRY}/go-tester:${GO_VERSION}
 
 ci_dir=/builds/ecp-ci/jacamar-ci
+
+#
+# rebuild/release images using Go
+.PHONY: build-go-images
+build-go-images:
+	$(MAKE) build-centos7-builder
+	$(MAKE) build-fedora-builder
+	$(MAKE) build-opensuse-builder
+	$(MAKE) build-go-tester
+	$(MAKE) build-pav-tester
+	$(MAKE) build-slurm-tester
+
+.PHONY: push-go-images
+push-go-images:
+	$(MAKE) push-centos7-builder
+	$(MAKE) push-fedora-builder
+	$(MAKE) push-opensuse-builder
+	$(MAKE) push-go-tester
+	$(MAKE) push-pav-tester
+	$(MAKE) push-slurm-tester
+
+.PHONY: latest-go-images
+latest-go-images:
+	$(MAKE) latest-centos7-builder
+	$(MAKE) latest-fedora-builder
+	$(MAKE) latest-opensuse-builder
+	$(MAKE) latest-go-tester
+	$(MAKE) latest-pav-tester
+	$(MAKE) latest-slurm-tester
+
 
 #
 # build/containers/centos7-builder
@@ -146,12 +177,17 @@ run-opensuse-builder:
 build-pbs-tester:
 	${CONTAINER_RUNTIME} build \
 		--build-arg PBS_VER=${PBS_VERSION} \
-		-t ${CI_REGISTRY}/pbs-tester:${PBS_VERSION} \
+		--build-arg PAV_TAG=${PAV_TAG} \
+		--build-arg GO_VERSION=${GO_VERSION} \
+		--build-arg GO_ARCH=${GO_ARCH} \
+		--build-arg GO_SHA=${GO_SHA} \
+		--build-arg GO_URL=${GO_URL} \
+		-t ${PBS_IMG} \
 		build/containers/pbs-tester
 
 .PHONY: push-pbs-tester
 push-pbs-tester:
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
+	${CONTAINER_RUNTIME} push ${PBS_IMG}
 
 .PHONY: latest-pbs-tester
 latest-pbs-tester:
@@ -163,8 +199,12 @@ latest-pbs-tester:
 .PHONY: run-pbs-tester
 run-pbs-tester:
 	${CONTAINER_RUNTIME} run -h buildkitsandbox \
-		--rm -v ${ROOT_DIR}:/jacamar-ci  -w /jacamar-ci \
-		-it ${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		--cap-add=SYS_PTRACE \
+		--cap-add=CAP_SYS_RESOURCE \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir} \
+		-it ${PBS_IMG}
 
 #
 # build/containers/pav-tester

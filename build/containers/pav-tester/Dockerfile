@@ -14,6 +14,7 @@ ARG PAV_TAG
 
 RUN apt-get update \
     && apt-get install -qy \
+        curl \
         gcc \
         g++ \
         git \
@@ -22,10 +23,12 @@ RUN apt-get update \
         make \
         pkg-config \
         procps \
-        sudo \
         rsync \
         rsyslog \
+        strace \
+        sudo \
         wget \
+        vim \
     && echo "sudo_user ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
     && touch /var/log/syslog \
     && git clone -q https://github.com/hpc/pavilion2.git \

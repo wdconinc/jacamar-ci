@@ -2,7 +2,6 @@ package batch
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -14,8 +13,8 @@ import (
 )
 
 var (
-	watchFactory  = watch
-	checkInterval = 5 * time.Second
+	watchFactory = watch
+	watchWait    = 5 * time.Second
 )
 
 func (j Job) TailFiles(
@@ -40,7 +39,13 @@ func (j Job) TailFiles(
 		f := file
 		go func() {
 			defer wg.Done()
-			watchFactory(f, done, msg)
+			err := watchFactory(filepath.Clean(f), done, msg)
+			if err != nil {
+				// Users should be informed of an error tailing the file but job
+				// should be allowed to finish.
+				msg.Warn("error encountered tailing job output: %s", err.Error())
+				msg.Stdout("scheduled job will continue without output")
+			}
 		}()
 	}
 	wg.Wait()
@@ -72,39 +77,32 @@ func fileExists(filename string) bool {
 
 // watch uses the defined watcher library to examine the provided file for any changes and
 // print them to standard out.
-func watch(filename string, done chan struct{}, msg logging.Messenger) {
-	file, err := os.Open(filepath.Clean(filename))
+func watch(filename string, done chan struct{}, msg logging.Messenger) error {
+	/* #nosec */
+	// variable file path required
+	file, err := os.Open(filename)
 	if err != nil {
-		msg.Warn(err.Error())
-		return
+		return err
 	}
+
+	endC := make(chan struct{}, 1)
+	errC := make(chan error, 1)
+	defer func() {
+		close(errC)
+		close(endC)
+	}()
 
 	var wg sync.WaitGroup
 	wg.Add(1)
 
 	go func() {
-		defer func() {
-			wg.Done()
-			/* #nosec */
-			// file is not written too
-			_ = file.Close()
-		}()
-
+		defer wg.Done()
 		finished := false
 
 		for {
-			_, err = os.Stat(filename)
-			if os.IsNotExist(err) {
-				msg.Warn("Error while attempting to watch: %s, file removed", filename)
+			if !fileExists(filename) {
+				errC <- fmt.Errorf("file (%s) modified", filename)
 				return
-			} else if errors.Is(err, io.EOF) {
-				// End of file reached, obtain final modifications before closing routine.
-				finished = true
-			}
-
-			select {
-			case <-done:
-				finished = true
 			}
 
 			scanner := bufio.NewScanner(file)
@@ -116,13 +114,32 @@ func watch(filename string, done chan struct{}, msg logging.Messenger) {
 			if finished {
 				return
 			}
+			// Take additional steps to throttle watching the file to limit system I/O.
+			time.Sleep(watchWait)
 
-			// Limit check to pre-defined interval.
-			time.Sleep(checkInterval)
+			_, err = file.Seek(0, io.SeekCurrent)
+			if err != nil {
+				errC <- err
+				return
+			}
+
+			select {
+			case <-endC:
+				finished = true
+			default:
+				continue
+			}
 		}
 	}()
 
+	select {
+	case <-done:
+		endC <- struct{}{}
+	case err = <-errC:
+	}
+
 	wg.Wait()
+	return err
 }
 
 // CreateFiles takes a list of files (prefer full path) and generates

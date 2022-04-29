@@ -104,7 +104,8 @@ func (e *executor) monitorJob(jobDone chan struct{}) {
 }
 
 // NewExecutor generates a valid Slurm executor that fulfills the executors.Executor interface.
-func NewExecutor(ae *executors.AbstractExecutor) *executor {
+func NewExecutor(ae *executors.AbstractExecutor) (*executor, error) {
+	var err error
 	e := &executor{
 		absExec: ae,
 	}
@@ -116,13 +117,9 @@ func NewExecutor(ae *executors.AbstractExecutor) *executor {
 			IllegalArgs: []string{
 				"-o",
 				"--output",
-				"-e",
-				"--error",
 				"-J",
 				"--job-name",
-				"-W",
 				"--wait",
-				"--wait-all-nodes",
 			},
 		}
 
@@ -131,7 +128,12 @@ func NewExecutor(ae *executors.AbstractExecutor) *executor {
 			ae.Env.RequiredEnv.JobID,
 			time.Now().Unix(),
 		)
-		e.mng = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
+
+		e.mng, err = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
+		if err != nil {
+			return nil, err
+		}
+
 		e.outFile = filepath.Clean(fmt.Sprintf(
 			"%s/slurm-ci-%s.out",
 			ae.Auth.CIUser().ScriptDir,
@@ -139,5 +141,5 @@ func NewExecutor(ae *executors.AbstractExecutor) *executor {
 		))
 	}
 
-	return e
+	return e, nil
 }

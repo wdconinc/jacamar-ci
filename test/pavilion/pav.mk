@@ -32,6 +32,11 @@ pav-container-log: #T Test jacamar-auth logging using Pavilion2 via a container.
 	$(MAKE) pav-clean
 	@bash ./test/pavilion/run/start.bash log
 
+.PHONY: pav-container-pbs
+pav-container-pbs: #T Testing PBS executor using Pavilion2 via a container.
+	$(MAKE) pav-clean
+	@bash ./test/pavilion/run/start.bash pbs
+
 .PHONY: pav-container-slurm
 pav-container-slurm: #T Testing Slurm executor using Pavilion2 via a container.
 	$(MAKE) pav-clean
@@ -51,6 +56,12 @@ pav-container-seccomp: #T Test seccomp filters using Pavilion2 via a container.
 pav-container-sudo: #T Test jacamar-auth with Linux sudo(8) using Pavilion2 via a container.
 	$(MAKE) pav-clean
 	@bash ./test/pavilion/run/start.bash sudo
+
+.PHONY: pav-container-strace
+pav-container-strace:
+	$(MAKE) pav-clean
+	@bash ./test/pavilion/run/start.bash strace
+
 
 ############################################################
 # Keep Docker commands to support backwards compatability. #

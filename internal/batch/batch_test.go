@@ -2,7 +2,6 @@ package batch
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
@@ -44,13 +43,19 @@ func TestJob_checkIllegalArgs(t *testing.T) {
 		"empty illegal arguments and empty user arguments": {
 			job: Job{},
 			msg: m, // none
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"arguments defined but not illegal argument detected": {
 			job: Job{
 				illegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
 				userArgs:    []string{"-a", "test", "-b"},
 			},
-			msg: m, //none
+			msg: m, // none
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"multiple illegal arguments found": {
 			job: Job{
@@ -58,6 +63,9 @@ func TestJob_checkIllegalArgs(t *testing.T) {
 				userArgs:    []string{"-o", "output", "-b", "--Time=1h"},
 			},
 			msg: m,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
+			},
 		},
 		"single illegal argument found": {
 			job: Job{
@@ -65,12 +73,19 @@ func TestJob_checkIllegalArgs(t *testing.T) {
 				userArgs:    []string{"-a", "test", "--Error=foo"},
 			},
 			msg: m,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
+			},
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			tt.job.checkIllegalArgs(tt.msg)
+			err := tt.job.checkIllegalArgs(tt.msg)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
 		})
 	}
 }
@@ -79,11 +94,7 @@ func Test_NewBatchJob(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	m := mock_logging.NewMockMessenger(ctrl)
-	m.EXPECT().Warn(
-		"No %s variable detected, please check your CI job if this is unexpected.",
-		"SCHEDULER_PARAMETERS",
-	).Times(1)
+	emptyMsg := mock_logging.NewMockMessenger(ctrl)
 
 	tests := map[string]batchTests{
 		"valid Manager created, no SchedulerBin or ArgumentsVariable defined": {
@@ -94,7 +105,14 @@ func Test_NewBatchJob(t *testing.T) {
 				IllegalArgs: []string{"-a"},
 			},
 			batch: configure.Batch{},
-			msg:   m,
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Warn(
+					"No %s variable detected, please check your CI job if this is unexpected.",
+					"SCHEDULER_PARAMETERS",
+				).Times(1)
+				return m
+			}(),
 			assertManager: func(t *testing.T, mng Manager) {
 				assert.Equal(t, mng.BatchCmd(""), "batch")
 				assert.Equal(t, mng.StateCmd(), "state")
@@ -105,6 +123,9 @@ func Test_NewBatchJob(t *testing.T) {
 					"",
 					"no user arguments should be defined",
 				)
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 		},
 		"valid Manager created, SchedulerBin and ArgumentsVariables defined": {
@@ -117,13 +138,16 @@ func Test_NewBatchJob(t *testing.T) {
 				SchedulerBin:      "/ci",
 				ArgumentsVariable: []string{"PARAMS"},
 			},
-			msg: m,
+			msg: emptyMsg,
 			arg: "--foo=bar -a",
 			assertManager: func(t *testing.T, mng Manager) {
 				assert.Equal(t, mng.BatchCmd("--foo=bar -a"), "/ci/batch --foo=bar -a")
 				assert.Equal(t, mng.StateCmd(), "/ci/state")
 				assert.Equal(t, mng.StopCmd(), "/ci/stop")
 				assert.Equal(t, mng.UserArgs(), "--foo=bar -a")
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 		},
 		"valid Manager created, SchedulerBin but no ArgumentsVariables": {
@@ -133,15 +157,18 @@ func Test_NewBatchJob(t *testing.T) {
 				StopCmd:  "stop",
 			},
 			batch: configure.Batch{
-				SchedulerBin: "/ci",
+				SchedulerBin: "/ci/",
 			},
-			msg: m,
+			msg: emptyMsg,
 			arg: "--foo=bar -a",
 			assertManager: func(t *testing.T, mng Manager) {
 				assert.Equal(t, mng.BatchCmd("--foo=bar -a"), "/ci/batch --foo=bar -a")
 				assert.Equal(t, mng.StateCmd(), "/ci/state")
 				assert.Equal(t, mng.StopCmd(), "/ci/stop")
 				assert.Equal(t, mng.UserArgs(), "--foo=bar -a")
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 		},
 		"multiple batch environment keys defined": {
@@ -157,7 +184,7 @@ func Test_NewBatchJob(t *testing.T) {
 					"CFG=FILE",
 				},
 			},
-			msg: m,
+			msg: emptyMsg,
 			arg: "--foo=bar -a",
 			assertManager: func(t *testing.T, mng Manager) {
 				assert.Equal(
@@ -166,6 +193,30 @@ func Test_NewBatchJob(t *testing.T) {
 					"export HELLO=WORLD && export CFG=FILE && /ci/batch --custom",
 				)
 			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"allow illegal arguments": {
+			settings: Settings{
+				BatchCmd:    "batch",
+				IllegalArgs: []string{"-J", "--job-name"},
+			},
+			batch: configure.Batch{
+				AllowIllegalArgs:  true,
+				ArgumentsVariable: []string{"PARAMS"},
+			},
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Warn(
+					gomock.Eq("Illegal argument detected. Please remove: --job-name=test"),
+				)
+				return m
+			}(),
+			arg: "--foo=bar -a --job-name=test",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 	}
 
@@ -173,18 +224,19 @@ func Test_NewBatchJob(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			if tt.arg != "" {
 				if len(tt.batch.ArgumentsVariable) != 0 {
-					_ = os.Setenv(envkeys.UserEnvPrefix+tt.batch.ArgumentsVariable[0], tt.arg)
-					defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + tt.batch.ArgumentsVariable[0]) }()
+					t.Setenv(envkeys.UserEnvPrefix+tt.batch.ArgumentsVariable[0], tt.arg)
 				} else {
-					_ = os.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", tt.arg)
-					defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + "SCHEDULER_PARAMETERS") }()
+					t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", tt.arg)
 				}
 			}
 
-			mng := NewBatchJob(tt.settings, tt.batch, tt.msg)
+			mng, err := NewBatchJob(tt.settings, tt.batch, tt.msg)
 
 			if tt.assertManager != nil {
 				tt.assertManager(t, mng)
+			}
+			if tt.assertError != nil {
+				tt.assertError(t, err)
 			}
 		})
 	}

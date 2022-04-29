@@ -25,6 +25,7 @@ RUN   yum install -y \
         postgresql-contrib \
         postgresql-devel \
         python3-devel \
+        python3-pip \
         rpm-build \
         swig \
         tcl-devel \
@@ -47,7 +48,9 @@ RUN   yum install -y \
     && useradd -ms /bin/bash pbsuser \
     && echo "pbsadmin ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
     && mkdir /pbs \
-    && chmod 777 /pbs
+    && chmod 777 /pbs \
+    && pip3  install --upgrade pip \
+    && pip3 install pyyaml flask pyjwt[crypto]
 
 ARG PBS_VER
 
@@ -55,22 +58,50 @@ USER pbsadmin
 WORKDIR /pbs
 RUN wget https://github.com/openpbs/openpbs/archive/refs/tags/v${PBS_VER}.tar.gz \
     && tar -xvf v${PBS_VER}.tar.gz \
-    && cd openpbs-${PBS_VER} \
+    && pushd openpbs-${PBS_VER} \
     && ./autogen.sh \
     && ./configure --prefix=/opt/pbs \
     && make \
     && sudo make install \
-    && cd / \
+    && popd / \
     && sudo rm -rf /pbs
 
 USER root
-COPY entry.bash /entry.bash
 WORKDIR /
+ARG PBS_HOSTNAME="buildkitsandbox"
 RUN /opt/pbs/libexec/pbs_postinstall \
     && sed -i 's/PBS_START_MOM\=0/PBS_START_MOM\=1/' /etc/pbs.conf \
+    && sed -i "s/$(hostname)/${PBS_HOSTNAME}/g" /var/spool/pbs/mom_priv/config \
+    && sed -i "s/$(hostname)/${PBS_HOSTNAME}/g" /etc/pbs.conf \
+    && sed -i "s/^/#/" /opt/pbs/lib/init.d/limits.* \
     && chmod 4755 /opt/pbs/sbin/pbs_iff /opt/pbs/sbin/pbs_rcp \
-    && echo "source /etc/profile.d/pbs.sh" >> /etc/profile \
-    && chmod 755 /entry.bash
+    && echo "source /etc/profile.d/pbs.sh" >> /etc/profile
 
-# Note, the container must be ran with "buildkitsandbox" hostname in order to function.
-ENTRYPOINT ["/entry.bash"]
+ARG PAV_TAG
+RUN git clone https://github.com/hpc/pavilion2.git \
+    && cd pavilion2 \
+        && git checkout ${PAV_TAG} \
+        && git submodule update --init --recursive \
+        && mv bin/* /usr/local/bin/ \
+        && mv lib/* /usr/local/lib/ \
+        && mv RELEASE.txt /usr/local/ \
+    && cd .. \
+    && rm -rf pavilion2 \
+    && chmod -R 755 /usr/local/bin \
+    && chmod -R 755 /usr/local/lib
+
+ARG GO_VERSION
+ARG GO_ARCH
+ARG GO_SHA
+ARG GO_URL
+ENV GOPATH /go
+
+RUN mkdir -p "$GOPATH/"{src,bin} \
+    && chmod -R 777 "$GOPATH" \
+    && wget -q -O go.tgz "${GO_URL}" \
+	&& echo "${GO_SHA} *go.tgz" | sha256sum -c - \
+	&& tar -C /usr/local -xzf go.tgz \
+	&& rm go.tgz \
+    && echo 'export PATH=/go/bin:/usr/local/go/bin:/opt/pbs/bin:$PATH' >> /etc/profile
+
+ENV PATH $GOPATH/bin:/usr/local/go/bin:$PATH

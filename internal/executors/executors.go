@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/sirupsen/logrus"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -27,7 +28,7 @@ import (
 // multiple time for each generated script.
 type Executor interface {
 	// Run implements the runner's associated stage (run_exec). It is invoked multiple times, once
-	// for  each sub-stage. The sub-stage name and target script for execution can be provided in
+	// for  each stage. The stage name and target script for execution can be provided in
 	// the executor.JobConfig structure.
 	Run() error
 }

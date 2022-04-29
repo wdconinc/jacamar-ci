@@ -24,6 +24,7 @@ series:
       - slurm.run-precreate-output
       - slurm.run-invalid-nfs
       - slurm.run-streaming-submission
+      - slurm.run-invalid-parameters
 
   slurm-run-timeout:
     depends_on: ['slurm-run-exec']

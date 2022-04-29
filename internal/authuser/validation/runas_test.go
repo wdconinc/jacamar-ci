@@ -8,18 +8,18 @@ import (
 
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/gitlabjwt"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
-var testJWT gitlabjwt.Claims
+var testJWT gljobctx.Claims
 
 type runasTests struct {
 	auth        configure.Auth
-	jwtClaims   gitlabjwt.Claims
+	jwtClaims   gljobctx.Claims
 	curUsername string
 
 	assertError         func(*testing.T, error)
@@ -44,22 +44,6 @@ func Test_runasEnv(t *testing.T) {
 		assert.Contains(t, got, "JWT_USER_LOGIN=user")
 		assert.Contains(t, got, "JWT_PIPELINE_ID=pipelineID")
 		assert.Contains(t, got, "JWT_JOB_ID=jobID")
-	})
-
-	t.Run("federation enabled, should override current username", func(t *testing.T) {
-		fedJWT := testJWT
-		fedJWT.FedUserName = "federatedUser"
-		fedJWT.AuthToken = "T0k3n"
-
-		i := runAsCfg{
-			targetUser: "targetUser",
-			federated:  true,
-		}.create(fedJWT, "currentUser")
-
-		got := runasEnv(i)
-		assert.Contains(t, got, "RUNAS_TARGET_USER=targetUser")
-		assert.Contains(t, got, "RUNAS_CURRENT_USER=federatedUser")
-		assert.Contains(t, got, "JWT_USER_LOGIN=user")
 	})
 }
 
@@ -181,20 +165,6 @@ func Test_runasScript_Execute(t *testing.T) {
 			curUsername: "user",
 			assertError: tst.AssertError,
 		},
-		"federation enabled and username declared in auth": {
-			auth: configure.Auth{
-				RunAs: configure.RunAs{
-					ValidationScript: testScript,
-					Federated:        true,
-				},
-			},
-			curUsername: "not_a_user",
-			jwtClaims: gitlabjwt.Claims{
-				FedUserName: "gitlab",
-				AuthToken:   "t0k3n",
-			},
-			assertError: tst.AssertNoError,
-		},
 		"validation_env established": {
 			auth: configure.Auth{
 				RunAs: configure.RunAs{
@@ -272,7 +242,7 @@ func Test_finalizeOverride(t *testing.T) {
 			args: args{
 				initializer: RunAsInit{
 					CurrentUser: "current",
-					JobJWT: gitlabjwt.Claims{
+					JobJWT: gljobctx.Claims{
 						UserLogin: "login",
 					},
 				},
@@ -285,7 +255,7 @@ func Test_finalizeOverride(t *testing.T) {
 			args: args{
 				initializer: RunAsInit{
 					CurrentUser: "current",
-					JobJWT: gitlabjwt.Claims{
+					JobJWT: gljobctx.Claims{
 						UserLogin: "login",
 					},
 				},
@@ -302,7 +272,7 @@ func Test_finalizeOverride(t *testing.T) {
 			args: args{
 				initializer: RunAsInit{
 					CurrentUser: "current",
-					JobJWT: gitlabjwt.Claims{
+					JobJWT: gljobctx.Claims{
 						UserLogin: "login",
 					},
 				},
@@ -329,7 +299,7 @@ func Test_finalizeOverride(t *testing.T) {
 }
 
 func init() {
-	testJWT = gitlabjwt.Claims{
+	testJWT = gljobctx.Claims{
 		JobID:       "jobID",
 		NamespaceID: "namespaceID",
 		PipelineID:  "pipelineID",
@@ -338,7 +308,7 @@ func init() {
 		UserEmail:   "user@example.com",
 		UserID:      "userID",
 		UserLogin:   "user",
-		OverrideClaims: gitlabjwt.OverrideClaims{
+		OverrideClaims: gljobctx.OverrideClaims{
 			Issuer: "gitlab.example.com",
 		},
 	}
