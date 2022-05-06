@@ -35,6 +35,4 @@ gotest:
     - go build -o /usr/bin/gocover-cobertura .
     - popd
     - gocover-cobertura < cover.out > cover.xml
-  artifacts:
-    reports:
-      cobertura: cover.xml
+
