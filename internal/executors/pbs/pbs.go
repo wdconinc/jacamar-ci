@@ -16,7 +16,6 @@ type executor struct {
 	mng     batch.Manager
 
 	outFile   string
-	jobName   string
 	jobID     string
 	sleepTime time.Duration // Sleep between scheduler integrations.
 }
