@@ -12,7 +12,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"reflect"
 
 	"github.com/sirupsen/logrus"
 	"gitlab.com/ecp-ci/gljobctx-go"
@@ -118,32 +117,6 @@ func runCommand(cmd *exec.Cmd) (bool, []byte) {
 		return false, ret
 	}
 	return true, ret
-}
-
-// cmdEnv constructs an environment for a command based upon a valid structure with 'env' tags.
-// Since we tightly control the structures acceptable in this package we can be insured of
-// conformance to the rules.
-func cmdEnv(t reflect.Type, v reflect.Value) (env []string) {
-	for i := 0; i < t.NumField(); i++ {
-		vf := v.Field(i)
-		tf := t.Field(i)
-
-		value := vf.Interface()
-		key := tf.Tag.Get("env")
-
-		switch vf.Kind() {
-		case reflect.String:
-			if value != "" && key != "" {
-				env = append(env, fmt.Sprintf("%s=%s", key, value))
-			}
-		case reflect.Struct:
-			// Iterate over the struct fields
-			e := cmdEnv(tf.Type, reflect.ValueOf(value))
-			env = append(env, e...)
-		}
-	}
-
-	return
 }
 
 func parseScriptStdout(output []byte, over interface{}) (err error) {

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"reflect"
 	"strings"
 
 	"github.com/go-playground/validator/v10"
@@ -32,14 +31,12 @@ type runAsScript struct {
 type RunAsInit struct {
 	// TargetUser is a user proposed account (via the CI environment) meant to be the
 	// replaced for the CurrentUser if the process is approved.
-	TargetUser string `env:"RUNAS_TARGET_USER"`
+	TargetUser string
 	// CurrentUser is the currently identified local user account of the CI trigger user.
-	// This can differ from the JWT's UserLogin depending on configuration of the authorization,
+	// This can differ from the JWT UserLogin depending on configuration of the authorization,
 	// and should be observed when attempting to approve a local user account.
-	CurrentUser string `env:"RUNAS_CURRENT_USER"`
-	// Issuer (iss) of jwt from payload.
-	Issuer string `env:"JWT_ISS"`
-	JobJWT gljobctx.Claims
+	CurrentUser string
+	JobJWT      gljobctx.Claims
 }
 
 func (rs runAsScript) Execute(
@@ -97,7 +94,6 @@ func (rc runAsCfg) create(pay gljobctx.Claims, username string) RunAsInit {
 		TargetUser:  rc.targetUser,
 		CurrentUser: username,
 		JobJWT:      pay,
-		Issuer:      pay.Issuer,
 	}
 
 	return ra
@@ -117,12 +113,15 @@ func getRunAsUser(key string) (username string, err error) {
 	return
 }
 
-// runasEnv builds environment to be append to the command for RunAs.
 func runasEnv(initializer RunAsInit) []string {
-	return cmdEnv(
-		reflect.TypeOf(initializer),
-		reflect.ValueOf(&initializer).Elem(),
-	)
+	env := initializer.JobJWT.Environment()
+
+	env = append(env, []string{
+		"RUNAS_TARGET_USER=" + initializer.TargetUser,
+		"RUNAS_CURRENT_USER=" + initializer.CurrentUser,
+	}...)
+
+	return env
 }
 
 // invokeRunAsScript executes the provided script passing it the verifier and username

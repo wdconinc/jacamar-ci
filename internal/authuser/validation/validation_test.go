@@ -9,7 +9,6 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 func TestNewRunAs(t *testing.T) {
@@ -17,8 +16,6 @@ func TestNewRunAs(t *testing.T) {
 		envkeys.UserEnvPrefix + "RUNAS_USER":     "tester",
 		envkeys.UserEnvPrefix + "BAD_RUNAS_USER": "$(sudo rm -rf /)",
 	}
-	tst.SetEnv(testEnv)
-	defer tst.UnsetEnv(testEnv)
 
 	tests := map[string]struct {
 		auth        configure.Auth
@@ -26,7 +23,9 @@ func TestNewRunAs(t *testing.T) {
 		assertRunAs func(*testing.T, RunAsValidator)
 	}{
 		"no validation script/plugin defined": {
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertRunAs: func(t *testing.T, r RunAsValidator) {
 				assert.Nil(t, r)
 			},
@@ -55,7 +54,9 @@ func TestNewRunAs(t *testing.T) {
 					RunAsVariable:    "",
 				},
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertRunAs: func(t *testing.T, r RunAsValidator) {
 				// We only need to verify the type here, we have other tests
 				// that better examine functionality.
@@ -69,7 +70,9 @@ func TestNewRunAs(t *testing.T) {
 					RunAsVariable:    "RUNAS_USER",
 				},
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertRunAs: func(t *testing.T, r RunAsValidator) {
 				assert.Equal(t, reflect.TypeOf(runAsScript{}), reflect.TypeOf(r))
 			},
@@ -88,6 +91,10 @@ func TestNewRunAs(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			for k, v := range testEnv {
+				t.Setenv(k, v)
+			}
+
 			got, err := NewRunAs(tt.auth)
 
 			if tt.assertError != nil {

@@ -12,7 +12,6 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 var testJWT gljobctx.Claims
@@ -56,8 +55,6 @@ func Test_runasScript_Execute(t *testing.T) {
 		envkeys.UserEnvPrefix + "RUNAS_TARGET": "target",
 		envkeys.UserEnvPrefix + "RUNAS_RANDOM": "random",
 	}
-	tst.SetEnv(testEnv)
-	defer tst.UnsetEnv(testEnv)
 
 	// Test logging using Pavilion2
 	ll := logrus.New()
@@ -73,7 +70,9 @@ func Test_runasScript_Execute(t *testing.T) {
 				},
 			},
 			curUsername: "user",
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "pass", over.Username)
 			},
@@ -100,7 +99,9 @@ func Test_runasScript_Execute(t *testing.T) {
 				},
 			},
 			curUsername: "gitlab",
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "new", over.Username)
 			},
@@ -113,7 +114,9 @@ func Test_runasScript_Execute(t *testing.T) {
 				},
 			},
 			curUsername: "bad",
-			assertError: tst.AssertError,
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
 		},
 		"failing, unable to unmarshall json returned": {
 			auth: configure.Auth{
@@ -137,7 +140,9 @@ func Test_runasScript_Execute(t *testing.T) {
 				},
 			},
 			curUsername: "shared",
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "new", over.Username)
 			},
@@ -150,7 +155,9 @@ func Test_runasScript_Execute(t *testing.T) {
 				},
 			},
 			curUsername: "none",
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "none", over.Username)
 			},
@@ -163,7 +170,12 @@ func Test_runasScript_Execute(t *testing.T) {
 				},
 			},
 			curUsername: "user",
-			assertError: tst.AssertError,
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+				if err != nil {
+					assert.Contains(t, err.Error(), "invalid checksum found for file")
+				}
+			},
 		},
 		"validation_env established": {
 			auth: configure.Auth{
@@ -173,7 +185,9 @@ func Test_runasScript_Execute(t *testing.T) {
 				},
 			},
 			curUsername: "gitlab",
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "pass", over.Username)
 			},
@@ -186,7 +200,9 @@ func Test_runasScript_Execute(t *testing.T) {
 				},
 			},
 			curUsername: "gitlab",
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "gitlab", over.Username)
 			},
@@ -195,6 +211,10 @@ func Test_runasScript_Execute(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			for k, v := range testEnv {
+				t.Setenv(k, v)
+			}
+
 			rs, err := NewRunAs(tt.auth)
 			assert.NoError(t, err)
 

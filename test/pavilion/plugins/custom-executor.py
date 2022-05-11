@@ -143,6 +143,7 @@ dn/RsYEONbwQSjIfMPkvxF+8HQ==
             "namespace_id": "1001",
             "namespace_path": "group",
             "pipeline_id": "456",
+            "pipeline_source": "web",
             "project_id": "2002",
             "user_login": "user",
             "user_id": "789",
