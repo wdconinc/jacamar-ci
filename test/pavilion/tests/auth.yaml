@@ -403,6 +403,20 @@ config-invalid-jwt-claim:
   result_evaluate:
     result: 'error_msg and error_details and return_value == 2'
 
+config-runas-env:
+  inherits_from: _cfg-env
+  summary: Validate runas environment is containts expected keys.
+  run:
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/runas_env.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"passtest"'
+        action: store_true
+  result_evaluate:
+    result: 'username and return_value == 0'
+
 ###############################################################################
 # prepare_exec tests
 ###############################################################################
