@@ -13,6 +13,7 @@ export PAVILION_IMG=${CI_REGISTRY}/pav-tester:${GO_VERSION}
 export SLURM_IMG=${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
 export PBS_IMG=${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
 export GO_IMG=${CI_REGISTRY}/go-tester:${GO_VERSION}
+export SUSE_IMG=${CI_REGISTRY}/opensuse-builder:${GO_VERSION}
 
 ci_dir=/builds/ecp-ci/jacamar-ci
 

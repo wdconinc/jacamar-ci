@@ -36,6 +36,12 @@ TARGET_JOB_ID ?= ""
 buildtest-nersc:
 	@bash ./test/buildtest/nersc/run.bash ${TARGET_JOB_ID}
 
+RUNNER_VERSION ?= ""
+
+.PHONY: runner-env-startup
+runner-env-startup: #T Install and run preferred runner version in a container (defaults to latest nightly build if no version is selected).
+	@bash ./test/scripts/runner-env.bash ${RUNNER_VERSION}
+
 ############################################################
 # Keep Docker commands to support backwards compatability. #
 ############################################################
