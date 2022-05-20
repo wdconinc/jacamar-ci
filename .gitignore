@@ -28,3 +28,5 @@ test/spack/*/.spack-env/
 test/spack/*/spack.lock
 
 *debug.test
+
+srv/
