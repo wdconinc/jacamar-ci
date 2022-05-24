@@ -35,6 +35,7 @@ type prepTests struct {
 	msg logging.Messenger
 
 	mockEnvCmdr func(*testing.T)
+	mockTerm    func() bool
 
 	assertAbstract  func(*testing.T, *executors.AbstractExecutor)
 	assertCommander func(*testing.T, command.Commander)
@@ -458,6 +459,9 @@ func Test_NewCommander(t *testing.T) {
 		NoAuth:  true,
 	}
 
+	noTerm := func() bool { return false }
+	yesTerm := func() bool { return true }
+
 	tests := map[string]prepTests{
 		"no configuration during authorization": {
 			ae: &executors.AbstractExecutor{
@@ -543,11 +547,28 @@ func Test_NewCommander(t *testing.T) {
 				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", cmd.CopiedCmd().Path)
 			},
 		},
+		"active terminal, setuid run mechanism": {
+			ae: &executors.AbstractExecutor{
+				Cfg:  setuid,
+				Auth: pass,
+			},
+			c:        authPrepare,
+			mockTerm: yesTerm,
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "setuid downscoping via active terminal (TTY) is not supported at this time")
+			},
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			tt.ae.SysLog = testSysLog
+
+			if tt.mockTerm != nil {
+				isTerminal = tt.mockTerm
+			} else {
+				isTerminal = noTerm
+			}
 
 			cmd, err := NewCommander(tt.ae, cancelCtx, tt.c)
 

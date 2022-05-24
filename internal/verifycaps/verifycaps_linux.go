@@ -7,7 +7,9 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
+	"syscall"
 
+	"golang.org/x/sys/unix"
 	"kernel.org/pub/linux/libs/security/libcap/cap"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
@@ -49,6 +51,15 @@ func SignalAllowed() bool {
 	}
 
 	return checkSignalRules(usr.Uid, path)
+}
+
+// IsTerminal identifies if the current session is executed in a TTY.
+func IsTerminal() bool {
+	// Obtain current settings, failure would indicate no terminal for current process.
+	// https://man7.org/linux/man-pages/man4/tty_ioctl.4.html
+	_, err := unix.IoctlGetTermios(int(os.Stdin.Fd()), syscall.TCGETS)
+
+	return err == nil
 }
 
 func identifyExec() (path string, err error) {

@@ -6,3 +6,4 @@ data_dir = "$HOME"
 [auth]
 downscope = "setuid"
 pipeline_source_allowlist = ["push"]
+dev_mode = true

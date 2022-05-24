@@ -22,9 +22,18 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
 )
 
-var estValid func(string, configure.Options, envparser.ExecutorEnv) (authuser.Validators, error)
+var (
+	estValid   func(string, configure.Options, envparser.ExecutorEnv) (authuser.Validators, error)
+	isTerminal func() bool
+)
+
+func init() {
+	estValid = authuser.EstablishValidators
+	isTerminal = verifycaps.IsTerminal
+}
 
 // StdError output provided message using mechanism appropriate to the current stage.
 func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, exit func()) {
@@ -206,7 +215,11 @@ func authorizationLevel(
 	target := ae.Cfg.Auth().Downscope
 	switch target {
 	case "setuid":
-		cmdr = factory.CreateSetuidShell()
+		if isTerminal() && !ae.Cfg.Auth().DevMode {
+			err = errors.New("setuid downscoping via active terminal (TTY) is not supported at this time")
+		} else {
+			cmdr = factory.CreateSetuidShell()
+		}
 	case "sudo":
 		cmdr = factory.CreateSudoShell()
 	case "su":
@@ -227,8 +240,4 @@ func nonAuthLevel(absCmdr *command.AbstractCommander, ae *executors.AbstractExec
 	}
 
 	return factory.CreateBaseShell(ae.Auth.CIUser().HomeDir)
-}
-
-func init() {
-	estValid = authuser.EstablishValidators
 }

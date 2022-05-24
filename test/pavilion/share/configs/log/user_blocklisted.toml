@@ -6,6 +6,7 @@ data_dir = "/logging/tests"
 [auth]
 downscope = "setuid"
 user_blocklist = ["user"]
+dev_mode = true
 
 [auth.logging]
 enabled = true

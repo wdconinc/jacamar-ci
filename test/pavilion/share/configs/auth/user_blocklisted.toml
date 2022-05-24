@@ -6,3 +6,4 @@ data_dir = "$HOME"
 [auth]
 downscope = "setuid"
 user_blocklist = ["user"]
+dev_mode = true
