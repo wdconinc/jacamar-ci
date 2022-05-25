@@ -57,6 +57,23 @@ setuid-syslog:
   result_evaluate:
     result: 'auth and payload and setuid and return_value == 0'
 
+setuid-debug-mode:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism with dev_mode enabled.
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: debuglog
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/log/user_authorized_setuid.toml'
+      - 'cat /var/log/syslog | grep debuglog'
+  result_parse:
+    regex:
+      debug:
+        regex: 'application running in auth.dev_mode'
+        action: store_true
+  result_evaluate:
+    result: 'debug and return_value == 0'
+
 blocklist-file:
   inherits_from: _cfg-env
   summary: CI user blocklisted by configuration, logged to file.

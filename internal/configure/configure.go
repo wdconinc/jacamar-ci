@@ -78,7 +78,9 @@ type Seccomp struct {
 	// LimitSetuid limits potential setuid/setgid to target only the authorized user.
 	// This is only observed during "setuid" downscope.
 	LimitSetuid bool `toml:"limit_setuid"`
-
+	// TTYRules disables all rules relating to the shared terminals when dealing
+	// with interactive sessions (non-system services).
+	TTYRules bool `toml:"tty_rules"`
 	// FFEnablePlugin [Feature Flag] Allow for the utilization of seccomp plugin support.
 	FFEnablePlugin bool `toml:"ff_enable_plugin"`
 	// FilterPlugin [ff required] path to a Go plugin where the filter can be modified.
@@ -134,6 +136,9 @@ type Auth struct {
 	// allowed in stages related to artifacts, caching, and cleanup_exec (when stateful variables
 	// are present). By default, this will be set to "15m".
 	JWTExpDelay string `toml:"jwt_exp_delay"`
+	// DevMode allows select rules/configurations to be bypassed for the purpose of development
+	// and testing. Not designed for production deployment and may lead to failing jobs.
+	DevMode bool `toml:"dev_mode"`
 
 	RunAs   RunAs   `toml:"runas"`
 	Logging Logging `toml:"logging"`

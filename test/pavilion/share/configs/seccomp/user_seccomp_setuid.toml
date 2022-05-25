@@ -5,6 +5,8 @@ data_dir = "/tmp"
 [auth]
 downscope = "setuid"
 max_env_chars = 10000
+dev_mode = true
 
 [auth.seccomp]
 block_calls = ["mkdir"]
+tty_rules = true

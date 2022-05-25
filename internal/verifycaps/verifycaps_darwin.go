@@ -13,3 +13,7 @@ func CurrentExec(c arguments.ConcreteArgs, msg logging.Messenger, sysExit func()
 func SignalAllowed() bool {
 	return false
 }
+
+func IsTerminal() bool {
+	return true
+}

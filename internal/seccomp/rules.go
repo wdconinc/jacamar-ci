@@ -7,7 +7,6 @@ import (
 	"syscall"
 
 	libseccomp "github.com/seccomp/libseccomp-golang"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
@@ -83,8 +82,8 @@ func applyAdminRules(c *config, action libseccomp.ScmpAction, list []string) {
 
 func setuidRules(c *config, opt configure.Options) {
 	if opt.Auth.Downscope == "setuid" {
-		// Any admin defined actions for ioctl should supersede our rule.
-		if c.adminRules["ioctl"] != allowAct && c.adminRules["ioctl"] != blockAct {
+		// Defined actions that would block all uses of 'ioctl' take priority.
+		if opt.Auth.Seccomp.TTYRules && c.adminRules["ioctl"] != blockAct {
 			ir := rule{
 				callName: "ioctl",
 				action:   blockAct,
@@ -103,7 +102,9 @@ func setuidRules(c *config, opt configure.Options) {
 
 func downscopeRules(c *config, opt configure.Options, usr authuser.UserContext) {
 	if opt.Auth.Downscope == "setuid" {
-		if opt.Auth.Seccomp.LimitSetuid {
+		// Defined actions that would block setuid/setgid directly conflict with
+		// the downscope method an admin defined and errors should be raised here.
+		if opt.Auth.Seccomp.TTYRules {
 			uid := rule{
 				callName: "setuid",
 				action:   blockAct,

@@ -66,6 +66,9 @@ func Start(c arguments.ConcreteArgs) {
 
 	switch {
 	case c.Config != nil:
+		if ae.Cfg.Auth().DevMode {
+			ae.SysLog.Info("application running in auth.dev_mode")
+		}
 		preparations.ConfigExec(ae, c, sysExit)
 	case c.Prepare != nil:
 		prepareExec(ae, c)

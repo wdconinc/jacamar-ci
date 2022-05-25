@@ -26,6 +26,7 @@ func TestFactory_generate(t *testing.T) {
 						Downscope: "setuid",
 						Seccomp: configure.Seccomp{
 							LimitSetuid: true,
+							TTYRules:    true,
 						},
 					},
 				},
@@ -87,6 +88,7 @@ func TestFactory_generate(t *testing.T) {
 					Auth: configure.Auth{
 						Downscope: "setuid",
 						Seccomp: configure.Seccomp{
+							TTYRules:   true,
 							BlockCalls: []string{"ioctl"},
 						},
 					},
