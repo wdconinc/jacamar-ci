@@ -104,7 +104,7 @@ func downscopeRules(c *config, opt configure.Options, usr authuser.UserContext) 
 	if opt.Auth.Downscope == "setuid" {
 		// Defined actions that would block setuid/setgid directly conflict with
 		// the downscope method an admin defined and errors should be raised here.
-		if opt.Auth.Seccomp.TTYRules {
+		if opt.Auth.Seccomp.LimitSetuid {
 			uid := rule{
 				callName: "setuid",
 				action:   blockAct,
