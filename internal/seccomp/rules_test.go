@@ -26,7 +26,7 @@ func TestFactory_generate(t *testing.T) {
 						Downscope: "setuid",
 						Seccomp: configure.Seccomp{
 							LimitSetuid: true,
-							TTYRules:    true,
+							TTYRules:    false,
 						},
 					},
 				},
@@ -37,7 +37,7 @@ func TestFactory_generate(t *testing.T) {
 			},
 			assertCfg: func(t *testing.T, c config) {
 				assert.Equal(t, allowAct, c.defaultAction)
-				assert.Len(t, c.rules, 3)
+				assert.Len(t, c.rules, 2)
 
 				// setuid + setgid rules
 				assert.Contains(t, c.rules, rule{"setuid", blockAct, []condition{condition{libseccomp.CompareNotEqual, 0, uint64(1000)}}})
@@ -126,6 +126,28 @@ func TestFactory_generate(t *testing.T) {
 			},
 			assertCfg: func(t *testing.T, c config) {
 				assert.Equal(t, "/opt/jacamar/plugin/seccomp.so", c.pluginFile)
+			},
+		},
+		"downscope tty rules": {
+			f: Factory{
+				Opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "setuid",
+						Seccomp: configure.Seccomp{
+							TTYRules: true,
+						},
+					},
+				},
+				Usr: authuser.UserContext{
+					UID: 1000,
+					GID: 2000,
+				},
+			},
+			assertCfg: func(t *testing.T, c config) {
+				assert.Equal(t, allowAct, c.defaultAction)
+				assert.Len(t, c.rules, 1)
+
+				assert.Contains(t, c.rules, rule{"ioctl", blockAct, []condition{condition{libseccomp.CompareEqual, 1, syscall.TIOCSTI}}})
 			},
 		},
 	}
