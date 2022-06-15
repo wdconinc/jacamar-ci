@@ -69,6 +69,7 @@ func Start(c arguments.ConcreteArgs) {
 		if ae.Cfg.Auth().DevMode {
 			ae.SysLog.Info("application running in auth.dev_mode")
 		}
+		verifycaps.IsNoNewPrivs(ae.SysLog)
 		preparations.ConfigExec(ae, c, sysExit)
 	case c.Prepare != nil:
 		prepareExec(ae, c)
