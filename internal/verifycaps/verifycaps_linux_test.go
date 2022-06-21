@@ -2,12 +2,14 @@ package verifycaps
 
 import (
 	"errors"
+	"io/ioutil"
 	"os"
 	"os/user"
 	"runtime"
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"kernel.org/pub/linux/libs/security/libcap/cap"
 
@@ -264,4 +266,22 @@ func Test_checkSignalRules(t *testing.T) {
 			tt.assertBool(t, got)
 		})
 	}
+}
+
+func TestIsNoNewPrivs(t *testing.T) {
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
+
+	t.Run("standard run", func(t *testing.T) {
+		IsNoNewPrivs(sysLog)
+	})
+
+	t.Run("error encountered", func(t *testing.T) {
+		getNoNewPrivs = func() (int, error) {
+			return 0, errors.New("error message")
+		}
+
+		IsNoNewPrivs(sysLog)
+	})
 }
