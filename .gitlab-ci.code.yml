@@ -91,6 +91,7 @@ workflow:
     paths:
       - test/pavilion/working_dir
     expire_in: 1 day
+  retry: 1
 
 .test-stage:
   stage: test

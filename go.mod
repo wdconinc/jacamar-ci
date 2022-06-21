@@ -6,7 +6,7 @@ require (
 	github.com/BurntSushi/toml v0.4.1
 	github.com/go-playground/validator/v10 v10.10.1
 	github.com/golang/mock v1.6.0
-	github.com/seccomp/libseccomp-golang v0.9.1
+	github.com/seccomp/libseccomp-golang v0.10.0
 	github.com/sirupsen/logrus v1.8.1
 	github.com/stretchr/testify v1.7.1
 	gitlab.com/ecp-ci/gljobctx-go v0.2.2-0.20220509225259-6a8ebd11b2fd

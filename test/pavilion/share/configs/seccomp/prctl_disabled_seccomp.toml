@@ -1,0 +1,12 @@
+[general]
+executor = "shell"
+data_dir = "/tmp"
+
+[auth]
+downscope = "setuid"
+max_env_chars = 10000
+dev_mode = true
+
+[auth.seccomp]
+disabled = false
+disable_no_new_privs = true

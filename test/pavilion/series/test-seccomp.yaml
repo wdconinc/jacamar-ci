@@ -3,20 +3,21 @@ series:
     tests:
       - seccomp.seccomp-version
       - seccomp.seccomp-prep
+      - shared.root-log-prepare
 
   seccomp-config-exec:
     depends_on: ['seccomp-basic-tests']
     depends_pass: False
     tests:
-      - seccomp.config-block-all
       - seccomp.config-invalid-blocked
+      - seccomp.config-valid-options
 
   seccomp-prepare-exec:
     depends_on: ['seccomp-config-exec']
     depends_pass: False
     tests:
-      - seccomp.prepare-block-all
       - seccomp.prepare-no-seccomp
+      - seccomp.prepare-log-allowed
 
   seccomp-run-exec:
     depends_on: ['seccomp-prepare-exec']
@@ -26,9 +27,16 @@ series:
       - seccomp.run-no-seccomp
       - seccomp.run-seccomp-setuid
       - seccomp.run-seccomp-su
-      - seccomp.run-setuid-defaults
       - seccomp.run-mkdir-plugin
       - seccomp.run-panic-plugin
+
+  seccomp-prctl-tests:
+    depends_on: ['seccomp-run-exec']
+    depends_pass: False
+    tests:
+      - seccomp.prctl-defaults
+      - seccomp.prctl-disabled
+      - seccomp.prctl-seccomp-disabled
 
 ordered: True
 simultaneous: 2

@@ -35,9 +35,9 @@ on installing the release RPM. If you wish to build from source you will need:
 * Bash
 * Git versions 2.9+
 * GitLab Runner 14.3+
-* Go versions 1.17.5+ (see [official instructions](https://golang.org/doc/install))
+* Go versions 1.18+ (see [official instructions](https://golang.org/doc/install))
 * libc
-* [libseccomp](https://github.com/seccomp/libseccomp)
+* [libseccomp](https://github.com/seccomp/libseccomp) 2.3.1+
 * Make
 
 ```Console

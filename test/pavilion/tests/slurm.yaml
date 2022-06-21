@@ -5,7 +5,7 @@ _cfg-env:
     plugins: $CI_PROJECT_DIR/test/pavilion/share/go-plugins
     responses: $CI_PROJECT_DIR/test/pavilion/share/responses
   run:
-    timeout: 90
+    timeout: 60
     env:
       CUSTOM_ENV_CI_CONCURRENT_ID: 0
       CUSTOM_ENV_CI_JOB_ID: 123
@@ -127,7 +127,7 @@ run-valid-short-submission:
   result_evaluate:
     result: 'slurm_nodes and return_value == 0'
 
-run-valid-minute-submission:
+run-valid-sleep-submission:
   inherits_from: _job-home-env
   summary: Execute minute long successful job with custom env parameters.
   run:
@@ -138,7 +138,7 @@ run-valid-minute-submission:
     cmds:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/jobs/job-env.bash /tmp/sleep-env.bash'
-      - 'echo "sleep 60" >> /tmp/sleep-env.bash'
+      - 'echo "sleep 30" >> /tmp/sleep-env.bash'
       - 'jacamar --no-auth run /tmp/sleep-env.bash step_script'
   result_parse:
     regex:

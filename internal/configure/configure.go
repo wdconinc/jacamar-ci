@@ -81,10 +81,18 @@ type Seccomp struct {
 	// TTYRules disables all rules relating to the shared terminals when dealing
 	// with interactive sessions (non-system services).
 	TTYRules bool `toml:"tty_rules"`
-	// FFEnablePlugin [Feature Flag] Allow for the utilization of seccomp plugin support.
-	FFEnablePlugin bool `toml:"ff_enable_plugin"`
-	// FilterPlugin [ff required] path to a Go plugin where the filter can be modified.
+	// FilterPlugin path to a Go plugin where the filter can be modified. Setting this
+	// value implies that plugin support should be enabled.
 	FilterPlugin string `toml:"validation_plugin"`
+	// DisableNoNewPrivs disables or prevents the application of PR_SET_NO_NEW_PRIVS based upon
+	// the usage of seccomp filters. This only applies when seccomp is enabled.
+	DisableNoNewPrivs bool `toml:"disable_no_new_privs"`
+	// LogAllowedActions sets the default to 'ActLog' which will log all system calls.
+	LogAllowedActions bool `toml:"log_allowed_actions"`
+	// ErrorNumBlockActions modifies the desired block actions and will return an error code rather
+	// than terminating the thread. This will cause less harsh shutdowns when a filter is
+	// encountered but may prove harder to troubleshoot.
+	ErrorNumBlockActions bool `toml:"error_num_block_actions"`
 }
 
 // Auth represents authorization process configuration for establishing a local
@@ -139,6 +147,8 @@ type Auth struct {
 	// DevMode allows select rules/configurations to be bypassed for the purpose of development
 	// and testing. Not designed for production deployment and may lead to failing jobs.
 	DevMode bool `toml:"dev_mode"`
+	// NoNewPrivs enforces PR_SET_NO_NEW_PRIVS, functional without seccomp filters.
+	NoNewPrivs bool `toml:"no_new_privs"`
 
 	RunAs   RunAs   `toml:"runas"`
 	Logging Logging `toml:"logging"`
