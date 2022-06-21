@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 type dirInfo struct {
@@ -22,13 +23,12 @@ type dirInfo struct {
 // authorization process has been completed successfully and all user context can be
 // trusted. The creation process will enforce strict directory permission and ownership
 // criteria on all directories (base, builds cache, and script) against the current user.
-func CreateDirectories(au authuser.Authorized) error {
-	usrCtx := au.CIUser()
+func CreateDirectories(state envparser.StatefulEnv) error {
 	directories := []string{
-		usrCtx.BaseDir,
-		usrCtx.BuildsDir,
-		usrCtx.CacheDir,
-		usrCtx.ScriptDir,
+		state.BaseDir,
+		state.BuildsDir,
+		state.CacheDir,
+		state.ScriptDir,
 	}
 
 	for _, path := range directories {

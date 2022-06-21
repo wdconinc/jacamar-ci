@@ -1,8 +1,7 @@
-// Package preparations realizes universal actions taken by different
-// Jacamar applications / sub-commands to prepare for an upcoming
-// CI job. Additionally, stage specific triggers to the appropriate
-// execution layer can be maintained here. Distinctions in workflows
-// should be realized in the command package.
+// Package preparations realizes universal actions taken by different applications / sub-commands
+// to prepare for an upcoming CI job. Stage specific triggers to the appropriate execution layer
+// are maintained here, any further distinctions in workflows should be realized in the appropriate
+// command package.
 package preparations
 
 import (
@@ -10,6 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+
+	"github.com/sirupsen/logrus"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
@@ -35,7 +36,13 @@ func init() {
 	isTerminal = verifycaps.IsTerminal
 }
 
-// StdError output provided message using mechanism appropriate to the current stage.
+type Factory struct {
+	AbsExec *executors.AbstractExecutor
+	SysLog  *logrus.Entry
+	Args    arguments.ConcreteArgs
+}
+
+// StdError output provided error message using mechanism appropriate to the current stage.
 func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, exit func()) {
 	prefix := "Error encountered during job: %s"
 	if c.Run != nil || c.Prepare != nil {
@@ -46,18 +53,19 @@ func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, e
 	exit()
 }
 
-// JobContext generates AbstractExecutor struct with available context provided by the custom
-// executor providing an established Configurer, ExecutorEnv, and stage specific values. All rules
-// relating to logging (via Logrus) are also established.
-func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecutor, error) {
+// JobContext generates AbstractExecutor struct with available context.
+func JobContext(
+	c arguments.ConcreteArgs,
+	exit func(),
+) (*executors.AbstractExecutor, *logrus.Entry, error) {
 	cfg, err := newConfigurer(c)
 	if err != nil {
-		return nil, fmt.Errorf("unable to establish Configurer: %w", err)
+		return nil, nil, fmt.Errorf("unable to establish Configurer: %w", err)
 	}
 
 	env, err := newExecutorEnv(stateReq(c), c, cfg.Options())
 	if err != nil {
-		return nil, fmt.Errorf("unable to identify ExecutorEnv: %w", err)
+		return nil, nil, fmt.Errorf("unable to identify ExecutorEnv: %w", err)
 	}
 
 	ae := &executors.AbstractExecutor{
@@ -68,52 +76,48 @@ func JobContext(c arguments.ConcreteArgs, exit func()) (*executors.AbstractExecu
 	stageConfig(ae, c)
 	execOptions(ae, c, exit)
 
-	sysLog, err := logging.EstablishLogger(ae.Stage, ae.Cfg.Options(), ae.Env.RequiredEnv)
-	ae.SysLog = sysLog
+	var sysLog *logrus.Entry
+	sysLog, err = logging.EstablishLogger(ae.Stage, ae.Cfg.Options(), ae.Env.RequiredEnv)
 
 	if c.Config != nil && sysLog != nil {
 		sysLog.Info(fmt.Sprintf("configuration file (%s) opened", c.Config.Configuration))
 	}
 
-	return ae, err
+	return ae, sysLog, err
 }
 
-// NewAuthorizedUser identifies required user context and updates the passed
-// AbstractExecutor. It is expected that the JobContext has been identified prior.
-func NewAuthorizedUser(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) (err error) {
-	var auth authuser.Authorized
-
-	valid, err := estValid(ae.Stage, ae.Cfg.Options(), ae.Env)
+// NewAuthorizedUser identifies required user context and updates the passed AbstractExecutor.
+// It is required that the JobContext has already been successfully ran.
+func (f Factory) NewAuthorizedUser() (auth authuser.Authorized, err error) {
+	valid, err := estValid(f.AbsExec.Stage, f.AbsExec.Cfg.Options(), f.AbsExec.Env)
 	if err != nil {
-		return err
+		return
 	}
 
-	if c.NoAuth {
+	if f.Args.NoAuth {
 		auth, err = noauth.Factory{
-			Env:   ae.Env,
-			Opt:   ae.Cfg.Options(),
+			Env:   f.AbsExec.Env,
+			Opt:   f.AbsExec.Cfg.Options(),
 			Valid: valid,
-			Msg:   ae.Msg,
+			Msg:   f.AbsExec.Msg,
 		}.EstablishUser()
 	} else {
 		auth, err = fullauth.Factory{
-			SysLog: ae.SysLog,
-			Env:    ae.Env,
-			Opt:    ae.Cfg.Options(),
+			SysLog: f.SysLog,
+			Env:    f.AbsExec.Env,
+			Opt:    f.AbsExec.Cfg.Options(),
 			Valid:  valid,
-			Msg:    ae.Msg,
+			Msg:    f.AbsExec.Msg,
 		}.EstablishUser()
 	}
 
-	ae.Auth = auth
-	return err
+	return
 }
 
 func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
-	_, found := os.LookupEnv(configure.EnvVariable)
 	if c.Config != nil {
 		return configure.NewConfig(c.Config.Configuration)
-	} else if !found && c.Cleanup != nil {
+	} else if len(os.Getenv(configure.EnvVariable)) == 0 && c.Cleanup != nil {
 		return configure.NewConfig(c.Cleanup.Configuration)
 	}
 	return configure.NewConfig(configure.EnvVariable)
@@ -144,7 +148,7 @@ func stateReq(c arguments.ConcreteArgs) bool {
 	return true
 }
 
-// stageConfig realizes stage specific configuration not maintained in other factories.
+// stageConfig updates the AbstractExecutor with details based upon stage specific arguments.
 func stageConfig(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	switch {
 	case c.Config != nil:
@@ -159,9 +163,8 @@ func stageConfig(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	}
 }
 
-// execOptions realizes the scoping and establishment of the configuration
-// environment variable for sharing the contents of a --configuration
-// amongst stages.
+// execOptions realizes the establishment of the configuration environment variable for sharing
+// the contents of a --configuration amongst stages.
 func execOptions(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit func()) {
 	req := true
 	if c.Config != nil {
@@ -180,24 +183,34 @@ func execOptions(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit 
 	ae.ExecOptions = ec
 }
 
-func NewCommander(
-	ae *executors.AbstractExecutor,
-	ctx context.Context,
-	c arguments.ConcreteArgs,
-) (command.Commander, error) {
-	absCmdr := command.NewAbsCmdr(ctx, ae.Cfg.General(), ae.Msg, ae.Env, ae.SysLog)
+func (f Factory) NewCommander(ctx context.Context, auth authuser.Authorized) (command.Commander, error) {
+	absCmdr := command.NewAbsCmdr(
+		ctx,
+		f.AbsExec.Cfg.General(),
+		f.AbsExec.Msg,
+		f.AbsExec.Env,
+		f.SysLog,
+	)
 
-	if c.NoAuth {
-		return nonAuthLevel(absCmdr, ae), nil
+	if f.Args.NoAuth {
+		return f.nonAuthLevel(absCmdr, auth), nil
 	}
 
-	return authorizationLevel(absCmdr, ae, c)
+	return f.authorizationLevel(absCmdr, auth)
 }
 
-func authorizationLevel(
+func (f Factory) nonAuthLevel(absCmdr *command.AbstractCommander, auth authuser.Authorized) command.Commander {
+	factory := bash.Factory{
+		AbsCmdr: absCmdr,
+		Cfg:     f.AbsExec.Cfg,
+	}
+
+	return factory.CreateBaseShell(auth.CIUser().HomeDir)
+}
+
+func (f Factory) authorizationLevel(
 	absCmdr *command.AbstractCommander,
-	ae *executors.AbstractExecutor,
-	c arguments.ConcreteArgs,
+	auth authuser.Authorized,
 ) (command.Commander, error) {
 	absCmdr.EnableNotifyTerm()
 
@@ -206,16 +219,16 @@ func authorizationLevel(
 
 	factory := downscope.Factory{
 		AbsCmdr:  absCmdr,
-		SysLog:   ae.SysLog,
-		Cfg:      ae.Cfg,
-		AuthUser: ae.Auth,
-		Concrete: c,
+		SysLog:   f.SysLog,
+		Cfg:      f.AbsExec.Cfg,
+		AuthUser: auth,
+		Concrete: f.Args,
 	}
 
-	target := ae.Cfg.Auth().Downscope
+	target := f.AbsExec.Cfg.Auth().Downscope
 	switch target {
 	case "setuid":
-		if isTerminal() && !ae.Cfg.Auth().DevMode {
+		if isTerminal() && !factory.Cfg.Auth().DevMode {
 			err = errors.New("setuid downscoping via active terminal (TTY) is not supported at this time")
 		} else {
 			cmdr = factory.CreateSetuidShell()
@@ -231,13 +244,4 @@ func authorizationLevel(
 	}
 
 	return cmdr, err
-}
-
-func nonAuthLevel(absCmdr *command.AbstractCommander, ae *executors.AbstractExecutor) command.Commander {
-	factory := bash.Factory{
-		AbsCmdr: absCmdr,
-		Cfg:     ae.Cfg,
-	}
-
-	return factory.CreateBaseShell(ae.Auth.CIUser().HomeDir)
 }

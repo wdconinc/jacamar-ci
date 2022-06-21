@@ -6,18 +6,20 @@ import (
 	"io"
 	"io/ioutil"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_executors"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
@@ -28,12 +30,13 @@ type executorsTests struct {
 	stage       string
 	buildsDir   string
 	targetEnv   map[string]string
+	env         envparser.ExecutorEnv
 
 	auth   *mock_authuser.MockAuthorized
 	cfg    *mock_configure.MockConfigurer
+	exec   *mock_executors.MockExecutor
+	msg    *mock_logging.MockMessenger
 	runner *mock_runmechanisms.MockRunner
-	env    envparser.ExecutorEnv
-	exec   mock_executors.MockExecutor
 
 	assertError  func(t *testing.T, err error)
 	assertMap    func(t *testing.T, m map[string]string)
@@ -62,39 +65,24 @@ func Test_printPrepareMessage(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	c := mock_configure.NewMockConfigurer(ctrl)
-	c.EXPECT().PrepareNotification(gomock.Eq("/script")).Return("Targeting test executor\n")
+	t.Run("expected message interfaces invoked", func(t *testing.T) {
+		cfg := mock_configure.NewMockConfigurer(ctrl)
+		cfg.EXPECT().PrepareNotification(gomock.Eq("/script")).Return("Targeting test executor\n").Times(1)
 
-	tests := map[string]executorsTests{
-		"building prepare message": {
-			auth: validAuth(ctrl),
-			cfg:  c,
-			assertString: func(t *testing.T, s string) {
-				assert.True(
-					t,
-					strings.HasPrefix(
-						s,
-						"Targeting test executor\nRunning as ...\nLocal time:",
-					),
-					"check prefix for message structure",
-				)
+		msg := mock_logging.NewMockMessenger(ctrl)
+		msg.EXPECT().Stdout(gomock.Any()).Times(1)
+
+		a := &AbstractExecutor{
+			Cfg: cfg,
+			Msg: msg,
+			Env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir: "/script",
+				},
 			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			a := &AbstractExecutor{
-				Auth: tt.auth,
-				Cfg:  tt.cfg,
-			}
-			got := a.printPrepareMessage()
-
-			if tt.assertString != nil {
-				tt.assertString(t, got)
-			}
-		})
-	}
+		}
+		a.printPrepareMessage(validAuth(ctrl))
+	})
 }
 
 func sha256File(file string) (string, error) {
@@ -240,11 +228,9 @@ func TestAbstractExecutor_Prepare(t *testing.T) {
 	}{
 		"error encountered creating dirs": {
 			abs: &AbstractExecutor{
-				Auth: func() authuser.Authorized {
-					m := mock_authuser.NewMockAuthorized(ctrl)
-					m.EXPECT().CIUser().Return(authuser.UserContext{})
-					return m
-				}(),
+				Env: envparser.ExecutorEnv{
+					StatefulEnv: envparser.StatefulEnv{},
+				},
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "no base directory defined, verify runner configuration")
@@ -252,16 +238,14 @@ func TestAbstractExecutor_Prepare(t *testing.T) {
 		},
 		"valid directory structure created": {
 			abs: &AbstractExecutor{
-				Auth: func() authuser.Authorized {
-					m := mock_authuser.NewMockAuthorized(ctrl)
-					m.EXPECT().CIUser().Return(authuser.UserContext{
+				Env: envparser.ExecutorEnv{
+					StatefulEnv: envparser.StatefulEnv{
 						BaseDir:   t.TempDir() + "/user",
 						BuildsDir: t.TempDir() + "/user/builds",
 						CacheDir:  t.TempDir() + "/user/cache",
 						ScriptDir: t.TempDir() + "/user/script",
-					})
-					return m
-				}(),
+					},
+				},
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -275,6 +259,195 @@ func TestAbstractExecutor_Prepare(t *testing.T) {
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
+		})
+	}
+}
+
+func TestAbstractExecutor_Run(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	dir, _ := ioutil.TempDir(t.TempDir(), "scriptDir")
+
+	msg := logging.NewMessenger()
+
+	tests := map[string]executorsTests{
+		"failed to relocate job script": {
+			scriptPath: "/file/doesnt/exist.bash",
+			stage:      "prepare_script",
+			cfg: func() *mock_configure.MockConfigurer {
+				m := mock_configure.NewMockConfigurer(ctrl)
+				m.EXPECT().General().Return(configure.General{}).AnyTimes()
+				return m
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(
+					t,
+					err,
+					"unable to relocateJobScript (/file/doesnt/exist.bash): unable to augment CI JobScript: open /file/doesnt/exist.bash: no such file or directory",
+				)
+			},
+		},
+		"prepare_script job successful": {
+			scriptPath: "../../test/testdata/jobscript.bash",
+			stage:      "prepare_script",
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir: dir,
+				},
+			},
+			auth: func() *mock_authuser.MockAuthorized {
+				m := mock_authuser.NewMockAuthorized(ctrl)
+				m.EXPECT().PrepareNotification().Return("").Times(1)
+				return m
+			}(),
+			cfg: func() *mock_configure.MockConfigurer {
+				m := mock_configure.NewMockConfigurer(ctrl)
+				m.EXPECT().General().Return(configure.General{}).AnyTimes()
+				m.EXPECT().PrepareNotification(gomock.Eq(dir)).Times(1)
+				return m
+			}(),
+			exec: func() *mock_executors.MockExecutor {
+				m := mock_executors.NewMockExecutor(ctrl)
+				m.EXPECT().Run().Return(nil).Times(1)
+				return m
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"get_sources job successful": {
+			scriptPath: "../../test/testdata/job-scripts/get_sources_default",
+			stage:      "get_sources",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobToken: "T0k3n",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: dir,
+					ScriptDir: dir,
+				},
+			},
+			cfg: func() *mock_configure.MockConfigurer {
+				m := mock_configure.NewMockConfigurer(ctrl)
+				m.EXPECT().General().Return(configure.General{}).AnyTimes()
+				return m
+			}(),
+			exec: func() *mock_executors.MockExecutor {
+				m := mock_executors.NewMockExecutor(ctrl)
+				m.EXPECT().Run().Return(nil).Times(1)
+				return m
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"get_sources failed augmentation": {
+			scriptPath: "../../test/testdata/jobscript.bash",
+			stage:      "get_sources",
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: dir,
+					ScriptDir: dir,
+				},
+			},
+			cfg: func() *mock_configure.MockConfigurer {
+				m := mock_configure.NewMockConfigurer(ctrl)
+				m.EXPECT().General().Return(configure.General{}).AnyTimes()
+				return m
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unable to CreateGitAskpass: missing job token for GIT_ASKPASS")
+			},
+		},
+		"step_script job failed": {
+			scriptPath: "../../test/testdata/jobscript.bash",
+			stage:      "step_script",
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir: dir,
+				},
+				RequiredEnv: envparser.RequiredEnv{
+					JobToken: "T0k3n",
+				},
+			},
+			cfg: func() *mock_configure.MockConfigurer {
+				m := mock_configure.NewMockConfigurer(ctrl)
+				m.EXPECT().General().Return(configure.General{}).AnyTimes()
+				return m
+			}(),
+			exec: func() *mock_executors.MockExecutor {
+				m := mock_executors.NewMockExecutor(ctrl)
+				m.EXPECT().Run().Return(nil).Times(1)
+				return m
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			a := &AbstractExecutor{
+				Cfg:         tt.cfg,
+				Env:         tt.env,
+				Msg:         msg,
+				Runner:      tt.runner,
+				ExecOptions: tt.execOptions,
+				ScriptPath:  tt.scriptPath,
+				Stage:       tt.stage,
+			}
+
+			err := a.Run(tt.exec, tt.auth)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
+}
+
+func TestAbstractExecutor_Cleanup(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	dir, _ := ioutil.TempDir(t.TempDir(), "scriptDir")
+
+	tests := map[string]executorsTests{
+		"standard cleanup script directory workflow": {
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir: dir,
+				},
+			},
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				return m
+			}(),
+			cfg: func() *mock_configure.MockConfigurer {
+				m := mock_configure.NewMockConfigurer(ctrl)
+				m.EXPECT().General().Return(configure.General{}).AnyTimes()
+				return m
+			}(),
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			a := &AbstractExecutor{
+				Cfg:         tt.cfg,
+				Env:         tt.env,
+				Msg:         tt.msg,
+				Runner:      tt.runner,
+				ExecOptions: tt.execOptions,
+				ScriptPath:  tt.scriptPath,
+				Stage:       tt.stage,
+			}
+
+			_ = os.MkdirAll(tt.env.StatefulEnv.ScriptDir, 0700)
+
+			a.Cleanup()
 		})
 	}
 }

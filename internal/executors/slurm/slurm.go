@@ -136,7 +136,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (*executor, error) {
 
 		e.outFile = filepath.Clean(fmt.Sprintf(
 			"%s/slurm-ci-%s.out",
-			ae.Auth.CIUser().ScriptDir,
+			ae.Env.StatefulEnv.ScriptDir,
 			ae.Env.RequiredEnv.JobID,
 		))
 	}

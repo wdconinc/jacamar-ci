@@ -1,0 +1,7 @@
+[general]
+executor = "shell"
+retain_logs = true
+data_dir = "/tmp"
+
+[auth]
+downscope = "none"

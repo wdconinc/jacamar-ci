@@ -27,17 +27,19 @@ import (
 
 type prepTests struct {
 	ae        *executors.AbstractExecutor
-	c         arguments.ConcreteArgs
 	message   string
 	reqBool   bool
 	targetEnv map[string]string
 
-	msg logging.Messenger
+	auth *mock_authuser.MockAuthorized
+	c    arguments.ConcreteArgs
+	msg  logging.Messenger
 
 	mockEnvCmdr func(*testing.T)
 	mockTerm    func() bool
 
 	assertAbstract  func(*testing.T, *executors.AbstractExecutor)
+	assertAuth      func(*testing.T, authuser.Authorized)
 	assertCommander func(*testing.T, command.Commander)
 	assertError     func(*testing.T, error)
 	assertMap       func(*testing.T, map[string]string)
@@ -175,6 +177,38 @@ func TestJobContext(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
+		"cleanup_exec - invalid env configuration": {
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{
+					Configuration: "../../../test/testdata/configs/valid_exec.toml",
+				},
+			},
+			targetEnv: map[string]string{
+				configure.EnvVariable: "invalid-test-data",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+				if err != nil {
+					assert.Contains(t, err.Error(), "JACAMAR_CI_CONFIG_STR contents, illegal base64 data")
+				}
+			},
+		},
+		"cleanup_exec - invalid file configuration": {
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{
+					Configuration: "missing.toml",
+				},
+			},
+			targetEnv: map[string]string{
+				configure.EnvVariable: "",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+				if err != nil {
+					assert.Contains(t, err.Error(), "open missing.toml: no such file or directory")
+				}
+			},
+		},
 	}
 
 	for name, tt := range tests {
@@ -183,7 +217,7 @@ func TestJobContext(t *testing.T) {
 				t.Setenv(k, v)
 			}
 
-			_, err := JobContext(tt.c, func() {})
+			_, _, err := JobContext(tt.c, func() {})
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
@@ -222,7 +256,6 @@ func TestNewAuthorizedUser(t *testing.T) {
 						Username: curUser.Username,
 					},
 				},
-				SysLog: testSysLog,
 			},
 			c: arguments.ConcreteArgs{
 				NoAuth: true,
@@ -230,9 +263,9 @@ func TestNewAuthorizedUser(t *testing.T) {
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
-			assertAbstract: func(t *testing.T, ae *executors.AbstractExecutor) {
-				assert.NotNil(t, ae)
-				assert.Equal(t, curUser.Username, ae.Auth.CIUser().Username)
+			assertAuth: func(t *testing.T, auth authuser.Authorized) {
+				assert.NotNil(t, auth)
+				assert.Equal(t, curUser.Username, auth.CIUser().Username)
 			},
 		},
 		"failed to process authorized user, invalid state": {
@@ -243,7 +276,6 @@ func TestNewAuthorizedUser(t *testing.T) {
 						Username: "1-invalid-user",
 					},
 				},
-				SysLog: testSysLog,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
@@ -262,14 +294,20 @@ func TestNewAuthorizedUser(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			f := Factory{
+				AbsExec: tt.ae,
+				Args:    tt.c,
+				SysLog:  testSysLog,
+			}
+
 			// Only state is analyzed at this time, static 'false'
-			err := NewAuthorizedUser(tt.ae, tt.c)
+			auth, err := f.NewAuthorizedUser()
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
-			if tt.assertAbstract != nil {
-				tt.assertAbstract(t, tt.ae)
+			if tt.assertAuth != nil {
+				tt.assertAuth(t, auth)
 			}
 		})
 	}
@@ -475,11 +513,11 @@ func Test_NewCommander(t *testing.T) {
 		},
 		"no configuration during no-auth start": {
 			ae: &executors.AbstractExecutor{
-				Auth: pass,
-				Cfg:  missing,
-				Msg:  msg,
+				Cfg: missing,
+				Msg: msg,
 			},
-			c: noAuthPrepare,
+			c:    noAuthPrepare,
+			auth: pass,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -489,10 +527,10 @@ func Test_NewCommander(t *testing.T) {
 		},
 		"none downscope mechanism defined": {
 			ae: &executors.AbstractExecutor{
-				Cfg:  none,
-				Auth: pass,
+				Cfg: none,
 			},
-			c: authPrepare,
+			c:    authPrepare,
+			auth: pass,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -502,10 +540,10 @@ func Test_NewCommander(t *testing.T) {
 		},
 		"su downscope mechanism defined": {
 			ae: &executors.AbstractExecutor{
-				Cfg:  su,
-				Auth: pass,
+				Cfg: su,
 			},
-			c: authPrepare,
+			c:    authPrepare,
+			auth: pass,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -515,10 +553,10 @@ func Test_NewCommander(t *testing.T) {
 		},
 		"sudo downscope mechanism defined": {
 			ae: &executors.AbstractExecutor{
-				Cfg:  sudo,
-				Auth: pass,
+				Cfg: sudo,
 			},
-			c: authPrepare,
+			c:    authPrepare,
+			auth: pass,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -536,10 +574,10 @@ func Test_NewCommander(t *testing.T) {
 		},
 		"configuration, setuid run mechanism": {
 			ae: &executors.AbstractExecutor{
-				Cfg:  setuid,
-				Auth: pass,
+				Cfg: setuid,
 			},
-			c: authPrepare,
+			c:    authPrepare,
+			auth: pass,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -549,9 +587,9 @@ func Test_NewCommander(t *testing.T) {
 		},
 		"active terminal, setuid run mechanism": {
 			ae: &executors.AbstractExecutor{
-				Cfg:  setuid,
-				Auth: pass,
+				Cfg: setuid,
 			},
+			auth:     pass,
 			c:        authPrepare,
 			mockTerm: yesTerm,
 			assertError: func(t *testing.T, err error) {
@@ -562,7 +600,11 @@ func Test_NewCommander(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			tt.ae.SysLog = testSysLog
+			f := Factory{
+				AbsExec: tt.ae,
+				Args:    tt.c,
+				SysLog:  testSysLog,
+			}
 
 			if tt.mockTerm != nil {
 				isTerminal = tt.mockTerm
@@ -570,7 +612,7 @@ func Test_NewCommander(t *testing.T) {
 				isTerminal = noTerm
 			}
 
-			cmd, err := NewCommander(tt.ae, cancelCtx, tt.c)
+			cmd, err := f.NewCommander(cancelCtx, tt.auth)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
