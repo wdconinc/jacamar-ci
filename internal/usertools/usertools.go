@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 const (
@@ -28,13 +28,12 @@ const (
 // PreCleanupVerification is targeted to support ensuring the minimum possible user
 // directories and CI environment is available before any executor/configuration
 // specific cleanup actions can be taken.
-func PreCleanupVerification(au authuser.Authorized) error {
-	usrCtx := au.CIUser()
+func PreCleanupVerification(state envparser.StatefulEnv) error {
 	directories := []string{
-		usrCtx.BaseDir,
-		usrCtx.BuildsDir,
-		usrCtx.CacheDir,
-		usrCtx.ScriptDir,
+		state.BaseDir,
+		state.BuildsDir,
+		state.CacheDir,
+		state.ScriptDir,
 	}
 
 	for _, path := range directories {
@@ -108,6 +107,10 @@ func writeContents(f *os.File, contents string) error {
 // GIT_ASKPASS script. A valid CI_JOB_TOKEN and the full path to the script
 // must be provided.
 func GitPassCreation(path, token string) (err error) {
+	if token == "" {
+		return errors.New("missing job token for GIT_ASKPASS")
+	}
+
 	path = filepath.Clean(path)
 
 	i := strings.LastIndex(path, "/")

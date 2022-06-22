@@ -1,0 +1,7 @@
+[general]
+name = "config with invalid downscope"
+executor = "batch"
+data_dir = "/ecp"
+
+[auth]
+downscope = "no_setuid"

@@ -6,14 +6,13 @@ import (
 	"os"
 	"reflect"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/version"
 )
 
-// proj is the struct for excepted json STDOUT in config_exec.
+// proj represents the excepted json STDOUT of the config_exec stage.
 type proj struct {
 	Builds   string            `json:"builds_dir"`
 	Cache    string            `json:"cache_dir"`
@@ -25,36 +24,36 @@ type proj struct {
 
 // ConfigExec realizes the config_exec custom executor stage. It will run without leveraging
 // any authorized user, instead valid JSON payload is created for the upstream runner to ingest.
-// No local system changes should be made in this stage.
-func ConfigExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit func()) {
-	js, err := configJSON(ae)
+// No previously established configuration or system settings will be modified.
+func (f Factory) ConfigExec(auth authuser.Authorized, exit func()) {
+	js, err := f.configJSON(auth)
 	if err != nil {
 		errMsg := fmt.Sprintf("unable to construct job configuration payload: %s", err.Error())
-		StdError(c, errMsg, ae.Msg, exit)
+		StdError(f.Args, errMsg, f.AbsExec.Msg, exit)
+		return
 	}
 
-	ae.Msg.Stdout(js) // Print configuration.
-	ae.SysLog.Debug(fmt.Sprintf("configuration payload established'"))
+	f.AbsExec.Msg.Stdout(js) // Print configuration.
+	f.SysLog.Debug(fmt.Sprintf("configuration payload established'"))
 }
 
-// configJson encodes the included proj struct as json and returns it as a string for stdout.
-// The format matches the target STDOUT outlined in the gitlab custom executor.
-func configJSON(ae *executors.AbstractExecutor) (string, error) {
-	state, err := buildState(ae)
+// configJSON encodes the included proj struct as json and returns it as a string for stdout.
+func (f Factory) configJSON(auth authuser.Authorized) (string, error) {
+	state, err := f.buildState(auth)
 	if err != nil {
 		return "", err
 	}
 
 	// Configuration (managed outside StatefulEnv structure)
-	state[configure.EnvVariable] = ae.ExecOptions
+	state[configure.EnvVariable] = f.AbsExec.ExecOptions
 
 	// Failure to retrieve hostname (resulting in empty string)
 	// does not present any risk.
 	host, _ := os.Hostname()
 
 	p := &proj{
-		Builds:   ae.Runner.BuildsDir(),
-		Cache:    ae.Runner.CacheDir(),
+		Builds:   f.AbsExec.Runner.BuildsDir(),
+		Cache:    f.AbsExec.Runner.CacheDir(),
 		Share:    false,
 		Hostname: host,
 		State:    state,
@@ -65,19 +64,14 @@ func configJSON(ae *executors.AbstractExecutor) (string, error) {
 	}
 
 	data, err := json.Marshal(p)
-	if err != nil {
-		return "", err
-	}
 
-	return string(data), nil
+	return string(data), err
 }
 
-// buildState leverages the ValidUser structure to generate a mapping of values to
-// StatefulEnv keys that will be registered as part of the custom executors stateful
-// variable management.
-func buildState(ae *executors.AbstractExecutor) (map[string]string, error) {
-	state := ae.Auth.BuildState()
-	ae.Env.JobResponse.ExpandState(&state)
+// buildState generates a mapping of values to StatefulEnv keys.
+func (f Factory) buildState(auth authuser.Authorized) (map[string]string, error) {
+	state := auth.BuildState()
+	f.AbsExec.Env.JobResponse.ExpandState(&state)
 
 	env := make(map[string]string)
 

@@ -10,16 +10,15 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 type dirTests struct {
-	dir dirInfo
-	au  *mock_authuser.MockAuthorized
+	dir   dirInfo
+	state envparser.StatefulEnv
 
 	mockCurUsrFactory func() (*user.User, error)
 
@@ -28,53 +27,45 @@ type dirTests struct {
 	assertCreation func(*testing.T, []string)
 }
 
-func mocksFunctional(ctrl *gomock.Controller, path string) *mock_authuser.MockAuthorized {
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().CIUser().Return(authuser.UserContext{
+func mocksFunctional(path string) envparser.StatefulEnv {
+	return envparser.StatefulEnv{
 		BaseDir:   path,
 		BuildsDir: path + "/builds",
 		CacheDir:  path + "/cache",
 		ScriptDir: path + "/script",
-	}).AnyTimes()
-	return m
+	}
 }
 
-func mocksEmptyBase(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().CIUser().Return(authuser.UserContext{
+func mocksEmptyBase() envparser.StatefulEnv {
+	return envparser.StatefulEnv{
 		BaseDir:   "",
 		BuildsDir: "/var/tmp/ci/builds",
 		CacheDir:  "/var/tmp/ci/cache",
 		ScriptDir: "/var/tmp/ci/script",
-	}).AnyTimes()
-	return m
+	}
 }
 
-func mocksInvalidBuilds(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().CIUser().Return(authuser.UserContext{
+func mocksInvalidBuilds() envparser.StatefulEnv {
+	return envparser.StatefulEnv{
 		BaseDir:   "/var/tmp/ci",
 		BuildsDir: "/var/tmp",
 		CacheDir:  "/var/tmp/ci/cache",
 		ScriptDir: "/var/tmp/ci/script",
-	}).AnyTimes()
-	return m
+	}
 }
 
 func TestCreateDirectories(t *testing.T) {
 	baseDir := t.TempDir() + "/ci-dir"
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
 
 	tests := map[string]dirTests{
 		"undefined basedir": {
-			au: mocksEmptyBase(ctrl),
+			state: mocksEmptyBase(),
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "no base directory defined, verify runner configuration")
 			},
 		},
 		"functional directory creation process": {
-			au: mocksFunctional(ctrl, baseDir),
+			state: mocksFunctional(baseDir),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -87,7 +78,7 @@ func TestCreateDirectories(t *testing.T) {
 			},
 		},
 		"invalid custom builds directory defined": {
-			au: mocksInvalidBuilds(ctrl),
+			state: mocksInvalidBuilds(),
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
@@ -96,18 +87,17 @@ func TestCreateDirectories(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := CreateDirectories(tt.au)
+			err := CreateDirectories(tt.state)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
 			if tt.assertCreation != nil {
-				usrCtx := tt.au.CIUser()
 				dirs := []string{
-					usrCtx.BaseDir,
-					usrCtx.BuildsDir,
-					usrCtx.CacheDir,
-					usrCtx.ScriptDir,
+					tt.state.BaseDir,
+					tt.state.BuildsDir,
+					tt.state.CacheDir,
+					tt.state.ScriptDir,
 				}
 				tt.assertCreation(t, dirs)
 			}

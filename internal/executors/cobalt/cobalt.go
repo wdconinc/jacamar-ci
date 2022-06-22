@@ -78,7 +78,7 @@ func (e *executor) submitJob() error {
 	e.jobID = jobID
 	fmt.Printf("Submitted batch job %s\n", e.jobID)
 
-	scriptDir := e.absExec.Auth.CIUser().ScriptDir
+	scriptDir := e.absExec.Env.StatefulEnv.ScriptDir
 	e.outLog = fmt.Sprintf("%s/%s.output", scriptDir, e.jobID)
 	e.errLog = fmt.Sprintf("%s/%s.error", scriptDir, e.jobID)
 	e.logFile = fmt.Sprintf("%s/%s.cobaltlog", scriptDir, e.jobID)

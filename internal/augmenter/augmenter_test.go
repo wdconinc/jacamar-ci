@@ -331,7 +331,8 @@ func TestCreateGitAskpass(t *testing.T) {
 		"a .credentials directory does not exists": {
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
-					JobID: "101",
+					JobID:    "101",
+					JobToken: "abc123",
 				},
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: tempDir + "/",
@@ -530,6 +531,9 @@ func TestCleanupGitAskpass(t *testing.T) {
 		env := envparser.ExecutorEnv{
 			StatefulEnv: envparser.StatefulEnv{
 				BuildsDir: folder,
+			},
+			RequiredEnv: envparser.RequiredEnv{
+				JobToken: "T0k3n",
 			},
 		}
 

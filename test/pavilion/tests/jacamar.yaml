@@ -82,6 +82,7 @@ signal-sub-command:
       - "sleep 60&"
       - "export SIGTERM_PID=$!"
       - "jacamar --no-auth signal SIGKILL ${SIGTERM_PID}"
+      - "sleep 1" # avoid timing issue seen with docker-in-docker
       - "ps -p $SIGTERM_PID > /dev/null && echo 'sleep process is still running'"
   result_parse:
     regex:
