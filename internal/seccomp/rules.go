@@ -4,6 +4,7 @@
 package seccomp
 
 import (
+	"fmt"
 	"syscall"
 
 	libseccomp "github.com/seccomp/libseccomp-golang"
@@ -12,13 +13,13 @@ import (
 )
 
 var (
-	allowAct libseccomp.ScmpAction
-	blockAct libseccomp.ScmpAction
+	defaultAllowAct libseccomp.ScmpAction
+	defaultBlockAct libseccomp.ScmpAction
 )
 
 func init() {
-	allowAct = libseccomp.ActAllow
-	blockAct = libseccomp.ActErrno.SetReturnCode(int16(syscall.EPERM))
+	defaultAllowAct = libseccomp.ActAllow
+	defaultBlockAct = libseccomp.ActKillThread
 }
 
 type config struct {
@@ -31,6 +32,11 @@ type config struct {
 	rules []rule
 	// adminRules all configured calls and associated actions (block/allow).
 	adminRules map[string]libseccomp.ScmpAction
+	// apiLevel currently supported by the underlying system. A value of zero should indicate
+	// a library older than v2.4.0, and we should avoid invalid configurations/log accordingly.
+	// Source: https://github.com/seccomp/libseccomp/blob/main/doc/man/man3/seccomp_api_get.3
+	apiLevel          uint
+	disableNoNewPrivs bool
 }
 
 type rule struct {
@@ -46,12 +52,10 @@ type condition struct {
 }
 
 func (f Factory) generate() (c config) {
-	if f.Opt.Auth.Seccomp.BlockAll {
-		c.defaultAction = blockAct
-	} else {
-		c.defaultAction = allowAct
-	}
+	c.apiLevel = getAPI()
+	defaultAct, allowAct, blockAct := f.setActions(c.apiLevel)
 
+	c.defaultAction = defaultAct
 	c.adminRules = make(map[string]libseccomp.ScmpAction)
 	if !f.Opt.Auth.Seccomp.BlockAll {
 		applyAdminRules(&c, blockAct, f.Opt.Auth.Seccomp.BlockCalls)
@@ -61,10 +65,36 @@ func (f Factory) generate() (c config) {
 	setuidRules(&c, f.Opt)
 	downscopeRules(&c, f.Opt, f.Usr)
 
-	if f.Opt.Auth.Seccomp.FFEnablePlugin {
-		// observe plugin feature flag
-		c.pluginFile = f.Opt.Auth.Seccomp.FilterPlugin
-		c.stage = f.Stage
+	c.pluginFile = f.Opt.Auth.Seccomp.FilterPlugin
+	c.stage = f.Stage
+	c.disableNoNewPrivs = f.Opt.Auth.Seccomp.DisableNoNewPrivs
+
+	return
+}
+
+func (f Factory) setActions(apiLvl uint) (defaultAct, allowAct, blockAct libseccomp.ScmpAction) {
+	allowAct = defaultAllowAct
+	blockAct = defaultBlockAct
+
+	if f.Opt.Auth.Seccomp.LogAllowedActions {
+		if apiLvl >= uint(3) {
+			f.SysLog.Debug("logging (audit) all allowed seccomp actions")
+			allowAct = libseccomp.ActLog
+		} else {
+			// Only support with  libseccomp API level 3 or higher. Log
+			// invalid config but do not fail job.
+			f.SysLog.Warn(fmt.Sprintf("unable to log_allowed_actions, current API level: %v", apiLvl))
+		}
+	}
+
+	if f.Opt.Auth.Seccomp.ErrorNumBlockActions {
+		blockAct = libseccomp.ActErrno.SetReturnCode(int16(syscall.EPERM))
+	}
+
+	if f.Opt.Auth.Seccomp.BlockAll {
+		defaultAct = defaultBlockAct
+	} else {
+		defaultAct = allowAct
 	}
 
 	return
@@ -83,10 +113,10 @@ func applyAdminRules(c *config, action libseccomp.ScmpAction, list []string) {
 func setuidRules(c *config, opt configure.Options) {
 	if opt.Auth.Downscope == "setuid" {
 		// Defined actions that would block all uses of 'ioctl' take priority.
-		if opt.Auth.Seccomp.TTYRules && c.adminRules["ioctl"] != blockAct {
+		if opt.Auth.Seccomp.TTYRules && c.adminRules["ioctl"] != defaultBlockAct {
 			ir := rule{
 				callName: "ioctl",
-				action:   blockAct,
+				action:   defaultBlockAct,
 				conditions: []condition{
 					{
 						compare: libseccomp.CompareEqual,
@@ -107,7 +137,7 @@ func downscopeRules(c *config, opt configure.Options, usr authuser.UserContext) 
 		if opt.Auth.Seccomp.LimitSetuid {
 			uid := rule{
 				callName: "setuid",
-				action:   blockAct,
+				action:   defaultBlockAct,
 				conditions: []condition{
 					{
 						compare: libseccomp.CompareNotEqual,
@@ -118,7 +148,7 @@ func downscopeRules(c *config, opt configure.Options, usr authuser.UserContext) 
 			}
 			gid := rule{
 				callName: "setgid",
-				action:   blockAct,
+				action:   defaultBlockAct,
 				conditions: []condition{
 					{
 						compare: libseccomp.CompareNotEqual,
@@ -130,4 +160,11 @@ func downscopeRules(c *config, opt configure.Options, usr authuser.UserContext) 
 			c.rules = append(c.rules, uid, gid)
 		}
 	}
+}
+
+// getAPI returns current API level, 0 indicates an error has been encountered.
+// Source: https://pkg.go.dev/github.com/seccomp/libseccomp-golang#GetAPI
+func getAPI() uint {
+	apiLevel, _ := libseccomp.GetAPI()
+	return apiLevel
 }

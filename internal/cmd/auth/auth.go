@@ -54,16 +54,7 @@ func Start(c arguments.ConcreteArgs) {
 		return
 	}
 
-	err = seccomp.Factory{
-		Stage: prep.AbsExec.Stage,
-		Opt:   prep.AbsExec.Cfg.Options(),
-		Usr:   auth.CIUser(),
-	}.Establish()
-	if err != nil {
-		prep.SysLog.Error("unable to establish seccomp filter: ", err.Error())
-		preparations.StdError(c, err.Error(), prep.AbsExec.Msg, sysExit)
-	}
-
+	systemPrep(auth, prep, c)
 	mngExec(auth, prep)
 }
 
@@ -149,6 +140,27 @@ func mngExec(auth authuser.Authorized, prep preparations.Factory) {
 			prep.AbsExec.Msg,
 			sysExit,
 		)
+	}
+}
+
+func systemPrep(auth authuser.Authorized, prep preparations.Factory, c arguments.ConcreteArgs) {
+	err := seccomp.Factory{
+		Stage:  prep.AbsExec.Stage,
+		Opt:    prep.AbsExec.Cfg.Options(),
+		Usr:    auth.CIUser(),
+		SysLog: prep.SysLog,
+	}.Establish()
+	if err != nil {
+		prep.SysLog.Error("unable to establish seccomp filter: ", err.Error())
+		preparations.StdError(c, err.Error(), prep.AbsExec.Msg, sysExit)
+	}
+
+	if prep.AbsExec.Cfg.Options().Auth.NoNewPrivs {
+		err = seccomp.SetNoNewPrivs()
+		if err != nil {
+			prep.SysLog.Error("unable to establish set no_new_privs: ", err.Error())
+			preparations.StdError(c, err.Error(), prep.AbsExec.Msg, sysExit)
+		}
 	}
 }
 

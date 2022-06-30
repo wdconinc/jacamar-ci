@@ -33,6 +33,9 @@ pav_series() {
     pav status -s
 
     pav status --limit 1000 | grep -q "FAIL" || result=0
+    if [ "${result}" -eq "0" ]; then
+      pav status --limit 1000 | grep -q "RUN_TIMEOUT" && result=1
+    fi
   popd > /dev/null
 
   echo "Test series exit status: ${result}"

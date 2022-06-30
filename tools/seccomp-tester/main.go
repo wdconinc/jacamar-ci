@@ -12,8 +12,6 @@ import (
 	"os/exec"
 	"strconv"
 
-	"golang.org/x/sys/unix"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/seccomp"
@@ -92,13 +90,7 @@ func noNewPrivs() {
 		return
 	}
 
-	err := unix.Prctl(
-		unix.PR_SET_NO_NEW_PRIVS,
-		uintptr(1),
-		uintptr(0),
-		uintptr(0),
-		uintptr(0),
-	)
+	err := seccomp.SetNoNewPrivs()
 	if err != nil {
 		log.Fatal(err)
 	}

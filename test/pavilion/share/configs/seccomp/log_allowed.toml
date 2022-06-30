@@ -1,0 +1,15 @@
+[general]
+executor = "shell"
+data_dir = "/tmp"
+
+[auth]
+downscope = "setuid"
+max_env_chars = 10000
+dev_mode = true
+
+[auth.seccomp]
+log_allowed_actions = true
+
+[auth.logging]
+enabled = true
+log_level = "debug"

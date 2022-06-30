@@ -8,5 +8,4 @@ max_env_chars = 10000
 dev_mode = true
 
 [auth.seccomp]
-ff_enable_plugin = true
 validation_plugin = "/root/mkdir.so"
