@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/ioutil"
 	"os"
 	"strings"
+	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/cobalt"
@@ -151,6 +154,31 @@ func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 	}
 
 	ae.Cleanup()
+
+	staticDirCleanup(ae.Cfg.General(), ae.Env.StatefulEnv.BaseDir)
+}
+
+func staticDirCleanup(gen configure.General, baseDir string) {
+	if !gen.StaticBuildsDir || gen.StaticMinDays == 0 {
+		// Account for potential configurations or invalid state that would allow for us
+		// to skip the static directory cleanup process.
+		return
+	}
+
+	// As we've already verified the folder structure/permissions in an earlier
+	// step any error encountered here is unlikely but more important an indication
+	// that the files no longer exists and thus attempting to notify the user
+	// would be unnecessary.
+	folders, _ := ioutil.ReadDir(baseDir + "/static")
+
+	now := time.Now()
+	dur := time.Duration(gen.StaticMinDays*24) * time.Hour
+
+	for _, f := range folders {
+		if f.ModTime().Add(dur).Before(now) {
+			_ = os.RemoveAll(baseDir + "/static/" + f.Name())
+		}
+	}
 }
 
 func exitPanic(msg logging.Messenger) {

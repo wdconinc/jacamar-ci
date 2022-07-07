@@ -5,13 +5,14 @@ package configure
 
 const (
 	// EnvVariable is expected in the job's environment for the stateful configuration.
-	EnvVariable    = "JACAMAR_CI_CONFIG_STR"
-	defMaxEnvChars = 10000
-	defNFSTimeout  = "30s"
-	defKillTimeout = "30s"
-	defLogLevel    = "debug"
-	defLogLocation = "syslog"
-	defJWTExpDelay = "15m"
+	EnvVariable      = "JACAMAR_CI_CONFIG_STR"
+	defMaxEnvChars   = 10000
+	defNFSTimeout    = "30s"
+	defKillTimeout   = "30s"
+	defLogLevel      = "debug"
+	defLogLocation   = "syslog"
+	defJWTExpDelay   = "15m"
+	defStaticMinDays = 7
 )
 
 // Configurer implements an interface for loading and interacting with the executor's
@@ -218,6 +219,13 @@ type General struct {
 	// UnrestrictedCmdline allows for unfettered usages of tokens via the command line by all
 	// runner generated job scripts.
 	UnrestrictedCmdline bool `toml:"unrestricted_cmd_line"`
+	// StaticBuildsDir the builds_dir should be replaced with a static directory with job specif sub-folders
+	// are not re-used (differentiated with the jobid).
+	StaticBuildsDir bool `toml:"static_builds_dir"`
+	// StaticMinDays minimum numbers of days any job specific folder can remain before automated cleanup.
+	// Note this cleanup will only be attempted during the cleanup_exec of a job on the same data_dir.
+	// A value of 0 skips any cleanup (default: 7).
+	StaticMinDays int `toml:"static_min_days"`
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`

@@ -64,7 +64,7 @@ func IdentifyDirectories(
 		return errors.New("unsupported configuration, data_dir must be defined")
 	}
 
-	u.BuildsDir = buildDir(u.BaseDir, req)
+	u.BuildsDir = buildDir(u.BaseDir, req, opt)
 	u.CacheDir = cacheDir(u.BaseDir)
 	u.ScriptDir = scriptDir(u.BaseDir, req, jwt)
 
@@ -117,7 +117,17 @@ func stdDir(u *authuser.UserContext, dataDir string) string {
 
 // buildDir returns target for CI job's DefaultBuildDir:
 // <base_dir>/builds/<runner-short>/<concurrent-id>.
-func buildDir(base string, req envparser.RequiredEnv) string {
+func buildDir(
+	base string,
+	req envparser.RequiredEnv,
+	opt configure.Options,
+) string {
+	if opt.General.StaticBuildsDir {
+		return strings.Join([]string{base,
+			"/static/", zeroPadJobID(req),
+		}, "")
+	}
+
 	return strings.Join([]string{base,
 		"/builds/", req.RunnerShort,
 		"/", zeroPadConcurrent(req),
@@ -195,7 +205,7 @@ func realizeCustomDir(
 	dir = filepath.Clean(dir)
 
 	base := strings.Join([]string{filepath.Clean(strings.TrimSpace(dir)), "/", u.Username}, "")
-	u.BuildsDir = buildDir(base, req)
+	u.BuildsDir = buildDir(base, req, opt)
 
 	if opt.General.FFCustomDataDir {
 		// observer feature flag
@@ -213,4 +223,12 @@ func zeroPadConcurrent(req envparser.RequiredEnv) string {
 		cID = "0" + cID
 	}
 	return cID
+}
+
+func zeroPadJobID(req envparser.RequiredEnv) string {
+	jobID := req.JobID
+	for len(jobID) < 8 {
+		jobID = "0" + jobID
+	}
+	return jobID
 }

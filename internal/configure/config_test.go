@@ -122,9 +122,11 @@ func TestConfig_PrepareNotification(t *testing.T) {
 		"all cases for config encountered": {
 			opt: Options{
 				General: General{
-					Executor:       "slurm",
-					CustomBuildDir: true,
-					RetainLogs:     true,
+					Executor:        "slurm",
+					CustomBuildDir:  true,
+					RetainLogs:      true,
+					StaticMinDays:   7,
+					StaticBuildsDir: true,
 				},
 				Auth: Auth{
 					RunAs: RunAs{
@@ -137,6 +139,7 @@ func TestConfig_PrepareNotification(t *testing.T) {
 Custom builds directory enabled (set with CUSTOM_CI_BUILDS_DIR variable)
 Job and scheduler logs retained automatically (/data/dir/user/scripts)
 RunAs service account process enabled (propose with EXAMPLE_RUN_AS variable)
+Static builds directory in use, all jobs results kept. Please be aware of large disk space requirements when using this runner (minimum days: 7)
 `,
 		},
 	}
@@ -154,12 +157,13 @@ RunAs service account process enabled (propose with EXAMPLE_RUN_AS variable)
 func init() {
 	fullOptions = Options{
 		General: General{
-			Name:        "Complete config",
-			Executor:    "batch",
-			RetainLogs:  true,
-			DataDir:     "/ecp",
-			KillTimeout: "30s",
-			TLSCAFile:   "/some/file.crt",
+			Name:          "Complete config",
+			Executor:      "batch",
+			RetainLogs:    true,
+			DataDir:       "/ecp",
+			KillTimeout:   "30s",
+			TLSCAFile:     "/some/file.crt",
+			StaticMinDays: defStaticMinDays,
 		},
 		Auth: Auth{
 			Downscope:          "setuid",

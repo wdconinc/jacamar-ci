@@ -1,0 +1,5 @@
+[general]
+executor = "shell"
+data_dir = "/var/tmp"
+static_builds_dir = true
+static_min_days = -1

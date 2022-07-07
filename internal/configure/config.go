@@ -52,8 +52,7 @@ func (c Config) PrepareState(scope bool) (string, error) {
 }
 
 // PrepareNotification generates and returns a valid message with key aspects of the
-// configuration safe to convey to the user. Requires identified ScriptDir to construct
-// select message details.
+// configuration safe to convey to the user.
 func (c Config) PrepareNotification(scriptDir string) string {
 	var sb strings.Builder
 
@@ -71,6 +70,14 @@ func (c Config) PrepareNotification(scriptDir string) string {
 		sb.WriteString("RunAs service account process enabled (propose with ")
 		sb.WriteString(c.opt.Auth.RunAs.RunAsVariable)
 		sb.WriteString(" variable)\n")
+	}
+	if c.opt.General.StaticBuildsDir {
+		sb.WriteString("Static builds directory in use, all jobs results kept. ")
+		sb.WriteString("Please be aware of large disk space requirements when using this runner")
+		if c.opt.General.StaticMinDays != 0 {
+			sb.WriteString(fmt.Sprintf(" (minimum days: %d)", c.opt.General.StaticMinDays))
+		}
+		sb.WriteString("\n")
 	}
 
 	return sb.String()
@@ -123,7 +130,8 @@ func defaults() Options {
 			NFSTimeout: defNFSTimeout,
 		},
 		General: General{
-			KillTimeout: defKillTimeout,
+			KillTimeout:   defKillTimeout,
+			StaticMinDays: defStaticMinDays,
 		},
 	}
 }

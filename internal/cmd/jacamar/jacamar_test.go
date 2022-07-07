@@ -2,6 +2,7 @@ package jacamar
 
 import (
 	"context"
+	"io/ioutil"
 	"os"
 	"os/exec"
 	"os/user"
@@ -11,13 +12,14 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
@@ -392,6 +394,111 @@ func TestStart(t *testing.T) {
 
 			if tt.assertGeneric != nil {
 				tt.assertGeneric(t)
+			}
+		})
+	}
+}
+
+func Test_cleanupExec(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	sysExit = func() {}
+
+	tests := map[string]struct {
+		ae            *executors.AbstractExecutor
+		c             arguments.ConcreteArgs
+		prepareDirs   func(*testing.T, *executors.AbstractExecutor)
+		assertAbsExec func(*testing.T, *executors.AbstractExecutor)
+	}{
+		"standard cleanup directories": {
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{},
+			},
+			ae: &executors.AbstractExecutor{
+				Cfg: func() configure.Configurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().General().Return(configure.General{}).AnyTimes()
+					return m
+				}(),
+				Env: envparser.ExecutorEnv{
+					StatefulEnv: envparser.StatefulEnv{
+						BaseDir:   t.TempDir() + "/standard",
+						BuildsDir: t.TempDir() + "/standard/builds",
+						CacheDir:  t.TempDir() + "/standard/cache",
+						ScriptDir: t.TempDir() + "/standard/script",
+					},
+				},
+			},
+			prepareDirs: func(t *testing.T, ae *executors.AbstractExecutor) {
+				_ = usertools.CreateDirectories(ae.Env.StatefulEnv)
+			},
+		},
+		"invalid cleanup directories": {
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{},
+			},
+			ae: &executors.AbstractExecutor{
+				Cfg: func() configure.Configurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().General().Return(configure.General{}).AnyTimes()
+					return m
+				}(),
+				Env: envparser.ExecutorEnv{
+					StatefulEnv: envparser.StatefulEnv{
+						BaseDir: t.TempDir(),
+					},
+				},
+				Msg: func() logging.Messenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Stderr(gomock.Any(), gomock.Any())
+					return m
+				}(),
+			},
+		},
+		"static builds cleanup directories": {
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{},
+			},
+			ae: &executors.AbstractExecutor{
+				Cfg: func() configure.Configurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().General().Return(configure.General{
+						StaticBuildsDir: true,
+						StaticMinDays:   -1,
+					}).AnyTimes()
+					return m
+				}(),
+				Env: envparser.ExecutorEnv{
+					StatefulEnv: envparser.StatefulEnv{
+						BaseDir:   t.TempDir() + "/builds",
+						BuildsDir: t.TempDir() + "/builds/static",
+						CacheDir:  t.TempDir() + "/builds/cache",
+						ScriptDir: t.TempDir() + "/builds/script",
+					},
+				},
+			},
+			prepareDirs: func(t *testing.T, ae *executors.AbstractExecutor) {
+				_ = usertools.CreateDirectories(ae.Env.StatefulEnv)
+				_ = os.Mkdir(ae.Env.StatefulEnv.BuildsDir+"/123", 0700)
+			},
+			assertAbsExec: func(t *testing.T, ae *executors.AbstractExecutor) {
+				_, err := ioutil.ReadDir(ae.Env.BuildsDir + "/1234")
+				assert.Error(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if tt.prepareDirs != nil {
+				tt.prepareDirs(t, tt.ae)
+			}
+
+			cleanupExec(tt.ae, tt.c)
+
+			if tt.assertAbsExec != nil {
+				tt.assertAbsExec(t, tt.ae)
 			}
 		})
 	}

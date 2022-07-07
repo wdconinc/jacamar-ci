@@ -534,6 +534,40 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				assert.EqualError(t, err, "unsupported configuration, root_dir_creation cannot be used with custom builds")
 			},
 		},
+		"DataDir defined for user's home,static": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:         "$HOME",
+					StaticBuildsDir: true,
+				},
+			},
+			req: envparser.RequiredEnv{
+				ConcurrentID: "0",
+				JobID:        "123",
+				RunnerShort:  "short",
+			},
+			claims:  testRedClaims,
+			mockMsg: noWarning,
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+				assert.Equal(
+					t, "/home/user/.jacamar-ci", u.BaseDir,
+					"UserContext - baseDir",
+				)
+				assert.Equal(
+					t, "/home/user/.jacamar-ci/static/00000123", u.BuildsDir,
+					"UserContext - buildsDir",
+				)
+				assert.Equal(
+					t, "/home/user/.jacamar-ci/cache", u.CacheDir,
+					"UserContext - cacheDir",
+				)
+				assert.Equal(
+					t, "/home/user/.jacamar-ci/scripts/short/000/group/project/123", u.ScriptDir,
+					"UserContext - scriptDir",
+				)
+			},
+		},
 	}
 
 	for name, tt := range tests {
