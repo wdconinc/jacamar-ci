@@ -11,6 +11,7 @@ RUN yum update -y \
         python3 \
         python3-pip \
         rpm-build \
+        rpm-sign \
         rpmlint \
         rpmdevtools \
         wget \
