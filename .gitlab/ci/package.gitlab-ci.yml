@@ -4,6 +4,7 @@
     paths:
       - rpms/
     expire_in: 1 day
+  dependencies: []
 
 centos7-std-x86_64:
   <<: *packages-jobs
