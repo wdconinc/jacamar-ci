@@ -5,9 +5,13 @@
 set -eo pipefail
 set +o noclobber
 
-echo "Run verification on runner version..."
+echo "Create local user account..."
 
-ls
+useradd -ms /bin/bash ${NIGHTLY_TEST_BOT_USER}
+mkdir /ecp
+chmod 777 /ecp
+
+echo "Run verification on runner version..."
 
 rpm --import /certs/runner-gitlab-runner-4C80FB51394521E9.pub.gpg
 rpm -K gitlab_runner.rpm
@@ -27,4 +31,4 @@ gitlab-runner --version
 echo "Starting runner..."
 echo "Press Ctrl+C to exit."
 
-gitlab-runner run
+gitlab-runner run &> /etc/gitlab-runner/runner.log
