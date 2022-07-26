@@ -9,6 +9,7 @@
   script:
     - make version
     - make build
+    - sha256sum binaries/*
   timeout: 5m
 
 binaries-x86_64:
