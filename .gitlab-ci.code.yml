@@ -92,6 +92,7 @@ workflow:
     paths:
       - test/pavilion/working_dir
     expire_in: 1 day
+    when: always
   retry: 1
 
 .test-stage:
@@ -155,3 +156,4 @@ runner-interactions:
     paths:
       - srv/runner.log
     when: always
+  retry: 1

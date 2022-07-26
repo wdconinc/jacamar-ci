@@ -91,6 +91,8 @@ seccomp-prep:
   inherits_from: _cfg-env
   summary: Prepare scripts and environment for future tests.
   run:
+    # Allow longer timeout to account for build requirements.
+    timeout: 90
     cmds:
       - 'go version'
       - 'cp /usr/bin/id {{id_root}}'
@@ -101,11 +103,11 @@ seccomp-prep:
       - 'chmod 755 {{io_test}}'
       - '{{io_test}}'
       # Build mkdir plugin.
-      - 'CGO_ENABLED=1 go build -trimpath -buildmode=plugin -o {{mkdir_plugin}} {{scripts}}/seccomp/mkdir.go'
+      - 'CGO_ENABLED=1 go build -x -trimpath -buildmode=plugin -o {{mkdir_plugin}} {{scripts}}/seccomp/mkdir.go'
       # Build panic plugin.
-      - 'CGO_ENABLED=1 go build -trimpath -buildmode=plugin -o {{panic_plugin}} {{scripts}}/seccomp/panic.go'
+      - 'CGO_ENABLED=1 go build -x -trimpath -buildmode=plugin -o {{panic_plugin}} {{scripts}}/seccomp/panic.go'
       # Build prctl test
-      - 'CGO_ENABLED=1 go build -trimpath -o {{prctl_tool}} {{scripts}}/seccomp/prctl.go'
+      - 'CGO_ENABLED=1 go build -x -trimpath -o {{prctl_tool}} {{scripts}}/seccomp/prctl.go'
       - 'chmod 755 {{prctl_tool}}'
 
 ###############################################################################
@@ -356,4 +358,3 @@ prctl-seccomp-disabled:
         action: store_true
   result_evaluate:
     result: 'output'
-
