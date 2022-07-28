@@ -6,6 +6,7 @@ cover.out
 cover.xml
 report.json
 test.out
+bom/
 strace-results/
 
 bin/

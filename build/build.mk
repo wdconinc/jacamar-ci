@@ -36,3 +36,8 @@ install: #B Install all applications locally at PREFIX.
 	install -d $(INSTALL_PREFIX)/bin
 	install -m 755 ${BUILDDIR}jacamar $(INSTALL_PREFIX)/bin
 	install -m 755 ${BUILDDIR}jacamar-auth $(INSTALL_PREFIX)/bin
+
+.PHONY: bom
+bom: #B General software bill of materials using CycloneDX format.
+	mkdir -p bom/
+	cyclonedx-gomod mod -json -licenses -output "bom/jacamar-ci_${VERSION}_${GOOS}_${GOARCH}.bom.json" .
