@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 func TestTrueEnvVar(t *testing.T) {
@@ -45,8 +44,9 @@ func TestTrueEnvVar(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
 
 			got := TrueEnvVar(envkeys.UserEnvPrefix + "TEST_TRUE_ENV_VAR")
 
@@ -76,8 +76,9 @@ func TestGitTrace(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
 
 			got := GitTrace()
 
@@ -157,8 +158,9 @@ func TestValidRunnerVersion(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
 
 			if got := ValidRunnerVersion(tt.major, tt.minor); got != tt.want {
 				t.Errorf("ValidRunnerVersion() = %v, want %v", got, tt.want)

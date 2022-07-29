@@ -8,24 +8,13 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/user"
+	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
-
-// SetEnv sets the OS environment variables.
-func SetEnv(m map[string]string) {
-	for key, value := range m {
-		_ = os.Setenv(key, value)
-	}
-}
-
-// UnsetEnv removes the OS environment variables.
-func UnsetEnv(m map[string]string) {
-	for key := range m {
-		_ = os.Unsetenv(key)
-	}
-}
 
 // WriteTmpFile creates a temporary file with the provided prefix
 // and the contents. Full file path returned if successful.
@@ -69,4 +58,19 @@ type ClosingBuffer struct {
 
 func (cb *ClosingBuffer) Close() error {
 	return nil
+}
+
+// LinuxSkip skips current test if not running on Linux.
+func LinuxSkip(t *testing.T) {
+	if !strings.HasPrefix(runtime.GOOS, "linux") {
+		t.Skip("tests only for root")
+	}
+}
+
+// LinuxRootSkip skips current test is user is not root or not on linux.
+func LinuxRootSkip(t *testing.T) {
+	usr, _ := user.Current()
+	if usr.Uid != "0" {
+		t.Skip("tests only for root")
+	}
 }
