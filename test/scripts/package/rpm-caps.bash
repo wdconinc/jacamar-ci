@@ -18,9 +18,9 @@ rpmbuild -bb "${CI_PROJECT_DIR}/${specfile}"  \
   --define "_topdir ${RPMBUILD_DIR}/rpmbuild" \
   --define "_version ${VERSION}" \
   --define "_user ${CAPABILITIES_USER}" \
-  --define "_opt_prefix /opt" \
+  --define "_opt_prefix ${RPMOPT_PREFIX}" \
   --define "debug_package %{nil}"
 
-cp -R ${RPMBUILD_DIR}/rpmbuild/RPMS/$(uname -m)/* \
-    ${CI_PROJECT_DIR}/rpms
-sha256sum ${CI_PROJECT_DIR}/rpms/*
+cp -R "${RPMBUILD_DIR}"/rpmbuild/RPMS/"$(uname -m)"/* \
+    "${CI_PROJECT_DIR}/rpms"
+sha256sum "${CI_PROJECT_DIR}"/rpms/*
