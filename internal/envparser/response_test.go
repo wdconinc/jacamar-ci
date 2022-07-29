@@ -90,8 +90,9 @@ func Test_responseFlow(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			tst.SetEnv(tt.targetEnv)
-			defer tst.UnsetEnv(tt.targetEnv)
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
 
 			resp, err := responseFlow(*tt.req, tt.c, tt.opt)
 
