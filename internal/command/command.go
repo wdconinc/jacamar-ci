@@ -137,8 +137,14 @@ func (a *AbstractCommander) RunCmd(cmd *exec.Cmd, sig Signaler) (err error) {
 	cmdErr := make(chan error, 1)
 	defer close(cmdErr)
 
-	a.sysLog.Debug(fmt.Sprintf("command (%s) executed with PID: %d", cmd.Path, cmd.Process.Pid))
-	go a.MonitorTermination(cmd, cmdErr, sig)
+	if !a.TermCaptured {
+		a.sysLog.Debug(fmt.Sprintf(
+			"command (%s) executed with PID: %d",
+			cmd.Path,
+			cmd.Process.Pid,
+		))
+		go a.MonitorTermination(cmd, cmdErr, sig)
+	}
 
 	err = cmd.Wait()
 	cmdErr <- err

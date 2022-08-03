@@ -33,6 +33,7 @@ series:
       - slurm.run-nfs-timeout-stdout
       - slurm.run-sigterm
       - slurm.run-context-timeout
+      - slurm.run-sigterm-logging
 
 ordered: True
 simultaneous: 2

@@ -3,10 +3,11 @@ package pbs
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-
+	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
@@ -160,4 +161,32 @@ func Test_executor_exitStatus(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_executor_completed(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	t.Run("functional workflow", func(t *testing.T) {
+		e := &executor{
+			absExec: &executors.AbstractExecutor{
+				Runner: func() runmechanisms.Runner {
+					m := mock_runmechanisms.NewMockRunner(ctrl)
+					m.EXPECT().ReturnOutput(gomock.Any()).Return("", errors.New("no job found")).After(
+						m.EXPECT().ReturnOutput(gomock.Any()).Return("", nil),
+					)
+					return m
+				}(),
+			},
+			mng: func() batch.Manager {
+				m := mock_batch.NewMockManager(ctrl)
+				m.EXPECT().StateCmd().Return("qstat").AnyTimes()
+				return m
+			}(),
+			sleepTime: 5 * time.Second,
+			jobID:     "2000.hostname",
+		}
+
+		e.completed()
+	})
 }

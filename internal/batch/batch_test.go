@@ -2,14 +2,17 @@ package batch
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
 type batchTests struct {
@@ -275,32 +278,42 @@ func TestJob_NFSTimeout(t *testing.T) {
 }
 
 func TestJob_MonitorTermination(t *testing.T) {
-	jobDone := make(chan struct{})
-	defer close(jobDone)
-
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	ctx := context.Background()
 	ctx, cancel := context.WithCancel(ctx)
 
+	run := mock_runmechanisms.NewMockRunner(ctrl)
+	run.EXPECT().RequestContext().Return(ctx).AnyTimes()
+	run.EXPECT().ReturnOutput("cancel 101").Return("output", errors.New("error message"))
+
 	t.Run("routine closed after job is completed", func(t *testing.T) {
-		j := Job{}
+		jobDone := make(chan struct{})
+
+		j := Job{
+			stopCmd: "cancel",
+		}
 		go func() {
 			time.Sleep(100 * time.Millisecond)
 			jobDone <- struct{}{}
 		}()
-		j.MonitorTermination(ctx, jobDone, "1")
+		j.MonitorTermination(run, jobDone, "1", t.TempDir())
 	})
+
 	t.Run("job canceled and error encountered", func(t *testing.T) {
+		jobDone := make(chan struct{})
+		defer close(jobDone)
+
 		j := Job{
 			stopCmd: "cancel",
 		}
 		go func() {
 			time.Sleep(100 * time.Millisecond)
 			cancel()
+			time.Sleep(2 * time.Second)
 		}()
-		j.MonitorTermination(ctx, jobDone, "101")
+		j.MonitorTermination(run, jobDone, "101", t.TempDir())
 	})
 }
 
