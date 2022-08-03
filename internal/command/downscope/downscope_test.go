@@ -185,6 +185,22 @@ func Test_shell_ReturnOutput(t *testing.T) {
 				assert.Contains(t, s, "TEST")
 			},
 		},
+		"output limited": {
+			s: bash,
+			script: func() string {
+				b := make([]byte, byteLimit*4)
+				for i := range b {
+					b[i] = "a"[0]
+				}
+				return "echo " + string(b)
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, byteLimit, len(s))
+			},
+		},
 	}
 
 	for name, tt := range tests {
