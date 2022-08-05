@@ -15,6 +15,7 @@ series:
       - jacamar.config-shell-home
       - jacamar.config-custom-dir
       - jacamar.config-none-downscope
+      - jacamar.config-static-builds
 
   jacamar-prepare-exec:
     depends_on: ['jacamar-config-exec']
@@ -27,6 +28,7 @@ series:
       - jacamar.prepare-valid-symlink
       - jacamar.prepare-invalid-symlink
       - jacamar.prepare-symlink-permissions
+      - jacamar.prepare-keep-static
 
   jacamar-run-exec:
     depends_on: ['jacamar-prepare-exec']
@@ -47,6 +49,7 @@ series:
       - jacamar.cleanup-missing-directories
       - jacamar.cleanup-verify-script
       - jacamar.cleanup-credentials-removed
+      - jacamar.cleanup-static-files
 
   jacamar-signal:
     depends_on: ['jacamar-cleanup-exec']
