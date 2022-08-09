@@ -57,7 +57,7 @@ exit 0
 	jobMng := mock_batch.NewMockManager(ctrl)
 	jobMng.EXPECT().BatchCmd(gomock.Any()).Return("sbatch")
 	jobMng.EXPECT().UserArgs().Return("args")
-	jobMng.EXPECT().MonitorTermination(nil, gomock.Any(), "--name=ci-test_job").Return()
+	jobMng.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), "--name=ci-test_job", gomock.Any()).Return()
 	jobMng.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
 	jobMng.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).Return()
 
@@ -398,7 +398,7 @@ func Test_executor_monitorJob(t *testing.T) {
 
 	taiError := mock_batch.NewMockManager(ctrl)
 	taiError.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(errors.New("tail error"))
-	taiError.EXPECT().MonitorTermination(nil, nil, "--name=").Return()
+	taiError.EXPECT().MonitorTermination(gomock.Any(), nil, "--name=", gomock.Any()).Return()
 	taiError.EXPECT().NFSTimeout(gomock.Eq("5s"), gomock.Any())
 	taiError.EXPECT().StopCmd().Return("scancel")
 

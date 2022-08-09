@@ -1,17 +1,17 @@
 package batch
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"os"
 	"strings"
 	"time"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 )
 
 const (
@@ -42,7 +42,7 @@ type Manager interface {
 	TailFiles([]string, chan struct{}, time.Duration, logging.Messenger) error
 	// MonitorTermination checks the job context until either closed a empty struct
 	// signals completion. If context is done, scheduler job is canceled.
-	MonitorTermination(context.Context, chan struct{}, string)
+	MonitorTermination(runmechanisms.Runner, chan struct{}, string, string)
 }
 
 // Settings represents generic details that can apply to all job's that are planned
@@ -110,16 +110,46 @@ func (j Job) NFSTimeout(duration string, msg logging.Messenger) {
 }
 
 func (j Job) MonitorTermination(
-	ctx context.Context,
+	runner runmechanisms.Runner,
 	jobsDone chan struct{},
-	stopArg string,
+	stopArg, scriptDir string,
 ) {
+	ctx := runner.RequestContext()
+
 	select {
 	case <-jobsDone:
 		return
 	case <-ctx.Done():
-		// If SIGTERM has been captured output to the server has already been halted.
-		command.NoOutputCmd(j.stopCmd, stopArg)
+		/* #nosec */
+		// file only created in userspace
+		f, fileErr := os.OpenFile(
+			scriptDir+"/sigterm.log",
+			os.O_CREATE|os.O_RDWR|os.O_APPEND,
+			usertools.FilePermissions,
+		)
+
+		// If we are able to open a log file print debug information, cleanup phase
+		// will remove these details if configuration allows for it.
+		if fileErr == nil {
+			defer func() {
+				// Any error encountered should not be observed as the program
+				// is already beginning to shut down due to the signal encountered.
+				_ = f.Close()
+			}()
+
+			_, _ = f.WriteString(fmt.Sprintf(
+				"Signal captured, attempting to cancel job (%s %s)\n",
+				j.stopCmd,
+				stopArg,
+			))
+		}
+
+		out, err := runner.ReturnOutput(fmt.Sprintf("%s %s", j.stopCmd, stopArg))
+		if fileErr == nil {
+			_, _ = f.WriteString(fmt.Sprintf("command error: %v\n", err))
+			_, _ = f.WriteString(fmt.Sprintf("command output: %s\n", out))
+		}
+
 		return
 	}
 }

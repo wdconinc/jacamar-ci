@@ -38,7 +38,7 @@ func (e *executor) Run() error {
 }
 
 func (e *executor) runPBS() error {
-	// Pre-create output files to avoid issues with jobs stuck in queue.
+	// Pre-create output files to avoid potential issues with jobs stuck in queue.
 	batch.CreateFiles([]string{e.outFile}, e.absExec.Msg)
 
 	out, err := e.submitJob()
@@ -46,19 +46,19 @@ func (e *executor) runPBS() error {
 		return fmt.Errorf("job submission failed: %s", out)
 	}
 	e.jobID = out
+	e.absExec.Msg.Notify("Submitted batch job %s", out)
 
+	return e.monitorJob()
+}
+
+func (e *executor) monitorJob() error {
 	var wg sync.WaitGroup
-	wg.Add(3)
+	wg.Add(2)
 
-	jobDone := make(chan struct{}, 1)
-	defer close(jobDone)
-
-	stopMonitor := make(chan struct{}, 1)
-	defer close(stopMonitor)
-
+	jobDone := make(chan struct{})
 	go func() {
 		defer wg.Done()
-		e.mng.MonitorTermination(e.absExec.Runner.RequestContext(), stopMonitor, e.jobID)
+		e.mng.MonitorTermination(e.absExec.Runner, jobDone, e.jobID, e.absExec.Env.StatefulEnv.ScriptDir)
 	}()
 
 	go func() {
@@ -66,14 +66,9 @@ func (e *executor) runPBS() error {
 		e.watchOutput(jobDone)
 	}()
 
-	go func() {
-		defer wg.Done()
-		e.completed()
+	e.completed()
 
-		jobDone <- struct{}{}
-		stopMonitor <- struct{}{}
-	}()
-
+	close(jobDone)
 	wg.Wait()
 
 	// Wait for configured NFS timeout window.

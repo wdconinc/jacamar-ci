@@ -283,7 +283,7 @@ func Test_executor_runCobalt(t *testing.T) {
 	anyBatch.EXPECT().UserArgs().Return("--args").AnyTimes()
 	anyBatch.EXPECT().StateCmd().Return("qstat").AnyTimes()
 	anyBatch.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).AnyTimes()
-	anyBatch.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Any()).AnyTimes()
+	anyBatch.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).AnyTimes()
 
 	tailErrMng := anyBatch
 	tailErrMng.EXPECT().TailFiles(

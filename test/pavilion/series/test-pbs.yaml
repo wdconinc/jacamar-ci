@@ -19,6 +19,9 @@ series:
       - pbs.run-default-invalid-submission
       - pbs.run-single-node
       - pbs.run-failing-job
+      - pbs.run-sigterm
+      - pbs.run-sigterm-logging
+      - pbs.run-sigterm-profile
 
 ordered: True
 simultaneous: 2

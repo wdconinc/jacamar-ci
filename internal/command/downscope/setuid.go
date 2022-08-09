@@ -53,6 +53,9 @@ func (s *shell) targetValidUser(usrCtx authuser.UserContext) {
 
 func (f Factory) createSetuidSignals(baseCmd *exec.Cmd) command.Signaler {
 	if signalsAllowed() {
+		// Clearly log cases where standard signals may be used.
+		f.SysLog.Info("system signals allowed")
+
 		return command.SystemSignals{
 			OptionalLog: f.SysLog,
 		}
@@ -98,7 +101,7 @@ func (sys *setuidSignals) execSignal(signal, pid string) error {
 		},
 	})
 	modifySetuid(cmd, name, args)
-	sys.sysLog.Debugf("prepared setuid signal cmd: %v", cmd)
+	sys.sysLog.Debug("prepared setuid signal cmd: ", strings.Join(cmd.Args, " "))
 
 	return runSuppressOutput(cmd)
 }
