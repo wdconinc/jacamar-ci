@@ -27,7 +27,9 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 
 	cfg := mockGenConfig(
 		ctrl,
-		configure.Auth{},
+		configure.Auth{
+			JacamarPath: "/bin",
+		},
 		configure.General{
 			Shell:       "/bin/bash",
 			KillTimeout: "5s",
@@ -38,6 +40,7 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 		ctrl,
 		configure.Auth{
 			DownscopeCmdDir: "/var/tmp",
+			JacamarPath:     "/bin",
 		},
 		configure.General{
 			Shell:       "/bin/bash",
@@ -52,9 +55,9 @@ func TestFactory_CreateSetuidShell(t *testing.T) {
 			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
-				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", s.cmd.Path)
+				assert.Equal(t, "/bin/jacamar", s.cmd.Path)
 				assert.Equal(t, uint32(1001), s.cmd.SysProcAttr.Credential.Uid)
-				assert.Equal(t, s.cmd.Dir, command.DefaultJacamarBin)
+				assert.Equal(t, "/bin", s.cmd.Dir)
 			},
 		},
 		"SigtermReceived functions correctly against defaults": {
@@ -197,20 +200,24 @@ func Test_setuidSignals(t *testing.T) {
 		sys := &setuidSignals{
 			baseCmd: baseCmd,
 			sysLog:  testSysLog,
-			auth:    configure.Auth{},
+			auth: configure.Auth{
+				JacamarPath: "/bin",
+			},
 		}
 
 		err := sys.SIGTERM(999999)
-		assert.EqualError(t, err, "fork/exec /opt/jacamar/bin/jacamar: no such file or directory")
+		assert.EqualError(t, err, "fork/exec /bin/jacamar: no such file or directory")
 	})
 	t.Run("run SIGKILL, capture error", func(t *testing.T) {
 		sys := &setuidSignals{
 			baseCmd: baseCmd,
 			sysLog:  testSysLog,
-			auth:    configure.Auth{},
+			auth: configure.Auth{
+				JacamarPath: "/bin",
+			},
 		}
 
 		err := sys.SIGKILL(999999)
-		assert.EqualError(t, err, "fork/exec /opt/jacamar/bin/jacamar: no such file or directory")
+		assert.EqualError(t, err, "fork/exec /bin/jacamar: no such file or directory")
 	})
 }

@@ -190,7 +190,8 @@ func TestJacamarCmd(t *testing.T) {
 					Stage:  "step_script",
 				},
 			},
-			name: "/opt/jacamar/bin/jacamar",
+			// Defaults back executable location which will be a temporary location.
+			name: "/jacamar",
 			args: []string{"--no-auth", "run", "env-script", "step_script"},
 		},
 		"jacamar path defined, cleanup": {
@@ -205,7 +206,7 @@ func TestJacamarCmd(t *testing.T) {
 			name: "/bin/jacamar",
 			args: []string{"--no-auth", "cleanup", "--configuration", "/dir/config.toml"},
 		},
-		"jacamar found on path, prepare": {
+		"jacamar on path, prepare": {
 			mockPath: func() {
 				_ = os.Mkdir(tmpPath+"/bin", 0700)
 				file, _ := os.Create(tmpPath + "/bin/jacamar")
@@ -216,7 +217,7 @@ func TestJacamarCmd(t *testing.T) {
 			c: arguments.ConcreteArgs{
 				Prepare: &arguments.PrepareCmd{},
 			},
-			name: tmpPath + "/bin/jacamar",
+			name: "/jacamar",
 			args: []string{"--no-auth", "prepare"},
 		},
 		"binary defined, cleanup": {
@@ -269,9 +270,8 @@ func TestJacamarCmd(t *testing.T) {
 
 			got, got1 := JacamarCmd(tt.auth, tt.c)
 
-			if got != tt.name {
-				t.Errorf("JacamarCmd() name = %v, want %v", got, tt.name)
-			}
+			assert.Contains(t, got, tt.name)
+
 			if !reflect.DeepEqual(got1, tt.args) {
 				t.Errorf("JacamarCmd() args = %v, want %v", got1, tt.args)
 			}
