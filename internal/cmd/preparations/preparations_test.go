@@ -429,7 +429,8 @@ func Test_NewCommander(t *testing.T) {
 	none := mock_configure.NewMockConfigurer(ctrl)
 	none.EXPECT().Auth().Return(
 		configure.Auth{
-			Downscope: "none",
+			Downscope:   "none",
+			JacamarPath: "/opt/jacamar/bin/jacamar",
 		},
 	).AnyTimes()
 	none.EXPECT().General().Return(configure.General{
@@ -469,7 +470,8 @@ func Test_NewCommander(t *testing.T) {
 	setuid := mock_configure.NewMockConfigurer(ctrl)
 	setuid.EXPECT().Auth().Return(
 		configure.Auth{
-			Downscope: "setuid",
+			Downscope:   "setuid",
+			JacamarPath: "/bin",
 		},
 	).AnyTimes()
 	setuid.EXPECT().General().Return(configure.General{
@@ -582,7 +584,7 @@ func Test_NewCommander(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertCommander: func(t *testing.T, cmd command.Commander) {
-				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", cmd.CopiedCmd().Path)
+				assert.Equal(t, "/bin/jacamar", cmd.CopiedCmd().Path)
 			},
 		},
 		"active terminal, setuid run mechanism": {
