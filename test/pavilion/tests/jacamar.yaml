@@ -152,8 +152,11 @@ config-custom-dir:
       builds_dir:
         regex: '"builds_dir":"/custom/builds/dir/user/builds/token123/000"'
         action: store_true
+      timeout:
+        regex: '"JACAMAR_CI_RUNNER_TIMEOUT":"2h0m0s"'
+        action: store_true
   result_evaluate:
-    result: 'builds_dir'
+    result: 'builds_dir and timeout'
 
 config-none-downscope:
   inherits_from: _cfg-env
@@ -166,8 +169,11 @@ config-none-downscope:
       username:
         regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
         action: store_true
+      timeout:
+        regex: '"JACAMAR_CI_RUNNER_TIMEOUT":"2h0m0s"'
+        action: store_true
   result_evaluate:
-    result: 'username'
+    result: 'username and timeout'
 
 config-static-builds:
   inherits_from: _cfg-env

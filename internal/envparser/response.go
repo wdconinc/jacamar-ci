@@ -47,11 +47,14 @@ type RunnerInfo struct {
 	Timeout int `json:"timeout"`
 }
 
-func responseFlow(req RequiredEnv, c arguments.ConcreteArgs, opts configure.Options) (JobResponse, error) {
-	if (c.Config == nil && c.Cleanup == nil) || c.NoAuth {
-		// Skip, either file no longer required or we in a no-auth mode. There is currently
-		// no identified use for this information outside of config_exec's authorization flow or
-		// re-validation during cleanup (accounting for a failed config).
+func responseFlow(
+	req RequiredEnv,
+	c arguments.ConcreteArgs,
+	opts configure.Options,
+) (JobResponse, error) {
+	if c.Config == nil && (c.Cleanup == nil || c.NoAuth) {
+		// There is currently no identified use for this information outside of config_exec's
+		// authorization flow or re-validation during cleanup (accounting for a failed config).
 		return JobResponse{}, nil
 	}
 
