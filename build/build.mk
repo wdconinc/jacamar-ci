@@ -40,4 +40,4 @@ install: #B Install all applications locally at PREFIX.
 .PHONY: bom
 bom: #B General software bill of materials using CycloneDX format.
 	mkdir -p bom/
-	cyclonedx-gomod mod -json -licenses -output "bom/jacamar-ci_${VERSION}_${GOOS}_${GOARCH}.bom.json" .
+	cyclonedx-gomod mod -json -output "bom/jacamar-ci_${VERSION}_${GOOS}_${GOARCH}.bom.json" .
