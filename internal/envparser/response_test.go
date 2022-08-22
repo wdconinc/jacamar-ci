@@ -14,6 +14,14 @@ import (
 
 func Test_responseFlow(t *testing.T) {
 	respFile := filepath.Clean("../../test/testdata/valid_job_response.json")
+	reqResp := &RequiredEnv{
+		ConcurrentID: validConcurrentID,
+		JobID:        validJobID,
+		JobToken:     validJobToken,
+		RunnerShort:  validRunnerShort,
+		ServerURL:    validServerURL,
+		CIJobJWT:     validJWT,
+	}
 
 	tests := map[string]envTests{
 		"skip no-auth": {
@@ -58,14 +66,7 @@ func Test_responseFlow(t *testing.T) {
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{},
 			},
-			req: &RequiredEnv{
-				ConcurrentID: validConcurrentID,
-				JobID:        validJobID,
-				JobToken:     validJobToken,
-				RunnerShort:  validRunnerShort,
-				ServerURL:    validServerURL,
-				CIJobJWT:     validJWT,
-			},
+			req:         reqResp,
 			assertError: tst.AssertNoError,
 		},
 		"invalid jobID encountered": {
@@ -86,6 +87,35 @@ func Test_responseFlow(t *testing.T) {
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "invalid JobID detected, do not attempt to influence CI_JOB_ID")
 			},
+		},
+		"cleanup_exex acceptable required environment identified": {
+			targetEnv: map[string]string{
+				envkeys.JobResponse: respFile,
+			},
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{},
+			},
+			req:         reqResp,
+			assertError: tst.AssertNoError,
+		},
+		"no-auth acceptable required environment identified": {
+			targetEnv: map[string]string{
+				envkeys.JobResponse: respFile,
+			},
+			c: arguments.ConcreteArgs{
+				NoAuth: true,
+				Config: &arguments.ConfigCmd{},
+			},
+			req:         reqResp,
+			assertError: tst.AssertNoError,
+		},
+		"no-auth cleanup skip": {
+			c: arguments.ConcreteArgs{
+				NoAuth:  true,
+				Cleanup: &arguments.CleanupCmd{},
+			},
+			req:         &RequiredEnv{},
+			assertError: tst.AssertNoError,
 		},
 	}
 	for name, tt := range tests {

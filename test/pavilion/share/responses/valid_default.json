@@ -21,7 +21,7 @@
     "depth": 50
   },
   "runner_info": {
-    "timeout": 3600
+    "timeout": 7200
   },
   "variables": [
     {
