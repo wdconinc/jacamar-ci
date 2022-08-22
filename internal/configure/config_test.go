@@ -161,7 +161,7 @@ func init() {
 			Executor:      "batch",
 			RetainLogs:    true,
 			DataDir:       "/ecp",
-			KillTimeout:   "30s",
+			KillTimeout:   "120s",
 			TLSCAFile:     "/some/file.crt",
 			StaticMinDays: defStaticMinDays,
 		},
