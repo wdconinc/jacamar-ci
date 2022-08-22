@@ -8,7 +8,7 @@ const (
 	EnvVariable      = "JACAMAR_CI_CONFIG_STR"
 	defMaxEnvChars   = 10000
 	defNFSTimeout    = "30s"
-	defKillTimeout   = "30s"
+	defKillTimeout   = "120s"
 	defLogLevel      = "debug"
 	defLogLocation   = "syslog"
 	defJWTExpDelay   = "15m"
