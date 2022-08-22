@@ -148,6 +148,7 @@ dn/RsYEONbwQSjIfMPkvxF+8HQ==
             "user_login": "user",
             "user_id": "789",
             "user_email": "user@example.com",
+            "jti": "jwtid1",
             "exp": 4102491661,
             "nbf": 1609462861,
         }
