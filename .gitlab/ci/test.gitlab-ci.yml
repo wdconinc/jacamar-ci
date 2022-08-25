@@ -37,4 +37,6 @@ gotest:
     - gocover-cobertura < cover.out > cover.xml
   artifacts:
     reports:
-      cobertura: cover.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: cover.xml

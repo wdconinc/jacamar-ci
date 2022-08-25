@@ -4,11 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/ioutil"
 	"os"
 	"strings"
+	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/cobalt"
@@ -26,8 +30,8 @@ var (
 	sysExit, buildExit, exitZero func()
 )
 
-// Start initializes the jacamar-ci application process, requires valid command arguments and
-// custom executor provided environmental variables to be present.
+// Start initializes the 'jacamar' application process, requires valid command arguments and
+// custom executor provided context to be present.
 func Start(c arguments.ConcreteArgs) {
 	ctx := context.Background()
 	msg := logging.NewMessenger()
@@ -39,97 +43,46 @@ func Start(c arguments.ConcreteArgs) {
 		usertools.ManageSignal(msg, *c.Signal, sysExit, exitZero)
 		return
 	case c.Cleanup != nil:
-		sysExit = func() { os.Exit(0) }
+		sysExit = exitZero
 	}
 
-	ae := establishAbstract(ctx, c, msg)
-
-	switch {
-	case c.Config != nil:
-		preparations.ConfigExec(ae, c, sysExit)
-	case c.Prepare != nil:
-		prepareExec(ae, c)
-	case c.Run != nil:
-		exec, err := NewExecutor(ae)
-		if err != nil {
-			preparations.StdError(c, err.Error(), msg, sysExit)
-		}
-
-		ae.Runner.CommandDir(ae.Auth.CIUser().ScriptDir)
-		runExec(ae, exec, c)
-	case c.Cleanup != nil:
-		cleanupExec(ae, c)
-	default:
-		preparations.StdError(c, "Invalid subcommand - See $ jacamar --help", ae.Msg, sysExit)
-	}
+	prep, auth := establishAbstract(ctx, c, msg)
+	mngExec(auth, prep)
 }
 
 func establishAbstract(
 	ctx context.Context,
 	c arguments.ConcreteArgs,
 	msg logging.Messenger,
-) (ae *executors.AbstractExecutor) {
-	ae, err := preparations.JobContext(c, sysExit)
+) (prep preparations.Factory, auth authuser.Authorized) {
+	ae, syslog, err := preparations.JobContext(c, sysExit)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
-		return nil
+		return
 	}
-
 	ae.Msg = msg
 
-	err = preparations.NewAuthorizedUser(ae, c)
+	prep.AbsExec = ae
+	prep.Args = c
+	prep.SysLog = syslog
+
+	auth, err = prep.NewAuthorizedUser()
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
-		return nil
+		return
 	}
 
-	cmdr, err := preparations.NewCommander(ae, ctx, c)
+	cmdr, err := prep.NewCommander(ctx, auth)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
-		return nil
+		return
 	}
-	ae.Runner = basic.NewMechanism(cmdr, ae.Auth)
+	ae.Runner = basic.NewMechanism(cmdr, auth)
 
-	return ae
+	return
 }
 
-func prepareExec(
-	ae *executors.AbstractExecutor,
-	c arguments.ConcreteArgs,
-) {
-	jobMessage := ae.Cfg.General().JobMessage
-	if jobMessage != "" {
-		ae.Msg.Notify(jobMessage)
-	}
-
-	if err := ae.Prepare(); err != nil {
-		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
-	}
-}
-
-func runExec(
-	ae *executors.AbstractExecutor,
-	exec executors.Executor,
-	c arguments.ConcreteArgs,
-) {
-	if err := ae.Run(exec); err != nil {
-		preparations.StdError(c, err.Error(), ae.Msg, buildExit)
-	}
-}
-
-func cleanupExec(
-	ae *executors.AbstractExecutor,
-	c arguments.ConcreteArgs,
-) {
-	if err := usertools.PreCleanupVerification(ae.Auth); err != nil {
-		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
-	}
-
-	ae.Cleanup()
-}
-
-// NewExecutor generates and returns a valid interface for job level CI execution.
-func NewExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
+func newExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
 	tar := (ae.Cfg.General()).Executor
 	switch strings.TrimSpace(strings.ToLower(tar)) {
 	case "shell":
@@ -147,6 +100,87 @@ func NewExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
 	}
 }
 
+func mngExec(auth authuser.Authorized, prep preparations.Factory) {
+	switch {
+	case prep.Args.Config != nil:
+		prep.ConfigExec(auth, sysExit)
+	case prep.Args.Prepare != nil:
+		prepareExec(prep.AbsExec, prep.Args)
+	case prep.Args.Run != nil:
+		exec, err := newExecutor(prep.AbsExec)
+		if err != nil {
+			preparations.StdError(prep.Args, err.Error(), prep.AbsExec.Msg, sysExit)
+		}
+
+		prep.AbsExec.Runner.CommandDir(auth.CIUser().ScriptDir)
+		runExec(prep.AbsExec, auth, exec, prep.Args)
+	case prep.Args.Cleanup != nil:
+		cleanupExec(prep.AbsExec, prep.Args)
+	default:
+		preparations.StdError(
+			prep.Args,
+			"Invalid subcommand - See $ jacamar --help",
+			prep.AbsExec.Msg,
+			sysExit,
+		)
+	}
+}
+
+func prepareExec(ae *executors.AbstractExecutor, args arguments.ConcreteArgs) {
+	jobMessage := ae.Cfg.General().JobMessage
+	if jobMessage != "" {
+		ae.Msg.Notify(jobMessage)
+	}
+
+	if err := ae.Prepare(); err != nil {
+		preparations.StdError(args, err.Error(), ae.Msg, sysExit)
+	}
+}
+
+func runExec(
+	ae *executors.AbstractExecutor,
+	auth authuser.Authorized,
+	exec executors.Executor,
+	c arguments.ConcreteArgs,
+) {
+	if err := ae.Run(exec, auth); err != nil {
+		preparations.StdError(c, err.Error(), ae.Msg, buildExit)
+	}
+}
+
+func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
+	if err := usertools.PreCleanupVerification(ae.Env.StatefulEnv); err != nil {
+		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
+	}
+
+	ae.Cleanup()
+
+	staticDirCleanup(ae.Cfg.General(), ae.Env.StatefulEnv.BaseDir)
+}
+
+func staticDirCleanup(gen configure.General, baseDir string) {
+	if !gen.StaticBuildsDir || gen.StaticMinDays == 0 {
+		// Account for potential configurations or invalid state that would allow for us
+		// to skip the static directory cleanup process.
+		return
+	}
+
+	// As we've already verified the folder structure/permissions in an earlier
+	// step any error encountered here is unlikely but more important an indication
+	// that the files no longer exists and thus attempting to notify the user
+	// would be unnecessary.
+	folders, _ := ioutil.ReadDir(baseDir + "/static")
+
+	now := time.Now()
+	dur := time.Duration(gen.StaticMinDays*24) * time.Hour
+
+	for _, f := range folders {
+		if f.ModTime().Add(dur).Before(now) {
+			_ = os.RemoveAll(baseDir + "/static/" + f.Name())
+		}
+	}
+}
+
 func exitPanic(msg logging.Messenger) {
 	if r := recover(); r != nil {
 		msg.Error(fmt.Sprintf("Unexpected error encountered: %v", r))
@@ -157,6 +191,7 @@ func exitPanic(msg logging.Messenger) {
 func init() {
 	// Initialize exit status in order to facilitate potential failures at any stage.
 	sys, build := envparser.ExitCodes()
+
 	sysExit = func() { os.Exit(sys) }
 	buildExit = func() { os.Exit(build) }
 	exitZero = func() { os.Exit(0) }

@@ -2,16 +2,26 @@ package seccomp
 
 import (
 	"errors"
+	"io/ioutil"
 	"os/exec"
 	"syscall"
 	"testing"
 
 	libseccomp "github.com/seccomp/libseccomp-golang"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
+
+var sysLog *logrus.Entry
+
+func init() {
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog = logrus.NewEntry(ll)
+}
 
 // Successful creation and application of filters will remain part of integration testing
 // found in test/pavilion/tests/seccomp.yaml. Focus here should be on ensuring
@@ -65,7 +75,7 @@ func TestFactory_Establish(t *testing.T) {
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "could not resolve name to syscall: \"notASystemCall\"")
+				assert.EqualError(t, err, "could not resolve syscall name")
 			},
 		},
 		"block valid (unused) systemcall": {
@@ -89,8 +99,7 @@ func TestFactory_Establish(t *testing.T) {
 					Auth: configure.Auth{
 						Downscope: "none",
 						Seccomp: configure.Seccomp{
-							FFEnablePlugin: true,
-							FilterPlugin:   t.TempDir() + "/plugin.so",
+							FilterPlugin: t.TempDir() + "/plugin.so",
 						},
 					},
 				},
@@ -103,9 +112,10 @@ func TestFactory_Establish(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			f := Factory{
-				Stage: tt.fields.Stage,
-				Opt:   tt.fields.Opt,
-				Usr:   tt.fields.Usr,
+				Stage:  tt.fields.Stage,
+				Opt:    tt.fields.Opt,
+				Usr:    tt.fields.Usr,
+				SysLog: sysLog,
 			}
 			err := f.Establish()
 
@@ -127,6 +137,7 @@ func TestFactory_Establish(t *testing.T) {
 					},
 				},
 			},
+			SysLog: sysLog,
 		}
 
 		err := f.Establish()
@@ -139,7 +150,7 @@ func Test_config_enable(t *testing.T) {
 	t.Run("invalid default action", func(t *testing.T) {
 		err := config{
 			defaultAction: libseccomp.ActInvalid,
-		}.enable()
+		}.enable(sysLog)
 		assert.Error(t, err)
 	})
 }
@@ -180,7 +191,7 @@ func Test_config_applyRules(t *testing.T) {
 				rules: []rule{
 					rule{
 						callName: "setuid",
-						action:   blockAct,
+						action:   defaultBlockAct,
 						conditions: []condition{
 							condition{
 								compare: libseccomp.CompareInvalid,
@@ -202,11 +213,11 @@ func Test_config_applyRules(t *testing.T) {
 				rules: []rule{
 					rule{
 						callName: "mkdir",
-						action:   blockAct,
+						action:   defaultBlockAct,
 					},
 					rule{
 						callName: "ioctl",
-						action:   blockAct,
+						action:   defaultBlockAct,
 						conditions: []condition{
 							condition{
 								compare: libseccomp.CompareEqual,
@@ -371,6 +382,58 @@ func Test_config_applyPlugin(t *testing.T) {
 			if tt.assertPluginErr != nil {
 				tt.assertPluginErr(t, pluginErr)
 			}
+		})
+	}
+}
+
+func TestSetNoNewPrivs(t *testing.T) {
+	t.Run("run no_new_privs", func(t *testing.T) {
+		_ = SetNoNewPrivs()
+	})
+}
+
+func Test_config_loggingBit(t *testing.T) {
+	tests := map[string]struct {
+		c      config
+		filter *libseccomp.ScmpFilter
+	}{
+		"logging bit defined": {
+			c: config{},
+			filter: func() *libseccomp.ScmpFilter {
+				filter, err := libseccomp.NewFilter(libseccomp.ActKillThread)
+				if err == nil {
+					err = filter.SetLogBit(true)
+					assert.NoError(t, err, "SetLogBit prep")
+				}
+				return filter
+			}(),
+		},
+		"low API": {
+			c: config{
+				apiLevel: uint(1),
+			},
+			filter: func() *libseccomp.ScmpFilter {
+				filter, err := libseccomp.NewFilter(libseccomp.ActKillThread)
+				if err == nil {
+					err = filter.SetLogBit(false)
+					assert.NoError(t, err, "SetLogBit prep")
+				}
+				return filter
+			}(),
+		},
+		"minimum API, invalid filter": {
+			c: config{
+				apiLevel: uint(3),
+			},
+			filter: func() *libseccomp.ScmpFilter {
+				return &libseccomp.ScmpFilter{}
+			}(),
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			tt.c.loggingBit(tt.filter, sysLog)
 		})
 	}
 }

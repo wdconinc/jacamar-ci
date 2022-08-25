@@ -78,7 +78,7 @@ func (e *executor) submitJob() error {
 	e.jobID = jobID
 	fmt.Printf("Submitted batch job %s\n", e.jobID)
 
-	scriptDir := e.absExec.Auth.CIUser().ScriptDir
+	scriptDir := e.absExec.Env.StatefulEnv.ScriptDir
 	e.outLog = fmt.Sprintf("%s/%s.output", scriptDir, e.jobID)
 	e.errLog = fmt.Sprintf("%s/%s.error", scriptDir, e.jobID)
 	e.logFile = fmt.Sprintf("%s/%s.cobaltlog", scriptDir, e.jobID)
@@ -109,7 +109,7 @@ func (e *executor) monitorJob() error {
 
 	go func() {
 		defer wg.Done()
-		e.mng.MonitorTermination(e.absExec.Runner.RequestContext(), jobDone, e.jobID)
+		e.mng.MonitorTermination(e.absExec.Runner, jobDone, e.jobID, e.absExec.Env.StatefulEnv.ScriptDir)
 	}()
 
 	qstatCmd := fmt.Sprintf("%s %s", e.mng.StateCmd(), e.jobID)

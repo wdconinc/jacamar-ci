@@ -14,7 +14,6 @@ import (
 	"syscall"
 
 	"github.com/sirupsen/logrus"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
@@ -22,12 +21,18 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
 )
 
 var (
 	// signalsAllowed identify if traditional kill(2) signals can be used
 	// with setuid or if wrapper required.
 	signalsAllowed func() bool
+)
+
+const (
+	// byteLimit is the maximum capacity for any output captured.
+	byteLimit = 32
 )
 
 func init() {
@@ -67,19 +72,16 @@ func (s *shell) PipeOutput(stdin string) error {
 func (s *shell) ReturnOutput(stdin string) (string, error) {
 	cmd := s.CopiedCmd()
 
-	var b bytes.Buffer
-	cmd.Stdout = &b
-	cmd.Stderr = &b
+	b := newBuffer(byteLimit)
+	cmd.Stdout = b
+	cmd.Stderr = b
 	if stdin != "" {
 		s.prepStdin(stdin, cmd)
 	}
 
 	err := s.abs.RunCmd(cmd, s.sig)
 
-	var sb strings.Builder
-	sb.Write(b.Bytes())
-
-	return sb.String(), err
+	return b.String(), err
 }
 
 func (s *shell) CommandDir(dir string) {
@@ -188,4 +190,35 @@ func runSuppressOutput(cmd *exec.Cmd) (err error) {
 	}
 
 	return
+}
+
+// limitedBuffer implements an io.Writer interface while strict maximum capacity
+// on the bytes.Buffer. Any byte array attempting to write to a "full" buffer will
+// simply be ignored.
+type limitedBuffer struct {
+	buf *bytes.Buffer
+	cap int
+}
+
+func newBuffer(cap int) *limitedBuffer {
+	return &limitedBuffer{
+		buf: bytes.NewBuffer(make([]byte, 0, cap)),
+		cap: cap,
+	}
+}
+
+func (l *limitedBuffer) Write(p []byte) (int, error) {
+	if l.buf.Len() < l.cap {
+		if len(p) >= l.cap-l.buf.Len() {
+			l.buf.Write(p[0:l.cap])
+		} else {
+			l.buf.Write(p)
+		}
+	}
+
+	return len(p), nil
+}
+
+func (l *limitedBuffer) String() string {
+	return l.buf.String()
 }

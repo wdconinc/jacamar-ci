@@ -6,6 +6,7 @@ cover.out
 cover.xml
 report.json
 test.out
+bom/
 strace-results/
 
 bin/
@@ -28,3 +29,5 @@ test/spack/*/.spack-env/
 test/spack/*/spack.lock
 
 *debug.test
+
+srv/

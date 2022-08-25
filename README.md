@@ -4,11 +4,11 @@
 [![coverage report](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/coverage.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop)
 [![Go Report Card](https://goreportcard.com/badge/gitlab.com/ecp-ci/jacamar-ci)](https://goreportcard.com/report/gitlab.com/ecp-ci/jacamar-ci)
 
-Jacamar CI is the HPC focused CI/CD driver for GitLab’s
-[custom executor](https://docs.gitlab.com/runner/executors/custom.html).
+Jacamar CI is the HPC focused CI/CD driver using GitLab’s
+[custom executor](https://docs.gitlab.com/runner/executors/custom.html) model.
 The core goal of this project is to establish a maintainable, yet extensively configurable
-tool that will allow for the use of [GitLab’s](https://gitlab.com) robust testing model
-on unique test resources. Allowing code teams to integrate potentially existing
+tool that will allow for the use of [GitLab’s](https://gitlab.com) robust testing
+on unique resources. Allowing code teams to integrate potentially existing
 pipelines on powerful scientific development environments.
 
 ![Jacamar CI Logo](build/images/jacamar_ci_logo_md.png)
@@ -35,9 +35,9 @@ on installing the release RPM. If you wish to build from source you will need:
 * Bash
 * Git versions 2.9+
 * GitLab Runner 14.3+
-* Go versions 1.17.5+ (see [official instructions](https://golang.org/doc/install))
+* Go versions 1.18+ (see [official instructions](https://golang.org/doc/install))
 * libc
-* [libseccomp](https://github.com/seccomp/libseccomp)
+* [libseccomp](https://github.com/seccomp/libseccomp) 2.3.1+
 * Make
 
 ```Console

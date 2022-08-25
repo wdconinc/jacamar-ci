@@ -7,3 +7,4 @@ data_dir = "/ecp"
 downscope = "setuid"
 jacamar_path = "/usr/local/sbin"
 max_env_chars  = 5000
+dev_mode = true

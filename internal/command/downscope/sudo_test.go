@@ -27,7 +27,9 @@ func TestFactory_CreateSudo(t *testing.T) {
 		Shell:       "/bin/bash",
 		KillTimeout: "5s",
 	}).AnyTimes()
-	cfg.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
+	cfg.EXPECT().Auth().Return(configure.Auth{
+		JacamarPath: "/opt/jacamar/bin/jacamar",
+	}).AnyTimes()
 
 	f := Factory{
 		AbsCmdr:  command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
@@ -46,6 +48,6 @@ func TestFactory_CreateSudo(t *testing.T) {
 			"sudo", "-E", "-u", "user", "--",
 			command.DefaultJacamarBin + "/jacamar", "--no-auth", "prepare",
 		})
-		assert.Equal(t, s.cmd.Dir, command.DefaultJacamarBin)
+		assert.Equal(t, command.DefaultJacamarBin, s.cmd.Dir)
 	})
 }

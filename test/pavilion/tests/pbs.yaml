@@ -122,3 +122,102 @@ run-failing-job:
         action: store_true
   result_evaluate:
     result: 'jacamar_error and return_value == 1'
+
+run-sigterm:
+  inherits_from: _job-home-env
+  summary: Verify logging for captured SIGTERM.
+  variables:
+    jobscript: /tmp/sigtermlogsrun.bash
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 1001
+      JACAMAR_CI_SCRIPT_DIR: /home/pbsadmin/.jacamar-ci/scripts/group/project/1001
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: '"-l walltime=0:01:00"'
+    cmds:
+      - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
+      - "jacamar --no-auth prepare"
+      - "jacamar --no-auth run {{jobscript}} step_script &"
+      - "export SIGTERM_PID=$!"
+      - "sleep 2"
+      - "kill -s SIGTERM ${SIGTERM_PID}"
+      # Wait long enough for all output from the job to be picked up. Changes
+      # to file tailing may leave process open for additional time.
+      - "sleep 30"
+      - "ps -p $SIGTERM_PID > /dev/null && echo 'sigtermlogsrun process is still running'"
+      - 'cat /tmp/background-${CUSTOM_ENV_CI_JOB_ID} || echo "SUCCESS-BACKGROUND"'
+  result_parse:
+    regex:
+      ps:
+        regex: 'sigtermlogs process is still running'
+        action: store_false
+      output:
+        regex: 'SUCCESS-BACKGROUND'
+        action: store_true
+  result_evaluate:
+    result: 'ps and output'
+
+run-sigterm-logging:
+  inherits_from: _job-home-env
+  summary: Verify (user) log file for captured SIGTERM.
+  variables:
+    jobscript: /tmp/sigterm_logfile.bash
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 1002
+      JACAMAR_CI_SCRIPT_DIR: /home/pbsadmin/.jacamar-ci/scripts/group/project/1002
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: '"-l walltime=0:01:00"'
+    cmds:
+      - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
+      - "jacamar --no-auth prepare"
+      - "jacamar --no-auth run {{jobscript}} step_script &"
+      - "export SIGTERM_PID=$!"
+      - "sleep 2"
+      - "kill -s SIGTERM ${SIGTERM_PID}"
+      # Wait long enough for all output from the job to be picked up. Changes
+      # to file tailing may leave process open for additional time.
+      - "sleep 30"
+      - "cat ${JACAMAR_CI_SCRIPT_DIR}/sigterm.log"
+  result_parse:
+    regex:
+      output:
+        regex: 'Signal captured, attempting to cancel job'
+        action: store_true
+      error_msg:
+        regex: 'error\: <nil>'
+        action: store_true
+  result_evaluate:
+    result: 'output and error_msg'
+
+run-sigterm-profile:
+  inherits_from: _job-home-env
+  summary: Verify logging for captured SIGTERM provide user with new shell.
+  variables:
+    jobscript: /tmp/sigtermlogsrun.bash
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 1003
+      JACAMAR_CI_SCRIPT_DIR: /home/pbsadmin/.jacamar-ci/scripts/group/project/1003
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: '"-l walltime=0:01:00"'
+    cmds:
+      - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
+      - "jacamar --no-auth prepare"
+      - "jacamar --no-auth run {{jobscript}} step_script &"
+      - "export SIGTERM_PID=$!"
+      - "sleep 2"
+      - "echo 'echo \"HELLO PROFILE\"' >> /home/pbsadmin/.bash_profile"
+      - "cat  /home/pbsadmin/.bash_profile"
+      - "kill -s SIGTERM ${SIGTERM_PID}"
+      # Wait long enough for all output from the job to be picked up. Changes
+      # to file tailing may leave process open for additional time.
+      - "sleep 30"
+      - "ps -p $SIGTERM_PID > /dev/null && echo 'sigtermlogsrun process is still running'"
+  result_parse:
+    regex:
+      ps:
+        regex: 'sigtermlogs process is still running'
+        action: store_false
+      output:
+        regex: 'HELLO PROFILE'
+        action: store_true
+  result_evaluate:
+    result: 'ps and output'

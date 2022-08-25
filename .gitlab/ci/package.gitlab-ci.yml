@@ -3,7 +3,13 @@
     name: "$CI_JOB_NAME"
     paths:
       - rpms/
+      - bom/
     expire_in: 1 day
+  dependencies: []
+  after_script:
+    - go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@latest
+    - make bom
+    - sha256sum rpms/* bom/*
 
 centos7-std-x86_64:
   <<: *packages-jobs
@@ -22,6 +28,15 @@ centos7-caps-x86_64:
   script:
     - rpmlint ${CI_PROJECT_DIR}/build/package/rpm/runner-capabilities/jacamar-ci.spec
     - make release-caps
+
+centos7-bin-x86_64:
+  <<: *packages-jobs
+  extends:
+    - .package-stage
+    - .centos7-go
+  script:
+    - rpmlint ${CI_PROJECT_DIR}/build/package/rpm/binary-release/jacamar-ci.spec
+    - make release-binaries
 
 opensuse-std-x86_64:
   <<: *packages-jobs

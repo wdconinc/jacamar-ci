@@ -9,13 +9,12 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -32,20 +31,18 @@ type pbsTests struct {
 	assertExec  func(*testing.T, *executor)
 }
 
-func authCurrentUser(ctrl *gomock.Controller, tempDir string) authuser.Authorized {
+func mockStateful(tempDir string) envparser.ExecutorEnv {
 	usr, _ := user.Current()
 
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().CIUser().Return(authuser.UserContext{
-		Username:  usr.Username,
-		HomeDir:   usr.HomeDir,
-		BaseDir:   tempDir + "/" + usr.Username,
-		BuildsDir: tempDir + "/" + usr.Username + "/builds",
-		ScriptDir: tempDir + "/" + usr.Username + "/script",
-		CacheDir:  tempDir + "/" + usr.Username + "/cache",
-	}).AnyTimes()
-
-	return m
+	return envparser.ExecutorEnv{
+		StatefulEnv: envparser.StatefulEnv{
+			Username:  usr.Username,
+			BaseDir:   tempDir + "/" + usr.Username,
+			BuildsDir: tempDir + "/" + usr.Username + "/builds",
+			ScriptDir: tempDir + "/" + usr.Username + "/script",
+			CacheDir:  tempDir + "/" + usr.Username + "/cache",
+		},
+	}
 }
 
 // We should mainly rely on Pavilion + Facility/Container to realize more comprehensive
@@ -59,6 +56,7 @@ func Test_executor_Run(t *testing.T) {
 	ctx := context.TODO()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Notify("Submitted batch job %s", "0.hostname")
 	msg.EXPECT().Notify("The PBS executor for Jacamar CI is currently under active developments, changes will occur.").AnyTimes()
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
 	msg.EXPECT().Warn(gomock.Any(), gomock.Any()).AnyTimes()
@@ -70,7 +68,7 @@ func Test_executor_Run(t *testing.T) {
 	qsub.EXPECT().BatchCmd(gomock.Any()).Return("qsub --args").AnyTimes()
 	qsub.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	qsub.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).AnyTimes()
-	qsub.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Eq("0.hostname")).Return().AnyTimes()
+	qsub.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Eq("0.hostname"), gomock.Any()).Return().AnyTimes()
 
 	passScript := tst.WriteTmpFile(t, "pass_script", `#!/bin/bash
 
@@ -115,7 +113,7 @@ exit 0
 		"step_script missing script": {
 			e: &executor{
 				absExec: &executors.AbstractExecutor{
-					Auth:       authCurrentUser(ctrl, t.TempDir()),
+					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: t.TempDir() + "/missing.file",
 					Stage:      "step_script",
@@ -128,7 +126,7 @@ exit 0
 		"functional step_script": {
 			e: &executor{
 				absExec: &executors.AbstractExecutor{
-					Auth:       authCurrentUser(ctrl, t.TempDir()),
+					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: passScript,
 					Stage:      "step_script",
@@ -155,7 +153,7 @@ exit 0
 		"invalid qsub submission": {
 			e: &executor{
 				absExec: &executors.AbstractExecutor{
-					Auth:       authCurrentUser(ctrl, t.TempDir()),
+					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: passScript,
 					Stage:      "step_script",
@@ -213,8 +211,12 @@ func TestNewExecutor(t *testing.T) {
 		"step_script illegal arguments": {
 			ae: &executors.AbstractExecutor{
 				Stage: "step_script",
-				Auth:  authCurrentUser(ctrl, t.TempDir()),
-				Msg:   msg,
+				Env: envparser.ExecutorEnv{
+					StatefulEnv: envparser.StatefulEnv{
+						ScriptDir: t.TempDir(),
+					},
+				},
+				Msg: msg,
 				Cfg: func() configure.Configurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().Batch().Return(configure.Batch{
@@ -233,8 +235,12 @@ func TestNewExecutor(t *testing.T) {
 		"step_script functional": {
 			ae: &executors.AbstractExecutor{
 				Stage: "step_script",
-				Auth:  authCurrentUser(ctrl, t.TempDir()),
-				Msg:   msg,
+				Env: envparser.ExecutorEnv{
+					StatefulEnv: envparser.StatefulEnv{
+						ScriptDir: t.TempDir(),
+					},
+				},
+				Msg: msg,
 				Cfg: func() configure.Configurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()

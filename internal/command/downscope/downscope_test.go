@@ -185,6 +185,22 @@ func Test_shell_ReturnOutput(t *testing.T) {
 				assert.Contains(t, s, "TEST")
 			},
 		},
+		"output limited": {
+			s: bash,
+			script: func() string {
+				b := make([]byte, byteLimit*4)
+				for i := range b {
+					b[i] = "a"[0]
+				}
+				return "echo " + string(b)
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, byteLimit, len(s))
+			},
+		},
 	}
 
 	for name, tt := range tests {
@@ -274,7 +290,7 @@ func TestFactory_identifyWorkDir(t *testing.T) {
 		assertString func(*testing.T, string)
 	}{
 		{
-			name: "default path found",
+			name: "default path used",
 			factory: Factory{
 				Cfg: noTar,
 				Concrete: arguments.ConcreteArgs{
@@ -282,7 +298,7 @@ func TestFactory_identifyWorkDir(t *testing.T) {
 				},
 			},
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, "/opt/jacamar/bin", s)
+				assert.NotEmpty(t, s)
 			},
 		}, {
 			name: "configured path observed",

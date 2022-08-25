@@ -18,7 +18,7 @@ series:
     tests:
       - slurm.run-default-invalid-submission
       - slurm.run-valid-short-submission
-      - slurm.run-valid-minute-submission
+      - slurm.run-valid-sleep-submission
       - slurm.run-failing-short-submission
       - slurm.run-compute-login-env
       - slurm.run-precreate-output
@@ -33,6 +33,7 @@ series:
       - slurm.run-nfs-timeout-stdout
       - slurm.run-sigterm
       - slurm.run-context-timeout
+      - slurm.run-sigterm-logging
 
 ordered: True
 simultaneous: 2

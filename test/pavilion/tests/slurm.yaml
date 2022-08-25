@@ -5,7 +5,7 @@ _cfg-env:
     plugins: $CI_PROJECT_DIR/test/pavilion/share/go-plugins
     responses: $CI_PROJECT_DIR/test/pavilion/share/responses
   run:
-    timeout: 90
+    timeout: 60
     env:
       CUSTOM_ENV_CI_CONCURRENT_ID: 0
       CUSTOM_ENV_CI_JOB_ID: 123
@@ -127,7 +127,7 @@ run-valid-short-submission:
   result_evaluate:
     result: 'slurm_nodes and return_value == 0'
 
-run-valid-minute-submission:
+run-valid-sleep-submission:
   inherits_from: _job-home-env
   summary: Execute minute long successful job with custom env parameters.
   run:
@@ -138,7 +138,7 @@ run-valid-minute-submission:
     cmds:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
       - 'cp {{scripts}}/jobs/job-env.bash /tmp/sleep-env.bash'
-      - 'echo "sleep 60" >> /tmp/sleep-env.bash'
+      - 'echo "sleep 30" >> /tmp/sleep-env.bash'
       - 'jacamar --no-auth run /tmp/sleep-env.bash step_script'
   result_parse:
     regex:
@@ -315,8 +315,9 @@ run-sigterm:
   summary: Verify logging for captured SIGTERM.
   variables:
     jobscript: /tmp/sigtermlogsrun.bash
-    SLURM_CI_PARAMETERS: "-N1"
   run:
+    env:
+      SLURM_CI_PARAMETERS: "-N1"
     cmds:
       - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
       - "jacamar --no-auth prepare"
@@ -331,9 +332,6 @@ run-sigterm:
       - 'cat /tmp/background-${CUSTOM_ENV_CI_JOB_ID} || echo "SUCCESS-BACKGROUND"'
   result_parse:
     regex:
-      exited:
-        regex: 'encountered during job: signal: killed'
-        action: store_true
       ps:
         regex: 'sigtermlogs process is still running'
         action: store_false
@@ -341,11 +339,11 @@ run-sigterm:
         regex: 'SUCCESS-BACKGROUND'
         action: store_true
   result_evaluate:
-    result: 'exited and ps and output'
+    result: 'ps and output'
 
 run-context-timeout:
   inherits_from: _job-home-env
-  summary: Encounter response defined timeout and cancle job.
+  summary: Encounter response defined timeout and cancel job.
   variables:
     jobscript: /tmp/contexttimeout.bash
   run:
@@ -366,3 +364,35 @@ run-context-timeout:
         action: store_true
   result_evaluate:
     result: 'output'
+
+run-sigterm-logging:
+  inherits_from: _job-home-env
+  summary: Verify (user) log file for captured SIGTERM.
+  variables:
+    jobscript: /tmp/sigterm_logfile.bash
+  run:
+    env:
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
+      CUSTOM_ENV_CI_JOB_ID: 1002
+      JACAMAR_CI_SCRIPT_DIR:  /home/user/.jacamar-ci/scripts/group/project/1002
+    cmds:
+      - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
+      - "jacamar --no-auth prepare"
+      - "jacamar --no-auth run {{jobscript}} step_script &"
+      - "export SIGTERM_PID=$!"
+      - "sleep 2"
+      - "kill -s SIGTERM ${SIGTERM_PID}"
+      # Wait long enough for all output from the job to be picked up. Changes
+      # to file tailing may leave process open for additional time.
+      - "sleep 30"
+      - "cat ${JACAMAR_CI_SCRIPT_DIR}/sigterm.log"
+  result_parse:
+    regex:
+      output:
+        regex: 'Signal captured, attempting to cancel job'
+        action: store_true
+      error_msg:
+        regex: 'error\: <nil>'
+        action: store_true
+  result_evaluate:
+    result: 'output and error_msg'

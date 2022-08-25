@@ -92,11 +92,12 @@ func (e *executor) monitorJob(jobDone chan struct{}) {
 		if err != nil {
 			e.absExec.Msg.Warn("Unable to monitor output file (%s): %s", e.outFile, err.Error())
 			e.absExec.Msg.Stdout("Jacamar will attempt to cancel job (%s)", e.jobName)
+
 			command.NoOutputCmd(e.mng.StopCmd(), stopArg)
 		}
 	}()
 
-	e.mng.MonitorTermination(e.absExec.Runner.RequestContext(), jobDone, stopArg)
+	e.mng.MonitorTermination(e.absExec.Runner, jobDone, stopArg, e.absExec.Env.StatefulEnv.ScriptDir)
 	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
 
 	stopTail <- struct{}{}
@@ -136,7 +137,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (*executor, error) {
 
 		e.outFile = filepath.Clean(fmt.Sprintf(
 			"%s/slurm-ci-%s.out",
-			ae.Auth.CIUser().ScriptDir,
+			ae.Env.StatefulEnv.ScriptDir,
 			ae.Env.RequiredEnv.JobID,
 		))
 	}

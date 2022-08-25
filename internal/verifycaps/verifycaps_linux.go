@@ -7,7 +7,10 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
+	"syscall"
 
+	"github.com/sirupsen/logrus"
+	"golang.org/x/sys/unix"
 	"kernel.org/pub/linux/libs/security/libcap/cap"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
@@ -15,7 +18,10 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
-var identifyExecutable func() (string, error)
+var (
+	identifyExecutable func() (string, error)
+	getNoNewPrivs      func() (int, error)
+)
 
 // CurrentExec checks the executable for unsupported Unix permissions and
 // capabilities. These include allowing public/group access when any capability
@@ -49,6 +55,28 @@ func SignalAllowed() bool {
 	}
 
 	return checkSignalRules(usr.Uid, path)
+}
+
+// IsTerminal identifies if the current session is executed in a TTY.
+func IsTerminal() bool {
+	// Obtain current settings, failure would indicate no terminal for current process.
+	// https://man7.org/linux/man-pages/man4/tty_ioctl.4.html
+	_, err := unix.IoctlGetTermios(int(os.Stdin.Fd()), syscall.TCGETS)
+
+	return err == nil
+}
+
+// IsNoNewPrivs identifies if process will operate in a privilege restricted mode
+// and logs if true or unable to identify.
+func IsNoNewPrivs(syslog *logrus.Entry) {
+	v, err := getNoNewPrivs()
+	if err != nil {
+		syslog.Debug("Error encountered checking no_new_privs: ", err.Error())
+	} else if v == 1 {
+		// A return of 1 indicates no_new_privs has been set.
+		// https://man7.org/linux/man-pages/man2/prctl.2.html
+		syslog.Debug("Identified no_new_privs enforced on process.")
+	}
 }
 
 func identifyExec() (path string, err error) {
@@ -124,6 +152,17 @@ func supportedCap() []cap.Value {
 	}
 }
 
+func prctlRetInt() (int, error) {
+	return unix.PrctlRetInt(
+		unix.PR_GET_NO_NEW_PRIVS,
+		uintptr(0),
+		uintptr(0),
+		uintptr(0),
+		uintptr(0),
+	)
+}
+
 func init() {
 	identifyExecutable = identifyExec
+	getNoNewPrivs = prctlRetInt
 }

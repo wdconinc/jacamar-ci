@@ -6,6 +6,7 @@ stages:
   - lint
   - test
   - build
+  - runner
   - pavilion
   - package
 
@@ -91,6 +92,8 @@ workflow:
     paths:
       - test/pavilion/working_dir
     expire_in: 1 day
+    when: always
+  retry: 1
 
 .test-stage:
   stage: test
@@ -132,3 +135,25 @@ failed:
     - .report-status
   stage: .post
   when: on_failure
+
+##################
+# Runner Testing #
+##################
+
+runner-interactions:
+  stage: runner
+  extends:
+    - .dind
+  needs:
+    - binaries-x86_64
+  before_script:
+    - apk add --no-cache py3-pip bash make curl
+    - pip install --upgrade python-gitlab
+  script:
+    - make runner-env-startup
+    - python3 ${CI_PROJECT_DIR}/test/scripts/nightly-test.py
+  artifacts:
+    paths:
+      - srv/runner.log
+    when: always
+  retry: 1

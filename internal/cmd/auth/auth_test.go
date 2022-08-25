@@ -10,17 +10,17 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
-	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type authTests struct {
@@ -98,13 +98,14 @@ func Test_establishAbstract(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
 
-			got, err := establishAbstract(cancelCtx, tt.c, tt.msg)
+			_, prep, err := establishAbstract(cancelCtx, tt.c, tt.msg)
 
 			if tt.assertAbstract != nil {
-				tt.assertAbstract(t, got)
+				tt.assertAbstract(t, prep.AbsExec)
 			}
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -228,7 +229,7 @@ func Test_stagePrep(t *testing.T) {
 	defer ctrl.Finish()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Stderr("Invalid runner version detected, minimum supported: 14.1")
+	msg.EXPECT().Stderr("Invalid runner version detected, minimum supported: 14.1").Times(2)
 
 	tests := map[string]struct {
 		c         arguments.ConcreteArgs
@@ -277,8 +278,9 @@ func Test_stagePrep(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
+			for v, k := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
 
 			sysExit = func() { return }
 
@@ -316,4 +318,31 @@ func Test_cleanupCfgCheck(t *testing.T) {
 			cleanupCfgCheck(sysLog, tt.msg, tt.file)
 		})
 	}
+}
+
+func Test_mngExec(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	buildExit = func() {}
+	sysExit = func() {}
+
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+
+	t.Run("unsupported concrete arguments", func(t *testing.T) {
+		prep := preparations.Factory{
+			Args: arguments.ConcreteArgs{},
+			AbsExec: &executors.AbstractExecutor{
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Stderr(gomock.Any(), gomock.Eq("Invalid subcommand - See $ jacamar-auth --help")).Times(1)
+					return m
+				}(),
+			},
+			SysLog: logrus.NewEntry(ll),
+		}
+
+		mngExec(nil, prep)
+	})
 }

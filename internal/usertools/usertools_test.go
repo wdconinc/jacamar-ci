@@ -6,11 +6,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 func Test_ConfirmHelperConst(t *testing.T) {
@@ -19,60 +17,53 @@ func Test_ConfirmHelperConst(t *testing.T) {
 	assert.Equal(t, 077, FileUmask, "invalid change to FileUmask constant")
 }
 
-func mockMissing(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().CIUser().Return(authuser.UserContext{
+func mockMissing() envparser.StatefulEnv {
+	return envparser.StatefulEnv{
 		BaseDir:   "/does/not/exist",
 		BuildsDir: "/does/not/exist/builds",
 		CacheDir:  "/does/not/exist/cache",
 		ScriptDir: "/does/not/exist/script",
-	}).AnyTimes()
-	return m
+	}
 }
 
-func mockPermissions(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
-	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().CIUser().Return(authuser.UserContext{
+func mockPermissions() envparser.StatefulEnv {
+	return envparser.StatefulEnv{
 		BaseDir:   "/var/tmp",
 		BuildsDir: "/var/tmp/builds",
 		CacheDir:  "/var/tmp/cache",
 		ScriptDir: "/var/tmp/script",
-	}).AnyTimes()
-	return m
+	}
 }
 
 func Test_PreCleanupVerification(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
 	// create and verify functional directory structure
 	baseDir := t.TempDir() + "/ci-dir"
-	functional := mocksFunctional(ctrl, baseDir)
+	functional := mocksFunctional(baseDir)
 	err := CreateDirectories(functional)
-	assert.DirExists(t, functional.CIUser().BaseDir)
+	assert.DirExists(t, functional.BaseDir)
 	assert.NoError(t, err, "create functional test directories")
 
 	tests := map[string]dirTests{
 		"base directory does not exist": {
-			au: mockMissing(ctrl),
+			state: mockMissing(),
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
 		},
 		"no base directory defined": {
-			au: mocksEmptyBase(ctrl),
+			state: mocksEmptyBase(),
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "no base directory defined, verify runner configuration")
 			},
 		},
 		"permissions issues on base directory": {
-			au: mockPermissions(ctrl),
+			state: mockPermissions(),
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
 		},
 		"valid directories encountered": {
-			au: functional,
+			state: functional,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -81,7 +72,7 @@ func Test_PreCleanupVerification(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := PreCleanupVerification(tt.au)
+			err := PreCleanupVerification(tt.state)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -130,13 +121,15 @@ func TestGitPassCreation(t *testing.T) {
 		assertFile func(*testing.T, string)
 	}{
 		"invalid path": {
-			path: "no-forward-slash",
+			path:  "no-forward-slash",
+			token: "abc123",
 			assertErr: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "invalid file path provided for script")
 			},
 		},
 		"root file path": {
-			path: "/",
+			path:  "/",
+			token: "abc123",
 			assertErr: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
@@ -152,6 +145,12 @@ func TestGitPassCreation(t *testing.T) {
 				assert.Equal(t, "-rwx------", info.Mode().String())
 				b, _ := ioutil.ReadFile(s)
 				assert.Equal(t, fmt.Sprintf(gitAsk, "abc123"), string(b))
+			},
+		},
+		"missing token": {
+			token: "",
+			assertErr: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "missing job token for GIT_ASKPASS")
 			},
 		},
 	}

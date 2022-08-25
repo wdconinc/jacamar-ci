@@ -8,14 +8,12 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -59,7 +57,7 @@ exit 0
 	jobMng := mock_batch.NewMockManager(ctrl)
 	jobMng.EXPECT().BatchCmd(gomock.Any()).Return("sbatch")
 	jobMng.EXPECT().UserArgs().Return("args")
-	jobMng.EXPECT().MonitorTermination(nil, gomock.Any(), "--name=ci-test_job").Return()
+	jobMng.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), "--name=ci-test_job", gomock.Any()).Return()
 	jobMng.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
 	jobMng.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).Return()
 
@@ -172,11 +170,6 @@ func TestNewExecutor(t *testing.T) {
 		gomock.Eq("Illegal argument detected. Please remove: -J"),
 	).Times(2)
 
-	auth := mock_authuser.NewMockAuthorized(ctrl)
-	auth.EXPECT().CIUser().Return(authuser.UserContext{
-		ScriptDir: tempDir,
-	}).AnyTimes()
-
 	tests := map[string]struct {
 		ae             *executors.AbstractExecutor
 		prepare        func(*testing.T)
@@ -199,11 +192,13 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"build Slurm executor for step_script": {
 			ae: &executors.AbstractExecutor{
-				Auth: auth,
-				Cfg:  cfg,
+				Cfg: cfg,
 				Env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
 						JobID: "101",
+					},
+					StatefulEnv: envparser.StatefulEnv{
+						ScriptDir: tempDir,
 					},
 				},
 				Msg:   msg,
@@ -221,11 +216,13 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"scheduler bin observed": {
 			ae: &executors.AbstractExecutor{
-				Auth: auth,
-				Cfg:  binCfg,
+				Cfg: binCfg,
 				Env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
 						JobID: "101",
+					},
+					StatefulEnv: envparser.StatefulEnv{
+						ScriptDir: tempDir,
 					},
 				},
 				Msg:   msg,
@@ -242,11 +239,13 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"illegal argument results in error": {
 			ae: &executors.AbstractExecutor{
-				Auth: auth,
-				Cfg:  cfg,
+				Cfg: cfg,
 				Env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
 						JobID: "101",
+					},
+					StatefulEnv: envparser.StatefulEnv{
+						ScriptDir: tempDir,
 					},
 				},
 				Msg:   illegalMsg,
@@ -264,11 +263,13 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"illegal argument allowed": {
 			ae: &executors.AbstractExecutor{
-				Auth: auth,
-				Cfg:  allowCfg,
+				Cfg: allowCfg,
 				Env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
 						JobID: "101",
+					},
+					StatefulEnv: envparser.StatefulEnv{
+						ScriptDir: tempDir,
 					},
 				},
 				Msg:   illegalMsg,
@@ -397,7 +398,7 @@ func Test_executor_monitorJob(t *testing.T) {
 
 	taiError := mock_batch.NewMockManager(ctrl)
 	taiError.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(errors.New("tail error"))
-	taiError.EXPECT().MonitorTermination(nil, nil, "--name=").Return()
+	taiError.EXPECT().MonitorTermination(gomock.Any(), nil, "--name=", gomock.Any()).Return()
 	taiError.EXPECT().NFSTimeout(gomock.Eq("5s"), gomock.Any())
 	taiError.EXPECT().StopCmd().Return("scancel")
 

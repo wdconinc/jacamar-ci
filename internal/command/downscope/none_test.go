@@ -22,7 +22,8 @@ func TestFactory_CreateStdShell(t *testing.T) {
 	cfg := mockGenConfig(
 		ctrl,
 		configure.Auth{
-			Downscope: "none",
+			Downscope:   "none",
+			JacamarPath: "/bin",
 		},
 		configure.General{
 			KillTimeout: "5s",
@@ -42,7 +43,7 @@ func TestFactory_CreateStdShell(t *testing.T) {
 			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
-				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", s.cmd.Path)
+				assert.Equal(t, "/bin/jacamar", s.cmd.Path)
 			},
 		},
 	}

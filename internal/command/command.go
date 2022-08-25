@@ -3,6 +3,7 @@ package command
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -136,7 +137,14 @@ func (a *AbstractCommander) RunCmd(cmd *exec.Cmd, sig Signaler) (err error) {
 	cmdErr := make(chan error, 1)
 	defer close(cmdErr)
 
-	go a.MonitorTermination(cmd, cmdErr, sig)
+	if !a.TermCaptured {
+		a.sysLog.Debug(fmt.Sprintf(
+			"command (%s) executed with PID: %d",
+			cmd.Path,
+			cmd.Process.Pid,
+		))
+		go a.MonitorTermination(cmd, cmdErr, sig)
+	}
 
 	err = cmd.Wait()
 	cmdErr <- err
@@ -174,13 +182,7 @@ func JacamarCmd(auth configure.Auth, c arguments.ConcreteArgs) (string, []string
 			cmd.WriteString(jacamarApp)
 		}
 	} else {
-		path, err := exec.LookPath(jacamarApp)
-		if err != nil {
-			// When nothing is found revert to default used in RPM.
-			cmd.WriteString(DefaultJacamarBin + "/")
-			cmd.WriteString(jacamarApp)
-		}
-		cmd.WriteString(path)
+		cmd.WriteString(pathDefaults())
 	}
 
 	var args []string
@@ -196,6 +198,16 @@ func JacamarCmd(auth configure.Auth, c arguments.ConcreteArgs) (string, []string
 	}
 
 	return cmd.String(), args
+}
+
+func pathDefaults() string {
+	path, err := os.Executable()
+	if err == nil {
+		return filepath.Dir(path) + "/" + jacamarApp
+	}
+
+	// Fallback to the default location for most RPM deployments.
+	return DefaultJacamarBin + "/" + jacamarApp
 }
 
 // NewAbsCmdr generate a valid AbstractCommander structure with application defaults

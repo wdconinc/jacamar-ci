@@ -10,8 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
@@ -22,10 +20,10 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 )
 
-// Executor manages the runnable operations associated with the GitLab Runner's custom-executor.
-// Realization of the interface requires execution of the implemented stage, further documented
-// online (https://docs.gitlab.com/runner/executors/custom.html). The Run stage will be called
-// multiple time for each generated script.
+// Executor manages the runnable operations associated with the custom-executor and 'jacamar'
+// application. Realization of the interface requires execution of the implemented stage,
+// further documented online (https://docs.gitlab.com/runner/executors/custom.html).
+// The Run stage specifically will be called multiple time for each generated script.
 type Executor interface {
 	// Run implements the runner's associated stage (run_exec). It is invoked multiple times, once
 	// for  each stage. The stage name and target script for execution can be provided in
@@ -38,7 +36,6 @@ type Executor interface {
 // existence of every possible interface is done to ensure that executors, regardless of type,
 // are provided with a complete set of tools to realize any requirement.
 type AbstractExecutor struct {
-	Auth   authuser.Authorized
 	Cfg    configure.Configurer
 	Env    envparser.ExecutorEnv
 	Msg    logging.Messenger
@@ -49,19 +46,17 @@ type AbstractExecutor struct {
 	ScriptPath string
 	// Stage name during run_exec currently being executed.
 	Stage string
-	// SysLog primarily focused on enabling logging during authorization processes.
-	SysLog *logrus.Entry
 }
 
 // Prepare realizes generic aspects of the prepare_exec custom executor stage.
 func (a *AbstractExecutor) Prepare() error {
-	return usertools.CreateDirectories(a.Auth)
+	return usertools.CreateDirectories(a.Env.StatefulEnv)
 }
 
 // Run realizes generic aspects of the run_exec custom executor stage prior to calling the
 // provided Executor.
-func (a *AbstractExecutor) Run(e Executor) error {
-	tar := fmt.Sprintf("%s/%s.bash", a.Auth.CIUser().ScriptDir, a.Stage)
+func (a *AbstractExecutor) Run(e Executor, auth authuser.Authorized) error {
+	tar := fmt.Sprintf("%s/%s.bash", a.Env.StatefulEnv.ScriptDir, a.Stage)
 	err := a.relocateJobScript(tar)
 	if err != nil {
 		return fmt.Errorf("unable to relocateJobScript (%s): %w", a.ScriptPath, err)
@@ -73,7 +68,7 @@ func (a *AbstractExecutor) Run(e Executor) error {
 
 	if a.Stage == "prepare_script" {
 		// We use our own more detailed message, thus can ignore the GitLab generated one.
-		fmt.Println(a.printPrepareMessage())
+		a.printPrepareMessage(auth)
 	} else if a.Stage == "get_sources" {
 		err = augmenter.CreateGitAskpass(a.Env, a.Msg)
 		if err != nil {
@@ -93,25 +88,24 @@ func (a *AbstractExecutor) Cleanup() {
 	augmenter.CleanupGitAskpass(a.Env, a.Msg, a.Cfg.General())
 }
 
-func (a *AbstractExecutor) printPrepareMessage() string {
+func (a *AbstractExecutor) printPrepareMessage(auth authuser.Authorized) {
 	var sb strings.Builder
 
-	sb.WriteString(a.Cfg.PrepareNotification(a.Auth.CIUser().ScriptDir))
-	sb.WriteString(a.Auth.PrepareNotification())
+	sb.WriteString(a.Cfg.PrepareNotification(a.Env.StatefulEnv.ScriptDir))
+	sb.WriteString(auth.PrepareNotification())
 
 	stamp := time.Now().Format("2006-01-02 15:04:05")
 	sb.WriteString("Local time: " + stamp + "\n")
 
-	return sb.String()
+	a.Msg.Stdout(sb.String())
 }
 
 // cleanupScriptDir ensure post job logic for the scheduler created script directory and all files
 // found within are properly executed. User defined COPY_SCHEDULER_LOGS is used to determine a new
 // target for the directory.
 func (a *AbstractExecutor) cleanupScriptDir() {
-	scriptDir := a.Auth.CIUser().ScriptDir
 	if !a.Cfg.General().RetainLogs {
-		defer removeAll(scriptDir)
+		defer removeAll(a.Env.StatefulEnv.ScriptDir)
 	}
 
 	// Copying the log file will be managed by the user's shell, all variables are realized.
@@ -122,7 +116,7 @@ func (a *AbstractExecutor) cleanupScriptDir() {
 			envkeys.CopySchedulerLogs,
 		))
 	} else if found {
-		if err = os.Chmod(scriptDir, usertools.FilePermissions); err != nil {
+		if err = os.Chmod(a.Env.StatefulEnv.ScriptDir, usertools.FilePermissions); err != nil {
 			a.Msg.Warn("unable to ensure permissions script directory: %s", err.Error())
 		}
 
@@ -131,7 +125,12 @@ func (a *AbstractExecutor) cleanupScriptDir() {
 		// We rely on executing the command via this method as it allows users
 		// to embed environment variables which will then be properly resolved.
 		out, err := a.Runner.ReturnOutput(
-			fmt.Sprintf("mkdir -p %s && cp -aR %s %s/", copyDest, scriptDir, copyDest),
+			fmt.Sprintf(
+				"mkdir -p %s && cp -aR %s %s/",
+				copyDest,
+				a.Env.StatefulEnv.ScriptDir,
+				copyDest,
+			),
 		)
 		if err != nil {
 			a.Msg.Warn("error encountered while attempting to copy log directory: %s", out)

@@ -8,7 +8,9 @@ _cfg-env:
     io_test: /usr/bin/ioctl-test
     mkdir_plugin: /root/mkdir.so
     panic_plugin: /root/panic.so
+    prctl_tool: /tmp/prctl_tool
   run:
+    timeout: 30
     env:
       CUSTOM_ENV_CI_CONCURRENT_ID: 0
       CUSTOM_ENV_CI_JOB_ID: 123
@@ -32,12 +34,6 @@ _user-home-dir:
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/group/project/123
       JACAMAR_CI_AUTH_USERNAME: user
       JACAMAR_CI_PROJECT_PATH: group/project
-
-_user-authorized-blockall:
-  inherits_from: _user-home-dir
-  run:
-    env:
-      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/seccomp/user_authorized_blockall.toml")}}'
 
 _user-default-setuid:
   inherits_from: _user-home-dir
@@ -89,11 +85,14 @@ seccomp-version:
       - make install
       - jacamar --help
       - jacamar --version
+      - apt list --installed libseccomp*
 
 seccomp-prep:
   inherits_from: _cfg-env
   summary: Prepare scripts and environment for future tests.
   run:
+    # Allow longer timeout to account for build requirements.
+    timeout: 90
     cmds:
       - 'go version'
       - 'cp /usr/bin/id {{id_root}}'
@@ -104,27 +103,16 @@ seccomp-prep:
       - 'chmod 755 {{io_test}}'
       - '{{io_test}}'
       # Build mkdir plugin.
-      - 'CGO_ENABLED=1 go build -trimpath -buildmode=plugin -o {{mkdir_plugin}} {{scripts}}/seccomp/mkdir.go'
+      - 'CGO_ENABLED=1 go build -x -trimpath -buildmode=plugin -o {{mkdir_plugin}} {{scripts}}/seccomp/mkdir.go'
       # Build panic plugin.
-      - 'CGO_ENABLED=1 go build -trimpath -buildmode=plugin -o {{panic_plugin}} {{scripts}}/seccomp/panic.go'
+      - 'CGO_ENABLED=1 go build -x -trimpath -buildmode=plugin -o {{panic_plugin}} {{scripts}}/seccomp/panic.go'
+      # Build prctl test
+      - 'CGO_ENABLED=1 go build -x -trimpath -o {{prctl_tool}} {{scripts}}/seccomp/prctl.go'
+      - 'chmod 755 {{prctl_tool}}'
 
 ###############################################################################
 # config_exec tests
 ###############################################################################
-
-config-block-all:
-  inherits_from: _cfg-env
-  summary: Load a basic valid configuration with all systemcall blocked.
-  run:
-    cmds:
-      - 'jacamar-auth -u config --configuration {{configs}}/seccomp/user_authorized_blockall.toml'
-  result_parse:
-    regex:
-      error_msg:
-        regex: 'Segmentation fault'
-        action: store_true
-  result_evaluate:
-    result: 'error_msg and return_value == 139'
 
 config-invalid-blocked:
   inherits_from: _cfg-env
@@ -135,28 +123,31 @@ config-invalid-blocked:
   result_parse:
     regex:
       error_msg:
-        regex: 'could not resolve name to syscall: "notasyscall"'
+        regex: 'could not resolve syscall name'
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
 
+config-valid-options:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with invalid calls blocked.
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: configlogs
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/seccomp/user_valid_options.toml'
+      - 'cat /var/log/syslog | grep configlogs'
+  result_parse:
+    regex:
+      seccomp_version:
+        regex: 'libseccomp version:\s2'
+        action: store_true
+  result_evaluate:
+    result: 'seccomp_version and return_value == 0'
+
 ###############################################################################
 # prepare_exec tests
 ###############################################################################
-
-prepare-block-all:
-  inherits_from: _user-authorized-blockall
-  summary: All system calls blocked.
-  run:
-    cmds:
-      - 'jacamar-auth -u prepare'
-  result_parse:
-    regex:
-      error_msg:
-        regex: 'Segmentation fault'
-        action: store_true
-  result_evaluate:
-    result: 'error_msg and return_value == 139'
 
 prepare-no-seccomp:
   inherits_from: _user-noseccomp-setuid
@@ -164,6 +155,26 @@ prepare-no-seccomp:
   run:
     cmds:
       - 'jacamar-auth -u prepare'
+  result_evaluate:
+    result: 'return_value == 0'
+
+prepare-log-allowed:
+  inherits_from: _user-home-dir
+  summary: Prepare and log all actions with no default seccomp.
+  run:
+    env:
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: allowlogs
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/seccomp/log_allowed.toml")}}'
+    cmds:
+      - 'jacamar-auth -u prepare'
+      - 'cat /var/log/syslog | grep allowlogs'
+  result_parse:
+    regex:
+      logging:
+        regex: 'all allowed seccomp action'
+        action: store_true
+  result_evaluate:
+    result: 'logging and return_value == 0'
 
 ###############################################################################
 # run_exec tests
@@ -221,7 +232,7 @@ run-seccomp-setuid:
         regex: 'user'
         action: store_true
       error_msg:
-        regex: 'mkdir: cannot create directory.*Operation not permitted'
+        regex: 'Bad system call.*mkdir'
         action: store_true
   result_evaluate:
     result: 'username and error_msg and return_value == 1'
@@ -242,28 +253,10 @@ run-seccomp-su:
         regex: 'user'
         action: store_true
       error_msg:
-        regex: 'mkdir: cannot create directory.*Operation not permitted'
+        regex: 'Bad system call.*mkdir'
         action: store_true
   result_evaluate:
     result: 'username and error_msg and return_value == 1'
-
-run-setuid-defaults:
-  inherits_from: _user-seccomp-setuid
-  summary: Seccomp defaults rules enforced for setuid.
-  variables:
-    script: /tmp/seccomp-ioctl.bash
-  run:
-    cmds:
-      - 'cp {{scripts}}/jobs/job-env.bash {{script}}'
-      - 'echo {{io_test}} >> {{script}}'
-      - 'jacamar-auth -u run {{script}} download_artifacts'
-  result_parse:
-    regex:
-      error_msg:
-        regex: 'operation not permitted'
-        action: store_true
-  result_evaluate:
-    result: 'error_msg and return_value == 1'
 
 run-mkdir-plugin:
   inherits_from: _plugin-mkdir-setuid
@@ -303,3 +296,65 @@ run-panic-plugin:
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
+
+###############################################################################
+# privilege tests
+###############################################################################
+
+prctl-defaults:
+  inherits_from: _user-default-setuid
+  summary: Default seccomp rules enabled, check for no_new_privs.
+  variables:
+    script: /tmp/prctl-defaults.bash
+  run:
+    cmds:
+      - 'cp {{scripts}}/jobs/job-env.bash {{script}}'
+      - 'echo "{{prctl_tool}}" >> {{script}}'
+      - 'jacamar-auth -u run {{script}} after_script'
+  result_parse:
+    regex:
+      output:
+        regex: 'PR_GET_NO_NEW_PRIVS:\s0'
+        action: store_true
+  result_evaluate:
+    result: 'output'
+
+prctl-disabled:
+  inherits_from: _user-default-setuid
+  summary: Check for disabled no_new_privs.
+  variables:
+    script: /tmp/prctl-disabled.bash
+  run:
+    env:
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/seccomp/prctl_disabled.toml")}}'
+    cmds:
+      - 'cp {{scripts}}/jobs/job-env.bash {{script}}'
+      - 'echo "{{prctl_tool}}" >> {{script}}'
+      - 'jacamar-auth -u run {{script}} after_script'
+  result_parse:
+    regex:
+      output:
+        regex: 'PR_GET_NO_NEW_PRIVS:\s0'
+        action: store_true
+  result_evaluate:
+    result: 'output'
+
+prctl-seccomp-disabled:
+  inherits_from: _user-default-setuid
+  summary: Disabled with seccomp, check for no_new_privs.
+  variables:
+    script: /tmp/prctl-disabled-seccomp.bash
+  run:
+    env:
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/seccomp/prctl_disabled_seccomp.toml")}}'
+    cmds:
+      - 'cp {{scripts}}/jobs/job-env.bash {{script}}'
+      - 'echo "{{prctl_tool}}" >> {{script}}'
+      - 'jacamar-auth -u run {{script}} after_script'
+  result_parse:
+    regex:
+      output:
+        regex: 'PR_GET_NO_NEW_PRIVS:\s0'
+        action: store_true
+  result_evaluate:
+    result: 'output'

@@ -43,6 +43,7 @@ else
 VERSION ?= $(shell cat VERSION).pre.${GITCOMMIT}
 endif
 GOARCH := $(shell go env GOARCH)
+GOOS := $(shell go env GOOS)
 
 #
 # Go variables.
@@ -67,7 +68,7 @@ include test/pavilion/pav.mk
 .PHONY: clean
 clean: #M Remove all temporary build, packaging, and testing objects.
 	${GOCMD} clean
-	rm -rf $(BUILDDIR) rpmbuild/ rpms/ strace-results/
+	rm -rf $(BUILDDIR) rpmbuild/ rpms/ strace-results/ bom/
 	rm -f ${COVER_REPORT} cover.xml
 	rm -rf jacamar-ci-v*.tar.xz gitlab-runner-*.tar.xz
 	$(MAKE) pav-container-clean

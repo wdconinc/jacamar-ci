@@ -403,6 +403,20 @@ config-invalid-jwt-claim:
   result_evaluate:
     result: 'error_msg and error_details and return_value == 2'
 
+config-runas-env:
+  inherits_from: _cfg-env
+  summary: Validate runas environment is containts expected keys.
+  run:
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/runas_env.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"passtest"'
+        action: store_true
+  result_evaluate:
+    result: 'username and return_value == 0'
+
 ###############################################################################
 # prepare_exec tests
 ###############################################################################
@@ -1024,16 +1038,16 @@ run-sigterm:
     jobscript: /tmp/sigtermlogsrun.bash
   run:
     cmds:
-      - "cp {{scripts}}/jobs/job-whoami.bash {{jobscript}}"
-      - "echo 'sleep 60' >> {{jobscript}}"
+      - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
       - "jacamar-auth prepare"
       - "jacamar-auth run {{jobscript}} step_script &"
       - "export SIGTERM_PID=$!"
       - "sleep 2"
       - "kill -s SIGTERM ${SIGTERM_PID}"
-      - "sleep 7"
+      - "sleep 42"
       - "cat /tmp/sigterm.log"
       - "ps -p $SIGTERM_PID > /dev/null && echo 'sigtermlogsrun process is still running'"
+      - 'cat /tmp/background-${CUSTOM_ENV_CI_JOB_ID} || echo "SUCCESS-BACKGROUND"'
   result_parse:
     regex:
       info:
@@ -1051,5 +1065,8 @@ run-sigterm:
       ps:
         regex: 'sigtermlogs process is still running'
         action: store_false
+      output:
+        regex: 'SUCCESS-BACKGROUND'
+        action: store_true
   result_evaluate:
-    result: 'info and notify and failed and exited and ps'
+    result: 'info and notify and failed and exited and ps and output'

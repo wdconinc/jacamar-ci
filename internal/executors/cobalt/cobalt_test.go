@@ -7,13 +7,12 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -30,13 +29,13 @@ type cobaltTests struct {
 	log    string
 	outLog string
 	errLog string
-	ae     *executors.AbstractExecutor
+	env    envparser.ExecutorEnv
 
-	auth *mock_authuser.MockAuthorized
-	cfg  *mock_configure.MockConfigurer
-	mng  *mock_batch.MockManager
-	run  *mock_runmechanisms.MockRunner
-	msg  *mock_logging.MockMessenger
+	ae  *executors.AbstractExecutor
+	cfg *mock_configure.MockConfigurer
+	mng *mock_batch.MockManager
+	run *mock_runmechanisms.MockRunner
+	msg *mock_logging.MockMessenger
 
 	prepare func(t *testing.T, s string)
 
@@ -278,19 +277,13 @@ func Test_executor_runCobalt(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	// Auth mocks
-	tmpAuth := mock_authuser.NewMockAuthorized(ctrl)
-	tmpAuth.EXPECT().CIUser().Return(authuser.UserContext{
-		ScriptDir: t.TempDir(),
-	}).AnyTimes()
-
 	// Batch mocks
 	anyBatch := mock_batch.NewMockManager(ctrl)
 	anyBatch.EXPECT().BatchCmd("--args").Return("qsub --args").AnyTimes()
 	anyBatch.EXPECT().UserArgs().Return("--args").AnyTimes()
 	anyBatch.EXPECT().StateCmd().Return("qstat").AnyTimes()
 	anyBatch.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).AnyTimes()
-	anyBatch.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Any()).AnyTimes()
+	anyBatch.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).AnyTimes()
 
 	tailErrMng := anyBatch
 	tailErrMng.EXPECT().TailFiles(
@@ -330,11 +323,15 @@ func Test_executor_runCobalt(t *testing.T) {
 			},
 		},
 		"error encountered attempting to tail files": {
-			auth: tmpAuth,
-			cfg:  mockCfgAny(ctrl, configure.Options{}),
-			run:  successRun,
-			mng:  tailErrMng,
-			msg:  tailErrMsg,
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir: t.TempDir(),
+				},
+			},
+			cfg: mockCfgAny(ctrl, configure.Options{}),
+			run: successRun,
+			mng: tailErrMng,
+			msg: tailErrMsg,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "cobalt job (123) encountered an error during execution")
 			},
@@ -344,7 +341,7 @@ func Test_executor_runCobalt(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			e := &executor{
 				absExec: &executors.AbstractExecutor{
-					Auth:       tt.auth,
+					Env:        tt.env,
 					Cfg:        tt.cfg,
 					Msg:        tt.msg,
 					Runner:     tt.run,

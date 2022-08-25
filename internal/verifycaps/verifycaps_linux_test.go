@@ -2,25 +2,24 @@ package verifycaps
 
 import (
 	"errors"
+	"io/ioutil"
 	"os"
 	"os/user"
-	"runtime"
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"kernel.org/pub/linux/libs/security/libcap/cap"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
+	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 func Test_checkCapRules(t *testing.T) {
-	usr, _ := user.Current()
-	if runtime.GOOS != "linux" && usr.Uid == "0" {
-		t.Skip("tests only for Linux w/Root")
-	}
+	tst.LinuxRootSkip(t)
 
 	tests := map[string]struct {
 		path        string
@@ -38,7 +37,7 @@ func Test_checkCapRules(t *testing.T) {
 			mockFile: func(t *testing.T, s string) {
 				file, err := os.Create(s)
 				assert.NoError(t, err, "generating test file")
-				file.Close()
+				_ = file.Close()
 
 				_ = os.Chmod(s, 0755)
 				caps, _ := cap.FromText("cap_setgid,cap_setuid=ep")
@@ -54,7 +53,7 @@ func Test_checkCapRules(t *testing.T) {
 			mockFile: func(t *testing.T, s string) {
 				file, err := os.Create(s)
 				assert.NoError(t, err, "generating test file")
-				file.Close()
+				_ = file.Close()
 
 				_ = os.Chmod(s, 0700)
 				caps, _ := cap.FromText("cap_setgid,cap_setuid=ep")
@@ -70,7 +69,7 @@ func Test_checkCapRules(t *testing.T) {
 			mockFile: func(t *testing.T, s string) {
 				file, err := os.Create(s)
 				assert.NoError(t, err, "generating test file")
-				file.Close()
+				_ = file.Close()
 
 				_ = os.Chmod(s, 0700)
 				caps, _ := cap.FromText("cap_setgid,cap_setuid=pie")
@@ -86,7 +85,7 @@ func Test_checkCapRules(t *testing.T) {
 			mockFile: func(t *testing.T, s string) {
 				file, err := os.Create(s)
 				assert.NoError(t, err, "generating test file")
-				file.Close()
+				_ = file.Close()
 
 				_ = os.Chmod(s, 0700)
 				caps, _ := cap.FromText("cap_chown,cap_setgid,cap_setuid=ep")
@@ -102,7 +101,7 @@ func Test_checkCapRules(t *testing.T) {
 			mockFile: func(t *testing.T, s string) {
 				file, err := os.Create(s)
 				assert.NoError(t, err, "generating test file")
-				file.Close()
+				_ = file.Close()
 
 				_ = os.Chmod(s, 0500)
 				caps, _ := cap.FromText("cap_setgid,cap_setuid=ep")
@@ -222,10 +221,12 @@ func TestSignalAllowed(t *testing.T) {
 }
 
 func Test_checkSignalRules(t *testing.T) {
+	tst.LinuxRootSkip(t)
+
 	capPath := t.TempDir() + "/jacamar-auth"
 	file, err := os.Create(capPath)
 	assert.NoError(t, err, "generating test file")
-	file.Close()
+	_ = file.Close()
 
 	_ = os.Chmod(capPath, 0700)
 	caps, _ := cap.FromText("cap_kill,cap_setgid,cap_setuid=ep")
@@ -264,4 +265,22 @@ func Test_checkSignalRules(t *testing.T) {
 			tt.assertBool(t, got)
 		})
 	}
+}
+
+func TestIsNoNewPrivs(t *testing.T) {
+	ll := logrus.New()
+	ll.Out = ioutil.Discard
+	sysLog := logrus.NewEntry(ll)
+
+	t.Run("standard run", func(t *testing.T) {
+		IsNoNewPrivs(sysLog)
+	})
+
+	t.Run("error encountered", func(t *testing.T) {
+		getNoNewPrivs = func() (int, error) {
+			return 0, errors.New("error message")
+		}
+
+		IsNoNewPrivs(sysLog)
+	})
 }

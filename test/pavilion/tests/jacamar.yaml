@@ -71,6 +71,21 @@ _invalid_cfg_str:
     env:
       JACAMAR_CI_CONFIG_STR: INVALID123
 
+_job-static-shell:
+  inherits_from: _job-dir-env
+  run:
+    env:
+      JACAMAR_CI_BUILDS_DIR: /var/tmp/user/static/00000123
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/general/static_shell.toml")}}'
+
+_job-static-keep:
+  inherits_from: _job-dir-env
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 456
+      JACAMAR_CI_BUILDS_DIR: /var/tmp/user/static/00000456
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/general/static_keep.toml")}}'
+
 ###############################################################################
 # general tests
 ###############################################################################
@@ -82,6 +97,7 @@ signal-sub-command:
       - "sleep 60&"
       - "export SIGTERM_PID=$!"
       - "jacamar --no-auth signal SIGKILL ${SIGTERM_PID}"
+      - "sleep 1" # avoid timing issue seen with docker-in-docker
       - "ps -p $SIGTERM_PID > /dev/null && echo 'sleep process is still running'"
   result_parse:
     regex:
@@ -136,8 +152,11 @@ config-custom-dir:
       builds_dir:
         regex: '"builds_dir":"/custom/builds/dir/user/builds/token123/000"'
         action: store_true
+      timeout:
+        regex: '"JACAMAR_CI_RUNNER_TIMEOUT":"2h0m0s"'
+        action: store_true
   result_evaluate:
-    result: 'builds_dir'
+    result: 'builds_dir and timeout'
 
 config-none-downscope:
   inherits_from: _cfg-env
@@ -150,8 +169,27 @@ config-none-downscope:
       username:
         regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
         action: store_true
+      timeout:
+        regex: '"JACAMAR_CI_RUNNER_TIMEOUT":"2h0m0s"'
+        action: store_true
   result_evaluate:
-    result: 'username'
+    result: 'username and timeout'
+
+config-static-builds:
+  inherits_from: _cfg-env
+  summary: Utilize static builds directory.
+  run:
+    env:
+      CUSTOM_ENV_CUSTOM_CI_BUILDS_DIR: /custom/builds/dir
+    cmds:
+      - 'jacamar --no-auth config --configuration {{configs}}/general/static_shell.toml'
+  result_parse:
+    regex:
+      builds_dir:
+        regex: '"builds_dir":"/var/tmp/user/static/00000123"'
+        action: store_true
+  result_evaluate:
+    result: 'builds_dir'
 
 ###############################################################################
 # prepare_exec tests
@@ -286,6 +324,22 @@ prepare-symlink-permissions:
         action: store_true
   result_evaluate:
     result: 'err_msg and return_value == 2'
+
+prepare-keep-static:
+  inherits_from: _job-static-keep
+  summary: Verify static directories kept after prepare/cleanup actions.
+  run:
+    cmds:
+      - 'jacamar --no-auth prepare'
+      - 'jacamar --no-auth cleanup --configuration {{configs}}/general/static_keep.toml'
+      - 'ls -l /var/tmp/user/static'
+  result_parse:
+    regex:
+      output:
+        regex: '00000456'
+        action: store_true
+  result_evaluate:
+    result: 'output'
 
 ###############################################################################
 # run_exec tests
@@ -466,6 +520,23 @@ cleanup-credentials-removed:
         action: store_true
   result_evaluate:
     result: 'output'
+
+cleanup-static-files:
+  inherits_from: _job-static-shell
+  summary: Verify old static directories removed.
+  run:
+    cmds:
+      - 'jacamar --no-auth prepare'
+      - 'jacamar --no-auth cleanup --configuration {{configs}}/general/static_shell.toml'
+      - 'ls -l /var/tmp/user/static'
+  result_parse:
+    regex:
+      output:
+        regex: '00000123'
+        action: store_false
+  result_evaluate:
+    result: 'output'
+
 
 ###############################################################################
 # sigterm tests - separate to avoid potential collision with scripting

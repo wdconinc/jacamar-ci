@@ -2,32 +2,40 @@ package jacamar
 
 import (
 	"context"
+	"io/ioutil"
+	"os"
+	"os/exec"
+	"os/user"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
-	jacamartst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 type jacamarTests struct {
 	c         arguments.ConcreteArgs
 	opt       configure.Auth
+	s         string
 	targetEnv map[string]string
 
 	cfg *mock_configure.MockConfigurer
 	msg *mock_logging.MockMessenger
 
-	assertError    func(*testing.T, error)
 	assertAbstract func(*testing.T, *executors.AbstractExecutor)
+	assertError    func(*testing.T, error)
+	assertGeneric  func(*testing.T)
 }
 
 var (
@@ -38,6 +46,7 @@ func init() {
 	// override initialized exit behaviors
 	sysExit = func() {}
 	buildExit = func() {}
+	exitZero = func() {}
 
 	workingCfgEnv = map[string]string{
 		"TRUSTED_CI_CONCURRENT_PROJECT_ID":       "1",
@@ -84,19 +93,20 @@ func Test_establishAbstract(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			jacamartst.SetEnv(tt.targetEnv)
-			defer jacamartst.UnsetEnv(tt.targetEnv)
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
 
-			got := establishAbstract(cancelCtx, tt.c, tt.msg)
+			prep, _ := establishAbstract(cancelCtx, tt.c, tt.msg)
 
 			if tt.assertAbstract != nil {
-				tt.assertAbstract(t, got)
+				tt.assertAbstract(t, prep.AbsExec)
 			}
 		})
 	}
 }
 
-func TestNewExecutor(t *testing.T) {
+func Test_newExecutor(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -192,7 +202,7 @@ func TestNewExecutor(t *testing.T) {
 				Cfg: tt.cfg,
 			}
 
-			_, err := NewExecutor(ae)
+			_, err := newExecutor(ae)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -213,14 +223,6 @@ func Test_prepareExec(t *testing.T) {
 		JobMessage: "This is a job message!",
 	})
 
-	workingAuth := mock_authuser.NewMockAuthorized(ctrl)
-	workingAuth.EXPECT().CIUser().Return(authuser.UserContext{
-		BaseDir:   t.TempDir() + "/base",
-		BuildsDir: t.TempDir() + "/builds",
-		CacheDir:  t.TempDir() + "/cache",
-		ScriptDir: t.TempDir() + "/script",
-	})
-
 	sysExit = func() { return }
 
 	tests := map[string]struct {
@@ -229,9 +231,16 @@ func Test_prepareExec(t *testing.T) {
 	}{
 		"job message configured": {
 			ae: &executors.AbstractExecutor{
-				Auth: workingAuth,
-				Cfg:  jobCfg,
-				Msg:  jobMsg,
+				Cfg: jobCfg,
+				Env: envparser.ExecutorEnv{
+					StatefulEnv: envparser.StatefulEnv{
+						BaseDir:   t.TempDir() + "/base",
+						BuildsDir: t.TempDir() + "/builds",
+						CacheDir:  t.TempDir() + "/cache",
+						ScriptDir: t.TempDir() + "/script",
+					},
+				},
+				Msg: jobMsg,
 			},
 			c: arguments.ConcreteArgs{
 				Prepare: &arguments.PrepareCmd{},
@@ -241,6 +250,256 @@ func Test_prepareExec(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			prepareExec(tt.ae, tt.c)
+		})
+	}
+}
+
+func Test_mngExec(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	buildExit = func() {}
+	sysExit = func() {}
+
+	t.Run("unsupported concrete arguments", func(t *testing.T) {
+		prep := preparations.Factory{
+			Args: arguments.ConcreteArgs{},
+			AbsExec: &executors.AbstractExecutor{
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Stderr(gomock.Any(), gomock.Eq("Invalid subcommand - See $ jacamar --help")).Times(1)
+					return m
+				}(),
+			},
+		}
+
+		mngExec(nil, prep)
+	})
+}
+
+func TestStart(t *testing.T) {
+	t.Run("jacamar signal test", func(t *testing.T) {
+		cmd := exec.Command("sleep", "30")
+		err := cmd.Start()
+		if err != nil {
+			assert.NoError(t, err, "error starting sleep command")
+			return
+		}
+
+		Start(arguments.ConcreteArgs{
+			Signal: &arguments.SignalCmd{
+				Signal: "SIGKILL",
+				PID:    strconv.Itoa(cmd.Process.Pid),
+			},
+		})
+	})
+
+	_, found := os.LookupEnv("CI_JOB_JWT")
+	if !found {
+		// Test more comprehensive shell based workflow against functional CI environment.
+		// Without access to a GitLab server and related CI predefined variable testing
+		// via Pavilion would be required for similar results.
+		t.Skip("TestStart only written for CI environment")
+	}
+
+	usr, _ := user.Current()
+
+	cmd := exec.Command(
+		"go",
+		"run",
+		os.ExpandEnv("${CI_PROJECT_DIR}/tools/config2base64/config2base64.go"),
+		os.ExpandEnv("${CI_PROJECT_DIR}/test/testdata/configs/shell_no_setuid.toml"),
+	)
+	b, err := cmd.CombinedOutput()
+	if err != nil {
+		assert.NoError(t, err, "filed to prepare configuration file: "+string(b))
+		return
+	}
+
+	targetEnv := map[string]string{
+		"JACAMAR_CI_CONFIG_STR":     string(b),
+		"JACAMAR_CI_BASE_DIR":       "/tmp/" + usr.Username,
+		"JACAMAR_CI_BUILDS_DIR":     "/tmp/" + usr.Username + "/builds",
+		"JACAMAR_CI_CACHE_DIR":      "/tmp/" + usr.Username + "/cache",
+		"JACAMAR_CI_SCRIPT_DIR":     "/tmp/" + usr.Username + "/script",
+		"JACAMAR_CI_AUTH_USERNAME":  usr.Username,
+		"JACAMAR_CI_RUNNER_TIMEOUT": "5m",
+	}
+
+	tests := []jacamarTests{
+		{
+			s:         "prepare working directories",
+			targetEnv: targetEnv,
+			c: arguments.ConcreteArgs{
+				NoAuth:  true,
+				Prepare: &arguments.PrepareCmd{},
+			},
+			assertGeneric: func(t *testing.T) {
+				_, err := os.Stat("/tmp/" + usr.Username)
+				assert.NoError(t, err, "JACAMAR_CI_BASE_DIR not found")
+			},
+		},
+		{
+			s:         "step_script successfully executed",
+			targetEnv: targetEnv,
+			c: arguments.ConcreteArgs{
+				NoAuth: true,
+				Run: &arguments.RunCmd{
+					Stage:  "step_script",
+					Script: "../../../test/testdata/job-scripts/touch_file.bash",
+				},
+			},
+			assertGeneric: func(t *testing.T) {
+				assert.FileExists(t, "/tmp/example-file")
+			},
+		},
+		{
+			s:         "cleanup working directories",
+			targetEnv: targetEnv,
+			c: arguments.ConcreteArgs{
+				NoAuth: true,
+				Cleanup: &arguments.CleanupCmd{
+					Configuration: os.ExpandEnv("${CI_PROJECT_DIR}/test/testdata/configs/shell_no_setuid.toml"),
+				},
+			},
+		},
+		{
+			s:         "cleanup with invalid downscope",
+			targetEnv: targetEnv,
+			c: arguments.ConcreteArgs{
+				NoAuth: true,
+				Cleanup: &arguments.CleanupCmd{
+					Configuration: os.ExpandEnv("${CI_PROJECT_DIR}/test/testdata/configs/invalid_auth.toml"),
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.s, func(t *testing.T) {
+			for _, v := range os.Environ() {
+				if strings.HasPrefix(v, "CI_") || strings.HasPrefix(v, "GITLAB_") {
+					loc := strings.Index(v, "=")
+					key := v[:loc]
+					val := v[loc+1:]
+					t.Setenv("CUSTOM_ENV_"+key, val)
+				}
+			}
+
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
+
+			Start(tt.c)
+
+			if tt.assertGeneric != nil {
+				tt.assertGeneric(t)
+			}
+		})
+	}
+}
+
+func Test_cleanupExec(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	sysExit = func() {}
+
+	tests := map[string]struct {
+		ae            *executors.AbstractExecutor
+		c             arguments.ConcreteArgs
+		prepareDirs   func(*testing.T, *executors.AbstractExecutor)
+		assertAbsExec func(*testing.T, *executors.AbstractExecutor)
+	}{
+		"standard cleanup directories": {
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{},
+			},
+			ae: &executors.AbstractExecutor{
+				Cfg: func() configure.Configurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().General().Return(configure.General{}).AnyTimes()
+					return m
+				}(),
+				Env: envparser.ExecutorEnv{
+					StatefulEnv: envparser.StatefulEnv{
+						BaseDir:   t.TempDir() + "/standard",
+						BuildsDir: t.TempDir() + "/standard/builds",
+						CacheDir:  t.TempDir() + "/standard/cache",
+						ScriptDir: t.TempDir() + "/standard/script",
+					},
+				},
+			},
+			prepareDirs: func(t *testing.T, ae *executors.AbstractExecutor) {
+				_ = usertools.CreateDirectories(ae.Env.StatefulEnv)
+			},
+		},
+		"invalid cleanup directories": {
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{},
+			},
+			ae: &executors.AbstractExecutor{
+				Cfg: func() configure.Configurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().General().Return(configure.General{}).AnyTimes()
+					return m
+				}(),
+				Env: envparser.ExecutorEnv{
+					StatefulEnv: envparser.StatefulEnv{
+						BaseDir: t.TempDir(),
+					},
+				},
+				Msg: func() logging.Messenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Stderr(gomock.Any(), gomock.Any())
+					return m
+				}(),
+			},
+		},
+		"static builds cleanup directories": {
+			c: arguments.ConcreteArgs{
+				Cleanup: &arguments.CleanupCmd{},
+			},
+			ae: &executors.AbstractExecutor{
+				Cfg: func() configure.Configurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().General().Return(configure.General{
+						StaticBuildsDir: true,
+						StaticMinDays:   -1,
+					}).AnyTimes()
+					return m
+				}(),
+				Env: envparser.ExecutorEnv{
+					StatefulEnv: envparser.StatefulEnv{
+						BaseDir:   t.TempDir() + "/builds",
+						BuildsDir: t.TempDir() + "/builds/static",
+						CacheDir:  t.TempDir() + "/builds/cache",
+						ScriptDir: t.TempDir() + "/builds/script",
+					},
+				},
+			},
+			prepareDirs: func(t *testing.T, ae *executors.AbstractExecutor) {
+				_ = usertools.CreateDirectories(ae.Env.StatefulEnv)
+				_ = os.Mkdir(ae.Env.StatefulEnv.BuildsDir+"/123", 0700)
+			},
+			assertAbsExec: func(t *testing.T, ae *executors.AbstractExecutor) {
+				_, err := ioutil.ReadDir(ae.Env.BuildsDir + "/1234")
+				assert.Error(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if tt.prepareDirs != nil {
+				tt.prepareDirs(t, tt.ae)
+			}
+
+			cleanupExec(tt.ae, tt.c)
+
+			if tt.assertAbsExec != nil {
+				tt.assertAbsExec(t, tt.ae)
+			}
 		})
 	}
 }
