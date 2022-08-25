@@ -1,3 +1,46 @@
+## v0.12.0 (August 22, 2022)
+
+### Admin Changes
+
+* Updated seccomp support and logging
+  ([!360](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/360))
+* Make *ioctl* rule optional and prevent invalid setuid deployments
+  ([!351](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/351))
+* Optional static build directory configuration
+  ([!361](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/361))
+* Increase default `kill_timeout` to 2 minutes
+  ([!376](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/376))
+* `make release-binaries` for binary only RPM
+  ([!369](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/369))
+* Add current executable path to `jacamar` command creation
+  ([!371](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/371))
+* Log restricted privileges that conflict with downscoping
+  ([!356](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/356))
+
+### Bug & Development Fixes
+
+* Establish testing structure for latest runner compatability
+  ([!363](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/363),
+  [!354](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/354))
+* Correct PBS signal handling and expand logging/testing
+  ([!367](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/367))
+* Handle response during `--no-auth` deployment
+  ([!373](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/373))
+* Limited buffer ReturnOutput via downscoped command
+  ([!370](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/370))
+* Support for obtaining software bill of materials
+  ([!366](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/366))
+* Refactor `AbstractExecutor` structure
+  ([!349](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/349))
+* Update CentOS 7 builder image
+  ([!362](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/362))
+* CI/CD improvements and fixes
+  ([!368](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/368),
+  [!365](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/365),
+  [!359](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/359))
+* Tool for seccomp configuration testing
+  ([!358](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/358))
+
 ## v0.11.0 (April 29, 2022)
 
 ### User Changes
