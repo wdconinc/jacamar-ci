@@ -8,12 +8,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 func Test_ConfirmHelperConst(t *testing.T) {
 	// At no point should we change this value!
-	assert.Equal(t, 0700, FilePermissions, "invalid change to FilePermissions constant")
+	assert.Equal(t, 0700, OwnerPermissions, "invalid change to OwnerPermissions constant")
 	assert.Equal(t, 077, FileUmask, "invalid change to FileUmask constant")
 }
 
@@ -39,7 +40,8 @@ func Test_PreCleanupVerification(t *testing.T) {
 	// create and verify functional directory structure
 	baseDir := t.TempDir() + "/ci-dir"
 	functional := mocksFunctional(baseDir)
-	err := CreateDirectories(functional)
+	permissions := configure.General{}
+	err := CreateDirectories(functional, permissions)
 	assert.DirExists(t, functional.BaseDir)
 	assert.NoError(t, err, "create functional test directories")
 
@@ -103,12 +105,12 @@ func Test_FileGeneration(t *testing.T) {
 	})
 
 	t.Run("openfile error observed", func(t *testing.T) {
-		err := generateFile("", "test", FilePermissions)
+		err := generateFile("", "test", OwnerPermissions)
 		assert.Error(t, err)
 	})
 
 	t.Run("no contents provided", func(t *testing.T) {
-		err := generateFile(t.TempDir()+"/contents", "", FilePermissions)
+		err := generateFile(t.TempDir()+"/contents", "", OwnerPermissions)
 		assert.EqualError(t, err, "no contents detected for file creation")
 	})
 }

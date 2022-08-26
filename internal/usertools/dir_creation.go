@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
@@ -23,7 +24,7 @@ type dirInfo struct {
 // authorization process has been completed successfully and all user context can be
 // trusted. The creation process will enforce strict directory permission and ownership
 // criteria on all directories (base, builds cache, and script) against the current user.
-func CreateDirectories(state envparser.StatefulEnv) error {
+func CreateDirectories(state envparser.StatefulEnv, opt configure.General) error {
 	directories := []string{
 		state.BaseDir,
 		state.BuildsDir,
@@ -37,12 +38,17 @@ func CreateDirectories(state envparser.StatefulEnv) error {
 			return err
 		}
 
+		basePermissions := OwnerPermissions
+		if checkGroupPermissions(opt) {
+			basePermissions = GroupPermissions
+		}
+
 		// It is worth verifying the permissions for each and every directory
 		// to account for potential
 		if err = dir.verifyBasePermissions(); err != nil {
 			return err
 		}
-		if err = dir.mkdir(); err != nil {
+		if err = dir.mkdir(basePermissions); err != nil {
 			return err
 		}
 	}
@@ -122,13 +128,17 @@ func (d dirInfo) verifyBasePermissions() error {
 	return nil
 }
 
+func checkGroupPermissions(opt configure.General) bool {
+	return opt.GroupPermissions && opt.FFGroupPermissions
+}
+
 // mkdir creates every directory provided with the package's defined dirPermissions.
-func (d dirInfo) mkdir() error {
-	if err := os.MkdirAll(d.path, FilePermissions); err != nil {
+func (d dirInfo) mkdir(permissions int) error {
+	if err := os.MkdirAll(d.path, os.FileMode(permissions)); err != nil {
 		return err
 	}
 
 	// Enforce 0700 directory creation for user in case there are conflicts
 	// with umask or other system defaults.
-	return os.Chmod(d.path, FilePermissions)
+	return os.Chmod(d.path, os.FileMode(permissions))
 }

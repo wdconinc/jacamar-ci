@@ -226,12 +226,17 @@ type General struct {
 	// Note this cleanup will only be attempted during the cleanup_exec of a job on the same data_dir.
 	// A value of 0 skips any cleanup (default: 7).
 	StaticMinDays int `toml:"static_min_days"`
+	// GroupPermissions sets base permissions on Jacamar generated data directories to allow read and execute
+	// access for groups (ie, 0750 permission).
+	GroupPermissions bool `toml:"group_permissions"`
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`
 	// FFJWTV2 [Feature Flag] Leverage CI_JOB_JWT_V2 for testing purposes in advanced
 	// of an upstream server version 15.0 release.
 	FFJWTV2 bool `toml:"ff_jwt_v2"`
+	// FFGroupPermissions [Feature Flag] Extend permissions on data_dir to include read/execute access for groups
+	FFGroupPermissions bool `toml:"ff_group_permissions"`
 }
 
 // Options represent all defined aspects of a potential job that are
