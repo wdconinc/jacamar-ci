@@ -50,7 +50,7 @@ type AbstractExecutor struct {
 
 // Prepare realizes generic aspects of the prepare_exec custom executor stage.
 func (a *AbstractExecutor) Prepare() error {
-	return usertools.CreateDirectories(a.Env.StatefulEnv)
+	return usertools.CreateDirectories(a.Env.StatefulEnv, a.Cfg.General())
 }
 
 // Run realizes generic aspects of the run_exec custom executor stage prior to calling the
@@ -116,7 +116,7 @@ func (a *AbstractExecutor) cleanupScriptDir() {
 			envkeys.CopySchedulerLogs,
 		))
 	} else if found {
-		if err = os.Chmod(a.Env.StatefulEnv.ScriptDir, usertools.FilePermissions); err != nil {
+		if err = os.Chmod(a.Env.StatefulEnv.ScriptDir, usertools.OwnerPermissions); err != nil {
 			a.Msg.Warn("unable to ensure permissions script directory: %s", err.Error())
 		}
 
@@ -165,7 +165,7 @@ func (a *AbstractExecutor) relocateJobScript(tarPath string) (err error) {
 // finalizeJobScript prepares a runner generated script for usage with any executor, ensuring the
 // script will result in the appropriate shell settings. Script is then written to target file.
 func finalizeJobScript(contents, target string) error {
-	return ioutil.WriteFile(target, []byte(contents), usertools.FilePermissions)
+	return ioutil.WriteFile(target, []byte(contents), usertools.OwnerPermissions)
 }
 
 func removeAll(tar string) {

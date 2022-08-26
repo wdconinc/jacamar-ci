@@ -125,7 +125,7 @@ func (j Job) MonitorTermination(
 		f, fileErr := os.OpenFile(
 			scriptDir+"/sigterm.log",
 			os.O_CREATE|os.O_RDWR|os.O_APPEND,
-			usertools.FilePermissions,
+			usertools.OwnerPermissions,
 		)
 
 		// If we are able to open a log file print debug information, cleanup phase

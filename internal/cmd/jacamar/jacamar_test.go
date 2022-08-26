@@ -221,7 +221,7 @@ func Test_prepareExec(t *testing.T) {
 	jobCfg := mock_configure.NewMockConfigurer(ctrl)
 	jobCfg.EXPECT().General().Return(configure.General{
 		JobMessage: "This is a job message!",
-	})
+	}).AnyTimes()
 
 	sysExit = func() { return }
 
@@ -431,7 +431,7 @@ func Test_cleanupExec(t *testing.T) {
 				},
 			},
 			prepareDirs: func(t *testing.T, ae *executors.AbstractExecutor) {
-				_ = usertools.CreateDirectories(ae.Env.StatefulEnv)
+				_ = usertools.CreateDirectories(ae.Env.StatefulEnv, ae.Cfg.General())
 			},
 		},
 		"invalid cleanup directories": {
@@ -479,7 +479,7 @@ func Test_cleanupExec(t *testing.T) {
 				},
 			},
 			prepareDirs: func(t *testing.T, ae *executors.AbstractExecutor) {
-				_ = usertools.CreateDirectories(ae.Env.StatefulEnv)
+				_ = usertools.CreateDirectories(ae.Env.StatefulEnv, ae.Cfg.General())
 				_ = os.Mkdir(ae.Env.StatefulEnv.BuildsDir+"/123", 0700)
 			},
 			assertAbsExec: func(t *testing.T, ae *executors.AbstractExecutor) {

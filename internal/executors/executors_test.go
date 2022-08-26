@@ -228,6 +228,11 @@ func TestAbstractExecutor_Prepare(t *testing.T) {
 	}{
 		"error encountered creating dirs": {
 			abs: &AbstractExecutor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().General().Return(configure.General{}).AnyTimes()
+					return m
+				}(),
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{},
 				},
@@ -238,6 +243,11 @@ func TestAbstractExecutor_Prepare(t *testing.T) {
 		},
 		"valid directory structure created": {
 			abs: &AbstractExecutor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().General().Return(configure.General{}).AnyTimes()
+					return m
+				}(),
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						BaseDir:   t.TempDir() + "/user",

@@ -16,8 +16,10 @@ import (
 )
 
 const (
-	// FilePermissions for any file/directory created.
-	FilePermissions = 0700
+	// OwnerPermissions for any file/directory created where only the Owner has rwx permission.
+	OwnerPermissions = 0700
+	// GroupPermissions for any file/directory created where Owner has rwx permission and Group has r-x permission.
+	GroupPermissions = 0750
 	// FileUmask is the Umask user for directory creation.
 	FileUmask = 077
 
@@ -67,7 +69,7 @@ func (d dirInfo) preCleanupWF() error {
 // CreateScript generates a script with the specified contents and 700 permissions.
 // Lack of contents or invalid paths will result in an error.
 func CreateScript(path, contents string) error {
-	return generateFile(filepath.Clean(path), contents, FilePermissions)
+	return generateFile(filepath.Clean(path), contents, OwnerPermissions)
 }
 
 // CreateFile generates a file with the specified contents and 600 permissions.
@@ -119,7 +121,7 @@ func GitPassCreation(path, token string) (err error) {
 		return errors.New("invalid file path provided for script")
 	}
 
-	err = os.MkdirAll(path[:i], FilePermissions)
+	err = os.MkdirAll(path[:i], OwnerPermissions)
 	if err != nil {
 		return
 	}

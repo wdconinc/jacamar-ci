@@ -13,12 +13,14 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 type dirTests struct {
 	dir   dirInfo
 	state envparser.StatefulEnv
+	opt   configure.General
 
 	mockCurUsrFactory func() (*user.User, error)
 
@@ -87,7 +89,7 @@ func TestCreateDirectories(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := CreateDirectories(tt.state)
+			err := CreateDirectories(tt.state, tt.opt)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -287,7 +289,7 @@ func Test_mkdir(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := tt.dir.mkdir()
+			err := tt.dir.mkdir(OwnerPermissions)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

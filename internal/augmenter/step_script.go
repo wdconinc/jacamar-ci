@@ -74,5 +74,5 @@ func (s *StepScript) VerifyAndWrite() error {
 	output := strings.Join(s.content, "\n")
 	/* #nosec */
 	// creating script, 700 permissions required
-	return os.WriteFile(s.path, []byte(output), usertools.FilePermissions)
+	return os.WriteFile(s.path, []byte(output), usertools.OwnerPermissions)
 }
