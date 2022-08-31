@@ -150,6 +150,9 @@ type Auth struct {
 	DevMode bool `toml:"dev_mode"`
 	// NoNewPrivs enforces PR_SET_NO_NEW_PRIVS, functional without seccomp filters.
 	NoNewPrivs bool `toml:"no_new_privs"`
+	// TokenScopeEnforced ensures all incoming jobs have the 'ci_job_token_scoped_enabled' at time
+	// of job authorization, obtained via the /jobs endpoint using the CI_JOB_TOKEN.
+	TokenScopeEnforced bool `toml:"job_token_scope_enforced"`
 
 	RunAs   RunAs   `toml:"runas"`
 	Logging Logging `toml:"logging"`

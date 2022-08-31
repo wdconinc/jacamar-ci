@@ -2,7 +2,7 @@ package fullauth
 
 import (
 	"errors"
-	"io/ioutil"
+	"io"
 	"os/user"
 	"testing"
 
@@ -71,7 +71,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 	defer ctrl.Finish()
 
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	sysLog := logrus.NewEntry(ll)
 
 	jwtTest := mock_gljobctx.NewMockValidater(ctrl)
@@ -359,6 +359,35 @@ func TestFactory_EstablishUser(t *testing.T) {
 			assertAuthorized: func(t *testing.T, authorized authuser.Authorized) {
 				ctx := authorized.CIUser()
 				assert.Equal(t, "/override/dir", ctx.DataDirOverride)
+			},
+		},
+		"processes from jwt, failed check token scope": {
+			factory: Factory{
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						JobToken:  "T0k3n",
+						ServerURL: "success.example",
+					},
+				},
+				Opt: configure.Options{
+					Auth: configure.Auth{
+						TokenScopeEnforced: true,
+					},
+					General: configure.General{
+						DataDir: "/ci",
+					},
+				},
+				SysLog: sysLog,
+				Valid: authuser.Validators{
+					JobJWT: jwtTest,
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+				if err != nil {
+					assert.Contains(t, err.Error(), "failed to enforce ci_job_token_scope")
+				}
 			},
 		},
 	}

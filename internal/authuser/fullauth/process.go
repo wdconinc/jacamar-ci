@@ -12,6 +12,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/datadir"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/gitwebapis"
 )
 
 // processFlow manages all aspects of the user authorization flow, leveraging the supplied
@@ -39,6 +40,10 @@ func (f Factory) processFlow(jwt gljobctx.Claims) (authuser.UserContext, error) 
 
 	if err := datadir.IdentifyDirectories(u, f.Opt, f.Env.RequiredEnv, jwt, f.Msg); err != nil {
 		return *u, fmt.Errorf("unable to identify target directories: %w", err)
+	}
+
+	if err := f.checkTokenScope(gitwebapis.DefaultClient()); err != nil {
+		return *u, fmt.Errorf("failed to enforce ci_job_token_scope: %w", err)
 	}
 
 	return *u, nil
