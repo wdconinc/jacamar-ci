@@ -81,7 +81,7 @@ issues:
         - errcheck
         - dupl
     # Ignore complexity in file tailing.
-    - path: internal/batch/tail_file.go
+    - path: pkg/batch/tail_file.go
       linters:
         - gocognit
         - funlen
