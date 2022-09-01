@@ -7,6 +7,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"

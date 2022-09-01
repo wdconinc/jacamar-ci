@@ -15,15 +15,9 @@ mockgen -source=internal/authuser/authuser.go \
 mockgen -source=internal/executors/executors.go \
     -destination=test/mocks/mock_executors/mock_executors.go \
     -package=mock_executors
-mockgen -source=internal/configure/configure.go \
-    -destination=test/mocks/mock_configure/mock_configure.go \
-    -package=mock_configure
 mockgen -source=internal/batch/batch.go \
     -destination=test/mocks/mock_batch/mock_batch.go \
     -package=mock_batch
-mockgen -source=internal/logging/logging.go \
-    -destination=test/mocks/mock_logging/mock_logging.go \
-    -package=mock_logging
 mockgen -source=internal/command/command.go \
     -destination=test/mocks/mock_command/mock_command.go \
     -package=mock_command
@@ -36,3 +30,11 @@ mockgen -source=internal/authuser/validation/validation.go \
 mockgen -source=internal/gitwebapis/gitwebapis.go \
     -destination=test/mocks/mock_gitwebapis/gitwebapis_mock.go \
     -package=mock_gitwebapis
+
+# Shared Packages
+mockgen -source=pkg/logging/logging.go \
+    -destination=test/mocks/mock_logging/mock_logging.go \
+    -package=mock_logging
+mockgen -source=pkg/configure/configure.go \
+    -destination=test/mocks/mock_configure/mock_configure.go \
+    -package=mock_configure

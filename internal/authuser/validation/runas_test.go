@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/gljobctx-go"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 var testJWT gljobctx.Claims

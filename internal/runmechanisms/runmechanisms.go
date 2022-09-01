@@ -3,8 +3,8 @@ package runmechanisms
 import (
 	"context"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 // Runner implements a supported interface with a goal of allowing commands (provided

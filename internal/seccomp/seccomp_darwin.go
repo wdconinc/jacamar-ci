@@ -8,7 +8,7 @@ import (
 	"github.com/sirupsen/logrus"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 type Factory struct {

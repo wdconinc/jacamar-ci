@@ -11,8 +11,8 @@ import (
 	"github.com/sirupsen/logrus"
 	"gitlab.com/ecp-ci/gljobctx-go"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/rules"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 type runAsCfg struct {

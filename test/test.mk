@@ -4,7 +4,7 @@ test: #T Run entire Go test suite locally, coverage report generated.
 		&& ${GOCMD} tool cover -func=${COVER_REPORT}
 
 .PHONY: test-package
-test-package: #T Run Go test targeting specific package (e.g., 'test-package PKG=internal/configure')
+test-package: #T Run Go test targeting specific package (e.g., 'test-package PKG=pkg/configure')
 	${GOCMD} test -p 1 -tags netgo -timeout 2m -v ./${PACKAGE}
 
 .PHONY: test-container

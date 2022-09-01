@@ -7,8 +7,8 @@ package mock_runmechanisms
 import (
 	context "context"
 	gomock "github.com/golang/mock/gomock"
-	configure "gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	envparser "gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	configure "gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	envparser "gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	reflect "reflect"
 )
 

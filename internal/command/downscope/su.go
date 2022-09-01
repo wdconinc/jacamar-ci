@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 // CreateSuShell generates a su enabled userspace command that uses the authorized
