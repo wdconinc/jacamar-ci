@@ -2,8 +2,9 @@ package verifycaps
 
 import (
 	"github.com/sirupsen/logrus"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 func CurrentExec(c arguments.ConcreteArgs, msg logging.Messenger, sysExit func()) {

@@ -12,8 +12,8 @@ import (
 	"golang.org/x/sys/unix"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 type Factory struct {

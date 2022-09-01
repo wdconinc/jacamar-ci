@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 const (

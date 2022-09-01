@@ -6,8 +6,8 @@ package mock_batch
 
 import (
 	gomock "github.com/golang/mock/gomock"
-	logging "gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	runmechanisms "gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	logging "gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	reflect "reflect"
 	time "time"
 )
