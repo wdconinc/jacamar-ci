@@ -20,6 +20,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/slurm"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -82,7 +83,7 @@ func establishAbstract(
 	return
 }
 
-func newExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
+func newExecutor(ae *abstracts.Executor) (executors.Executor, error) {
 	tar := (ae.Cfg.General()).Executor
 	switch strings.TrimSpace(strings.ToLower(tar)) {
 	case "shell":
@@ -126,34 +127,34 @@ func mngExec(auth authuser.Authorized, prep preparations.Factory) {
 	}
 }
 
-func prepareExec(ae *executors.AbstractExecutor, args arguments.ConcreteArgs) {
+func prepareExec(ae *abstracts.Executor, args arguments.ConcreteArgs) {
 	jobMessage := ae.Cfg.General().JobMessage
 	if jobMessage != "" {
 		ae.Msg.Notify(jobMessage)
 	}
 
-	if err := ae.Prepare(); err != nil {
+	if err := executors.Prepare(ae); err != nil {
 		preparations.StdError(args, err.Error(), ae.Msg, sysExit)
 	}
 }
 
 func runExec(
-	ae *executors.AbstractExecutor,
+	ae *abstracts.Executor,
 	auth authuser.Authorized,
 	exec executors.Executor,
 	c arguments.ConcreteArgs,
 ) {
-	if err := ae.Run(exec, auth); err != nil {
+	if err := executors.Run(ae, exec, auth); err != nil {
 		preparations.StdError(c, err.Error(), ae.Msg, buildExit)
 	}
 }
 
-func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
+func cleanupExec(ae *abstracts.Executor, c arguments.ConcreteArgs) {
 	if err := usertools.PreCleanupVerification(ae.Env.StatefulEnv); err != nil {
 		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
 	}
 
-	ae.Cleanup()
+	executors.Cleanup(ae)
 
 	staticDirCleanup(ae.Cfg.General(), ae.Env.StatefulEnv.BaseDir)
 }

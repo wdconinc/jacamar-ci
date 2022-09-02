@@ -3,12 +3,12 @@ package lsf
 import (
 	"fmt"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
 
 type executor struct {
-	absExec *executors.AbstractExecutor
+	absExec *abstracts.Executor
 
 	// batch submission only variables
 	mng batch.Manager
@@ -30,7 +30,7 @@ func (e *executor) Run() error {
 }
 
 // NewExecutor generates a valid LSF executor that fulfills the executors.Executor interface.
-func NewExecutor(ae *executors.AbstractExecutor) (*executor, error) {
+func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 	var err error
 	e := &executor{
 		absExec: ae,

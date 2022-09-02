@@ -9,7 +9,7 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -138,7 +138,7 @@ Cobalt CI Job 123 completed.
 			}
 
 			err := (&executor{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Cfg: tt.cfg,
 				},
 				completeMsg: "Cobalt CI Job 123 completed.",

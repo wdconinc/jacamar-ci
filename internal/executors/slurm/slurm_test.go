@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -64,7 +64,7 @@ exit 0
 	jobMsg := mock_logging.NewMockMessenger(ctrl)
 
 	type fields struct {
-		absExec *executors.AbstractExecutor
+		absExec *abstracts.Executor
 		mng     batch.Manager
 		outFile string
 	}
@@ -74,7 +74,7 @@ exit 0
 	}{
 		"working after_script launched locally": {
 			fields: fields{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Runner:     run,
 					ScriptPath: "/working/after_script.bash",
 					Stage:      "after_script",
@@ -84,7 +84,7 @@ exit 0
 		},
 		"failing get_sources launched locally": {
 			fields: fields{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Runner:     run,
 					ScriptPath: "/failing/get_sources.bash",
 					Stage:      "get_sources",
@@ -94,7 +94,7 @@ exit 0
 		},
 		"non-existent script path defined": {
 			fields: fields{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					ScriptPath: "/file/does/not/exist.bash",
 					Stage:      "step_script",
 				},
@@ -105,7 +105,7 @@ exit 0
 		},
 		"successfully run job": {
 			fields: fields{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Cfg:        jobCfg,
 					Runner:     jobRun,
 					Msg:        jobMsg,
@@ -171,7 +171,7 @@ func TestNewExecutor(t *testing.T) {
 	).Times(2)
 
 	tests := map[string]struct {
-		ae             *executors.AbstractExecutor
+		ae             *abstracts.Executor
 		prepare        func(*testing.T)
 		assertError    func(*testing.T, error)
 		assertExecutor func(*testing.T, *executor)
@@ -179,7 +179,7 @@ func TestNewExecutor(t *testing.T) {
 		// We don't need to test for many failure states as we can
 		// rely on that the data provided has already been parsed.
 		"basic Slurm executor created for non step_script stage": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Stage: "after_script",
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
@@ -191,7 +191,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 		},
 		"build Slurm executor for step_script": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: cfg,
 				Env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
@@ -215,7 +215,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 		},
 		"scheduler bin observed": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: binCfg,
 				Env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
@@ -238,7 +238,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 		},
 		"illegal argument results in error": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: cfg,
 				Env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
@@ -262,7 +262,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 		},
 		"illegal argument allowed": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: allowCfg,
 				Env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
@@ -324,7 +324,7 @@ func Test_executor_submitJob(t *testing.T) {
 	mng.EXPECT().UserArgs().Return("--test").Times(2)
 
 	type fields struct {
-		absExec *executors.AbstractExecutor
+		absExec *abstracts.Executor
 		mng     batch.Manager
 		jobName string
 		outFile string
@@ -335,7 +335,7 @@ func Test_executor_submitJob(t *testing.T) {
 	}{
 		"sbatch ran without error": {
 			fields: fields{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Runner:     run,
 					ScriptPath: "pass.bash",
 				},
@@ -347,7 +347,7 @@ func Test_executor_submitJob(t *testing.T) {
 		},
 		"sbatch encountered error": {
 			fields: fields{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Runner:     run,
 					ScriptPath: "fail.bash",
 				},
@@ -404,7 +404,7 @@ func Test_executor_monitorJob(t *testing.T) {
 
 	t.Run("job completed, channel closed", func(t *testing.T) {
 		e := &executor{
-			absExec: &executors.AbstractExecutor{
+			absExec: &abstracts.Executor{
 				Cfg:    cfg,
 				Msg:    msg,
 				Runner: run,
