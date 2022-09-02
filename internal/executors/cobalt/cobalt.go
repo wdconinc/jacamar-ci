@@ -8,7 +8,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
 
@@ -17,7 +17,7 @@ const (
 )
 
 type executor struct {
-	absExec *executors.AbstractExecutor
+	absExec *abstracts.Executor
 
 	// batch submission only variables
 	mng         batch.Manager
@@ -138,7 +138,7 @@ func (e *executor) monitorJob() error {
 }
 
 // NewExecutor generates a valid Slurm executor that fulfills the executors.Executor interface.
-func NewExecutor(ae *executors.AbstractExecutor) (*executor, error) {
+func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 	var err error
 	e := &executor{
 		absExec: ae,

@@ -6,8 +6,8 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
@@ -45,7 +45,7 @@ func Test_executor_Run(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			e := NewExecutor(
-				&executors.AbstractExecutor{
+				&abstracts.Executor{
 					Runner:     m,
 					ScriptPath: tt.scriptPath,
 				},

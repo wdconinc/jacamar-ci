@@ -4,7 +4,6 @@ package executors
 
 import (
 	"fmt"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,11 +12,9 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 // Executor manages the runnable operations associated with the custom-executor and 'jacamar'
@@ -31,33 +28,16 @@ type Executor interface {
 	Run() error
 }
 
-// AbstractExecutor organizes all aspects of job execution regardless of the target executor
-// interface that may ultimately be used and is dependent on Jacamar's configuration. The
-// existence of every possible interface is done to ensure that executors, regardless of type,
-// are provided with a complete set of tools to realize any requirement.
-type AbstractExecutor struct {
-	Cfg    configure.Configurer
-	Env    envparser.ExecutorEnv
-	Msg    logging.Messenger
-	Runner runmechanisms.Runner
-	// ExecOptions contents of the Jacamar configuration, for use outside of authorization.
-	ExecOptions string
-	// ScriptPath to the generated script during run_exec.
-	ScriptPath string
-	// Stage name during run_exec currently being executed.
-	Stage string
-}
-
 // Prepare realizes generic aspects of the prepare_exec custom executor stage.
-func (a *AbstractExecutor) Prepare() error {
+func Prepare(a *abstracts.Executor) error {
 	return usertools.CreateDirectories(a.Env.StatefulEnv, a.Cfg.General())
 }
 
 // Run realizes generic aspects of the run_exec custom executor stage prior to calling the
 // provided Executor.
-func (a *AbstractExecutor) Run(e Executor, auth authuser.Authorized) error {
+func Run(a *abstracts.Executor, e Executor, auth authuser.Authorized) error {
 	tar := fmt.Sprintf("%s/%s.bash", a.Env.StatefulEnv.ScriptDir, a.Stage)
-	err := a.relocateJobScript(tar)
+	err := relocateJobScript(a, tar)
 	if err != nil {
 		return fmt.Errorf("unable to relocateJobScript (%s): %w", a.ScriptPath, err)
 	}
@@ -68,7 +48,7 @@ func (a *AbstractExecutor) Run(e Executor, auth authuser.Authorized) error {
 
 	if a.Stage == "prepare_script" {
 		// We use our own more detailed message, thus can ignore the GitLab generated one.
-		a.printPrepareMessage(auth)
+		printPrepareMessage(a, auth)
 	} else if a.Stage == "get_sources" {
 		err = augmenter.CreateGitAskpass(a.Env, a.Msg)
 		if err != nil {
@@ -81,14 +61,14 @@ func (a *AbstractExecutor) Run(e Executor, auth authuser.Authorized) error {
 
 // Cleanup realizes generic aspects of the cleanup_exec custom executor stage and will log
 // related errors to stderr or handle silently.
-func (a *AbstractExecutor) Cleanup() {
-	defer a.cleanupScriptDir()
+func Cleanup(a *abstracts.Executor) {
+	defer cleanupScriptDir(a)
 
 	// Remove GitAskPass file if it had been created.
 	augmenter.CleanupGitAskpass(a.Env, a.Msg, a.Cfg.General())
 }
 
-func (a *AbstractExecutor) printPrepareMessage(auth authuser.Authorized) {
+func printPrepareMessage(a *abstracts.Executor, auth authuser.Authorized) {
 	var sb strings.Builder
 
 	sb.WriteString(a.Cfg.PrepareNotification(a.Env.StatefulEnv.ScriptDir))
@@ -103,7 +83,7 @@ func (a *AbstractExecutor) printPrepareMessage(auth authuser.Authorized) {
 // cleanupScriptDir ensure post job logic for the scheduler created script directory and all files
 // found within are properly executed. User defined COPY_SCHEDULER_LOGS is used to determine a new
 // target for the directory.
-func (a *AbstractExecutor) cleanupScriptDir() {
+func cleanupScriptDir(a *abstracts.Executor) {
 	if !a.Cfg.General().RetainLogs {
 		defer removeAll(a.Env.StatefulEnv.ScriptDir)
 	}
@@ -141,7 +121,7 @@ func (a *AbstractExecutor) cleanupScriptDir() {
 // relocateJobScript ensures the proper relocations of a job script from the source path
 // provided via command line arguments to the target. The current run_exec stage along with
 // the established builds_dir must be provided.
-func (a *AbstractExecutor) relocateJobScript(tarPath string) (err error) {
+func relocateJobScript(a *abstracts.Executor, tarPath string) (err error) {
 	var contents string
 
 	if a.ScriptPath == "env-script" {
@@ -165,7 +145,7 @@ func (a *AbstractExecutor) relocateJobScript(tarPath string) (err error) {
 // finalizeJobScript prepares a runner generated script for usage with any executor, ensuring the
 // script will result in the appropriate shell settings. Script is then written to target file.
 func finalizeJobScript(contents, target string) error {
-	return ioutil.WriteFile(target, []byte(contents), usertools.OwnerPermissions)
+	return os.WriteFile(target, []byte(contents), usertools.OwnerPermissions)
 }
 
 func removeAll(tar string) {

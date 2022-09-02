@@ -16,7 +16,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -26,7 +26,7 @@ import (
 )
 
 type prepTests struct {
-	ae        *executors.AbstractExecutor
+	ae        *abstracts.Executor
 	message   string
 	reqBool   bool
 	targetEnv map[string]string
@@ -38,7 +38,7 @@ type prepTests struct {
 	mockEnvCmdr func(*testing.T)
 	mockTerm    func() bool
 
-	assertAbstract  func(*testing.T, *executors.AbstractExecutor)
+	assertAbstract  func(*testing.T, *abstracts.Executor)
 	assertAuth      func(*testing.T, authuser.Authorized)
 	assertCommander func(*testing.T, command.Commander)
 	assertError     func(*testing.T, error)
@@ -249,7 +249,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 
 	tests := map[string]prepTests{
 		"process authorized user from available state": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: cfg,
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
@@ -269,7 +269,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 			},
 		},
 		"failed to process authorized user, invalid state": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: cfg,
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
@@ -282,7 +282,7 @@ func TestNewAuthorizedUser(t *testing.T) {
 			},
 		},
 		"failed to establish validator": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: invalidRunAs,
 			},
 			assertError: func(t *testing.T, err error) {
@@ -361,7 +361,7 @@ func Test_stageConfig(t *testing.T) {
 			c: arguments.ConcreteArgs{
 				Config: &arguments.ConfigCmd{},
 			},
-			assertAbstract: func(t *testing.T, ae *executors.AbstractExecutor) {
+			assertAbstract: func(t *testing.T, ae *abstracts.Executor) {
 				assert.Equal(t, ae.Stage, "config_exec")
 			},
 		},
@@ -369,7 +369,7 @@ func Test_stageConfig(t *testing.T) {
 			c: arguments.ConcreteArgs{
 				Prepare: &arguments.PrepareCmd{},
 			},
-			assertAbstract: func(t *testing.T, ae *executors.AbstractExecutor) {
+			assertAbstract: func(t *testing.T, ae *abstracts.Executor) {
 				assert.Equal(t, ae.Stage, "prepare_exec")
 			},
 		},
@@ -380,7 +380,7 @@ func Test_stageConfig(t *testing.T) {
 					Script: "script.bash",
 				},
 			},
-			assertAbstract: func(t *testing.T, ae *executors.AbstractExecutor) {
+			assertAbstract: func(t *testing.T, ae *abstracts.Executor) {
 				assert.Equal(t, ae.Stage, "stage_name")
 				assert.Equal(t, ae.ScriptPath, "script.bash")
 			},
@@ -389,14 +389,14 @@ func Test_stageConfig(t *testing.T) {
 			c: arguments.ConcreteArgs{
 				Cleanup: &arguments.CleanupCmd{},
 			},
-			assertAbstract: func(t *testing.T, ae *executors.AbstractExecutor) {
+			assertAbstract: func(t *testing.T, ae *abstracts.Executor) {
 				assert.Equal(t, ae.Stage, "cleanup_exec")
 			},
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			ae := &executors.AbstractExecutor{}
+			ae := &abstracts.Executor{}
 			stageConfig(ae, tt.c)
 
 			if tt.assertAbstract != nil {
@@ -504,7 +504,7 @@ func Test_NewCommander(t *testing.T) {
 
 	tests := map[string]prepTests{
 		"no configuration during authorization": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: missing,
 				Msg: msg,
 			},
@@ -514,7 +514,7 @@ func Test_NewCommander(t *testing.T) {
 			},
 		},
 		"no configuration during no-auth start": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: missing,
 				Msg: msg,
 			},
@@ -528,7 +528,7 @@ func Test_NewCommander(t *testing.T) {
 			},
 		},
 		"none downscope mechanism defined": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: none,
 			},
 			c:    authPrepare,
@@ -541,7 +541,7 @@ func Test_NewCommander(t *testing.T) {
 			},
 		},
 		"su downscope mechanism defined": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: su,
 			},
 			c:    authPrepare,
@@ -554,7 +554,7 @@ func Test_NewCommander(t *testing.T) {
 			},
 		},
 		"sudo downscope mechanism defined": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: sudo,
 			},
 			c:    authPrepare,
@@ -567,7 +567,7 @@ func Test_NewCommander(t *testing.T) {
 			},
 		},
 		"misspelled downscope in configuration with authorization": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: setgid,
 			},
 			assertError: func(t *testing.T, err error) {
@@ -575,7 +575,7 @@ func Test_NewCommander(t *testing.T) {
 			},
 		},
 		"configuration, setuid run mechanism": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: setuid,
 			},
 			c:    authPrepare,
@@ -588,7 +588,7 @@ func Test_NewCommander(t *testing.T) {
 			},
 		},
 		"active terminal, setuid run mechanism": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: setuid,
 			},
 			auth:     pass,
@@ -636,11 +636,11 @@ func Test_execOptions(t *testing.T) {
 	cfg.EXPECT().PrepareState(gomock.Eq(true)).Return("", errors.New("error message"))
 
 	tests := map[string]struct {
-		ae *executors.AbstractExecutor
+		ae *abstracts.Executor
 		c  arguments.ConcreteArgs
 	}{
 		"properly handle error in PrepareState": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Msg: msg,
 				Cfg: cfg,
 			},

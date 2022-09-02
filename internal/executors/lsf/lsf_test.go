@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
@@ -39,7 +39,7 @@ func Test_executor_Run(t *testing.T) {
 	}).AnyTimes()
 
 	type fields struct {
-		absExec *executors.AbstractExecutor
+		absExec *abstracts.Executor
 		mng     batch.Manager
 	}
 	tests := map[string]struct {
@@ -48,7 +48,7 @@ func Test_executor_Run(t *testing.T) {
 	}{
 		"non-build job script execute successfully": {
 			fields: fields{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Runner:     run,
 					ScriptPath: script,
 					Stage:      "prepare_script",
@@ -61,7 +61,7 @@ func Test_executor_Run(t *testing.T) {
 		},
 		"non-build job script execute with error": {
 			fields: fields{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Runner:     run,
 					ScriptPath: script + ".error",
 					Stage:      "after_script",
@@ -74,7 +74,7 @@ func Test_executor_Run(t *testing.T) {
 		},
 		"step_script executed successfully": {
 			fields: fields{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Cfg:        cfg,
 					Runner:     run,
 					ScriptPath: script,
@@ -88,7 +88,7 @@ func Test_executor_Run(t *testing.T) {
 		},
 		"build_script executed with error": {
 			fields: fields{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Cfg:        cfg,
 					Runner:     run,
 					ScriptPath: script + ".error",
@@ -132,7 +132,7 @@ func TestNewExecutor(t *testing.T) {
 	}).AnyTimes()
 
 	type args struct {
-		ae *executors.AbstractExecutor
+		ae *abstracts.Executor
 	}
 	tests := map[string]struct {
 		args           args
@@ -142,7 +142,7 @@ func TestNewExecutor(t *testing.T) {
 	}{
 		"new executor for step_script": {
 			args: args{
-				ae: &executors.AbstractExecutor{
+				ae: &abstracts.Executor{
 					Cfg:   cfg,
 					Msg:   msg,
 					Stage: "step_script",
@@ -157,7 +157,7 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"illegal argument results in error": {
 			args: args{
-				ae: &executors.AbstractExecutor{
+				ae: &abstracts.Executor{
 					Cfg:   cfg,
 					Msg:   msg,
 					Stage: "step_script",
@@ -175,7 +175,7 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"new executor for after_script": {
 			args: args{
-				ae: &executors.AbstractExecutor{
+				ae: &abstracts.Executor{
 					Stage: "after_script",
 				},
 			},

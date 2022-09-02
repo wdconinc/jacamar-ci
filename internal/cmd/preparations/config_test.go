@@ -5,10 +5,10 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
@@ -54,7 +54,7 @@ func TestConfigExec(t *testing.T) {
 
 	tests := map[string]prepTests{
 		"configuration prep success": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: cfg,
 				Msg: func() *mock_logging.MockMessenger {
 					m := mock_logging.NewMockMessenger(ctrl)
@@ -74,7 +74,7 @@ func TestConfigExec(t *testing.T) {
 			auth: passingAuth(ctrl),
 		},
 		"missing stateful variables during build": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: cfg,
 				Msg: func() *mock_logging.MockMessenger {
 					m := mock_logging.NewMockMessenger(ctrl)
@@ -109,7 +109,7 @@ func Test_buildState(t *testing.T) {
 	tests := map[string]prepTests{
 		"missing stateful variables during build": {
 			auth: missingAuth(ctrl),
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Env: envparser.ExecutorEnv{},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -121,7 +121,7 @@ func Test_buildState(t *testing.T) {
 		},
 		"completed stateful variables identified": {
 			auth: passingAuth(ctrl),
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Env: envparser.ExecutorEnv{},
 			},
 			assertMap: func(t *testing.T, m map[string]string) {
