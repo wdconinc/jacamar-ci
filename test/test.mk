@@ -16,10 +16,30 @@ test-quality: #T Go static linting (requires: https://github.com/golangci/golang
 	golangci-lint --version
 	golangci-lint run
 
+.PHONY: test-quality-container
+test-quality-container: #T Run static linting using defined container runtime.
+	${CONTAINER_RUNTIME} run \
+      --rm \
+      -v "${ROOT_DIR}:${ci_dir}:z" \
+      -e "CI_PROJECT_DIR=${ci_dir}" \
+      -w "${ci_dir}" \
+      -t "${GO_IMG}" \
+      bash -c "make test-quality"
+
 .PHONY: test-security
 test-security: #T Go security check (requires: https://github.com/securego/gosec).
 	gosec --version
 	gosec -exclude-dir=tools -exclude-dir=test  -exclude-dir=build ./...
+
+.PHONY: test-security-container
+test-security-container: #T Run security check using defined container runtime.
+	${CONTAINER_RUNTIME} run \
+      --rm \
+      -v "${ROOT_DIR}:${ci_dir}:z" \
+      -e "CI_PROJECT_DIR=${ci_dir}" \
+      -w "${ci_dir}" \
+      -t "${GO_IMG}" \
+      bash -c "make test-security"
 
 .PHONY: check-mod
 check-mod: #T Check if modifications to go.sum required during CI/CD.

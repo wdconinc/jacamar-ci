@@ -3,6 +3,9 @@ GO_ARCH ?= amd64
 GO_SHA ?= b3b815f47ababac13810fc6021eb73d65478e0b2db4b09d348eefad9581a2334
 GO_URL ?= https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 
+GOLANGCI_VERSION ?= 1.49.0
+GOSEC_VERSION ?= 2.11.0
+
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
 SLURM_VERSION ?= 20.11.3
 PBS_VERSION ?= 20.0.1
@@ -117,6 +120,8 @@ run-fedora-builder:
 build-go-tester:
 	${CONTAINER_RUNTIME} build \
 		--build-arg GO_TAG=${GO_VERSION} \
+		--build-arg GOSEC_VERSION=${GOSEC_VERSION} \
+		--build-arg GOLANGCI_VERSION=${GOLANGCI_VERSION} \
 		-t ${CI_REGISTRY}/go-tester:${GO_VERSION} \
 		build/containers/go-tester
 
