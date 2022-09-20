@@ -1,7 +1,7 @@
 package fullauth
 
 import (
-	"io/ioutil"
+	"io"
 	"os/user"
 	"runtime"
 	"testing"
@@ -171,7 +171,7 @@ func Test_validatePipelineSource(t *testing.T) {
 	msg.EXPECT().Error("Error: invalid pipeline trigger source (unexpected event) detected, please verify workflow supported on runner.")
 
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	sysLog := logrus.NewEntry(ll)
 
 	sources := []string{"web", "push"}

@@ -2,7 +2,7 @@ package slurm
 
 import (
 	"errors"
-	"io/ioutil"
+	"os"
 	"testing"
 	"time"
 
@@ -41,7 +41,7 @@ set +o noclobber
 exit 0
 `
 	tmpJobScript := t.TempDir() + "/job.bash"
-	_ = ioutil.WriteFile(tmpJobScript, []byte(jobScript), 0700)
+	_ = os.WriteFile(tmpJobScript, []byte(jobScript), 0700)
 
 	jobCfg := mock_configure.NewMockConfigurer(ctrl)
 	jobCfg.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()

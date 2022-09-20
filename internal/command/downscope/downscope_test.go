@@ -2,7 +2,7 @@ package downscope
 
 import (
 	"context"
-	"io/ioutil"
+	"io"
 	"os/exec"
 	"testing"
 
@@ -42,7 +42,7 @@ var testSysLog *logrus.Entry
 
 func init() {
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	testSysLog = logrus.NewEntry(ll)
 }
 

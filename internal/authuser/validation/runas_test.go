@@ -1,7 +1,7 @@
 package validation
 
 import (
-	"io/ioutil"
+	"io"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -58,7 +58,7 @@ func Test_runasScript_Execute(t *testing.T) {
 
 	// Test logging using Pavilion2
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	sysLog := logrus.NewEntry(ll)
 
 	tests := map[string]runasTests{

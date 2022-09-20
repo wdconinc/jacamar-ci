@@ -1,7 +1,7 @@
 package augmenter
 
 import (
-	"io/ioutil"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -28,7 +28,7 @@ set +o noclobber
 : | eval $'echo "Running a test..."\n'
 exit 0
 `
-	err := ioutil.WriteFile(path, []byte(jobScript), usertools.OwnerPermissions)
+	err := os.WriteFile(path, []byte(jobScript), usertools.OwnerPermissions)
 	assert.NoError(t, err, "failure preparing test script")
 }
 
@@ -45,7 +45,7 @@ func TestOpenStepScript(t *testing.T) {
 		"empty file": {
 			path: t.TempDir() + "/empty-file.bash",
 			mockFile: func(t *testing.T, s string) {
-				err := ioutil.WriteFile(s, []byte(""), usertools.OwnerPermissions)
+				err := os.WriteFile(s, []byte(""), usertools.OwnerPermissions)
 				assert.NoError(t, err, "failure preparing test script")
 			},
 			assertStep: func(t *testing.T, step *StepScript) {

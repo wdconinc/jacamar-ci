@@ -2,7 +2,7 @@ package bash
 
 import (
 	"context"
-	"io/ioutil"
+	"io"
 	"os/exec"
 	"os/user"
 	"testing"
@@ -38,7 +38,7 @@ var testSysLog *logrus.Entry
 
 func init() {
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	testSysLog = logrus.NewEntry(ll)
 }
 

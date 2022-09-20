@@ -2,7 +2,7 @@ package auth
 
 import (
 	"context"
-	"io/ioutil"
+	"io"
 	"os"
 	"os/user"
 	"testing"
@@ -294,7 +294,7 @@ func Test_cleanupCfgCheck(t *testing.T) {
 	defer ctrl.Finish()
 
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	sysLog := logrus.NewEntry(ll)
 
 	missKey := mock_logging.NewMockMessenger(ctrl)
@@ -328,7 +328,7 @@ func Test_mngExec(t *testing.T) {
 	sysExit = func() {}
 
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 
 	t.Run("unsupported concrete arguments", func(t *testing.T) {
 		prep := preparations.Factory{

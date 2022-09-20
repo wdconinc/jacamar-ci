@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -81,7 +80,7 @@ func summarizeErrors(log, id string, msg logging.Messenger) {
 		log, _ = filepath.Abs(log)
 		/* #nosec */
 		// variable file path required
-		data, err := ioutil.ReadFile(log)
+		data, err := os.ReadFile(log)
 		if err != nil {
 			msg.Warn(strings.Join([]string{"Unable to read", log, "for error summary", err.Error()}, " "))
 		}

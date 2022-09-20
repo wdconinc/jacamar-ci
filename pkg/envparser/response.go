@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/ioutil"
 	"log"
 	"net/url"
 	"os"
@@ -86,7 +85,7 @@ func responseFlow(
 func obtainResponse(file string) (resp JobResponse, err error) {
 	/* #nosec */
 	// variable file path required
-	content, err := ioutil.ReadFile(filepath.Clean(file))
+	content, err := os.ReadFile(filepath.Clean(file))
 	if err != nil {
 		return resp, err
 	}

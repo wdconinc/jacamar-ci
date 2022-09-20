@@ -2,7 +2,6 @@ package jacamar
 
 import (
 	"context"
-	"io/ioutil"
 	"os"
 	"os/exec"
 	"os/user"
@@ -484,7 +483,7 @@ func Test_cleanupExec(t *testing.T) {
 				_ = os.Mkdir(ae.Env.StatefulEnv.BuildsDir+"/123", 0700)
 			},
 			assertAbsExec: func(t *testing.T, ae *abstracts.Executor) {
-				_, err := ioutil.ReadDir(ae.Env.BuildsDir + "/1234")
+				_, err := os.ReadDir(ae.Env.BuildsDir + "/1234")
 				assert.Error(t, err)
 			},
 		},

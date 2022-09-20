@@ -2,7 +2,7 @@ package verifycaps
 
 import (
 	"errors"
-	"io/ioutil"
+	"io"
 	"os"
 	"os/user"
 	"testing"
@@ -269,7 +269,7 @@ func Test_checkSignalRules(t *testing.T) {
 
 func TestIsNoNewPrivs(t *testing.T) {
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	sysLog := logrus.NewEntry(ll)
 
 	t.Run("standard run", func(t *testing.T) {
