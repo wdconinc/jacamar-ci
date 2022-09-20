@@ -5,10 +5,10 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
@@ -40,7 +40,8 @@ func passingAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 
 func missingAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BuildState().Return(envparser.StatefulEnv{})
+	m.EXPECT().BuildState().Return(envparser.StatefulEnv{}).AnyTimes()
+	m.EXPECT().CIUser().Return(authuser.UserContext{}).AnyTimes()
 
 	return m
 }
@@ -66,8 +67,6 @@ func TestConfigExec(t *testing.T) {
 				}(),
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
-					m.EXPECT().BuildsDir().Return("/builds").AnyTimes()
-					m.EXPECT().CacheDir().Return("/cache").AnyTimes()
 					return m
 				}(),
 			},
