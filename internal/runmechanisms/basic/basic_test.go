@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -53,14 +52,8 @@ func TestNewMechanism(t *testing.T) {
 	mCmdr.EXPECT().PipeOutput(script).Return(nil).Times(1)
 	mCmdr.EXPECT().ModifyCmd("/bin/bash", []string{"--noprofile"}).Times(1)
 
-	mAuth := mock_authuser.NewMockAuthorized(ctrl)
-	mAuth.EXPECT().CIUser().Return(authuser.UserContext{
-		BuildsDir: "/builds/dir",
-		CacheDir:  "/cache/dir",
-	}).AnyTimes()
-
 	t.Run("verify no alterations made by basic implementation of runner interface", func(t *testing.T) {
-		r := NewMechanism(mCmdr, mAuth)
+		r := NewMechanism(mCmdr)
 
 		// We are going to ignore returns and just rely on
 		// the expectations of the MockCommander.
@@ -72,8 +65,6 @@ func TestNewMechanism(t *testing.T) {
 		r.CommandDir(stdin)
 		r.SigtermReceived()
 		r.ModifyCmd("/bin/bash", "--noprofile")
-		assert.Equal(t, "/builds/dir", r.BuildsDir())
-		assert.Equal(t, "/cache/dir", r.CacheDir())
 	})
 
 	ctx := context.Background()
@@ -83,7 +74,7 @@ func TestNewMechanism(t *testing.T) {
 	sigCmd.EXPECT().RequestContext().Return(ctx)
 
 	t.Run("verify SIGTERM prevents future job scripts", func(t *testing.T) {
-		r := NewMechanism(sigCmd, mAuth)
+		r := NewMechanism(sigCmd)
 
 		err := r.JobScriptOutput(script, stdin)
 		assert.NoError(t, err)

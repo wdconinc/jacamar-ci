@@ -78,7 +78,7 @@ func establishAbstract(
 		preparations.StdError(c, err.Error(), msg, sysExit)
 		return
 	}
-	ae.Runner = basic.NewMechanism(cmdr, auth)
+	ae.Runner = basic.NewMechanism(cmdr)
 
 	return
 }

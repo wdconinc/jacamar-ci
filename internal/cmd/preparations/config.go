@@ -39,6 +39,21 @@ func (f Factory) ConfigExec(auth authuser.Authorized, exit func()) {
 
 // configJSON encodes the included proj struct as json and returns it as a string for stdout.
 func (f Factory) configJSON(auth authuser.Authorized) (string, error) {
+	// Failure to retrieve hostname (resulting in empty string)
+	// does not present any risk.
+	host, _ := os.Hostname()
+
+	p := proj{
+		Share:    false,
+		Hostname: host,
+		Driver: map[string]string{
+			"name":    "Jacamar CI",
+			"version": version.Version(),
+		},
+	}
+
+	f.updateDirs(&p, auth)
+
 	state, err := f.buildState(auth)
 	if err != nil {
 		return "", err
@@ -46,24 +61,9 @@ func (f Factory) configJSON(auth authuser.Authorized) (string, error) {
 
 	// Configuration (managed outside StatefulEnv structure)
 	state[configure.EnvVariable] = f.AbsExec.ExecOptions
+	p.State = state
 
-	// Failure to retrieve hostname (resulting in empty string)
-	// does not present any risk.
-	host, _ := os.Hostname()
-
-	p := &proj{
-		Builds:   f.AbsExec.Runner.BuildsDir(),
-		Cache:    f.AbsExec.Runner.CacheDir(),
-		Share:    false,
-		Hostname: host,
-		State:    state,
-		Driver: map[string]string{
-			"name":    "Jacamar CI",
-			"version": version.Version(),
-		},
-	}
-
-	data, err := json.Marshal(p)
+	data, err := json.Marshal(&p)
 
 	return string(data), err
 }
@@ -94,4 +94,9 @@ func (f Factory) buildState(auth authuser.Authorized) (map[string]string, error)
 	}
 
 	return env, nil
+}
+
+func (f Factory) updateDirs(p *proj, auth authuser.Authorized) {
+	p.Builds = auth.CIUser().BuildsDir
+	p.Cache = auth.CIUser().CacheDir
 }
