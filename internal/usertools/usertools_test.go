@@ -2,7 +2,6 @@ package usertools
 
 import (
 	"fmt"
-	"io/ioutil"
 	"os"
 	"testing"
 
@@ -15,7 +14,9 @@ import (
 func Test_ConfirmHelperConst(t *testing.T) {
 	// At no point should we change this value!
 	assert.Equal(t, 0700, OwnerPermissions, "invalid change to OwnerPermissions constant")
-	assert.Equal(t, 077, FileUmask, "invalid change to FileUmask constant")
+	assert.Equal(t, 0750, GroupPermissions, "invalid change to GroupPermissions constant")
+	assert.Equal(t, 077, OwnerUmask, "invalid change to OwnerUmask constant")
+	assert.Equal(t, 027, GroupUmask, "invalid change to GroupUmask constant")
 }
 
 func mockMissing() envparser.StatefulEnv {
@@ -74,7 +75,7 @@ func Test_PreCleanupVerification(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := PreCleanupVerification(tt.state)
+			err := PreCleanupVerification(tt.state, tt.opt)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -145,7 +146,7 @@ func TestGitPassCreation(t *testing.T) {
 			assertFile: func(t *testing.T, s string) {
 				info, _ := os.Stat(s)
 				assert.Equal(t, "-rwx------", info.Mode().String())
-				b, _ := ioutil.ReadFile(s)
+				b, _ := os.ReadFile(s)
 				assert.Equal(t, fmt.Sprintf(gitAsk, "abc123"), string(b))
 			},
 		},

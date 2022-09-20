@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
@@ -20,8 +21,11 @@ const (
 	OwnerPermissions = 0700
 	// GroupPermissions for any file/directory created where Owner has rwx permission and Group has r-x permission.
 	GroupPermissions = 0750
-	// FileUmask is the Umask user for directory creation.
-	FileUmask = 077
+
+	// OwnerUmask is the Umask user for directory creation where only the Owner has rwx permission.
+	OwnerUmask = 077
+	// GroupUmask is the Umask user for directory creation where Owner has rwx permission and Group has r-x permission.
+	GroupUmask = 027
 
 	rwPermissions = 0600
 	gitAsk        = "#!/usr/bin/env bash\n\nbuiltin echo %s\n"
@@ -30,7 +34,7 @@ const (
 // PreCleanupVerification is targeted to support ensuring the minimum possible user
 // directories and CI environment is available before any executor/configuration
 // specific cleanup actions can be taken.
-func PreCleanupVerification(state envparser.StatefulEnv) error {
+func PreCleanupVerification(state envparser.StatefulEnv, cfg configure.General) error {
 	directories := []string{
 		state.BaseDir,
 		state.BuildsDir,
@@ -39,7 +43,7 @@ func PreCleanupVerification(state envparser.StatefulEnv) error {
 	}
 
 	for _, path := range directories {
-		dir, err := identifyDirectory(path)
+		dir, err := identifyDirectory(path, cfg)
 		if err != nil {
 			return err
 		}
