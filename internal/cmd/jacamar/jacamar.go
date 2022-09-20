@@ -150,7 +150,7 @@ func runExec(
 }
 
 func cleanupExec(ae *abstracts.Executor, c arguments.ConcreteArgs) {
-	if err := usertools.PreCleanupVerification(ae.Env.StatefulEnv); err != nil {
+	if err := usertools.PreCleanupVerification(ae.Env.StatefulEnv, ae.Cfg.General()); err != nil {
 		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
 	}
 
