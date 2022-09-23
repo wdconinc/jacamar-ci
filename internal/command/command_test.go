@@ -2,7 +2,7 @@ package command
 
 import (
 	"context"
-	"io/ioutil"
+	"io"
 	"os"
 	"os/exec"
 	"reflect"
@@ -30,7 +30,7 @@ func init() {
 	orgPath = os.Getenv("PATH")
 
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	defSysLog = logrus.NewEntry(ll)
 }
 
@@ -52,7 +52,7 @@ func TestNewAbsCmdr(t *testing.T) {
 	ctx, cancel := context.WithCancel(ctx)
 
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	sysLog := logrus.NewEntry(ll)
 
 	t.Run("enforce new abstract commander default behavior", func(t *testing.T) {

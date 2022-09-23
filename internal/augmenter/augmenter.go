@@ -3,7 +3,6 @@
 package augmenter
 
 import (
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -200,7 +199,7 @@ func gitRemoveToken(s string) string {
 func openScript(path string) (s []string, err error) {
 	/* #nosec */
 	// variable file path required
-	b, err := ioutil.ReadFile(filepath.Clean(path))
+	b, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return
 	}

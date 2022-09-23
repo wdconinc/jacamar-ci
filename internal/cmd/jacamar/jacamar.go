@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"strings"
 	"time"
@@ -170,14 +169,15 @@ func staticDirCleanup(gen configure.General, baseDir string) {
 	// step any error encountered here is unlikely but more important an indication
 	// that the files no longer exists and thus attempting to notify the user
 	// would be unnecessary.
-	folders, _ := ioutil.ReadDir(baseDir + "/static")
+	folders, _ := os.ReadDir(baseDir + "/static")
 
 	now := time.Now()
 	dur := time.Duration(gen.StaticMinDays*24) * time.Hour
 
 	for _, f := range folders {
-		if f.ModTime().Add(dur).Before(now) {
-			_ = os.RemoveAll(baseDir + "/static/" + f.Name())
+		folderInfo, _ := f.Info()
+		if folderInfo.ModTime().Add(dur).Before(now) {
+			_ = os.RemoveAll(baseDir + "/static/" + folderInfo.Name())
 		}
 	}
 }

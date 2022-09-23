@@ -2,7 +2,7 @@ package seccomp
 
 import (
 	"errors"
-	"io/ioutil"
+	"io"
 	"os/exec"
 	"syscall"
 	"testing"
@@ -19,7 +19,7 @@ var sysLog *logrus.Entry
 
 func init() {
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	sysLog = logrus.NewEntry(ll)
 }
 

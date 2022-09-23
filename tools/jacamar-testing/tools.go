@@ -4,7 +4,6 @@ package jacamartst
 import (
 	"bytes"
 	"fmt"
-	"io/ioutil"
 	"net/http"
 	"net/url"
 	"os"
@@ -19,7 +18,7 @@ import (
 // WriteTmpFile creates a temporary file with the provided prefix
 // and the contents. Full file path returned if successful.
 func WriteTmpFile(t *testing.T, prefix, contents string) string {
-	file, _ := ioutil.TempFile(t.TempDir(), prefix)
+	file, _ := os.CreateTemp(t.TempDir(), prefix)
 
 	text := []byte(contents)
 	_, err := file.Write(text)

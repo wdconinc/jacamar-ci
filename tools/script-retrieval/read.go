@@ -3,8 +3,8 @@ package main
 import (
 	"flag"
 	"fmt"
-	"io/ioutil"
 	"log"
+	"os"
 	"strings"
 )
 
@@ -14,7 +14,7 @@ func main() {
 		log.Fatal("missing script as argument")
 	}
 
-	b, err := ioutil.ReadFile(flag.Arg(0))
+	b, err := os.ReadFile(flag.Arg(0))
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -3,7 +3,7 @@ package preparations
 import (
 	"context"
 	"errors"
-	"io/ioutil"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -50,7 +50,7 @@ var testSysLog *logrus.Entry
 
 func init() {
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	testSysLog = logrus.NewEntry(ll)
 }
 

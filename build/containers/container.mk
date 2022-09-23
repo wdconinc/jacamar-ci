@@ -1,6 +1,6 @@
-GO_VERSION ?= 1.18.1
+GO_VERSION ?= 1.19.1
 GO_ARCH ?= amd64
-GO_SHA ?= b3b815f47ababac13810fc6021eb73d65478e0b2db4b09d348eefad9581a2334
+GO_SHA ?= acc512fbab4f716a8f97a8b3fbaa9ddd39606a28be6c2515ef7c6c6311acffde
 GO_URL ?= https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 
 GOLANGCI_VERSION ?= 1.49.0

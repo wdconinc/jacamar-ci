@@ -2,7 +2,6 @@ package batch
 
 import (
 	"errors"
-	"io/ioutil"
 	"os"
 	"sync"
 	"testing"
@@ -34,7 +33,7 @@ func Test_TailFiles(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	f, _ := ioutil.TempFile(t.TempDir(), "tailFiles")
+	f, _ := os.CreateTemp(t.TempDir(), "tailFiles")
 
 	tests := map[string]tailTests{
 		"no filenames provided": {
@@ -128,7 +127,7 @@ func Test_TailFiles(t *testing.T) {
 }
 
 func Test_waitFile(t *testing.T) {
-	f, _ := ioutil.TempFile(t.TempDir(), "waitFile")
+	f, _ := os.CreateTemp(t.TempDir(), "waitFile")
 
 	tests := map[string]tailTests{
 		"unable to find file + valid max wait time": {
@@ -176,9 +175,9 @@ func Test_watch(t *testing.T) {
 	// shorten limitation that is intended for NFS
 	watchWait = 1 * time.Second
 
-	f1, _ := ioutil.TempFile(t.TempDir(), "watch")
-	f2, _ := ioutil.TempFile(t.TempDir(), "watch")
-	f3, _ := ioutil.TempFile(t.TempDir(), "watch")
+	f1, _ := os.CreateTemp(t.TempDir(), "watch")
+	f2, _ := os.CreateTemp(t.TempDir(), "watch")
+	f3, _ := os.CreateTemp(t.TempDir(), "watch")
 
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()

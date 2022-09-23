@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
-	"io/ioutil"
 	"os"
 	"testing"
 
@@ -104,7 +103,7 @@ func Test_relocateJobScript(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	dir, _ := ioutil.TempDir(t.TempDir(), "relocateJobScript")
+	dir, _ := os.MkdirTemp(t.TempDir(), "relocateJobScript")
 
 	tests := map[string]executorsTests{
 		"prepare_script provided via command line, no changes required": {
@@ -278,7 +277,7 @@ func Test_Run(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	dir, _ := ioutil.TempDir(t.TempDir(), "scriptDir")
+	dir, _ := os.MkdirTemp(t.TempDir(), "scriptDir")
 
 	msg := logging.NewMessenger()
 
@@ -423,7 +422,7 @@ func Test_Cleanup(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	dir, _ := ioutil.TempDir(t.TempDir(), "scriptDir")
+	dir, _ := os.MkdirTemp(t.TempDir(), "scriptDir")
 
 	tests := map[string]executorsTests{
 		"standard cleanup script directory workflow": {

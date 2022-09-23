@@ -1,7 +1,8 @@
 package logging
 
 import (
-	"io/ioutil"
+	"io"
+	"os"
 	"runtime"
 	"testing"
 
@@ -86,7 +87,7 @@ func TestEstablishLogger(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertLogrus: func(t *testing.T, l *logrus.Entry) {
-				assert.Equal(t, ioutil.Discard, l.Logger.Out)
+				assert.Equal(t, io.Discard, l.Logger.Out)
 			},
 		},
 		"logging to file with different levels": {
@@ -112,7 +113,7 @@ func TestEstablishLogger(t *testing.T) {
 			assertLogrus: func(t *testing.T, l *logrus.Entry) {
 				l.Warn("ci test warning")
 				l.Debug("ci test debug")
-				f, err := ioutil.ReadFile(location)
+				f, err := os.ReadFile(location)
 				assert.NoError(t, err, "error locating logging file")
 				assert.Contains(t, string(f), "ci test warning")
 				assert.NotContains(t, string(f), "ci test debug")
