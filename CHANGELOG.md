@@ -1,3 +1,16 @@
+## v0.12.1 (September 23, 2022)
+
+### Admin Changes
+
+* Support `auth.job_token_scope_enforced` to ensure
+  [limited job token access](https://docs.gitlab.com/ee/ci/jobs/ci_job_token.html#limit-gitlab-cicd-job-token-access)
+  ([!380](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/380))
+
+### Bug & Development Fixes
+
+* Update gljobctx-go *v0.3.1* to support `/-/jwks` retry
+  ([!387](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/387))
+
 ## v0.12.0 (August 22, 2022)
 
 ### Admin Changes
