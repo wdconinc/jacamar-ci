@@ -11,7 +11,7 @@ include:
   - template: Security/License-Scanning.gitlab-ci.yml
 
 variables:
-  GO_VERSION: "1.19.1"
+  GO_VERSION: "1.19.2"
   CONTAINER: "docker"
 
 default:
