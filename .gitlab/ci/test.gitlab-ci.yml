@@ -12,6 +12,14 @@ security:
   script:
     - make test-security
 
+vulnerability:
+  extends:
+    - .test-stage
+  stage: lint
+  script:
+    - make test-vuln
+  allow_failure: true
+
 go-mod:
   extends:
     - .test-stage

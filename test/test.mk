@@ -41,6 +41,22 @@ test-security-container: #T Run security check using defined container runtime.
       -t "${GO_IMG}" \
       bash -c "make test-security"
 
+.PHONY: test-vuln
+test-vuln: #T Go vulnerability check (see for overview: https://go.dev/blog/vuln)
+	go install golang.org/x/vuln/cmd/govulncheck@latest
+	govulncheck -v -json ./... > govulncheck.json
+	go run tools/vulnerability-check/vulnerability-check.go govulncheck.json ignored-vulns.json
+
+.PHONY: test-vuln-container
+test-vuln-container: #T Run vulnerability check using defined container runtime.
+	${CONTAINER_RUNTIME} run \
+	--rm \
+	-v "${ROOT_DIR}:${ci_dir}:z" \
+	-e "CI_PROJECT_DIR=${ci_dir}" \
+	-w "${ci_dir}" \
+	-t "${GO_IMG}" \
+	bash -c "make test-vuln"
+
 .PHONY: check-mod
 check-mod: #T Check if modifications to go.sum required during CI/CD.
 	${GOCMD} mod tidy
