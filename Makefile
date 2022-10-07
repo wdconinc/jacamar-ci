@@ -69,7 +69,7 @@ include test/pavilion/pav.mk
 clean: #M Remove all temporary build, packaging, and testing objects.
 	${GOCMD} clean
 	rm -rf $(BUILDDIR) rpmbuild/ rpms/ strace-results/ bom/
-	rm -f ${COVER_REPORT} cover.xml
+	rm -f ${COVER_REPORT} cover.xml govulncheck.json
 	rm -rf jacamar-ci-v*.tar.xz gitlab-runner-*.tar.xz
 	$(MAKE) pav-container-clean
 
