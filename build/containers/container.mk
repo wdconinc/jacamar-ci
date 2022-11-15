@@ -9,6 +9,7 @@ GOSEC_VERSION ?= 2.11.0
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
 SLURM_VERSION ?= 20.11.3
 PBS_VERSION ?= 20.0.1
+FLUX_VERSION ?= 0.45.0
 
 CI_REGISTRY=registry.gitlab.com/ecp-ci/jacamar-ci
 export BUILD_IMG=${CI_REGISTRY}/centos7-builder:${GO_VERSION}
@@ -17,6 +18,7 @@ export SLURM_IMG=${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
 export PBS_IMG=${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
 export GO_IMG=${CI_REGISTRY}/go-tester:${GO_VERSION}
 export SUSE_IMG=${CI_REGISTRY}/opensuse-builder:${GO_VERSION}
+export FLUX_IMG=${CI_REGISTRY}/flux-tester:${FLUX_VERSION}
 
 ci_dir=/builds/ecp-ci/jacamar-ci
 
@@ -30,6 +32,7 @@ build-go-images:
 	$(MAKE) build-go-tester
 	$(MAKE) build-pav-tester
 	$(MAKE) build-slurm-tester
+	$(MAKE) build-flux-tester
 
 .PHONY: push-go-images
 push-go-images:
@@ -39,6 +42,7 @@ push-go-images:
 	$(MAKE) push-go-tester
 	$(MAKE) push-pav-tester
 	$(MAKE) push-slurm-tester
+	$(MAKE) push-flux-tester
 
 .PHONY: latest-go-images
 latest-go-images:
@@ -48,7 +52,7 @@ latest-go-images:
 	$(MAKE) latest-go-tester
 	$(MAKE) latest-pav-tester
 	$(MAKE) latest-slurm-tester
-
+	$(MAKE) latest-flux-tester
 
 #
 # build/containers/centos7-builder
@@ -275,3 +279,36 @@ run-slurm-tester:
 		-e "CI_PROJECT_DIR=${ci_dir}" \
 		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
+
+#
+# build/containers/flux-tester
+.PHONY: build-flux-tester
+build-flux-tester:
+	${CONTAINER_RUNTIME} build \
+		--build-arg PAV_TAG=${PAV_TAG} \
+		--build-arg GO_VERSION=${GO_VERSION} \
+		--build-arg GO_ARCH=${GO_ARCH} \
+		--build-arg GO_SHA=${GO_SHA} \
+		--build-arg GO_URL=${GO_URL} \
+		--build-arg FLUX_VERSION=${FLUX_VERSION} \
+		-t ${CI_REGISTRY}/flux-tester:${FLUX_VERSION} \
+		build/containers/flux-tester
+
+.PHONY: push-flux-tester
+push-flux-tester:
+	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/flux-tester:${FLUX_VERSION}
+
+.PHONY: latest-flux-tester
+latest-flux-tester:
+	${CONTAINER_RUNTIME} tag \
+		${CI_REGISTRY}/flux-tester:${FLUX_VERSION} \
+		${CI_REGISTRY}/flux-tester:latest
+	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/flux-tester:latest
+
+.PHONY: run-flux-tester
+run-flux-tester:
+	${CONTAINER_RUNTIME} run \
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
+		-it ${CI_REGISTRY}/flux-tester:${FLUX_VERSION}

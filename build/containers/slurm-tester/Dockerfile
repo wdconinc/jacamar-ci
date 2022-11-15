@@ -48,7 +48,7 @@ RUN git clone https://github.com/hpc/pavilion2.git \
     && cd .. \
     && rm -rf pavilion2 \
     && chmod -R 755 /usr/local/bin \
-    && chmod -R 755 /usr/local/lib
+    && chmod -R 755 /usr/local/lib \
 
 ARG GO_VERSION
 ARG GO_ARCH

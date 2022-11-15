@@ -66,6 +66,10 @@ func (e *executor) runFlux() error {
 
 	wg.Wait()
 
+	// Though a delay will not directly affect output it can still restrict artifacts and
+	// should be observed.
+	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
+
 	return err
 }
 
