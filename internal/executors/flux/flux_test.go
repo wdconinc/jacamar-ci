@@ -40,7 +40,9 @@ exit 0
 	_ = os.WriteFile(tmpJobScript, []byte(jobScript), 0700)
 
 	jobCfg := mock_configure.NewMockConfigurer(ctrl)
-	jobCfg.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()
+	jobCfg.EXPECT().Batch().Return(configure.Batch{
+		NFSTimeout: "42s",
+	}).AnyTimes()
 
 	jobRun := mock_runmechanisms.NewMockRunner(ctrl)
 	jobRun.EXPECT().JobScriptOutput(gomock.Any(), gomock.Any()).
@@ -54,6 +56,7 @@ exit 0
 	jobMng.EXPECT().BatchCmd(gomock.Any()).Return("flux mini alloc")
 	jobMng.EXPECT().UserArgs().Return("args")
 	jobMng.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), "$(flux jobs --format {id} -n --name ci-test_job)", gomock.Any()).Return()
+	jobMng.EXPECT().NFSTimeout(gomock.Eq("42s"), gomock.Any()).AnyTimes()
 
 	jobMsg := mock_logging.NewMockMessenger(ctrl)
 

@@ -163,6 +163,24 @@ slurm() {
 }
 
 ###########################
+# Flux testing functions #
+###########################
+
+flux() {
+  echo "Testing Jacamar + Flux (CLI) Executor..."
+  echo "Image: ${FLUX_IMG}"
+  ${CONTAINER_RUNTIME} run \
+    --rm \
+    -v "${root_dir}:${tmp_dir}:Z" \
+    -v "${root_dir}/binaries:/opt/jacamar/bin" \
+    -e "CI_PROJECT_DIR=${ci_dir}" \
+    -e "PAV_TARGET=test-flux" \
+    -u "fluxuser" \
+    -t "${FLUX_IMG}" \
+    flux start /bin/bash -c "sudo -E -u root ${tmp_dir}/test/pavilion/run/flux.bash"
+}
+
+###########################
 # PBS testing functions #
 ###########################
 
@@ -206,6 +224,9 @@ case "${1}" in
     ;;
   capabilities_user)
     capabilities_user
+    ;;
+  flux)
+    flux
     ;;
   jacamar)
     jacamar

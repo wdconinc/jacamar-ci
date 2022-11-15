@@ -22,6 +22,11 @@ pav-container-capabilities: #T Test jacamar-auth with Linux capabilities using P
 	$(MAKE) pav-clean
 	@bash ./test/pavilion/run/start.bash capabilities
 
+.PHONY: pav-container-flux
+pav-container-flux: #T Testing Flux executor using Pavilion2 via a container.
+	$(MAKE) pav-clean
+	@bash ./test/pavilion/run/start.bash flux
+
 .PHONY: pav-container-jacamar
 pav-container-jacamar: #T Test jacamar application using Pavilion2 via a container.
 	$(MAKE) pav-clean
