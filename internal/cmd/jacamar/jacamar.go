@@ -13,6 +13,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/cobalt"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/flux"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/lsf"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/pbs"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/shell"
@@ -95,6 +96,8 @@ func newExecutor(ae *abstracts.Executor) (executors.Executor, error) {
 		return pbs.NewExecutor(ae)
 	case "slurm", "sbatch":
 		return slurm.NewExecutor(ae)
+	case "flux":
+		return flux.NewExecutor(ae)
 	default:
 		return nil, errors.New("unrecognized executor type defined in configuration")
 	}
