@@ -147,11 +147,39 @@ func Test_runasScript_Execute(t *testing.T) {
 				assert.Equal(t, "new", over.Username)
 			},
 		},
+		"passing, spaces appended/prepended to json": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					ValidationScript: testScript,
+				},
+			},
+			curUsername: "spaces",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
+				assert.Equal(t, "new", over.Username)
+			},
+		},
+		"passing, new lines appended/prepended to json": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					ValidationScript: testScript,
+				},
+			},
+			curUsername: "newlines",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
+				assert.Equal(t, "new", over.Username)
+			},
+		},
 		"correct sha256, no payload or target username provided": {
 			auth: configure.Auth{
 				RunAs: configure.RunAs{
 					ValidationScript: testScript,
-					SHA256:           "88293f1cc0017dba4b9e516301de078160cd5e2ceccc73ae6e7c83515a0e2392",
+					SHA256:           "a9c5d3f46b4afe03dac6f6401fa061c9e5affc57cede6d3b2fc00682b203b078",
 				},
 			},
 			curUsername: "none",

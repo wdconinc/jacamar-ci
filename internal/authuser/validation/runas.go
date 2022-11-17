@@ -50,15 +50,17 @@ func (rs runAsScript) Execute(
 	}
 
 	ok, output := rs.runAsCfg.invokeRunAsScript(rs.file, initializer)
-	sysLog.Debug(fmt.Sprintf("RunAs script raw output: %s", output))
 	if !ok {
-		return over, fmt.Errorf("runas validation script failed: %s", output)
+		return over, fmt.Errorf("script failed - raw output: %s", output)
 	}
 
 	err = parseScriptStdout(output, &over)
 	if err != nil {
+		sysLog.Error(fmt.Sprintf("RunAs script raw output: %s", output))
 		return over, err
 	}
+
+	sysLog.Debug(fmt.Sprintf("RunAs script raw output: %s", output))
 
 	return finalizeOverride(initializer, over)
 }
