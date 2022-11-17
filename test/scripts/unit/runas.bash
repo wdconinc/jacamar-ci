@@ -17,6 +17,12 @@ if [ "$#" -eq 1 ]; then
 	elif [ "$user" == "shared" ] ; then
 		echo '{"username": "new", "shared": "test"}'
 		exit 0
+	elif [ "$user" == "spaces" ] ; then
+	  echo '   {"username": "new"}   '
+	  exit 0
+	elif [ "$user" == "newlines" ] ; then
+	  echo -e '\n\n{"username": "new"}\n\n'
+	  exit 0
 	elif [ "$user" == "none" ] ; then
 		exit 0
 	fi

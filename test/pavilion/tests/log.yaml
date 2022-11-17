@@ -128,14 +128,11 @@ invalid-runas:
       value:
         regex: 'Result 2'
         action: store_true
-      message:
-        regex: 'RunAs script raw output: Failed RunAs Validation'
-        action: store_true
       output:
-        regex: 'runas validation script failed: Failed RunAs Validation'
+        regex: 'script failed - raw output: Failed RunAs Validation'
         action: store_true
   result_evaluate:
-    result: 'value and message and output'
+    result: 'value and output'
 
 prepare-syslog:
   inherits_from: _log-dir-env
