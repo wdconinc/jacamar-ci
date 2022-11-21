@@ -110,7 +110,7 @@ func MetaOptions(file string) (toml.MetaData, Options, error) {
 	}
 
 	r := strings.NewReader(string(b))
-	meta, err := toml.DecodeReader(r, &opt)
+	meta, err := toml.NewDecoder(r).Decode(&opt)
 
 	return meta, opt, err
 }
@@ -156,7 +156,7 @@ func loadContents(contents string) (Options, error) {
 
 	cfg := defaults()
 	r := strings.NewReader(contents)
-	_, err := toml.DecodeReader(r, &cfg)
+	_, err := toml.NewDecoder(r).Decode(&cfg)
 	if err != nil {
 		return Options{}, fmt.Errorf("error executing DecodeReader(), %w", err)
 	}

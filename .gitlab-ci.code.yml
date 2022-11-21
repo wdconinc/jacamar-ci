@@ -11,6 +11,7 @@ stages:
   - package
 
 include:
+  - local: '/.gitlab/ci/lint.gitlab-ci.yml'
   - local: '/.gitlab/ci/test.gitlab-ci.yml'
   - local: '/.gitlab/ci/build.gitlab-ci.yml'
   - local: '/.gitlab/ci/package.gitlab-ci.yml'
@@ -18,7 +19,7 @@ include:
   - local: '/.gitlab/ci/pav.gitlab-ci.yml'
 
 variables:
-  GO_VERSION: "1.19.2"
+  GO_VERSION: "1.19.3"
   GOLANGCI_VERSION: "1.45.2"
   GOSEC_VERSION: "2.11.0"
   CONTAINER_RUNTIME: "docker"
@@ -69,6 +70,12 @@ workflow:
 ##########
 # Stages #
 ##########
+
+.lint-stage:
+  stage: lint
+  extends:
+    - .go-tester
+  timeout: 5m
 
 .build-stage:
   stage: build
@@ -155,3 +162,33 @@ runner-interactions:
       - srv/runner.log
     when: always
   retry: 1
+
+###################
+# Additional Jobs #
+###################
+
+binaries-opensuse:
+  extends:
+    - .build-jobs
+    - .opensuse-go
+
+opensuse-std-x86_64:
+  extends:
+    - .package-stage
+    - .package-jobs
+    - .opensuse-go
+  script:
+    - make release
+
+vulnerability:
+  extends:
+    - .lint-stage
+  script:
+    - make test-vuln
+  allow_failure: true
+
+go-mod:
+  extends:
+    - .lint-stage
+  script:
+    - make check-mod

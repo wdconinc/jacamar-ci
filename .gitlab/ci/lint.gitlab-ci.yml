@@ -1,0 +1,11 @@
+quality:
+  extends:
+    - .lint-stage
+  script:
+    - make test-quality
+
+security:
+  extends:
+    - .lint-stage
+  script:
+    - make test-security
