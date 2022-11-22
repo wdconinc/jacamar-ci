@@ -193,7 +193,7 @@ func buildHelp(auth bool, name string) string {
 	sb.WriteString(subCmdHelp)
 
 	if !auth {
-		sb.WriteString("  signal   Wrapper to send signal to target process")
+		sb.WriteString("  signal   Wrapper to send signal to target process\n")
 	}
 
 	return sb.String()
