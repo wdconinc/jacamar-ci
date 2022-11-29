@@ -16,8 +16,3 @@ binaries-x86_64:
   extends:
     - .build-jobs
     - .centos7-go
-
-binaries-opensuse:
-  extends:
-    - .build-jobs
-    - .opensuse-go
