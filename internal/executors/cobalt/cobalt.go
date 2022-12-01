@@ -66,6 +66,8 @@ func (e *executor) runCobalt() error {
 
 func (e *executor) submitJob() error {
 	qsubStdin := e.mng.BatchCmd(e.mng.UserArgs())
+	e.absExec.Msg.Notify("Cobalt job command: %s %s", qsubStdin, e.absExec.ScriptPath)
+
 	out, err := e.absExec.Runner.JobScriptReturn(e.absExec.ScriptPath, qsubStdin)
 	if err != nil {
 		return fmt.Errorf("failed to request allocation (%s): %s", qsubStdin, out)

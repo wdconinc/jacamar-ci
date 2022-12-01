@@ -56,8 +56,8 @@ func Test_executor_Run(t *testing.T) {
 	ctx := context.TODO()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Notify("PBS job command: %s %s", "qsub --args", gomock.Any()).AnyTimes()
 	msg.EXPECT().Notify("Submitted batch job %s", "0.hostname")
-	msg.EXPECT().Notify("The PBS executor for Jacamar CI is currently under active developments, changes will occur.").AnyTimes()
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
 	msg.EXPECT().Warn(gomock.Any(), gomock.Any()).AnyTimes()
 

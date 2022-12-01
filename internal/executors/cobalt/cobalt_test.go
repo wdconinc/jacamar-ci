@@ -305,12 +305,14 @@ func Test_executor_runCobalt(t *testing.T) {
 
 	// Msg mocks
 	tailErrMsg := mock_logging.NewMockMessenger(ctrl)
+	tailErrMsg.EXPECT().Notify("Cobalt job command: %s %s", "qsub --args", "/job/script.bash").AnyTimes()
 	tailErrMsg.EXPECT().Warn("Unable to monitor files, job output distrusted: %s", "error message").AnyTimes()
 
 	tests := map[string]cobaltTests{
 		"failed job submission": {
 			run: failedRun,
 			mng: anyBatch,
+			msg: tailErrMsg,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "error while attempting to submit job to Cobalt: failed to request allocation (qsub --args): Failed submission")
 			},
@@ -318,6 +320,7 @@ func Test_executor_runCobalt(t *testing.T) {
 		"failed to identify jobID": {
 			run: noJobID,
 			mng: anyBatch,
+			msg: tailErrMsg,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "error while attempting to submit job to Cobalt: failed to identify jobid from qsub stdout: abc")
 			},

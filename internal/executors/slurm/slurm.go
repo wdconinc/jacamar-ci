@@ -72,6 +72,7 @@ func (e *executor) submitJob(cmdErr chan error) {
 		e.outFile,
 		e.mng.UserArgs(),
 	))
+	e.absExec.Msg.Notify("Slurm job command: %s %s", sbatchStdin, e.absExec.ScriptPath)
 
 	err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, sbatchStdin)
 	cmdErr <- err
