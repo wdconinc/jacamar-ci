@@ -25,8 +25,6 @@ func (e *executor) Run() error {
 		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
 	}
 
-	e.absExec.Msg.Notify("The PBS executor for Jacamar CI is currently under active developments, changes will occur.")
-
 	// Job scripts to be submitted via sbatch, needs to be updated.
 	step := augmenter.OpenStepScript(e.absExec.ScriptPath)
 	step.LoginShell()
@@ -83,6 +81,7 @@ func (e *executor) submitJob() (string, error) {
 		e.outFile,
 		e.mng.UserArgs(),
 	))
+	e.absExec.Msg.Notify("PBS job command: %s %s", qsubStdin, e.absExec.ScriptPath)
 
 	e.absExec.Msg.Stdout(fmt.Sprintf("%s %s", qsubStdin, e.absExec.ScriptPath))
 	out, err := e.absExec.Runner.JobScriptReturn(e.absExec.ScriptPath, qsubStdin)

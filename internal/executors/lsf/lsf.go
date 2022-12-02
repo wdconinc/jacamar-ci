@@ -20,6 +20,7 @@ func (e *executor) Run() error {
 	}
 
 	bsubStdin := e.mng.BatchCmd(fmt.Sprintf("-I %s", e.mng.UserArgs()))
+	e.absExec.Msg.Notify("LSF job command: %s %s", bsubStdin, e.absExec.ScriptPath)
 
 	err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, bsubStdin)
 

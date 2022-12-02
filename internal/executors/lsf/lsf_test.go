@@ -38,6 +38,9 @@ func Test_executor_Run(t *testing.T) {
 		NFSTimeout: "30s",
 	}).AnyTimes()
 
+	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Notify("LSF job command: %s %s", "bsub -I -N1", gomock.Any()).AnyTimes()
+
 	type fields struct {
 		absExec *abstracts.Executor
 		mng     batch.Manager
@@ -77,6 +80,7 @@ func Test_executor_Run(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Cfg:        cfg,
 					Runner:     run,
+					Msg:        msg,
 					ScriptPath: script,
 					Stage:      "step_script",
 				},
@@ -91,6 +95,7 @@ func Test_executor_Run(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Cfg:        cfg,
 					Runner:     run,
+					Msg:        msg,
 					ScriptPath: script + ".error",
 					Stage:      "build_script",
 				},

@@ -62,6 +62,7 @@ exit 0
 	jobMng.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).Return()
 
 	jobMsg := mock_logging.NewMockMessenger(ctrl)
+	jobMsg.EXPECT().Notify("Slurm job command: %s %s", "sbatch", gomock.Any()).AnyTimes()
 
 	type fields struct {
 		absExec *abstracts.Executor
@@ -95,6 +96,7 @@ exit 0
 		"non-existent script path defined": {
 			fields: fields{
 				absExec: &abstracts.Executor{
+					Msg:        jobMsg,
 					ScriptPath: "/file/does/not/exist.bash",
 					Stage:      "step_script",
 				},
@@ -323,6 +325,9 @@ func Test_executor_submitJob(t *testing.T) {
 	mng.EXPECT().BatchCmd(gomock.Any()).Return("sbatch --wait --job-name=pass --output=/tmp/pass.log --test").Times(2)
 	mng.EXPECT().UserArgs().Return("--test").Times(2)
 
+	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Notify("Slurm job command: %s %s", "sbatch --wait --job-name=pass --output=/tmp/pass.log --test", gomock.Any()).Times(2)
+
 	type fields struct {
 		absExec *abstracts.Executor
 		mng     batch.Manager
@@ -337,6 +342,7 @@ func Test_executor_submitJob(t *testing.T) {
 			fields: fields{
 				absExec: &abstracts.Executor{
 					Runner:     run,
+					Msg:        msg,
 					ScriptPath: "pass.bash",
 				},
 				mng:     mng,
@@ -349,6 +355,7 @@ func Test_executor_submitJob(t *testing.T) {
 			fields: fields{
 				absExec: &abstracts.Executor{
 					Runner:     run,
+					Msg:        msg,
 					ScriptPath: "fail.bash",
 				},
 				mng: mng,

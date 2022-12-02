@@ -8,6 +8,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
@@ -59,6 +60,7 @@ exit 0
 	jobMng.EXPECT().NFSTimeout(gomock.Eq("42s"), gomock.Any()).AnyTimes()
 
 	jobMsg := mock_logging.NewMockMessenger(ctrl)
+	jobMsg.EXPECT().Notify("Flux job command: %s %s", "flux mini alloc", gomock.Any()).AnyTimes()
 
 	type fields struct {
 		absExec *abstracts.Executor
@@ -160,6 +162,7 @@ func TestNewExecutor(t *testing.T) {
 	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").Times(2)
 
 	illegalMsg := mock_logging.NewMockMessenger(ctrl)
+	illegalMsg.EXPECT().Notify("Flux job command: %s %s", "flux mini alloc", gomock.Any()).AnyTimes()
 	illegalMsg.EXPECT().Warn(
 		gomock.Eq("Illegal argument detected. Please remove: --job-name"),
 	).Times(2)

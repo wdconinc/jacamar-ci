@@ -48,6 +48,7 @@ func (e *executor) runFlux() error {
 			e.jobName,
 			e.mng.UserArgs(),
 		))
+		e.absExec.Msg.Notify("Flux job command: %s %s", fluxStdin, e.absExec.ScriptPath)
 
 		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, fluxStdin)
 		cmdErr <- err
