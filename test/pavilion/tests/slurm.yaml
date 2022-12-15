@@ -155,12 +155,11 @@ run-failing-short-submission:
     env:
       CUSTOM_ENV_CI_JOB_ID: 1011
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/group/project/1011
-      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N2"
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
     cmds:
       - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
-      - 'cp {{scripts}}/jobs/job-env.bash /tmp/fail-env.bash'
-      - 'echo "exit 1" >> /tmp/fail-env.bash'
-      - 'jacamar --no-auth run /tmp/fail-env.bash step_script'
+      - 'cp {{scripts}}/jobs/job-failure.bash /tmp/job-failure.bash'
+      - 'jacamar --no-auth run /tmp/job-failure.bash step_script'
   result_evaluate:
     result: 'return_value == 1'
 
