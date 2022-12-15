@@ -13,7 +13,10 @@ supervisorctl restart slurmctld > /dev/null
 migrate
 mock_gl_api
 
-su user -c "source ${PAV_CI_DIR}/test/pavilion/run/functions.bash && pav_series" && rs=0 || rs=1
+export HOME=/home/user
+export PATH=$PATH:/usr/local/go/bin
+
+su -m user -c "source ${PAV_CI_DIR}/test/pavilion/run/functions.bash && pav_series" && rs=0 || rs=1
 relocate
 
 exit $rs

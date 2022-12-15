@@ -36,5 +36,5 @@ series:
       - slurm.run-sigterm-logging
 
 ordered: True
-simultaneous: 2
+simultaneous: 1
 restart: False

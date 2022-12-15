@@ -7,7 +7,7 @@ GOLANGCI_VERSION ?= 1.50.1
 GOSEC_VERSION ?= 2.14.0
 
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
-SLURM_VERSION ?= 20.11.3
+SLURM_VERSION ?= 21.08.6
 PBS_VERSION ?= 20.0.1
 FLUX_VERSION ?= 0.45.0
 
@@ -258,6 +258,7 @@ build-slurm-tester:
 		--build-arg GO_ARCH=${GO_ARCH} \
 		--build-arg GO_SHA=${GO_SHA} \
 		--build-arg GO_URL=${GO_URL} \
+		--build-arg SLURM_VERSION=${SLURM_VERSION} \
 		-t ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION} \
 		build/containers/slurm-tester
 
@@ -274,9 +275,10 @@ latest-slurm-tester:
 
 .PHONY: run-slurm-tester
 run-slurm-tester:
-	${CONTAINER_RUNTIME} run -h ernie \
+	${CONTAINER_RUNTIME} run -h slurmctl \
 		--rm -v ${ROOT_DIR}:${ci_dir} \
 		-e "CI_PROJECT_DIR=${ci_dir}" \
+		--cap-add=SYS_ADMIN \
 		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
 
