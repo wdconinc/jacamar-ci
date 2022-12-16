@@ -188,6 +188,9 @@ dn/RsYEONbwQSjIfMPkvxF+8HQ==
             payload.pop("aud", None)
             payload["sub"] = "job_123"
             return self._sign(payload)
+        elif arg == "noexp":
+            payload.pop("exp", None)
+            return self._sign(payload)
         else:
             sys.exit("unsupported default proposed")
 
