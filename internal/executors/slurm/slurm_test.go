@@ -18,20 +18,50 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
-	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 // We should mainly rely on Pavilion + Facility/Container to realize more comprehensive
 // testing against Slurm. Use these tests to ensure we properly handle errors, goroutines,
 // and channel communications where possible.
 
+func genericSlurmRun(ctrl *gomock.Controller) *mock_runmechanisms.MockRunner {
+	m := mock_runmechanisms.NewMockRunner(ctrl)
+	m.EXPECT().JobScriptOutput(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(script interface{}, stdin ...interface{}) error {
+			time.Sleep(1 * time.Second)
+			return nil
+		})
+	m.EXPECT().RequestContext().Return(nil).AnyTimes()
+	return m
+}
+
+func genericBatchMng(ctrl *gomock.Controller) *mock_batch.MockManager {
+	m := mock_batch.NewMockManager(ctrl)
+	m.EXPECT().BatchCmd(gomock.Any()).Return("sbatch").AnyTimes()
+	m.EXPECT().StateCmd().Return("sacct").AnyTimes()
+	m.EXPECT().StopCmd().Return("scancel").AnyTimes()
+	m.EXPECT().UserArgs().Return("args").AnyTimes()
+	m.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), "--name=ci-test_job", gomock.Any()).Return().AnyTimes()
+	m.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
+	m.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).Return()
+	return m
+}
+
+func genericMsg(ctrl *gomock.Controller) *mock_logging.MockMessenger {
+	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().Notify("Slurm job command: %s %s", "sbatch", gomock.Any()).AnyTimes()
+	return m
+}
+
+func genericCfg(ctrl *gomock.Controller, cb configure.Batch) *mock_configure.MockConfigurer {
+	m := mock_configure.NewMockConfigurer(ctrl)
+	m.EXPECT().Batch().Return(cb).AnyTimes()
+	return m
+}
+
 func Test_executor_Run(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
-
-	run := mock_runmechanisms.NewMockRunner(ctrl)
-	run.EXPECT().JobScriptOutput("/working/after_script.bash").Return(nil)
-	run.EXPECT().JobScriptOutput("/failing/get_sources.bash").Return(errors.New("error message"))
 
 	jobScript := `#!/usr/bin/env bash
 
@@ -42,27 +72,6 @@ exit 0
 `
 	tmpJobScript := t.TempDir() + "/job.bash"
 	_ = os.WriteFile(tmpJobScript, []byte(jobScript), 0700)
-
-	jobCfg := mock_configure.NewMockConfigurer(ctrl)
-	jobCfg.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()
-
-	jobRun := mock_runmechanisms.NewMockRunner(ctrl)
-	jobRun.EXPECT().JobScriptOutput(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(script interface{}, stdin ...interface{}) error {
-			time.Sleep(1 * time.Second)
-			return nil
-		})
-	jobRun.EXPECT().RequestContext().Return(nil).AnyTimes()
-
-	jobMng := mock_batch.NewMockManager(ctrl)
-	jobMng.EXPECT().BatchCmd(gomock.Any()).Return("sbatch")
-	jobMng.EXPECT().UserArgs().Return("args")
-	jobMng.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), "--name=ci-test_job", gomock.Any()).Return()
-	jobMng.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
-	jobMng.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).Return()
-
-	jobMsg := mock_logging.NewMockMessenger(ctrl)
-	jobMsg.EXPECT().Notify("Slurm job command: %s %s", "sbatch", gomock.Any()).AnyTimes()
 
 	type fields struct {
 		absExec *abstracts.Executor
@@ -76,27 +85,39 @@ exit 0
 		"working after_script launched locally": {
 			fields: fields{
 				absExec: &abstracts.Executor{
-					Runner:     run,
+					Runner: func() *mock_runmechanisms.MockRunner {
+						m := mock_runmechanisms.NewMockRunner(ctrl)
+						m.EXPECT().JobScriptOutput("/working/after_script.bash").Return(nil)
+						return m
+					}(),
 					ScriptPath: "/working/after_script.bash",
 					Stage:      "after_script",
 				},
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"failing get_sources launched locally": {
 			fields: fields{
 				absExec: &abstracts.Executor{
-					Runner:     run,
+					Runner: func() *mock_runmechanisms.MockRunner {
+						m := mock_runmechanisms.NewMockRunner(ctrl)
+						m.EXPECT().JobScriptOutput("/failing/get_sources.bash").Return(errors.New("error message"))
+						return m
+					}(),
 					ScriptPath: "/failing/get_sources.bash",
 					Stage:      "get_sources",
 				},
 			},
-			assertError: tst.AssertError,
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
 		},
 		"non-existent script path defined": {
 			fields: fields{
 				absExec: &abstracts.Executor{
-					Msg:        jobMsg,
+					Msg:        genericMsg(ctrl),
 					ScriptPath: "/file/does/not/exist.bash",
 					Stage:      "step_script",
 				},
@@ -108,16 +129,118 @@ exit 0
 		"successfully run job": {
 			fields: fields{
 				absExec: &abstracts.Executor{
-					Cfg:        jobCfg,
-					Runner:     jobRun,
-					Msg:        jobMsg,
+					Cfg:        genericCfg(ctrl, configure.Batch{}),
+					Runner:     genericSlurmRun(ctrl),
+					Msg:        genericMsg(ctrl),
 					ScriptPath: tmpJobScript,
 					Stage:      "step_script",
 				},
-				mng:     jobMng,
+				mng:     genericBatchMng(ctrl),
 				outFile: t.TempDir() + "/slurm.out",
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"identify cancelled job with sacct": {
+			fields: fields{
+				absExec: &abstracts.Executor{
+					Cfg: genericCfg(ctrl, configure.Batch{
+						FFSlurmSacct: true,
+					}),
+					Runner: func() *mock_runmechanisms.MockRunner {
+						m := genericSlurmRun(ctrl)
+						m.EXPECT().ReturnOutput(gomock.Any()).Return("CANCELLED", nil)
+						return m
+					}(),
+					Msg: func() *mock_logging.MockMessenger {
+						m := genericMsg(ctrl)
+						m.EXPECT().Notify("Slurm job %s state: %s", "ci-test_job", "CANCELLED")
+						return m
+					}(),
+					ScriptPath: tmpJobScript,
+					Stage:      "step_script",
+				},
+				mng:     genericBatchMng(ctrl),
+				outFile: t.TempDir() + "/slurm.out",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "job did not complete successfully")
+			},
+		},
+		"failed sacct command": {
+			fields: fields{
+				absExec: &abstracts.Executor{
+					Cfg: genericCfg(ctrl, configure.Batch{
+						FFSlurmSacct: true,
+					}),
+					Runner: func() *mock_runmechanisms.MockRunner {
+						m := genericSlurmRun(ctrl)
+						m.EXPECT().ReturnOutput(gomock.Any()).Return("output...", errors.New("error_message"))
+						return m
+					}(),
+					Msg:        genericMsg(ctrl),
+					ScriptPath: tmpJobScript,
+					Stage:      "step_script",
+				},
+				mng:     genericBatchMng(ctrl),
+				outFile: t.TempDir() + "/slurm.out",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "unable to obtained output via sacct: output...")
+			},
+		},
+		"attempt to cancel pending job": {
+			fields: fields{
+				absExec: &abstracts.Executor{
+					Cfg: genericCfg(ctrl, configure.Batch{
+						FFSlurmSacct: true,
+					}),
+					Runner: func() *mock_runmechanisms.MockRunner {
+						m := genericSlurmRun(ctrl)
+						m.EXPECT().ReturnOutput(gomock.Any()).Return("PENDING", nil)
+						return m
+					}(),
+					Msg: func() *mock_logging.MockMessenger {
+						m := genericMsg(ctrl)
+						m.EXPECT().Notify("Slurm job %s state: %s", "ci-test_job", "PENDING")
+						return m
+					}(),
+					ScriptPath: tmpJobScript,
+					Stage:      "step_script",
+				},
+				mng:     genericBatchMng(ctrl),
+				outFile: t.TempDir() + "/slurm.out",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "job still in progress, attempting to stop")
+			},
+		},
+		"job completed w/sacct": {
+			fields: fields{
+				absExec: &abstracts.Executor{
+					Cfg: genericCfg(ctrl, configure.Batch{
+						FFSlurmSacct: true,
+					}),
+					Runner: func() *mock_runmechanisms.MockRunner {
+						m := genericSlurmRun(ctrl)
+						m.EXPECT().ReturnOutput(gomock.Any()).Return("COMPLETED", nil)
+						return m
+					}(),
+					Msg: func() *mock_logging.MockMessenger {
+						m := genericMsg(ctrl)
+						m.EXPECT().Notify("Slurm job %s state: %s", "ci-test_job", "COMPLETED")
+						return m
+					}(),
+					ScriptPath: tmpJobScript,
+					Stage:      "step_script",
+				},
+				mng:     genericBatchMng(ctrl),
+				outFile: t.TempDir() + "/slurm.out",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 	}
 
@@ -349,7 +472,9 @@ func Test_executor_submitJob(t *testing.T) {
 				jobName: "pass",
 				outFile: "/tmp/pass.log",
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"sbatch encountered error": {
 			fields: fields{

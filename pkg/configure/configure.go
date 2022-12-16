@@ -181,6 +181,11 @@ type Batch struct {
 	// AllowIllegalArgs enabled will accept all arguments from a user's variable regardless
 	// of potential for collision with default workflows.
 	AllowIllegalArgs bool `toml:"allow_illegal_args"`
+
+	// FFSlurmSacct [Feature Flag] enables the secondary job verification via sacct upon completion
+	// of sbatch. This exists to verify edge cases do not result in pending/running jobs or CI job
+	// status from incorrectly account for canceled job.
+	FFSlurmSacct bool `toml:"ff_slurm_sacct"`
 }
 
 // General represents configuration options that can apply throughout the job (from authorization
