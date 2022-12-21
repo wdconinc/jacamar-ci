@@ -152,7 +152,7 @@ runner-interactions:
   needs:
     - binaries-x86_64
   before_script:
-    - apk add --no-cache py3-pip bash make curl
+    - apk add --no-cache py3-pip bash make curl curl-dev
     - pip install --upgrade python-gitlab
   script:
     - make runner-env-startup

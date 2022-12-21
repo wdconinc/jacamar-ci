@@ -25,7 +25,7 @@ while not runner.online:
   runner = [r for r in runners_list if str(r.id) == runner_id][0]
   time.sleep(5)
   runner_time_elapsed += 5
-  if runner_time_elapsed > 120:
+  if runner_time_elapsed > 240:
     break
 
 if runner.online:
