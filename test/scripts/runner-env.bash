@@ -2,21 +2,25 @@
 
 # Set default runner version to be latest nightly build
 
-set -eo pipefail
+set -eo pipefail -x
 set +o noclobber
 
-mkdir -p ${CI_PROJECT_DIR}/srv/
+mkdir -p "${CI_PROJECT_DIR}/srv/"
+
+curl --help
 
 if [ -z "${RUNNER_VERSION}" ]; then
   echo "Getting latest nightly build..."
-  curl -o ${CI_PROJECT_DIR}/srv/gitlab_runner.rpm https://s3.amazonaws.com/gitlab-runner-downloads/main/rpm/gitlab-runner_amd64.rpm
+  curl -o "${CI_PROJECT_DIR}/srv/gitlab_runner.rpm" \
+    https://s3.amazonaws.com/gitlab-runner-downloads/main/rpm/gitlab-runner_amd64.rpm
 else
   echo "Getting v${RUNNER_VERSION}..."
-  curl -L -o %{CI_PROJECT_DIR}/srv/gitlab_runner.rpm https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v${RUNNER_VERSION}/downloads/packages/rpm/gitlab-runner_amd64.rpm
+  curl -L -o "${CI_PROJECT_DIR}/srv/gitlab_runner.rpm" \
+    https://gitlab.com/gitlab-org/gitlab-runner/-/releases/v${RUNNER_VERSION}/downloads/packages/rpm/gitlab-runner_amd64.rpm
 fi
 
-mv ${NIGHTLY_TEST_RUNNER_CONFIG} ${CI_PROJECT_DIR}/srv/config.toml
-mv ${NIGHTLY_TEST_RUNNER_CUSTOM_CONFIG} ${CI_PROJECT_DIR}/srv/custom-config.toml
+mv "${NIGHTLY_TEST_RUNNER_CONFIG}" "${CI_PROJECT_DIR}/srv/config.toml"
+mv "${NIGHTLY_TEST_RUNNER_CUSTOM_CONFIG}" "${CI_PROJECT_DIR}/srv/custom-config.toml"
 
 echo "Setting up container..."
 
