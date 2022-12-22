@@ -78,7 +78,7 @@ func identifyDirectory(path string, opt configure.General) (dirInfo, error) {
 	}
 	dir.info = info
 
-	if opt.GroupPermissions && opt.FFGroupPermissions {
+	if opt.GroupPermissions {
 		dir.perm = GroupPermissions
 		dir.umask = GroupUmask
 	} else {

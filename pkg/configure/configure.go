@@ -243,8 +243,6 @@ type General struct {
 	// FFJWTV2 [Feature Flag] Leverage CI_JOB_JWT_V2 for testing purposes in advanced
 	// of an upstream server version 15.0 release.
 	FFJWTV2 bool `toml:"ff_jwt_v2"`
-	// FFGroupPermissions [Feature Flag] Extend permissions on data_dir to include read/execute access for groups
-	FFGroupPermissions bool `toml:"ff_group_permissions"`
 }
 
 // Options represent all defined aspects of a potential job that are
