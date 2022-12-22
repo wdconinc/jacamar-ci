@@ -85,8 +85,7 @@ func TestCreateDirectories(t *testing.T) {
 		"functional directory creation process (owner and group permissions)": {
 			state: mocksFunctional(baseDirGroupPerm),
 			opt: configure.General{
-				GroupPermissions:   true,
-				FFGroupPermissions: true,
+				GroupPermissions: true,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -248,8 +247,7 @@ func Test_verifyBasePermissions(t *testing.T) {
 		},
 		"allow setgid for owner and group permissions": {
 			opt: configure.General{
-				GroupPermissions:   true,
-				FFGroupPermissions: true,
+				GroupPermissions: true,
 			},
 			dir: dirInfo{
 				path:  goodGroupPerm,
@@ -326,8 +324,7 @@ func Test_mkdir(t *testing.T) {
 		},
 		"target directory successfully created with owner and group permissions": {
 			opt: configure.General{
-				GroupPermissions:   true,
-				FFGroupPermissions: true,
+				GroupPermissions: true,
 			},
 			dir: dirInfo{
 				path:  tarPath,
@@ -365,8 +362,7 @@ func Test_mkdir(t *testing.T) {
 		},
 		"target directory already exists with owner and group permissions": {
 			opt: configure.General{
-				GroupPermissions:   true,
-				FFGroupPermissions: true,
+				GroupPermissions: true,
 			},
 			dir: dirInfo{
 				path:  tarPath,

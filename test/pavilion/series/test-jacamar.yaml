@@ -4,6 +4,7 @@ series:
       - shared.jacamar-version
       - shared.auth-version
       - shared.local-jwks
+      - jacamar.prep-dirs
       - jacamar.signal-sub-command
       - jacamar.missing-no-auth
 
@@ -23,6 +24,7 @@ series:
     tests:
       - jacamar.prepare-home-dir
       - jacamar.prepare-data-dir
+      - jacamar.prepare-group-dir
       - jacamar.prepare-none-downscope
       - jacamar.prepare-setuid-invalid
       - jacamar.prepare-valid-symlink
