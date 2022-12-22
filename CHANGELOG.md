@@ -1,3 +1,42 @@
+## v0.13.0 (December 22, 2022)
+
+### User Changes
+
+* Job command notification for all batch executors
+  ([!406](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/406))
+
+### Admin Changes
+
+* New executor option for the [Flux](http://flux-framework.org/) resource manager
+  ([!396](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/396)) - `@alecbcs`
+* Optional group permission (`770`) for `data_dir`:
+  ([!372](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/372),
+  [!386](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/386),
+  [!414](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/414))
+* Additional logging for RunAs validation scripts
+  ([!401](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/401))
+* Feature flag for additional `sacct` check for the Slurm executor
+  ([!409](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/409))
+
+### Bug & Development Fixes
+
+* Upgraded to Go version *1.19.3* and dependencies
+  ([!404](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/404),
+  [!410](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/410),
+  [!391](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/391))
+* Updated Slurm test image
+  ([!407](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/407))
+* Job status reporting updated to align with documented examples
+  ([!403](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/403))
+* Add Go vulnerability checking
+  ([!395](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/395))
+* Improvements to supported Pavilion test series
+  ([!397](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/397),
+  [!400](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/400),
+  [!410](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/410))
+* Relocated `AbstractExecutor` and related packages to allow imports
+  ([!385](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/385))
+
 ## v0.12.1 (September 23, 2022)
 
 ### Admin Changes
