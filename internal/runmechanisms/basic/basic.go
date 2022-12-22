@@ -9,16 +9,13 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 type mechanism struct {
-	cmdr      command.Commander
-	buildsDir string
-	cacheDir  string
+	cmdr command.Commander
 }
 
 func (m *mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
@@ -73,14 +70,6 @@ func (m *mechanism) RequestContext() context.Context {
 	return m.cmdr.RequestContext()
 }
 
-func (m *mechanism) BuildsDir() string {
-	return m.buildsDir
-}
-
-func (m *mechanism) CacheDir() string {
-	return m.cacheDir
-}
-
 func (m *mechanism) TransferScript(
 	path string,
 	stage string,
@@ -108,10 +97,8 @@ func (m *mechanism) ModifyCmd(name string, arg ...string) {
 
 // NewMechanism generates a basic Runner interface that will insert
 // no influence over stdin/script provided.
-func NewMechanism(cmdr command.Commander, auth authuser.Authorized) *mechanism {
+func NewMechanism(cmdr command.Commander) *mechanism {
 	return &mechanism{
-		cmdr:      cmdr,
-		buildsDir: auth.CIUser().BuildsDir,
-		cacheDir:  auth.CIUser().CacheDir,
+		cmdr: cmdr,
 	}
 }

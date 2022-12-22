@@ -8,9 +8,9 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -40,7 +40,8 @@ func passingAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 
 func missingAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	m := mock_authuser.NewMockAuthorized(ctrl)
-	m.EXPECT().BuildState().Return(envparser.StatefulEnv{})
+	m.EXPECT().BuildState().Return(envparser.StatefulEnv{}).AnyTimes()
+	m.EXPECT().CIUser().Return(authuser.UserContext{}).AnyTimes()
 
 	return m
 }
@@ -54,7 +55,7 @@ func TestConfigExec(t *testing.T) {
 
 	tests := map[string]prepTests{
 		"configuration prep success": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: cfg,
 				Msg: func() *mock_logging.MockMessenger {
 					m := mock_logging.NewMockMessenger(ctrl)
@@ -66,15 +67,13 @@ func TestConfigExec(t *testing.T) {
 				}(),
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
-					m.EXPECT().BuildsDir().Return("/builds").AnyTimes()
-					m.EXPECT().CacheDir().Return("/cache").AnyTimes()
 					return m
 				}(),
 			},
 			auth: passingAuth(ctrl),
 		},
 		"missing stateful variables during build": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: cfg,
 				Msg: func() *mock_logging.MockMessenger {
 					m := mock_logging.NewMockMessenger(ctrl)
@@ -109,7 +108,7 @@ func Test_buildState(t *testing.T) {
 	tests := map[string]prepTests{
 		"missing stateful variables during build": {
 			auth: missingAuth(ctrl),
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Env: envparser.ExecutorEnv{},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -121,7 +120,7 @@ func Test_buildState(t *testing.T) {
 		},
 		"completed stateful variables identified": {
 			auth: passingAuth(ctrl),
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Env: envparser.ExecutorEnv{},
 			},
 			assertMap: func(t *testing.T, m map[string]string) {

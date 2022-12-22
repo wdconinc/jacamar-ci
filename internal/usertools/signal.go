@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 // ManageSignal is a wrapper around a call to kill(2) and handles all potential timeouts/cleanup.

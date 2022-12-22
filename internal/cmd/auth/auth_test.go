@@ -2,7 +2,7 @@ package auth
 
 import (
 	"context"
-	"io/ioutil"
+	"io"
 	"os"
 	"os/user"
 	"testing"
@@ -14,17 +14,17 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
 type authTests struct {
-	ae        *executors.AbstractExecutor
+	ae        *abstracts.Executor
 	c         arguments.ConcreteArgs
 	opt       configure.Auth
 	targetEnv map[string]string
@@ -33,7 +33,7 @@ type authTests struct {
 	msg  *mock_logging.MockMessenger
 
 	assertError    func(*testing.T, error)
-	assertAbstract func(*testing.T, *executors.AbstractExecutor)
+	assertAbstract func(*testing.T, *abstracts.Executor)
 	assertDir      func(*testing.T, string)
 }
 
@@ -294,7 +294,7 @@ func Test_cleanupCfgCheck(t *testing.T) {
 	defer ctrl.Finish()
 
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	sysLog := logrus.NewEntry(ll)
 
 	missKey := mock_logging.NewMockMessenger(ctrl)
@@ -328,12 +328,12 @@ func Test_mngExec(t *testing.T) {
 	sysExit = func() {}
 
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 
 	t.Run("unsupported concrete arguments", func(t *testing.T) {
 		prep := preparations.Factory{
 			Args: arguments.ConcreteArgs{},
-			AbsExec: &executors.AbstractExecutor{
+			AbsExec: &abstracts.Executor{
 				Msg: func() *mock_logging.MockMessenger {
 					m := mock_logging.NewMockMessenger(ctrl)
 					m.EXPECT().Stderr(gomock.Any(), gomock.Eq("Invalid subcommand - See $ jacamar-auth --help")).Times(1)

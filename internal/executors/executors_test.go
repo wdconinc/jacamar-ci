@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
-	"io/ioutil"
 	"os"
 	"testing"
 
@@ -12,10 +11,11 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_executors"
@@ -72,7 +72,7 @@ func Test_printPrepareMessage(t *testing.T) {
 		msg := mock_logging.NewMockMessenger(ctrl)
 		msg.EXPECT().Stdout(gomock.Any()).Times(1)
 
-		a := &AbstractExecutor{
+		a := &abstracts.Executor{
 			Cfg: cfg,
 			Msg: msg,
 			Env: envparser.ExecutorEnv{
@@ -81,7 +81,7 @@ func Test_printPrepareMessage(t *testing.T) {
 				},
 			},
 		}
-		a.printPrepareMessage(validAuth(ctrl))
+		printPrepareMessage(a, validAuth(ctrl))
 	})
 }
 
@@ -103,7 +103,7 @@ func Test_relocateJobScript(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	dir, _ := ioutil.TempDir(t.TempDir(), "relocateJobScript")
+	dir, _ := os.MkdirTemp(t.TempDir(), "relocateJobScript")
 
 	tests := map[string]executorsTests{
 		"prepare_script provided via command line, no changes required": {
@@ -199,14 +199,14 @@ func Test_relocateJobScript(t *testing.T) {
 			cfg := mock_configure.NewMockConfigurer(ctrl)
 			cfg.EXPECT().General().Return(configure.General{}).AnyTimes()
 
-			a := &AbstractExecutor{
+			a := &abstracts.Executor{
 				ScriptPath: tt.scriptPath,
 				Stage:      tt.stage,
 				Env:        tt.env,
 				Cfg:        cfg,
 			}
 
-			err := a.relocateJobScript(tt.targetPath)
+			err := relocateJobScript(a, tt.targetPath)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -218,16 +218,21 @@ func Test_relocateJobScript(t *testing.T) {
 	}
 }
 
-func TestAbstractExecutor_Prepare(t *testing.T) {
+func Test_Prepare(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	tests := map[string]struct {
-		abs         *AbstractExecutor
+		abs         *abstracts.Executor
 		assertError func(*testing.T, error)
 	}{
 		"error encountered creating dirs": {
-			abs: &AbstractExecutor{
+			abs: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().General().Return(configure.General{}).AnyTimes()
+					return m
+				}(),
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{},
 				},
@@ -237,7 +242,12 @@ func TestAbstractExecutor_Prepare(t *testing.T) {
 			},
 		},
 		"valid directory structure created": {
-			abs: &AbstractExecutor{
+			abs: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().General().Return(configure.General{}).AnyTimes()
+					return m
+				}(),
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						BaseDir:   t.TempDir() + "/user",
@@ -254,7 +264,7 @@ func TestAbstractExecutor_Prepare(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := tt.abs.Prepare()
+			err := Prepare(tt.abs)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -263,11 +273,11 @@ func TestAbstractExecutor_Prepare(t *testing.T) {
 	}
 }
 
-func TestAbstractExecutor_Run(t *testing.T) {
+func Test_Run(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	dir, _ := ioutil.TempDir(t.TempDir(), "scriptDir")
+	dir, _ := os.MkdirTemp(t.TempDir(), "scriptDir")
 
 	msg := logging.NewMessenger()
 
@@ -389,7 +399,7 @@ func TestAbstractExecutor_Run(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			a := &AbstractExecutor{
+			a := &abstracts.Executor{
 				Cfg:         tt.cfg,
 				Env:         tt.env,
 				Msg:         msg,
@@ -399,7 +409,7 @@ func TestAbstractExecutor_Run(t *testing.T) {
 				Stage:       tt.stage,
 			}
 
-			err := a.Run(tt.exec, tt.auth)
+			err := Run(a, tt.exec, tt.auth)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -408,11 +418,11 @@ func TestAbstractExecutor_Run(t *testing.T) {
 	}
 }
 
-func TestAbstractExecutor_Cleanup(t *testing.T) {
+func Test_Cleanup(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	dir, _ := ioutil.TempDir(t.TempDir(), "scriptDir")
+	dir, _ := os.MkdirTemp(t.TempDir(), "scriptDir")
 
 	tests := map[string]executorsTests{
 		"standard cleanup script directory workflow": {
@@ -435,7 +445,7 @@ func TestAbstractExecutor_Cleanup(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			a := &AbstractExecutor{
+			a := &abstracts.Executor{
 				Cfg:         tt.cfg,
 				Env:         tt.env,
 				Msg:         tt.msg,
@@ -447,7 +457,7 @@ func TestAbstractExecutor_Cleanup(t *testing.T) {
 
 			_ = os.MkdirAll(tt.env.StatefulEnv.ScriptDir, 0700)
 
-			a.Cleanup()
+			Cleanup(a)
 		})
 	}
 }

@@ -35,6 +35,12 @@ series:
       - slurm.run-context-timeout
       - slurm.run-sigterm-logging
 
+  slurm-run-scancel:
+    depends_on: ['slurm-run-timeout']
+    depends_pass: False
+    tests:
+      - slurm.run-sacct-valid-submission
+
 ordered: True
-simultaneous: 2
+simultaneous: 1
 restart: False

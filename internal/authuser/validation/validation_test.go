@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 func TestNewRunAs(t *testing.T) {
@@ -127,7 +127,7 @@ func Test_fileStatus(t *testing.T) {
 		},
 		"valid file and sha": {
 			file:    testScript,
-			sha:     "88293f1cc0017dba4b9e516301de078160cd5e2ceccc73ae6e7c83515a0e2392",
+			sha:     "a9c5d3f46b4afe03dac6f6401fa061c9e5affc57cede6d3b2fc00682b203b078",
 			wantErr: false,
 		},
 	}

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/ioutil"
 	"log"
 	"net/url"
 	"os"
@@ -14,8 +13,8 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 // JobResponse maintains the structured via of the JSON provided to the runner by the server
@@ -86,7 +85,7 @@ func responseFlow(
 func obtainResponse(file string) (resp JobResponse, err error) {
 	/* #nosec */
 	// variable file path required
-	content, err := ioutil.ReadFile(filepath.Clean(file))
+	content, err := os.ReadFile(filepath.Clean(file))
 	if err != nil {
 		return resp, err
 	}

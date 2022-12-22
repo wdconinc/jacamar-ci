@@ -3,16 +3,15 @@
 package augmenter
 
 import (
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 // Rules defines strict regulations for any actions that will be directed towards a
@@ -200,7 +199,7 @@ func gitRemoveToken(s string) string {
 func openScript(path string) (s []string, err error) {
 	/* #nosec */
 	// variable file path required
-	b, err := ioutil.ReadFile(filepath.Clean(path))
+	b, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return
 	}

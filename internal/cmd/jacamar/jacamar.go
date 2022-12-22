@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"strings"
 	"time"
@@ -12,17 +11,19 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/cobalt"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/flux"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/lsf"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/pbs"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/shell"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/slurm"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 var (
@@ -77,12 +78,12 @@ func establishAbstract(
 		preparations.StdError(c, err.Error(), msg, sysExit)
 		return
 	}
-	ae.Runner = basic.NewMechanism(cmdr, auth)
+	ae.Runner = basic.NewMechanism(cmdr)
 
 	return
 }
 
-func newExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
+func newExecutor(ae *abstracts.Executor) (executors.Executor, error) {
 	tar := (ae.Cfg.General()).Executor
 	switch strings.TrimSpace(strings.ToLower(tar)) {
 	case "shell":
@@ -95,6 +96,8 @@ func newExecutor(ae *executors.AbstractExecutor) (executors.Executor, error) {
 		return pbs.NewExecutor(ae)
 	case "slurm", "sbatch":
 		return slurm.NewExecutor(ae)
+	case "flux":
+		return flux.NewExecutor(ae)
 	default:
 		return nil, errors.New("unrecognized executor type defined in configuration")
 	}
@@ -126,34 +129,34 @@ func mngExec(auth authuser.Authorized, prep preparations.Factory) {
 	}
 }
 
-func prepareExec(ae *executors.AbstractExecutor, args arguments.ConcreteArgs) {
+func prepareExec(ae *abstracts.Executor, args arguments.ConcreteArgs) {
 	jobMessage := ae.Cfg.General().JobMessage
 	if jobMessage != "" {
 		ae.Msg.Notify(jobMessage)
 	}
 
-	if err := ae.Prepare(); err != nil {
+	if err := executors.Prepare(ae); err != nil {
 		preparations.StdError(args, err.Error(), ae.Msg, sysExit)
 	}
 }
 
 func runExec(
-	ae *executors.AbstractExecutor,
+	ae *abstracts.Executor,
 	auth authuser.Authorized,
 	exec executors.Executor,
 	c arguments.ConcreteArgs,
 ) {
-	if err := ae.Run(exec, auth); err != nil {
+	if err := executors.Run(ae, exec, auth); err != nil {
 		preparations.StdError(c, err.Error(), ae.Msg, buildExit)
 	}
 }
 
-func cleanupExec(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
-	if err := usertools.PreCleanupVerification(ae.Env.StatefulEnv); err != nil {
+func cleanupExec(ae *abstracts.Executor, c arguments.ConcreteArgs) {
+	if err := usertools.PreCleanupVerification(ae.Env.StatefulEnv, ae.Cfg.General()); err != nil {
 		preparations.StdError(c, err.Error(), ae.Msg, sysExit)
 	}
 
-	ae.Cleanup()
+	executors.Cleanup(ae)
 
 	staticDirCleanup(ae.Cfg.General(), ae.Env.StatefulEnv.BaseDir)
 }
@@ -169,14 +172,15 @@ func staticDirCleanup(gen configure.General, baseDir string) {
 	// step any error encountered here is unlikely but more important an indication
 	// that the files no longer exists and thus attempting to notify the user
 	// would be unnecessary.
-	folders, _ := ioutil.ReadDir(baseDir + "/static")
+	folders, _ := os.ReadDir(baseDir + "/static")
 
 	now := time.Now()
 	dur := time.Duration(gen.StaticMinDays*24) * time.Hour
 
 	for _, f := range folders {
-		if f.ModTime().Add(dur).Before(now) {
-			_ = os.RemoveAll(baseDir + "/static/" + f.Name())
+		folderInfo, _ := f.Info()
+		if folderInfo.ModTime().Add(dur).Before(now) {
+			_ = os.RemoveAll(baseDir + "/static/" + folderInfo.Name())
 		}
 	}
 }

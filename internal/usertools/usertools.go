@@ -12,14 +12,20 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 const (
-	// FilePermissions for any file/directory created.
-	FilePermissions = 0700
-	// FileUmask is the Umask user for directory creation.
-	FileUmask = 077
+	// OwnerPermissions for any file/directory created where only the Owner has rwx permission.
+	OwnerPermissions = 0700
+	// GroupPermissions for any file/directory created where Owner has rwx permission and Group has r-x permission.
+	GroupPermissions = 0750
+
+	// OwnerUmask is the Umask user for directory creation where only the Owner has rwx permission.
+	OwnerUmask = 077
+	// GroupUmask is the Umask user for directory creation where Owner has rwx permission and Group has r-x permission.
+	GroupUmask = 027
 
 	rwPermissions = 0600
 	gitAsk        = "#!/usr/bin/env bash\n\nbuiltin echo %s\n"
@@ -28,7 +34,7 @@ const (
 // PreCleanupVerification is targeted to support ensuring the minimum possible user
 // directories and CI environment is available before any executor/configuration
 // specific cleanup actions can be taken.
-func PreCleanupVerification(state envparser.StatefulEnv) error {
+func PreCleanupVerification(state envparser.StatefulEnv, cfg configure.General) error {
 	directories := []string{
 		state.BaseDir,
 		state.BuildsDir,
@@ -37,7 +43,7 @@ func PreCleanupVerification(state envparser.StatefulEnv) error {
 	}
 
 	for _, path := range directories {
-		dir, err := identifyDirectory(path)
+		dir, err := identifyDirectory(path, cfg)
 		if err != nil {
 			return err
 		}
@@ -67,7 +73,7 @@ func (d dirInfo) preCleanupWF() error {
 // CreateScript generates a script with the specified contents and 700 permissions.
 // Lack of contents or invalid paths will result in an error.
 func CreateScript(path, contents string) error {
-	return generateFile(filepath.Clean(path), contents, FilePermissions)
+	return generateFile(filepath.Clean(path), contents, OwnerPermissions)
 }
 
 // CreateFile generates a file with the specified contents and 600 permissions.
@@ -119,7 +125,7 @@ func GitPassCreation(path, token string) (err error) {
 		return errors.New("invalid file path provided for script")
 	}
 
-	err = os.MkdirAll(path[:i], FilePermissions)
+	err = os.MkdirAll(path[:i], OwnerPermissions)
 	if err != nil {
 		return
 	}

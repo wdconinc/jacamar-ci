@@ -16,8 +16,8 @@ import (
 	"github.com/sirupsen/logrus"
 	"gitlab.com/ecp-ci/gljobctx-go"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 // RunAsOverride represents potential values that can be returned to Jacamar to override or

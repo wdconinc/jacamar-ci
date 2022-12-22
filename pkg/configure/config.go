@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/base64"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"strings"
@@ -105,13 +104,13 @@ func (c Config) Batch() Batch {
 
 func MetaOptions(file string) (toml.MetaData, Options, error) {
 	opt := defaults()
-	b, err := ioutil.ReadFile(filepath.Clean(file))
+	b, err := os.ReadFile(filepath.Clean(file))
 	if err != nil {
 		return toml.MetaData{}, opt, err
 	}
 
 	r := strings.NewReader(string(b))
-	meta, err := toml.DecodeReader(r, &opt)
+	meta, err := toml.NewDecoder(r).Decode(&opt)
 
 	return meta, opt, err
 }
@@ -139,7 +138,7 @@ func defaults() Options {
 // loadFile loads the specified TOML file and decodes the contents
 // into the Options struct.
 func loadFile(file string) (Options, error) {
-	r, err := ioutil.ReadFile(filepath.Clean(file))
+	r, err := os.ReadFile(filepath.Clean(file))
 	if err != nil {
 		return Options{}, fmt.Errorf("error executing ReadFile(), %w", err)
 	}
@@ -157,7 +156,7 @@ func loadContents(contents string) (Options, error) {
 
 	cfg := defaults()
 	r := strings.NewReader(contents)
-	_, err := toml.DecodeReader(r, &cfg)
+	_, err := toml.NewDecoder(r).Decode(&cfg)
 	if err != nil {
 		return Options{}, fmt.Errorf("error executing DecodeReader(), %w", err)
 	}

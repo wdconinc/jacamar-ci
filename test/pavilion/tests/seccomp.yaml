@@ -330,7 +330,7 @@ prctl-disabled:
     cmds:
       - 'cp {{scripts}}/jobs/job-env.bash {{script}}'
       - 'echo "{{prctl_tool}}" >> {{script}}'
-      - 'jacamar-auth -u run {{script}} after_script'
+      - 'jacamar-auth -u run {{script}} archive_cache'
   result_parse:
     regex:
       output:
@@ -350,7 +350,7 @@ prctl-seccomp-disabled:
     cmds:
       - 'cp {{scripts}}/jobs/job-env.bash {{script}}'
       - 'echo "{{prctl_tool}}" >> {{script}}'
-      - 'jacamar-auth -u run {{script}} after_script'
+      - 'jacamar-auth -u run {{script}} archive_cache_on_failure'
   result_parse:
     regex:
       output:

@@ -7,9 +7,10 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
@@ -86,7 +87,7 @@ func Test_executor_exitStatus(t *testing.T) {
 	tests := map[string]pbsTests{
 		"qstat command failure": {
 			e: &executor{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().ReturnOutput(gomock.Any()).Return("no job?", errors.New("error message"))
@@ -102,7 +103,7 @@ func Test_executor_exitStatus(t *testing.T) {
 		},
 		"job exit_status 0": {
 			e: &executor{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().ReturnOutput(gomock.Any()).Return(qstatExitZero, nil)
@@ -118,7 +119,7 @@ func Test_executor_exitStatus(t *testing.T) {
 		},
 		"job exit_status 1": {
 			e: &executor{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().ReturnOutput(gomock.Any()).Return(qstatExitOne, nil)
@@ -134,7 +135,7 @@ func Test_executor_exitStatus(t *testing.T) {
 		},
 		"no valid qstat output": {
 			e: &executor{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().ReturnOutput(gomock.Any()).Return("", nil)
@@ -169,7 +170,7 @@ func Test_executor_completed(t *testing.T) {
 
 	t.Run("functional workflow", func(t *testing.T) {
 		e := &executor{
-			absExec: &executors.AbstractExecutor{
+			absExec: &abstracts.Executor{
 				Runner: func() runmechanisms.Runner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().ReturnOutput(gomock.Any()).Return("", errors.New("no job found")).After(

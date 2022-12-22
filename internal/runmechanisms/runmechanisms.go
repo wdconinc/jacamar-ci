@@ -3,8 +3,8 @@ package runmechanisms
 import (
 	"context"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 // Runner implements a supported interface with a goal of allowing commands (provided
@@ -40,10 +40,6 @@ type Runner interface {
 	// TransferScript leverages any underlying commander to provide the job script
 	// contents via Base64 encoded environment variables. Related configuration options observed.
 	TransferScript(path, stage string, env envparser.ExecutorEnv, opt configure.Options) error
-	// BuildsDir returns the directory for reporting to GitLab.
-	BuildsDir() string
-	// CacheDir returns the directory for reporting to GitLab.
-	CacheDir() string
 	// ModifyCmd updates the underlying command with the named program with the given arguments.
 	// Will be ignored in cases where downscoping is enabled.
 	ModifyCmd(name string, arg ...string)

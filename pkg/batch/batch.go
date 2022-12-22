@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 const (
@@ -125,7 +125,7 @@ func (j Job) MonitorTermination(
 		f, fileErr := os.OpenFile(
 			scriptDir+"/sigterm.log",
 			os.O_CREATE|os.O_RDWR|os.O_APPEND,
-			usertools.FilePermissions,
+			usertools.OwnerPermissions,
 		)
 
 		// If we are able to open a log file print debug information, cleanup phase

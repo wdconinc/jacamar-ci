@@ -2,7 +2,7 @@ package fullauth
 
 import (
 	"errors"
-	"io/ioutil"
+	"io"
 	"os/user"
 	"testing"
 
@@ -13,8 +13,8 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gljobctx"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_validation"
 	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
@@ -71,7 +71,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 	defer ctrl.Finish()
 
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	sysLog := logrus.NewEntry(ll)
 
 	jwtTest := mock_gljobctx.NewMockValidater(ctrl)
@@ -359,6 +359,35 @@ func TestFactory_EstablishUser(t *testing.T) {
 			assertAuthorized: func(t *testing.T, authorized authuser.Authorized) {
 				ctx := authorized.CIUser()
 				assert.Equal(t, "/override/dir", ctx.DataDirOverride)
+			},
+		},
+		"processes from jwt, failed check token scope": {
+			factory: Factory{
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.success.example",
+						JobToken:  "T0k3n",
+						ServerURL: "success.example",
+					},
+				},
+				Opt: configure.Options{
+					Auth: configure.Auth{
+						TokenScopeEnforced: true,
+					},
+					General: configure.General{
+						DataDir: "/ci",
+					},
+				},
+				SysLog: sysLog,
+				Valid: authuser.Validators{
+					JobJWT: jwtTest,
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+				if err != nil {
+					assert.Contains(t, err.Error(), "failed to enforce ci_job_token_scope")
+				}
 			},
 		},
 	}

@@ -7,12 +7,12 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
 
 type executor struct {
-	absExec *executors.AbstractExecutor
+	absExec *abstracts.Executor
 	mng     batch.Manager
 
 	outFile   string
@@ -24,8 +24,6 @@ func (e *executor) Run() error {
 	if !(e.absExec.Stage == "step_script" || e.absExec.Stage == "build_script") {
 		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
 	}
-
-	e.absExec.Msg.Notify("The PBS executor for Jacamar CI is currently under active developments, changes will occur.")
 
 	// Job scripts to be submitted via sbatch, needs to be updated.
 	step := augmenter.OpenStepScript(e.absExec.ScriptPath)
@@ -83,6 +81,7 @@ func (e *executor) submitJob() (string, error) {
 		e.outFile,
 		e.mng.UserArgs(),
 	))
+	e.absExec.Msg.Notify("PBS job command: %s %s", qsubStdin, e.absExec.ScriptPath)
 
 	e.absExec.Msg.Stdout(fmt.Sprintf("%s %s", qsubStdin, e.absExec.ScriptPath))
 	out, err := e.absExec.Runner.JobScriptReturn(e.absExec.ScriptPath, qsubStdin)
@@ -102,7 +101,7 @@ func (e *executor) watchOutput(jobDone chan struct{}) {
 }
 
 // NewExecutor generates a valid PBS executor that fulfills the executors.Executor interface.
-func NewExecutor(ae *executors.AbstractExecutor) (*executor, error) {
+func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 	var err error
 	e := &executor{
 		absExec: ae,

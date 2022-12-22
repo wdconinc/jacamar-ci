@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -31,7 +31,7 @@ type cobaltTests struct {
 	errLog string
 	env    envparser.ExecutorEnv
 
-	ae  *executors.AbstractExecutor
+	ae  *abstracts.Executor
 	cfg *mock_configure.MockConfigurer
 	mng *mock_batch.MockManager
 	run *mock_runmechanisms.MockRunner
@@ -82,11 +82,11 @@ func TestNewExecutor(t *testing.T) {
 
 	tests := map[string]cobaltTests{
 		"non-step_script, minimal executor scope": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Stage: "get_sources",
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
-				assert.Equal(t, *e.absExec, executors.AbstractExecutor{
+				assert.Equal(t, *e.absExec, abstracts.Executor{
 					Stage: "get_sources",
 				})
 			},
@@ -95,7 +95,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 		},
 		"step_script batch executor prepared": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg:   mockCfgAny(ctrl, configure.Options{}),
 				Msg:   msg,
 				Stage: "step_script",
@@ -111,7 +111,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 		},
 		"invalid command_delay": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg:   badDelay,
 				Msg:   msg,
 				Stage: "step_script",
@@ -125,7 +125,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 		},
 		"valid command_delay": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg:   validDelay,
 				Msg:   msg,
 				Stage: "step_script",
@@ -139,7 +139,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 		},
 		"verify completeMsg": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
 						JobID: "42",
@@ -158,7 +158,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 		},
 		"step_script batch executor prepared with configured bin": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg:   binCfg,
 				Msg:   msg,
 				Stage: "step_script",
@@ -174,7 +174,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 		},
 		"illegal arguments error observed": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg:   binCfg,
 				Msg:   illegalMsg,
 				Stage: "step_script",
@@ -217,7 +217,7 @@ func Test_executor_Run(t *testing.T) {
 	}))
 
 	type fields struct {
-		absExec *executors.AbstractExecutor
+		absExec *abstracts.Executor
 	}
 	tests := map[string]struct {
 		fields      fields
@@ -225,7 +225,7 @@ func Test_executor_Run(t *testing.T) {
 	}{
 		"non-step_script, minimal executor scope": {
 			fields: fields{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Runner:     bashRun,
 					Stage:      "after_script",
 					ScriptPath: "/dir/after_script.bash",
@@ -237,7 +237,7 @@ func Test_executor_Run(t *testing.T) {
 		},
 		"command modified with error": {
 			fields: fields{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Env: envparser.ExecutorEnv{
 						RequiredEnv: envparser.RequiredEnv{
 							JobID: "123",
@@ -305,12 +305,14 @@ func Test_executor_runCobalt(t *testing.T) {
 
 	// Msg mocks
 	tailErrMsg := mock_logging.NewMockMessenger(ctrl)
+	tailErrMsg.EXPECT().Notify("Cobalt job command: %s %s", "qsub --args", "/job/script.bash").AnyTimes()
 	tailErrMsg.EXPECT().Warn("Unable to monitor files, job output distrusted: %s", "error message").AnyTimes()
 
 	tests := map[string]cobaltTests{
 		"failed job submission": {
 			run: failedRun,
 			mng: anyBatch,
+			msg: tailErrMsg,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "error while attempting to submit job to Cobalt: failed to request allocation (qsub --args): Failed submission")
 			},
@@ -318,6 +320,7 @@ func Test_executor_runCobalt(t *testing.T) {
 		"failed to identify jobID": {
 			run: noJobID,
 			mng: anyBatch,
+			msg: tailErrMsg,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "error while attempting to submit job to Cobalt: failed to identify jobid from qsub stdout: abc")
 			},
@@ -340,7 +343,7 @@ func Test_executor_runCobalt(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			e := &executor{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Env:        tt.env,
 					Cfg:        tt.cfg,
 					Msg:        tt.msg,

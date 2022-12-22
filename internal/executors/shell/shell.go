@@ -1,11 +1,11 @@
 package shell
 
 import (
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 )
 
 type executor struct {
-	absExec *executors.AbstractExecutor
+	absExec *abstracts.Executor
 }
 
 func (e *executor) Run() error {
@@ -13,7 +13,7 @@ func (e *executor) Run() error {
 }
 
 // NewExecutor generates a valid Shell executor that fulfills the executors.Executor interface.
-func NewExecutor(ae *executors.AbstractExecutor) *executor {
+func NewExecutor(ae *abstracts.Executor) *executor {
 	return &executor{
 		absExec: ae,
 	}

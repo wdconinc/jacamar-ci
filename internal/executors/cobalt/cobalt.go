@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
 
 const (
@@ -17,7 +17,7 @@ const (
 )
 
 type executor struct {
-	absExec *executors.AbstractExecutor
+	absExec *abstracts.Executor
 
 	// batch submission only variables
 	mng         batch.Manager
@@ -66,6 +66,8 @@ func (e *executor) runCobalt() error {
 
 func (e *executor) submitJob() error {
 	qsubStdin := e.mng.BatchCmd(e.mng.UserArgs())
+	e.absExec.Msg.Notify("Cobalt job command: %s %s", qsubStdin, e.absExec.ScriptPath)
+
 	out, err := e.absExec.Runner.JobScriptReturn(e.absExec.ScriptPath, qsubStdin)
 	if err != nil {
 		return fmt.Errorf("failed to request allocation (%s): %s", qsubStdin, out)
@@ -138,7 +140,7 @@ func (e *executor) monitorJob() error {
 }
 
 // NewExecutor generates a valid Slurm executor that fulfills the executors.Executor interface.
-func NewExecutor(ae *executors.AbstractExecutor) (*executor, error) {
+func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 	var err error
 	e := &executor{
 		absExec: ae,

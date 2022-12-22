@@ -53,6 +53,11 @@ log-test:
   script:
     - make pav-container-log
 
+flux-test:
+  <<: *pavilion-tests
+  script:
+    - make pav-container-flux
+
 strace-test:
   <<: *pavilion-tests
   script:

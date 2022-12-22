@@ -4,17 +4,16 @@
 //
 // Example code:
 //
-//      err = NewAuthError(err)
-//      // cleanup steps
-//      MessageError(c, err, msg, sysExit)
-//
+//	err = NewAuthError(err)
+//	// cleanup steps
+//	MessageError(c, err, msg, sysExit)
 package errorhandling
 
 import (
 	"errors"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 const (

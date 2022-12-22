@@ -182,10 +182,14 @@ dn/RsYEONbwQSjIfMPkvxF+8HQ==
         elif arg == "fail_kid":
             return self._sign(payload, kid="fail")
         elif arg == "hs256":
-            return self._sign(payload, alg="HS256")
+            self.signed_jwt = pyjwt.encode(payload, "secretT0k3n", algorithm="HS256")
+            return
         elif arg == "version1":
             payload.pop("aud", None)
             payload["sub"] = "job_123"
+            return self._sign(payload)
+        elif arg == "noexp":
+            payload.pop("exp", None)
             return self._sign(payload)
         else:
             sys.exit("unsupported default proposed")

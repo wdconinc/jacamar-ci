@@ -4,14 +4,13 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 // qsubJobID parses the output from a successful qsub command in order
@@ -81,7 +80,7 @@ func summarizeErrors(log, id string, msg logging.Messenger) {
 		log, _ = filepath.Abs(log)
 		/* #nosec */
 		// variable file path required
-		data, err := ioutil.ReadFile(log)
+		data, err := os.ReadFile(log)
 		if err != nil {
 			msg.Warn(strings.Join([]string{"Unable to read", log, "for error summary", err.Error()}, " "))
 		}

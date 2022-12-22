@@ -42,6 +42,18 @@ _job-dir-env:
       JACAMAR_CI_PROJECT_PATH: group/project
       JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/auth/dir_authorized_setuid.toml")}}'
 
+_group-dir-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /tmp/group/user
+      JACAMAR_CI_BUILDS_DIR: /tmp/group/user/builds
+      JACAMAR_CI_CACHE_DIR: /tmp/group/user/cache
+      JACAMAR_CI_SCRIPT_DIR: /tmp/group/user/scripts/group/project/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: group/project
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/general/group_authorized_setuid.toml")}}'
+
 _job-home-save:
   inherits_from: _job-home-env
   run:
@@ -89,6 +101,13 @@ _job-static-keep:
 ###############################################################################
 # general tests
 ###############################################################################
+
+prep-dirs:
+  summary: Prepare directories and permissions for tests.
+  run:
+    cmds:
+      - "mkdir -p /tmp/group"
+      - "chmod 777 /tmp/group"
 
 signal-sub-command:
   summary: Verify jacamar signal basic functionality.
@@ -225,6 +244,25 @@ prepare-data-dir:
         action: store_true
   result_evaluate:
     result: 'base_dir and return_value == 0'
+
+prepare-group-dir:
+  inherits_from: _group-dir-env
+  summary: Group permissions observed when enabled for data directory.
+  run:
+    cmds:
+      - 'jacamar --no-auth prepare'
+      - 'namei -l $JACAMAR_CI_BASE_DIR'
+      - 'namei -l $JACAMAR_CI_BUILDS_DIR'
+      - 'namei -l $JACAMAR_CI_CACHE_DIR'
+      - 'namei -l $JACAMAR_CI_SCRIPT_DIR'
+  result_parse:
+    regex:
+      base_dir:
+        regex: 'drwxr-x--- user user user'
+        action: store_true
+  result_evaluate:
+    result: 'base_dir and return_value == 0'
+
 
 prepare-none-downscope:
   inherits_from: _job_tmp_none

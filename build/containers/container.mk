@@ -1,11 +1,15 @@
-GO_VERSION ?= 1.18.1
+GO_VERSION ?= 1.19.3
 GO_ARCH ?= amd64
-GO_SHA ?= b3b815f47ababac13810fc6021eb73d65478e0b2db4b09d348eefad9581a2334
+GO_SHA ?= 74b9640724fd4e6bb0ed2a1bc44ae813a03f1e72a4c76253e2d5c015494430ba
 GO_URL ?= https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 
+GOLANGCI_VERSION ?= 1.50.1
+GOSEC_VERSION ?= 2.14.0
+
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
-SLURM_VERSION ?= 20.11.3
+SLURM_VERSION ?= 21.08.6
 PBS_VERSION ?= 20.0.1
+FLUX_VERSION ?= 0.45.0
 
 CI_REGISTRY=registry.gitlab.com/ecp-ci/jacamar-ci
 export BUILD_IMG=${CI_REGISTRY}/centos7-builder:${GO_VERSION}
@@ -14,6 +18,7 @@ export SLURM_IMG=${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
 export PBS_IMG=${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
 export GO_IMG=${CI_REGISTRY}/go-tester:${GO_VERSION}
 export SUSE_IMG=${CI_REGISTRY}/opensuse-builder:${GO_VERSION}
+export FLUX_IMG=${CI_REGISTRY}/flux-tester:${FLUX_VERSION}
 
 ci_dir=/builds/ecp-ci/jacamar-ci
 
@@ -27,6 +32,7 @@ build-go-images:
 	$(MAKE) build-go-tester
 	$(MAKE) build-pav-tester
 	$(MAKE) build-slurm-tester
+	$(MAKE) build-flux-tester
 
 .PHONY: push-go-images
 push-go-images:
@@ -36,6 +42,7 @@ push-go-images:
 	$(MAKE) push-go-tester
 	$(MAKE) push-pav-tester
 	$(MAKE) push-slurm-tester
+	$(MAKE) push-flux-tester
 
 .PHONY: latest-go-images
 latest-go-images:
@@ -45,7 +52,7 @@ latest-go-images:
 	$(MAKE) latest-go-tester
 	$(MAKE) latest-pav-tester
 	$(MAKE) latest-slurm-tester
-
+	$(MAKE) latest-flux-tester
 
 #
 # build/containers/centos7-builder
@@ -117,6 +124,8 @@ run-fedora-builder:
 build-go-tester:
 	${CONTAINER_RUNTIME} build \
 		--build-arg GO_TAG=${GO_VERSION} \
+		--build-arg GOSEC_VERSION=${GOSEC_VERSION} \
+		--build-arg GOLANGCI_VERSION=${GOLANGCI_VERSION} \
 		-t ${CI_REGISTRY}/go-tester:${GO_VERSION} \
 		build/containers/go-tester
 
@@ -249,6 +258,7 @@ build-slurm-tester:
 		--build-arg GO_ARCH=${GO_ARCH} \
 		--build-arg GO_SHA=${GO_SHA} \
 		--build-arg GO_URL=${GO_URL} \
+		--build-arg SLURM_VERSION=${SLURM_VERSION} \
 		-t ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION} \
 		build/containers/slurm-tester
 
@@ -265,8 +275,42 @@ latest-slurm-tester:
 
 .PHONY: run-slurm-tester
 run-slurm-tester:
-	${CONTAINER_RUNTIME} run -h ernie \
+	${CONTAINER_RUNTIME} run -h slurmctl \
+		--rm -v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		--cap-add=SYS_ADMIN \
+		-w ${ci_dir}  \
+		-it ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
+
+#
+# build/containers/flux-tester
+.PHONY: build-flux-tester
+build-flux-tester:
+	${CONTAINER_RUNTIME} build \
+		--build-arg PAV_TAG=${PAV_TAG} \
+		--build-arg GO_VERSION=${GO_VERSION} \
+		--build-arg GO_ARCH=${GO_ARCH} \
+		--build-arg GO_SHA=${GO_SHA} \
+		--build-arg GO_URL=${GO_URL} \
+		--build-arg FLUX_VERSION=${FLUX_VERSION} \
+		-t ${CI_REGISTRY}/flux-tester:${FLUX_VERSION} \
+		build/containers/flux-tester
+
+.PHONY: push-flux-tester
+push-flux-tester:
+	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/flux-tester:${FLUX_VERSION}
+
+.PHONY: latest-flux-tester
+latest-flux-tester:
+	${CONTAINER_RUNTIME} tag \
+		${CI_REGISTRY}/flux-tester:${FLUX_VERSION} \
+		${CI_REGISTRY}/flux-tester:latest
+	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/flux-tester:latest
+
+.PHONY: run-flux-tester
+run-flux-tester:
+	${CONTAINER_RUNTIME} run \
 		--rm -v ${ROOT_DIR}:${ci_dir} \
 		-e "CI_PROJECT_DIR=${ci_dir}" \
 		-w ${ci_dir}  \
-		-it ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
+		-it ${CI_REGISTRY}/flux-tester:${FLUX_VERSION}

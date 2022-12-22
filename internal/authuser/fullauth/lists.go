@@ -5,7 +5,7 @@ import (
 	"os/user"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/pwshell"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 // validateShell returns an error if the user's shell is not
@@ -49,11 +49,12 @@ func (f Factory) validatePipelineSource(source string) error {
 
 // validateABLists manage the allowlist/blocklist implementation. All lists are established in
 // the job configuration:
-// 	- user_allowlist: An authoritative list of users who can execute CI jobs.
-// 	- user_blocklist: A list of usernames that are not allowed to run CI jobs. More authoritative
-// 	  than group lists, but can be overridden by user allowlist.
-// 	- groups_allowlist: A list of groups that are allowed to run CI jobs. Least authoritative
-// 	- groups_blocklist: A list of groups that are not allowed to run CI jobs.
+//   - user_allowlist: An authoritative list of users who can execute CI jobs.
+//   - user_blocklist: A list of usernames that are not allowed to run CI jobs. More authoritative
+//     than group lists, but can be overridden by user allowlist.
+//   - groups_allowlist: A list of groups that are allowed to run CI jobs. Least authoritative
+//   - groups_blocklist: A list of groups that are not allowed to run CI jobs.
+//
 // If any defined list would prevent the target user from executing a job, an error will be
 // returned.
 func validateABLists(auth configure.Auth, target *user.User, userGroups []string) error {

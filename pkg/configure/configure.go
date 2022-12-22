@@ -150,6 +150,9 @@ type Auth struct {
 	DevMode bool `toml:"dev_mode"`
 	// NoNewPrivs enforces PR_SET_NO_NEW_PRIVS, functional without seccomp filters.
 	NoNewPrivs bool `toml:"no_new_privs"`
+	// TokenScopeEnforced ensures all incoming jobs have the 'ci_job_token_scoped_enabled' at time
+	// of job authorization, obtained via the /jobs endpoint using the CI_JOB_TOKEN.
+	TokenScopeEnforced bool `toml:"job_token_scope_enforced"`
 
 	RunAs   RunAs   `toml:"runas"`
 	Logging Logging `toml:"logging"`
@@ -178,6 +181,11 @@ type Batch struct {
 	// AllowIllegalArgs enabled will accept all arguments from a user's variable regardless
 	// of potential for collision with default workflows.
 	AllowIllegalArgs bool `toml:"allow_illegal_args"`
+
+	// FFSlurmSacct [Feature Flag] enables the secondary job verification via sacct upon completion
+	// of sbatch. This exists to verify edge cases do not result in pending/running jobs or CI job
+	// status from incorrectly account for canceled job.
+	FFSlurmSacct bool `toml:"ff_slurm_sacct"`
 }
 
 // General represents configuration options that can apply throughout the job (from authorization
@@ -226,6 +234,9 @@ type General struct {
 	// Note this cleanup will only be attempted during the cleanup_exec of a job on the same data_dir.
 	// A value of 0 skips any cleanup (default: 7).
 	StaticMinDays int `toml:"static_min_days"`
+	// GroupPermissions sets base permissions on Jacamar generated data directories to allow read and execute
+	// access for groups (ie, 0750 permission).
+	GroupPermissions bool `toml:"group_permissions"`
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`

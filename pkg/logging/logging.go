@@ -7,7 +7,7 @@ package logging
 
 import (
 	"fmt"
-	"io/ioutil"
+	"io"
 	"log"
 	"log/syslog"
 	"os"
@@ -18,8 +18,8 @@ import (
 	lSyslog "github.com/sirupsen/logrus/hooks/syslog"
 	lWriter "github.com/sirupsen/logrus/hooks/writer"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 // Using the same codes as upstream GitLab.
@@ -124,7 +124,7 @@ func EstablishLogger(
 ) (*logrus.Entry, error) {
 	if !opts.Auth.Logging.Enabled {
 		logger := logrus.New()
-		logger.Out = ioutil.Discard
+		logger.Out = io.Discard
 		return logrus.NewEntry(logger), nil
 	}
 
@@ -134,7 +134,7 @@ func EstablishLogger(
 	}
 
 	logger := &logrus.Logger{
-		Out: ioutil.Discard,
+		Out: io.Discard,
 		Formatter: &logrus.JSONFormatter{
 			DisableTimestamp: false,
 		},

@@ -1,19 +1,21 @@
 package slurm
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
 
 type executor struct {
-	absExec *executors.AbstractExecutor
+	absExec *abstracts.Executor
 
 	// batch submission only variables
 	mng     batch.Manager
@@ -62,6 +64,10 @@ func (e *executor) runSlurm() error {
 
 	wg.Wait()
 
+	if e.absExec.Cfg.Batch().FFSlurmSacct && err == nil {
+		err = e.verifyJobState()
+	}
+
 	return err
 }
 
@@ -72,6 +78,7 @@ func (e *executor) submitJob(cmdErr chan error) {
 		e.outFile,
 		e.mng.UserArgs(),
 	))
+	e.absExec.Msg.Notify("Slurm job command: %s %s", sbatchStdin, e.absExec.ScriptPath)
 
 	err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, sbatchStdin)
 	cmdErr <- err
@@ -104,8 +111,42 @@ func (e *executor) monitorJob(jobDone chan struct{}) {
 	wg.Wait()
 }
 
+// verifyJobState establish a secondary check using 'sacct' to ensure a jobs has "COMPLETED"
+// successfully, else an error will be returned. Cases encountered where a job is still running
+// will result in 'scancel' being invoked.
+func (e *executor) verifyJobState() error {
+	yesterday := time.Now().AddDate(0, 0, -1)
+	startDate := yesterday.Format("01/02/06")
+	sacctStdin := fmt.Sprintf("%s -n --name %s --format=state -S %s", e.mng.StateCmd(), e.jobName, startDate)
+
+	out, err := e.absExec.Runner.ReturnOutput(sacctStdin)
+	if err != nil {
+		return fmt.Errorf("unable to obtained output via sacct: %s", out)
+	}
+
+	jobState := sacctState(out)
+	e.absExec.Msg.Notify("Slurm job %s state: %s", e.jobName, jobState)
+
+	switch jobState {
+	case "PENDING", "RUNNING", "REQUEUED", "RESIZING":
+		command.NoOutputCmd(e.mng.StopCmd(), fmt.Sprintf("--name=%s", e.jobName))
+		return errors.New("job still in progress, attempting to stop")
+	case "COMPLETED":
+		return nil
+	default:
+		return errors.New("job did not complete successfully")
+	}
+}
+
+// sacctState parses stdout from the sacct cmd to retrieve the job's state
+// expected: $ sacct -n -j # --format=state
+func sacctState(out string) string {
+	lines := strings.Split(out, "\n")
+	return strings.ToUpper(strings.TrimSpace(lines[0]))
+}
+
 // NewExecutor generates a valid Slurm executor that fulfills the executors.Executor interface.
-func NewExecutor(ae *executors.AbstractExecutor) (*executor, error) {
+func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 	var err error
 	e := &executor{
 		absExec: ae,
@@ -115,6 +156,7 @@ func NewExecutor(ae *executors.AbstractExecutor) (*executor, error) {
 		set := batch.Settings{
 			BatchCmd: "sbatch",
 			StopCmd:  "scancel",
+			StateCmd: "sacct",
 			IllegalArgs: []string{
 				"-o",
 				"--output",

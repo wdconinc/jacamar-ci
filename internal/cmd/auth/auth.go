@@ -9,18 +9,18 @@ import (
 	"os"
 
 	"github.com/sirupsen/logrus"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/seccomp"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 const (
@@ -112,7 +112,7 @@ func establishAbstract(
 		err = errorhandling.NewRunMechanismError(err)
 		return
 	}
-	ae.Runner = basic.NewMechanism(cmdr, auth)
+	ae.Runner = basic.NewMechanism(cmdr)
 
 	return auth, prep, err
 }
@@ -165,7 +165,7 @@ func systemPrep(auth authuser.Authorized, prep preparations.Factory, c arguments
 }
 
 func prepareExec(
-	ae *executors.AbstractExecutor,
+	ae *abstracts.Executor,
 	auth authuser.Authorized,
 	syslog *logrus.Entry,
 	c arguments.ConcreteArgs,
@@ -187,7 +187,7 @@ func prepareExec(
 	}
 }
 
-func runExec(ae *executors.AbstractExecutor, syslog *logrus.Entry, c arguments.ConcreteArgs) {
+func runExec(ae *abstracts.Executor, syslog *logrus.Entry, c arguments.ConcreteArgs) {
 	err := ae.Runner.TransferScript(c.Run.Script, c.Run.Stage, ae.Env, ae.Cfg.Options())
 	if err != nil {
 		errMsg := fmt.Sprintf("Failed to transfer job script (%s): %s", c.Run.Stage, err.Error())
@@ -203,7 +203,7 @@ func runExec(ae *executors.AbstractExecutor, syslog *logrus.Entry, c arguments.C
 	}
 }
 
-func cleanupExec(ae *executors.AbstractExecutor, syslog *logrus.Entry, c arguments.ConcreteArgs) {
+func cleanupExec(ae *abstracts.Executor, syslog *logrus.Entry, c arguments.ConcreteArgs) {
 	cleanupCfgCheck(syslog, ae.Msg, c.Cleanup.Configuration)
 
 	if err := ae.Runner.PipeOutput(""); err != nil {

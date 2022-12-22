@@ -30,6 +30,7 @@ series:
       - auth.config-custom-builds-vars
       - auth.config-invalid-jwt-claim
       - auth.config-runas-env
+      - auth.config-failed-no-exp
 
   auth-prepare-exec:
     depends_on: ['auth-config-exec']

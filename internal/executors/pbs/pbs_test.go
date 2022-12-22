@@ -8,13 +8,13 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -24,7 +24,7 @@ import (
 
 type pbsTests struct {
 	e         *executor
-	ae        *executors.AbstractExecutor
+	ae        *abstracts.Executor
 	targetEnv map[string]string
 
 	assertError func(*testing.T, error)
@@ -56,8 +56,8 @@ func Test_executor_Run(t *testing.T) {
 	ctx := context.TODO()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Notify("PBS job command: %s %s", "qsub --args", gomock.Any()).AnyTimes()
 	msg.EXPECT().Notify("Submitted batch job %s", "0.hostname")
-	msg.EXPECT().Notify("The PBS executor for Jacamar CI is currently under active developments, changes will occur.").AnyTimes()
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
 	msg.EXPECT().Warn(gomock.Any(), gomock.Any()).AnyTimes()
 
@@ -79,7 +79,7 @@ exit 0
 	tests := map[string]pbsTests{
 		"successful get_sources": {
 			e: &executor{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptOutput("/example/script.bash").Return(nil)
@@ -95,7 +95,7 @@ exit 0
 		},
 		"failed after_script": {
 			e: &executor{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Msg: msg,
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
@@ -112,7 +112,7 @@ exit 0
 		},
 		"step_script missing script": {
 			e: &executor{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: t.TempDir() + "/missing.file",
@@ -125,7 +125,7 @@ exit 0
 		},
 		"functional step_script": {
 			e: &executor{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: passScript,
@@ -152,7 +152,7 @@ exit 0
 		},
 		"invalid qsub submission": {
 			e: &executor{
-				absExec: &executors.AbstractExecutor{
+				absExec: &abstracts.Executor{
 					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: passScript,
@@ -195,7 +195,7 @@ func TestNewExecutor(t *testing.T) {
 
 	tests := map[string]pbsTests{
 		"after_script executor": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Stage: "after_script",
 			},
 			assertExec: func(t *testing.T, e *executor) {
@@ -209,7 +209,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 		},
 		"step_script illegal arguments": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Stage: "step_script",
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
@@ -233,7 +233,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 		},
 		"step_script functional": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Stage: "step_script",
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{

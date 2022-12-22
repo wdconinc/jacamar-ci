@@ -8,7 +8,7 @@ import (
 	gomock "github.com/golang/mock/gomock"
 	gljobctx "gitlab.com/ecp-ci/gljobctx-go"
 	authuser "gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	envparser "gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	envparser "gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	reflect "reflect"
 )
 

@@ -2,7 +2,6 @@ package jacamar
 
 import (
 	"context"
-	"io/ioutil"
 	"os"
 	"os/exec"
 	"os/user"
@@ -12,14 +11,15 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
@@ -33,7 +33,7 @@ type jacamarTests struct {
 	cfg *mock_configure.MockConfigurer
 	msg *mock_logging.MockMessenger
 
-	assertAbstract func(*testing.T, *executors.AbstractExecutor)
+	assertAbstract func(*testing.T, *abstracts.Executor)
 	assertError    func(*testing.T, error)
 	assertGeneric  func(*testing.T)
 }
@@ -198,7 +198,7 @@ func Test_newExecutor(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			ae := &executors.AbstractExecutor{
+			ae := &abstracts.Executor{
 				Cfg: tt.cfg,
 			}
 
@@ -221,16 +221,16 @@ func Test_prepareExec(t *testing.T) {
 	jobCfg := mock_configure.NewMockConfigurer(ctrl)
 	jobCfg.EXPECT().General().Return(configure.General{
 		JobMessage: "This is a job message!",
-	})
+	}).AnyTimes()
 
 	sysExit = func() { return }
 
 	tests := map[string]struct {
-		ae *executors.AbstractExecutor
+		ae *abstracts.Executor
 		c  arguments.ConcreteArgs
 	}{
 		"job message configured": {
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: jobCfg,
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
@@ -264,7 +264,7 @@ func Test_mngExec(t *testing.T) {
 	t.Run("unsupported concrete arguments", func(t *testing.T) {
 		prep := preparations.Factory{
 			Args: arguments.ConcreteArgs{},
-			AbsExec: &executors.AbstractExecutor{
+			AbsExec: &abstracts.Executor{
 				Msg: func() *mock_logging.MockMessenger {
 					m := mock_logging.NewMockMessenger(ctrl)
 					m.EXPECT().Stderr(gomock.Any(), gomock.Eq("Invalid subcommand - See $ jacamar --help")).Times(1)
@@ -406,16 +406,16 @@ func Test_cleanupExec(t *testing.T) {
 	sysExit = func() {}
 
 	tests := map[string]struct {
-		ae            *executors.AbstractExecutor
+		ae            *abstracts.Executor
 		c             arguments.ConcreteArgs
-		prepareDirs   func(*testing.T, *executors.AbstractExecutor)
-		assertAbsExec func(*testing.T, *executors.AbstractExecutor)
+		prepareDirs   func(*testing.T, *abstracts.Executor)
+		assertAbsExec func(*testing.T, *abstracts.Executor)
 	}{
 		"standard cleanup directories": {
 			c: arguments.ConcreteArgs{
 				Cleanup: &arguments.CleanupCmd{},
 			},
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: func() configure.Configurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().General().Return(configure.General{}).AnyTimes()
@@ -430,15 +430,15 @@ func Test_cleanupExec(t *testing.T) {
 					},
 				},
 			},
-			prepareDirs: func(t *testing.T, ae *executors.AbstractExecutor) {
-				_ = usertools.CreateDirectories(ae.Env.StatefulEnv)
+			prepareDirs: func(t *testing.T, ae *abstracts.Executor) {
+				_ = usertools.CreateDirectories(ae.Env.StatefulEnv, ae.Cfg.General())
 			},
 		},
 		"invalid cleanup directories": {
 			c: arguments.ConcreteArgs{
 				Cleanup: &arguments.CleanupCmd{},
 			},
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: func() configure.Configurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().General().Return(configure.General{}).AnyTimes()
@@ -460,7 +460,7 @@ func Test_cleanupExec(t *testing.T) {
 			c: arguments.ConcreteArgs{
 				Cleanup: &arguments.CleanupCmd{},
 			},
-			ae: &executors.AbstractExecutor{
+			ae: &abstracts.Executor{
 				Cfg: func() configure.Configurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().General().Return(configure.General{
@@ -478,12 +478,12 @@ func Test_cleanupExec(t *testing.T) {
 					},
 				},
 			},
-			prepareDirs: func(t *testing.T, ae *executors.AbstractExecutor) {
-				_ = usertools.CreateDirectories(ae.Env.StatefulEnv)
+			prepareDirs: func(t *testing.T, ae *abstracts.Executor) {
+				_ = usertools.CreateDirectories(ae.Env.StatefulEnv, ae.Cfg.General())
 				_ = os.Mkdir(ae.Env.StatefulEnv.BuildsDir+"/123", 0700)
 			},
-			assertAbsExec: func(t *testing.T, ae *executors.AbstractExecutor) {
-				_, err := ioutil.ReadDir(ae.Env.BuildsDir + "/1234")
+			assertAbsExec: func(t *testing.T, ae *abstracts.Executor) {
+				_, err := os.ReadDir(ae.Env.BuildsDir + "/1234")
 				assert.Error(t, err)
 			},
 		},

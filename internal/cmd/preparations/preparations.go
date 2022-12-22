@@ -19,11 +19,11 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command/downscope"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 var (
@@ -37,7 +37,7 @@ func init() {
 }
 
 type Factory struct {
-	AbsExec *executors.AbstractExecutor
+	AbsExec *abstracts.Executor
 	SysLog  *logrus.Entry
 	Args    arguments.ConcreteArgs
 }
@@ -53,11 +53,10 @@ func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, e
 	exit()
 }
 
-// JobContext generates AbstractExecutor struct with available context.
 func JobContext(
 	c arguments.ConcreteArgs,
 	exit func(),
-) (*executors.AbstractExecutor, *logrus.Entry, error) {
+) (*abstracts.Executor, *logrus.Entry, error) {
 	cfg, err := newConfigurer(c)
 	if err != nil {
 		return nil, nil, fmt.Errorf("unable to establish Configurer: %w", err)
@@ -68,7 +67,7 @@ func JobContext(
 		return nil, nil, fmt.Errorf("unable to identify ExecutorEnv: %w", err)
 	}
 
-	ae := &executors.AbstractExecutor{
+	ae := &abstracts.Executor{
 		Cfg: cfg,
 		Env: env,
 	}
@@ -86,8 +85,8 @@ func JobContext(
 	return ae, sysLog, err
 }
 
-// NewAuthorizedUser identifies required user context and updates the passed AbstractExecutor.
-// It is required that the JobContext has already been successfully ran.
+// NewAuthorizedUser identifies required user context. It is required that the JobContext has already
+// been successfully ran.
 func (f Factory) NewAuthorizedUser() (auth authuser.Authorized, err error) {
 	valid, err := estValid(f.AbsExec.Stage, f.AbsExec.Cfg.Options(), f.AbsExec.Env)
 	if err != nil {
@@ -148,8 +147,8 @@ func stateReq(c arguments.ConcreteArgs) bool {
 	return true
 }
 
-// stageConfig updates the AbstractExecutor with details based upon stage specific arguments.
-func stageConfig(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
+// stageConfig updates the abstract Executor with details based upon stage specific arguments.
+func stageConfig(ae *abstracts.Executor, c arguments.ConcreteArgs) {
 	switch {
 	case c.Config != nil:
 		ae.Stage = "config_exec"
@@ -165,7 +164,7 @@ func stageConfig(ae *executors.AbstractExecutor, c arguments.ConcreteArgs) {
 
 // execOptions realizes the establishment of the configuration environment variable for sharing
 // the contents of a --configuration amongst stages.
-func execOptions(ae *executors.AbstractExecutor, c arguments.ConcreteArgs, exit func()) {
+func execOptions(ae *abstracts.Executor, c arguments.ConcreteArgs, exit func()) {
 	req := true
 	if c.Config != nil {
 		req = false

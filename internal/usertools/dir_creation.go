@@ -9,13 +9,16 @@ import (
 	"syscall"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 type dirInfo struct {
 	path     string
 	notFound bool
 	info     os.FileInfo
+	perm     os.FileMode
+	umask    os.FileMode
 }
 
 // CreateDirectories manages the CI directory creation process for a validated user
@@ -23,7 +26,7 @@ type dirInfo struct {
 // authorization process has been completed successfully and all user context can be
 // trusted. The creation process will enforce strict directory permission and ownership
 // criteria on all directories (base, builds cache, and script) against the current user.
-func CreateDirectories(state envparser.StatefulEnv) error {
+func CreateDirectories(state envparser.StatefulEnv, opt configure.General) error {
 	directories := []string{
 		state.BaseDir,
 		state.BuildsDir,
@@ -32,7 +35,7 @@ func CreateDirectories(state envparser.StatefulEnv) error {
 	}
 
 	for _, path := range directories {
-		dir, err := identifyDirectory(path)
+		dir, err := identifyDirectory(path, opt)
 		if err != nil {
 			return err
 		}
@@ -50,7 +53,7 @@ func CreateDirectories(state envparser.StatefulEnv) error {
 	return nil
 }
 
-func identifyDirectory(path string) (dirInfo, error) {
+func identifyDirectory(path string, opt configure.General) (dirInfo, error) {
 	if path == "" {
 		return dirInfo{}, errors.New("no base directory defined, verify runner configuration")
 	}
@@ -74,6 +77,14 @@ func identifyDirectory(path string) (dirInfo, error) {
 		dir.notFound = true
 	}
 	dir.info = info
+
+	if opt.GroupPermissions {
+		dir.perm = GroupPermissions
+		dir.umask = GroupUmask
+	} else {
+		dir.perm = OwnerPermissions
+		dir.umask = OwnerUmask
+	}
 
 	return dir, nil
 }
@@ -109,13 +120,15 @@ func (d dirInfo) verifyBasePermissions() error {
 		)
 	}
 
-	// check the lower 6 bits and fail if any are set
+	// check the lower 6 bits and fail if any are set,
+	// unless GroupPermissions is enabled, where group permissions may be set to read/execute access
 	// the lower 6 bits represent group/world permissions (see https://pkg.go.dev/io/fs#FileMode)
-	if d.info.Mode()&0077 != 0 {
+	if d.info.Mode()&d.umask != 0 {
 		return fmt.Errorf(
-			"invalid permissions for directory %s (currently %s, need to be 700), this must be manually addressed",
+			"invalid permissions for directory %s (currently %s, need to be %v), this must be manually addressed",
 			d.path,
 			d.info.Mode().String(),
+			d.perm,
 		)
 	}
 
@@ -124,11 +137,11 @@ func (d dirInfo) verifyBasePermissions() error {
 
 // mkdir creates every directory provided with the package's defined dirPermissions.
 func (d dirInfo) mkdir() error {
-	if err := os.MkdirAll(d.path, FilePermissions); err != nil {
+	if err := os.MkdirAll(d.path, d.perm); err != nil {
 		return err
 	}
 
-	// Enforce 0700 directory creation for user in case there are conflicts
+	// Enforce base permissions on directory creation for user in case there are conflicts
 	// with umask or other system defaults.
-	return os.Chmod(d.path, FilePermissions)
+	return os.Chmod(d.path, d.perm)
 }

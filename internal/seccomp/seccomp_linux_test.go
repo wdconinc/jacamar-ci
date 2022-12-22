@@ -2,7 +2,7 @@ package seccomp
 
 import (
 	"errors"
-	"io/ioutil"
+	"io"
 	"os/exec"
 	"syscall"
 	"testing"
@@ -12,14 +12,14 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 var sysLog *logrus.Entry
 
 func init() {
 	ll := logrus.New()
-	ll.Out = ioutil.Discard
+	ll.Out = io.Discard
 	sysLog = logrus.NewEntry(ll)
 }
 

@@ -417,6 +417,22 @@ config-runas-env:
   result_evaluate:
     result: 'username and return_value == 0'
 
+config-failed-no-exp:
+  inherits_from: _cfg-env
+  summary: Failed to validated jwt (no exp) during config.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt("noexp")}}'
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'unable to parse supplied CI_JOB_JWT: missing expiration'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
 ###############################################################################
 # prepare_exec tests
 ###############################################################################

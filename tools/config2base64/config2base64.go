@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"flag"
 	"fmt"
-	"io/ioutil"
 	"log"
 	"os"
 	"path/filepath"
@@ -13,7 +12,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 func main() {
@@ -23,7 +22,7 @@ func main() {
 	}
 
 	if isFile(flag.Arg(0)) {
-		contents, err := ioutil.ReadFile(filepath.Clean(flag.Arg(0)))
+		contents, err := os.ReadFile(filepath.Clean(flag.Arg(0)))
 		if err != nil {
 			log.Fatal("failed to load configuration: ", err)
 		}

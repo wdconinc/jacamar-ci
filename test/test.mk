@@ -4,7 +4,7 @@ test: #T Run entire Go test suite locally, coverage report generated.
 		&& ${GOCMD} tool cover -func=${COVER_REPORT}
 
 .PHONY: test-package
-test-package: #T Run Go test targeting specific package (e.g., 'test-package PKG=internal/configure')
+test-package: #T Run Go test targeting specific package (e.g., 'test-package PKG=pkg/configure')
 	${GOCMD} test -p 1 -tags netgo -timeout 2m -v ./${PACKAGE}
 
 .PHONY: test-container
@@ -16,10 +16,46 @@ test-quality: #T Go static linting (requires: https://github.com/golangci/golang
 	golangci-lint --version
 	golangci-lint run
 
+.PHONY: test-quality-container
+test-quality-container: #T Run static linting using defined container runtime.
+	${CONTAINER_RUNTIME} run \
+      --rm \
+      -v "${ROOT_DIR}:${ci_dir}:z" \
+      -e "CI_PROJECT_DIR=${ci_dir}" \
+      -w "${ci_dir}" \
+      -t "${GO_IMG}" \
+      bash -c "make test-quality"
+
 .PHONY: test-security
 test-security: #T Go security check (requires: https://github.com/securego/gosec).
 	gosec --version
 	gosec -exclude-dir=tools -exclude-dir=test  -exclude-dir=build ./...
+
+.PHONY: test-security-container
+test-security-container: #T Run security check using defined container runtime.
+	${CONTAINER_RUNTIME} run \
+      --rm \
+      -v "${ROOT_DIR}:${ci_dir}:z" \
+      -e "CI_PROJECT_DIR=${ci_dir}" \
+      -w "${ci_dir}" \
+      -t "${GO_IMG}" \
+      bash -c "make test-security"
+
+.PHONY: test-vuln
+test-vuln: #T Go vulnerability check (see for overview: https://go.dev/blog/vuln)
+	go install golang.org/x/vuln/cmd/govulncheck@latest
+	govulncheck -v -json ./... > govulncheck.json
+	go run tools/vulnerability-check/vulnerability-check.go govulncheck.json ignored-vulns.json
+
+.PHONY: test-vuln-container
+test-vuln-container: #T Run vulnerability check using defined container runtime.
+	${CONTAINER_RUNTIME} run \
+	--rm \
+	-v "${ROOT_DIR}:${ci_dir}:z" \
+	-e "CI_PROJECT_DIR=${ci_dir}" \
+	-w "${ci_dir}" \
+	-t "${GO_IMG}" \
+	bash -c "make test-vuln"
 
 .PHONY: check-mod
 check-mod: #T Check if modifications to go.sum required during CI/CD.
