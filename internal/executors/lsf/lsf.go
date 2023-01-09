@@ -2,6 +2,8 @@ package lsf
 
 import (
 	"fmt"
+	"sync"
+	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
@@ -12,6 +14,7 @@ type executor struct {
 
 	// batch submission only variables
 	mng batch.Manager
+	jobName string
 }
 
 func (e *executor) Run() error {
@@ -19,15 +22,53 @@ func (e *executor) Run() error {
 		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
 	}
 
-	bsubStdin := e.mng.BatchCmd(fmt.Sprintf("-I %s", e.mng.UserArgs()))
+	return e.runLSF()
+}
+
+func (e *executor) runLSF() error {
+	var wg sync.WaitGroup
+	wg.Add(2)
+
+	cmdErr := make(chan error, 1)
+	defer close(cmdErr)
+	go func() {
+		defer wg.Done()
+		e.submitJob(cmdErr)
+	}()
+
+	jobDone := make(chan struct{}, 1)
+	defer close(jobDone)
+	go func() {
+		defer wg.Done()
+		e.monitorJob(jobDone)
+	}()
+
+	err := <-cmdErr
+	jobDone <- struct{}{}
+
+	wg.Wait()
+
+	return err
+}
+
+func (e *executor) submitJob(cmdErr chan error) {
+	bsubStdin := e.mng.BatchCmd(fmt.Sprintf(
+		"-I -J %s %s",
+		e.jobName,
+		e.mng.UserArgs(),
+	))
 	e.absExec.Msg.Notify("LSF job command: %s %s", bsubStdin, e.absExec.ScriptPath)
 
 	err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, bsubStdin)
+	cmdErr <- err
+}
 
-	// Wait for configured NFS timeout window (regardless of error).
+func (e *executor) monitorJob(jobDone chan struct{}) {
+	stopArg := fmt.Sprintf("-J %s", e.jobName)
+
+	e.mng.MonitorTermination(e.absExec.Runner, jobDone, stopArg, e.absExec.Env.StatefulEnv.ScriptDir)
 	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
 
-	return err
 }
 
 // NewExecutor generates a valid LSF executor that fulfills the executors.Executor interface.
@@ -40,8 +81,15 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 	if e.absExec.Stage == "step_script" || ae.Stage == "build_script" {
 		set := batch.Settings{
 			BatchCmd:    "bsub",
-			IllegalArgs: []string{"-e", "-o", "-eo", "-I"},
+			StopCmd:     "bkill",
+			IllegalArgs: []string{"-e", "-o", "-eo", "-I", "-J"},
 		}
+
+		e.jobName = fmt.Sprintf(
+			"ci-%s_%d",
+			ae.Env.RequiredEnv.JobID,
+			time.Now().Unix(),
+		)
 
 		e.mng, err = batch.NewBatchJob(set, ae.Cfg.Batch(), ae.Msg)
 		if err != nil {
