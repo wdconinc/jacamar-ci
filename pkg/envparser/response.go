@@ -128,11 +128,11 @@ func (j JobResponse) duplicateVariables() map[string]int {
 }
 
 func (j JobResponse) checkJobID(req RequiredEnv) bool {
-	return !(strconv.Itoa(j.ID) == req.JobID)
+	return strconv.Itoa(j.ID) != req.JobID
 }
 
 func (j JobResponse) checkJobToken(req RequiredEnv) bool {
-	return !(j.Token == req.JobToken)
+	return j.Token != req.JobToken
 }
 
 func (j JobResponse) checkJWT(totalVars map[string]int) bool {

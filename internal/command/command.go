@@ -25,6 +25,7 @@ const (
 	defaultShell      = "/usr/bin/bash"
 	jacamarApp        = "jacamar"
 	killDuration      = 30 // backup duration
+	noAuth            = "--no-auth"
 )
 
 // Commander interface provides the lowest level mechanisms that are supported by
@@ -188,13 +189,13 @@ func JacamarCmd(auth configure.Auth, c arguments.ConcreteArgs) (string, []string
 	var args []string
 	switch {
 	case c.Prepare != nil:
-		args = []string{"--no-auth", "prepare"}
+		args = []string{noAuth, "prepare"}
 	case c.Run != nil:
-		args = []string{"--no-auth", "run", "env-script", c.Run.Stage}
+		args = []string{noAuth, "run", "env-script", c.Run.Stage}
 	case c.Cleanup != nil:
-		args = []string{"--no-auth", "cleanup", "--configuration", c.Cleanup.Configuration}
+		args = []string{noAuth, "cleanup", "--configuration", c.Cleanup.Configuration}
 	case c.Signal != nil:
-		args = []string{"--no-auth", "signal", c.Signal.Signal, c.Signal.PID}
+		args = []string{noAuth, "signal", c.Signal.Signal, c.Signal.PID}
 	}
 
 	return cmd.String(), args

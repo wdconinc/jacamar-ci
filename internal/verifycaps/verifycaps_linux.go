@@ -102,7 +102,7 @@ func checkCapRules(path string) (err error) {
 		return nil
 	}
 
-	if !(file.Mode() == os.FileMode(0700)) && !(file.Mode() == os.FileMode(0500)) {
+	if (file.Mode() != os.FileMode(0700)) && (file.Mode() != os.FileMode(0500)) {
 		err = fmt.Errorf(
 			"binary capabilities detected, %s",
 			"ensure all group/world file permissions removed from Jacamar-Auth",
