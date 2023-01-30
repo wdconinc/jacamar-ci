@@ -1,11 +1,11 @@
 package lsf
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
@@ -14,32 +14,12 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/tools/exec_testing"
 )
 
 func Test_executor_Run(t *testing.T) {
-	script := "/some/job/script.bash"
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
-
-	run := mock_runmechanisms.NewMockRunner(ctrl)
-	run.EXPECT().JobScriptOutput(script).Return(nil)
-	run.EXPECT().JobScriptOutput(script + ".error").Return(errors.New("error message"))
-	run.EXPECT().JobScriptOutput(script, "bsub -I -N1")
-	run.EXPECT().JobScriptOutput(script+".error", "bsub -I -N1").Return(errors.New("error message"))
-
-	mng := mock_batch.NewMockManager(ctrl)
-	mng.EXPECT().NFSTimeout(gomock.Eq("30s"), gomock.Any()).Times(2)
-	mng.EXPECT().BatchCmd("-I -N1").Return("bsub -I -N1").Times(2)
-	mng.EXPECT().UserArgs().Return("-N1").Times(2)
-
-	cfg := mock_configure.NewMockConfigurer(ctrl)
-	cfg.EXPECT().Batch().Return(configure.Batch{
-		NFSTimeout: "30s",
-	}).AnyTimes()
-
-	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Notify("LSF job command: %s %s", "bsub -I -N1", gomock.Any()).AnyTimes()
 
 	type fields struct {
 		absExec *abstracts.Executor
@@ -51,12 +31,14 @@ func Test_executor_Run(t *testing.T) {
 	}{
 		"non-build job script execute successfully": {
 			fields: fields{
-				absExec: &abstracts.Executor{
-					Runner:     run,
-					ScriptPath: script,
-					Stage:      "prepare_script",
-				},
-				mng: mng,
+				absExec: func() *abstracts.Executor {
+					return exec_testing.MockAbsExecutor(
+						ctrl,
+						configure.Options{},
+						"prepare_script",
+						false,
+					)
+				}(),
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -64,12 +46,14 @@ func Test_executor_Run(t *testing.T) {
 		},
 		"non-build job script execute with error": {
 			fields: fields{
-				absExec: &abstracts.Executor{
-					Runner:     run,
-					ScriptPath: script + ".error",
-					Stage:      "after_script",
-				},
-				mng: mng,
+				absExec: func() *abstracts.Executor {
+					return exec_testing.MockAbsExecutor(
+						ctrl,
+						configure.Options{},
+						"get_sources",
+						true,
+					)
+				}(),
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "error message")
@@ -77,29 +61,71 @@ func Test_executor_Run(t *testing.T) {
 		},
 		"step_script executed successfully": {
 			fields: fields{
-				absExec: &abstracts.Executor{
-					Cfg:        cfg,
-					Runner:     run,
-					Msg:        msg,
-					ScriptPath: script,
-					Stage:      "step_script",
-				},
-				mng: mng,
+				absExec: func() *abstracts.Executor {
+					return exec_testing.MockAbsExecutor(
+						ctrl,
+						configure.Options{},
+						"step_script",
+						false,
+					)
+				}(),
+				mng: func() *mock_batch.MockManager {
+					m := mock_batch.NewMockManager(ctrl)
+					exec_testing.PopulateMockManager(m)
+					return m
+				}(),
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
-		"build_script executed with error": {
+		"step_script executed successfully (LSFJobCancellation)": {
 			fields: fields{
-				absExec: &abstracts.Executor{
-					Cfg:        cfg,
-					Runner:     run,
-					Msg:        msg,
-					ScriptPath: script + ".error",
-					Stage:      "build_script",
-				},
-				mng: mng,
+				absExec: func() *abstracts.Executor {
+					return exec_testing.MockAbsExecutor(
+						ctrl,
+						configure.Options{
+							Batch: configure.Batch{
+								NFSTimeout:         "30s",
+								LSFJobCancellation: true,
+							},
+						},
+						"step_script",
+						false,
+					)
+				}(),
+				mng: func() *mock_batch.MockManager {
+					m := mock_batch.NewMockManager(ctrl)
+					m.EXPECT().NFSTimeout(gomock.Eq("30s"), gomock.Any())
+					exec_testing.PopulateMockManager(m)
+					return m
+				}(),
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"step_script executed with error (LSFJobCancellation)": {
+			fields: fields{
+				absExec: func() *abstracts.Executor {
+					return exec_testing.MockAbsExecutor(
+						ctrl,
+						configure.Options{
+							Batch: configure.Batch{
+								NFSTimeout:         "30s",
+								LSFJobCancellation: true,
+							},
+						},
+						"step_script",
+						true,
+					)
+				}(),
+				mng: func() *mock_batch.MockManager {
+					m := mock_batch.NewMockManager(ctrl)
+					m.EXPECT().NFSTimeout(gomock.Eq("30s"), gomock.Any())
+					exec_testing.PopulateMockManager(m)
+					return m
+				}(),
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "error message")
@@ -143,7 +169,7 @@ func TestNewExecutor(t *testing.T) {
 		args           args
 		prepare        func(*testing.T)
 		assertError    func(*testing.T, error)
-		assertExecutor func(*testing.T, *executor)
+		assertExecutor func(*testing.T, executors.Executor)
 	}{
 		"new executor for step_script": {
 			args: args{
@@ -174,7 +200,7 @@ func TestNewExecutor(t *testing.T) {
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
 			},
-			assertExecutor: func(t *testing.T, e *executor) {
+			assertExecutor: func(t *testing.T, e executors.Executor) {
 				assert.Nil(t, e)
 			},
 		},
@@ -187,8 +213,40 @@ func TestNewExecutor(t *testing.T) {
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
-			assertExecutor: func(t *testing.T, e *executor) {
+			assertExecutor: func(t *testing.T, e executors.Executor) {
 				assert.NotNil(t, e)
+			},
+		},
+		"illegal argument results in error (LSFJobCancellation)": {
+			args: args{
+				ae: &abstracts.Executor{
+					Cfg: func() *mock_configure.MockConfigurer {
+						m := mock_configure.NewMockConfigurer(ctrl)
+						m.EXPECT().Batch().Return(configure.Batch{
+							NFSTimeout:         "30s",
+							ArgumentsVariable:  []string{"TEST_BSUB_PARAMETERS"},
+							LSFJobCancellation: true,
+						}).AnyTimes()
+						return m
+					}(),
+					Msg: func() *mock_logging.MockMessenger {
+						m := mock_logging.NewMockMessenger(ctrl)
+						m.EXPECT().Warn(
+							gomock.Eq("Illegal argument detected. Please remove: -J"),
+						).Times(1)
+						return m
+					}(),
+					Stage: "step_script",
+				},
+			},
+			prepare: func(t *testing.T) {
+				t.Setenv(envkeys.UserEnvPrefix+"TEST_BSUB_PARAMETERS", "-J name")
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
+			},
+			assertExecutor: func(t *testing.T, e executors.Executor) {
+				assert.Nil(t, e)
 			},
 		},
 	}
