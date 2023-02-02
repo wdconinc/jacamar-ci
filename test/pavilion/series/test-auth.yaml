@@ -31,6 +31,7 @@ series:
       - auth.config-invalid-jwt-claim
       - auth.config-runas-env
       - auth.config-failed-no-exp
+      - auth.config-runas-messages
 
   auth-prepare-exec:
     depends_on: ['auth-config-exec']

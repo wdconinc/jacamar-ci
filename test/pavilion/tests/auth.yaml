@@ -270,8 +270,11 @@ config-valid-runas:
       username:
         regex: '"JACAMAR_CI_AUTH_USERNAME":"passtest"'
         action: store_true
+      message:
+        regex: 'RunAs\smessage\:'
+        action: store_false
   result_evaluate:
-    result: 'username and return_value == 0'
+    result: 'username and message and return_value == 0'
 
 config-multi-echo-runas:
   inherits_from: _cfg-env
@@ -405,7 +408,7 @@ config-invalid-jwt-claim:
 
 config-runas-env:
   inherits_from: _cfg-env
-  summary: Validate runas environment is containts expected keys.
+  summary: Validate runas environment contains expected keys.
   run:
     cmds:
       - 'jacamar-auth -u config --configuration {{configs}}/auth/runas_env.toml'
@@ -432,6 +435,25 @@ config-failed-no-exp:
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
+
+config-runas-messages:
+  inherits_from: _cfg-env
+  summary: Validate runas user against script, enforce optional user/admin message handling.
+  run:
+    env:
+      CUSTOM_ENV_RUNAS_TARGET: datadir
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/runas_messages.toml'
+  result_parse:
+    regex:
+      user_message:
+        regex: 'RunAs\smessage\:\suser\smessage'
+        action: store_true
+      error_message:
+        regex: 'script\sfailed\:\sadmin\smessage'
+        action: store_true
+  result_evaluate:
+    result: 'error_message and user_message and return_value == 2'
 
 ###############################################################################
 # prepare_exec tests
@@ -774,8 +796,11 @@ cleanup-fail-runas:
       error_msg:
         regex: 'invalid authorization target user'
         action: store_true
+      message:
+        regex: 'RunAs\smessage\:'
+        action: store_false
   result_evaluate:
-    result: 'error_msg and return_value == 0'
+    result: 'error_msg and message and return_value == 0'
 
 cleanup-miss-downscope:
   inherits_from: _cfg-env
