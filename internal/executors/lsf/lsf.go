@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
@@ -13,7 +14,7 @@ type executor struct {
 	absExec *abstracts.Executor
 
 	// batch submission only variables
-	mng batch.Manager
+	mng     batch.Manager
 	jobName string
 }
 
@@ -40,7 +41,11 @@ func (e *executor) runLSF() error {
 	defer close(jobDone)
 	go func() {
 		defer wg.Done()
-		e.monitorJob(jobDone)
+		if e.absExec.Cfg.Batch().LSFJobCancellation {
+			// Monitoring the job only matter when we need to use 'bkill' to terminate.
+			// Else we rely upon the interactive 'bsub' and any underlying scripts/wrappers.
+			e.monitorJob(jobDone)
+		}
 	}()
 
 	err := <-cmdErr
@@ -52,11 +57,20 @@ func (e *executor) runLSF() error {
 }
 
 func (e *executor) submitJob(cmdErr chan error) {
-	bsubStdin := e.mng.BatchCmd(fmt.Sprintf(
-		"-I -J %s %s",
-		e.jobName,
-		e.mng.UserArgs(),
-	))
+	var bsubStdin string
+	if e.absExec.Cfg.Batch().LSFJobCancellation {
+		bsubStdin = e.mng.BatchCmd(fmt.Sprintf(
+			"-I -J %s %s",
+			e.jobName,
+			e.mng.UserArgs(),
+		))
+	} else {
+		bsubStdin = e.mng.BatchCmd(
+			fmt.Sprintf(
+				"-I %s",
+				e.mng.UserArgs(),
+			))
+	}
 	e.absExec.Msg.Notify("LSF job command: %s %s", bsubStdin, e.absExec.ScriptPath)
 
 	err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, bsubStdin)
@@ -68,11 +82,10 @@ func (e *executor) monitorJob(jobDone chan struct{}) {
 
 	e.mng.MonitorTermination(e.absExec.Runner, jobDone, stopArg, e.absExec.Env.StatefulEnv.ScriptDir)
 	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
-
 }
 
 // NewExecutor generates a valid LSF executor that fulfills the executors.Executor interface.
-func NewExecutor(ae *abstracts.Executor) (*executor, error) {
+func NewExecutor(ae *abstracts.Executor) (executors.Executor, error) {
 	var err error
 	e := &executor{
 		absExec: ae,
@@ -82,7 +95,11 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		set := batch.Settings{
 			BatchCmd:    "bsub",
 			StopCmd:     "bkill",
-			IllegalArgs: []string{"-e", "-o", "-eo", "-I", "-J"},
+			IllegalArgs: []string{"-e", "-o", "-eo", "-I"},
+		}
+
+		if ae.Cfg.Batch().LSFJobCancellation {
+			set.IllegalArgs = append(set.IllegalArgs, "-J")
 		}
 
 		e.jobName = fmt.Sprintf(

@@ -181,6 +181,12 @@ type Batch struct {
 	// AllowIllegalArgs enabled will accept all arguments from a user's variable regardless
 	// of potential for collision with default workflows.
 	AllowIllegalArgs bool `toml:"allow_illegal_args"`
+	// LSFJobCancellation enables the use of 'bkill' to signal a running job it's time to stop
+	// based upon a runner generated SIGTERM. This also enforces that "-J" will be an illegal argument.
+	// Note that future releases should seek to enforce this by default as it provide a stronger/safer
+	// mechanism to ensure jobs are canceled; however, we need to ensure all currently supported
+	// deployed will not be affected by the change first with the new 'bsub' argument.
+	LSFJobCancellation bool `toml:"lsf_job_cancellation"`
 
 	// FFSlurmSacct [Feature Flag] enables the secondary job verification via sacct upon completion
 	// of sbatch. This exists to verify edge cases do not result in pending/running jobs or CI job
