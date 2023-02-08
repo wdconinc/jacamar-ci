@@ -49,6 +49,7 @@ func Test_runasEnv(t *testing.T) {
 func Test_runasScript_Execute(t *testing.T) {
 	testScript, _ := filepath.Abs("../../../test/scripts/unit/runas.bash")
 	envScript, _ := filepath.Abs("../../../test/scripts/unit/runas_env.bash")
+	msgScript, _ := filepath.Abs("../../../test/scripts/unit/runas_msg.bash")
 
 	testEnv := map[string]string{
 		envkeys.UserEnvPrefix + "RUNAS_USER":   "pass",
@@ -233,6 +234,36 @@ func Test_runasScript_Execute(t *testing.T) {
 			},
 			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
 				assert.Equal(t, "gitlab", over.Username)
+			},
+		},
+		"passing, user message": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					ValidationScript: msgScript,
+				},
+			},
+			curUsername: "gitlab",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
+				assert.Equal(t, "new", over.Username)
+				assert.Equal(t, "successful", over.UserMsg)
+			},
+		},
+		"failing, user message": {
+			auth: configure.Auth{
+				RunAs: configure.RunAs{
+					ValidationScript: msgScript,
+				},
+			},
+			curUsername: "error",
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "admin message")
+			},
+			assertRunAsOverride: func(t *testing.T, over RunAsOverride) {
+				assert.Equal(t, "error encountered", over.UserMsg)
+				assert.Equal(t, "admin message", over.ErrorMsg)
 			},
 		},
 	}
