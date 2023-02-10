@@ -18,6 +18,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/pbs"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/shell"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/slurm"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/flock"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
@@ -42,6 +43,9 @@ func Start(c arguments.ConcreteArgs) {
 	switch {
 	case c.Signal != nil:
 		usertools.ManageSignal(msg, *c.Signal, sysExit, exitZero)
+		return
+	case c.Lock != nil:
+		flock.ManageLock(msg, *c.Lock, sysExit, exitZero)
 		return
 	case c.Cleanup != nil:
 		sysExit = exitZero
@@ -158,6 +162,13 @@ func cleanupExec(ae *abstracts.Executor, c arguments.ConcreteArgs) {
 
 	executors.Cleanup(ae)
 
+	if ae.Cfg.General().FFLimitBuildDir {
+		flock.Release(ae.Env)
+		err := flock.Cleanup(ae.Cfg.General(), ae.Env)
+		if err != nil {
+			ae.Msg.Stderr("file lock cleanup error: %s", err.Error())
+		}
+	}
 	staticDirCleanup(ae.Cfg.General(), ae.Env.StatefulEnv.BaseDir)
 }
 

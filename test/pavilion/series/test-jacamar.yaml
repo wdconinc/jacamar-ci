@@ -7,6 +7,7 @@ series:
       - jacamar.prep-dirs
       - jacamar.signal-sub-command
       - jacamar.missing-no-auth
+      - jacamar.lock-sub-command
 
   jacamar-config-exec:
     depends_on: ['jacamar-basic-tests']

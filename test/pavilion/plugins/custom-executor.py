@@ -182,8 +182,7 @@ dn/RsYEONbwQSjIfMPkvxF+8HQ==
         elif arg == "fail_kid":
             return self._sign(payload, kid="fail")
         elif arg == "hs256":
-            self.signed_jwt = pyjwt.encode(payload, "secretT0k3n", algorithm="HS256")
-            return
+            return self._sign(payload, alg="HS256", secret="T0k3n")
         elif arg == "version1":
             payload.pop("aud", None)
             payload["sub"] = "job_123"
@@ -204,10 +203,13 @@ dn/RsYEONbwQSjIfMPkvxF+8HQ==
 
         self._sign(payload)
 
-    def _sign(self, payload, kid="test", alg="RS256"):
+    def _sign(self, payload, kid="test", alg="RS256", secret=None):
+        if secret is None:
+            secret = self.private_key
+
         self.signed_jwt = pyjwt.encode(
             payload,
-            self.private_key,
+            secret,
             algorithm=alg,
             headers={"kid": kid}
         )

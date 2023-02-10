@@ -39,6 +39,7 @@ func init() {
 	}
 	testRedClaims = gljobctx.Claims{
 		ProjectPath: "group/project",
+		ProjectID:   "7",
 		UserLogin:   "tester",
 	}
 }
@@ -564,6 +565,36 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				)
 				assert.Equal(
 					t, "/home/user/.jacamar-ci/scripts/short/000/group/project/123", u.ScriptDir,
+					"UserContext - scriptDir",
+				)
+			},
+		},
+		"limited data_dir, feature flag enabled": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:         "/limited",
+					FFLimitBuildDir: true,
+				},
+			},
+			req:     testRedEnv,
+			claims:  testRedClaims,
+			mockMsg: noWarning,
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+				assert.Equal(
+					t, "/limited/user/builds/project_7", u.BuildsDir,
+					"UserContext - buildsDir",
+				)
+				assert.Equal(
+					t, "/limited/user", u.BaseDir,
+					"UserContext - baseDir",
+				)
+				assert.Equal(
+					t, "/limited/user/cache", u.CacheDir,
+					"UserContext - cacheDir",
+				)
+				assert.Equal(
+					t, "/limited/user/scripts/short/000/group/project/123", u.ScriptDir,
 					"UserContext - scriptDir",
 				)
 			},

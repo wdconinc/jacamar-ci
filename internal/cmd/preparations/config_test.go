@@ -84,6 +84,72 @@ func TestConfigExec(t *testing.T) {
 			},
 			auth: missingAuth(ctrl),
 		},
+		"LimitBuildDir errors observed": {
+			ae: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().General().Return(configure.General{
+						FFLimitBuildDir: true,
+					}).AnyTimes()
+					m.EXPECT().Auth().Return(configure.Auth{
+						Downscope: "none",
+					}).AnyTimes()
+					return m
+				}(),
+				Env: envparser.ExecutorEnv{
+					JobResponse: envparser.JobResponse{
+						RunnerInfo: envparser.RunnerInfo{
+							Timeout: 360,
+						},
+					},
+				},
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Stderr(gomock.Any(), gomock.Any()).AnyTimes()
+					return m
+				}(),
+			},
+			auth: func() *mock_authuser.MockAuthorized {
+				m := mock_authuser.NewMockAuthorized(ctrl)
+				m.EXPECT().CIUser().Return(authuser.UserContext{
+					BuildsDir: t.TempDir() + "/builds",
+					CacheDir:  t.TempDir() + "/cache",
+				}).AnyTimes()
+				return m
+			}(),
+		},
+		"LimitBuildDir commander failed": {
+			ae: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().General().Return(configure.General{
+						FFLimitBuildDir: true,
+					}).AnyTimes()
+					m.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
+					return m
+				}(),
+				Env: envparser.ExecutorEnv{
+					JobResponse: envparser.JobResponse{
+						RunnerInfo: envparser.RunnerInfo{
+							Timeout: 360,
+						},
+					},
+				},
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Stderr(gomock.Any(), "unable to construct job configuration payload: invalid runner configuration, ensure supported downscope is defined").AnyTimes()
+					return m
+				}(),
+			},
+			auth: func() *mock_authuser.MockAuthorized {
+				m := mock_authuser.NewMockAuthorized(ctrl)
+				m.EXPECT().CIUser().Return(authuser.UserContext{
+					BuildsDir: t.TempDir() + "/builds",
+					CacheDir:  t.TempDir() + "/cache",
+				}).AnyTimes()
+				return m
+			}(),
+		},
 	}
 
 	for name, tt := range tests {

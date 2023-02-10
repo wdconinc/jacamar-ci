@@ -140,6 +140,26 @@ missing-no-auth:
   result_evaluate:
     result: 'error and return_value == 1'
 
+lock-sub-command:
+  summary: Verify jacamar lock basic functionality.
+  variables:
+    locks: /tmp/lock-cmd
+  run:
+    cmds:
+      - "mkdir -p {{locks}}"
+      - "jacamar --no-auth lock {{locks}} 1000 360"
+      - "cat {{locks}}/.000.lock"
+  result_parse:
+    regex:
+      output:
+        regex: '000'
+        action: store_true
+      json:
+        regex: '"job_id"\:"1000"'
+        action: store_true
+  result_evaluate:
+    result: 'output and json and return_value == 0'
+
 ###############################################################################
 # config_exec tests
 ###############################################################################
@@ -458,7 +478,7 @@ run-none-downscope:
 
 run-context-timeout:
   inherits_from: _job-home-env
-  summary: Encounter response defined timeout and cancle job.
+  summary: Encounter response defined timeout and cancel job.
   variables:
     jobscript: /tmp/contexttimeout.bash
   run:
