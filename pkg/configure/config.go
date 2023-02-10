@@ -11,6 +11,11 @@ import (
 	"github.com/BurntSushi/toml"
 )
 
+const (
+	ansiBlue  = "\033[0;34m"
+	ansiReset = "\033[0;m"
+)
+
 // Config maintains all identified options applicable to the running job.
 type Config struct {
 	opt Options
@@ -77,6 +82,15 @@ func (c Config) PrepareNotification(scriptDir string) string {
 			sb.WriteString(fmt.Sprintf(" (minimum days: %d)", c.opt.General.StaticMinDays))
 		}
 		sb.WriteString("\n")
+	}
+
+	// Note regarding any action that may cause close down during cleanup_exec. We will
+	// not be able to provide these details during the cleanup stage.
+	if c.opt.General.MaxBuildDir > 0 || c.opt.General.StaticMinDays > 0 {
+		sb.WriteString(ansiBlue + "Performance Notification" + ansiReset)
+		sb.WriteString(": Additional directory cleanup required due to configuration.\n")
+		sb.WriteString("Any additional cleanup may extend the job's duration, please note this will not")
+		sb.WriteString(" come at the cost of your compute time but may slightly delay subsequent jobs.\n")
 	}
 
 	return sb.String()

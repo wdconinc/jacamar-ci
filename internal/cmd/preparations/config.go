@@ -1,12 +1,18 @@
 package preparations
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"reflect"
+	"strconv"
+	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/version"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -52,15 +58,19 @@ func (f Factory) configJSON(auth authuser.Authorized) (string, error) {
 		},
 	}
 
-	f.updateDirs(&p, auth)
+	if err := f.updateDirs(&p, auth); err != nil {
+		return "", err
+	}
 
 	state, err := f.buildState(auth)
 	if err != nil {
 		return "", err
 	}
 
-	// Configuration (managed outside StatefulEnv structure)
+	// Configuration (managed outside StatefulEnv structure) and potential
+	// directory overrides.
 	state[configure.EnvVariable] = f.AbsExec.ExecOptions
+	state["JACAMAR_CI_BUILDS_DIR"] = p.Builds
 	p.State = state
 
 	data, err := json.Marshal(&p)
@@ -96,7 +106,61 @@ func (f Factory) buildState(auth authuser.Authorized) (map[string]string, error)
 	return env, nil
 }
 
-func (f Factory) updateDirs(p *proj, auth authuser.Authorized) {
+func (f Factory) updateDirs(p *proj, auth authuser.Authorized) (err error) {
 	p.Builds = auth.CIUser().BuildsDir
 	p.Cache = auth.CIUser().CacheDir
+
+	if f.AbsExec.Cfg.General().FFLimitBuildDir {
+		var dir string
+		dir, err = f.identifyConcurrent(auth)
+		p.Builds = p.Builds + "/" + dir
+		if err != nil {
+			return
+		}
+	}
+
+	return
+}
+
+func (f Factory) identifyConcurrent(auth authuser.Authorized) (string, error) {
+	ctx := context.Background()
+	defer ctx.Done()
+
+	f.Args = arguments.ConcreteArgs{
+		Lock: &arguments.LockCmd{
+			ProposedDir:    auth.CIUser().BuildsDir,
+			JobID:          f.AbsExec.Env.JobID,
+			JobTimeout:     strconv.Itoa(f.AbsExec.Env.JobResponse.RunnerInfo.Timeout),
+			DirPermissions: prepPermissions(f.AbsExec.Cfg.General()),
+		},
+	}
+
+	// Build and use a new commander interface to ensure that any configured
+	// underlying downscope methods are observed. Our new ConcreteArgs will
+	// be utilized when constructing the command.
+	cmdr, err := f.NewCommander(ctx, auth)
+	if err != nil {
+		return "", err
+	}
+
+	out, cmdErr := cmdr.ReturnOutput("")
+	out = strings.TrimSpace(out)
+	_, strErr := strconv.Atoi(out)
+	if strErr != nil || cmdErr != nil {
+		// Generate new error to avoid using unknown downscope output.
+		err = errors.New(
+			"jacamar lock command failed, verify user application permissions and " +
+				"no additional output injected into downscope command's stdout",
+		)
+	}
+
+	return out, err
+}
+
+func prepPermissions(gen configure.General) string {
+	// In order to simply passing the target via CLI regardless of downscope we
+	// will convert permissions to a numerical uint string. The creation as well
+	// as prepare_exec will enforce secure defaults in case of errors.
+	mode := usertools.IdentifyPermissions(gen)
+	return strconv.FormatUint(uint64(mode), 10)
 }

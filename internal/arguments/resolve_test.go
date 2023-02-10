@@ -137,6 +137,38 @@ func Test_subCommands(t *testing.T) {
 				assert.Equal(t, "Usage: jacamar [options] signal SIGNAL PID\n", s)
 			},
 		},
+		"attempt lock during auth": {
+			a: argumenter{
+				auth:        true,
+				name:        "jacamar",
+				nonFlagArgs: []string{"lock", "/example/dir", "123", "3600"},
+			},
+			assertStr: func(t *testing.T, s string) {
+				assert.Equal(t, s, missingSub)
+			},
+		},
+		"lock valid": {
+			a: argumenter{
+				name:        "jacamar",
+				nonFlagArgs: []string{"lock", "/example/dir", "123", "3600"},
+			},
+			c: &ConcreteArgs{},
+			assertArgs: func(t *testing.T, args *ConcreteArgs) {
+				assert.NotNil(t, args.Lock)
+				assert.Equal(t, args.Lock.ProposedDir, "/example/dir")
+				assert.Equal(t, args.Lock.JobID, "123")
+				assert.Equal(t, args.Lock.JobTimeout, "3600")
+			},
+		},
+		"lock help": {
+			a: argumenter{
+				name:        "jacamar",
+				nonFlagArgs: []string{"lock", "--help"},
+			},
+			assertStr: func(t *testing.T, s string) {
+				assert.Equal(t, "Usage: jacamar [options] lock PROPOSED_DIR ID TIMEOUT DIR_PERMISSIONS\n", s)
+			},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

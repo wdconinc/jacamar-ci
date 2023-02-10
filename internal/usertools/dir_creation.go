@@ -76,17 +76,26 @@ func identifyDirectory(path string, opt configure.General) (dirInfo, error) {
 	} else if os.IsNotExist(err) {
 		dir.notFound = true
 	}
-	dir.info = info
 
-	if opt.GroupPermissions {
-		dir.perm = GroupPermissions
-		dir.umask = GroupUmask
-	} else {
-		dir.perm = OwnerPermissions
-		dir.umask = OwnerUmask
-	}
+	dir.info = info
+	dir.perm = IdentifyPermissions(opt)
+	dir.umask = IdentifyUmask(opt)
 
 	return dir, nil
+}
+
+func IdentifyPermissions(gen configure.General) os.FileMode {
+	if gen.GroupPermissions {
+		return GroupPermissions
+	}
+	return OwnerPermissions
+}
+
+func IdentifyUmask(gen configure.General) os.FileMode {
+	if gen.GroupPermissions {
+		return GroupUmask
+	}
+	return OwnerUmask
 }
 
 var curUserFactory = authuser.CurrentUser

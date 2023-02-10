@@ -196,6 +196,8 @@ func JacamarCmd(auth configure.Auth, c arguments.ConcreteArgs) (string, []string
 		args = []string{noAuth, "cleanup", "--configuration", c.Cleanup.Configuration}
 	case c.Signal != nil:
 		args = []string{noAuth, "signal", c.Signal.Signal, c.Signal.PID}
+	case c.Lock != nil:
+		args = []string{noAuth, "lock", c.Lock.ProposedDir, c.Lock.JobID, c.Lock.JobTimeout}
 	}
 
 	return cmd.String(), args

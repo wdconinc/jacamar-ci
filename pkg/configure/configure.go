@@ -249,6 +249,16 @@ type General struct {
 	// FFJWTV2 [Feature Flag] Leverage CI_JOB_JWT_V2 for testing purposes in advanced
 	// of an upstream server version 15.0 release.
 	FFJWTV2 bool `toml:"ff_jwt_v2"`
+	// FFLimitBuildDir [Feature Flag] enforces a limited structure on the builds_dir by creating
+	// a user driven process to automatically obtain concurrent directories by requesting file locks
+	FFLimitBuildDir bool `toml:"ff_limit_build_dir"`
+	// MaxBuildDir indicates how many concurrent build directories can be left on the system. Only observed
+	// in conjunction with LimitBuildDir. (default: 0, only limited by cumulative runner concurrency).
+	MaxBuildDir int `toml:"max_build_dir"`
+	// UncapBuildDirCleanup by default cleanup is limited to a single builds_dir in every job. This
+	// is to limit a CI job becoming "stuck" during cleanup, during which we lack the ability to
+	// directly notify the user of any cleanup actions.
+	UncapBuildDirCleanup bool `toml:"uncap_build_dir_cleanup"`
 }
 
 // Options represent all defined aspects of a potential job that are

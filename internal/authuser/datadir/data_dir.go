@@ -64,7 +64,7 @@ func IdentifyDirectories(
 		return errors.New("unsupported configuration, data_dir must be defined")
 	}
 
-	u.BuildsDir = buildDir(u.BaseDir, req, opt)
+	u.BuildsDir = buildDir(u.BaseDir, req, opt, jwt)
 	u.CacheDir = cacheDir(u.BaseDir)
 	u.ScriptDir = scriptDir(u.BaseDir, req, jwt)
 
@@ -121,10 +121,15 @@ func buildDir(
 	base string,
 	req envparser.RequiredEnv,
 	opt configure.Options,
+	jwt gljobctx.Claims,
 ) string {
 	if opt.General.StaticBuildsDir {
 		return strings.Join([]string{base,
 			"/static/", zeroPadJobID(req),
+		}, "")
+	} else if opt.General.FFLimitBuildDir {
+		return strings.Join([]string{base,
+			"/builds/", projectName(jwt.ProjectPath), "_", jwt.ProjectID,
 		}, "")
 	}
 
@@ -205,7 +210,7 @@ func realizeCustomDir(
 	dir = filepath.Clean(dir)
 
 	base := strings.Join([]string{filepath.Clean(strings.TrimSpace(dir)), "/", u.Username}, "")
-	u.BuildsDir = buildDir(base, req, opt)
+	u.BuildsDir = buildDir(base, req, opt, jwt)
 
 	if opt.General.FFCustomDataDir {
 		// observer feature flag
@@ -231,4 +236,9 @@ func zeroPadJobID(req envparser.RequiredEnv) string {
 		jobID = "0" + jobID
 	}
 	return jobID
+}
+
+func projectName(projectPath string) string {
+	i := strings.LastIndex(projectPath, "/")
+	return projectPath[i+1:]
 }

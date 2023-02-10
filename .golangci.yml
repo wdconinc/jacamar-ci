@@ -85,6 +85,10 @@ issues:
       linters:
         - gocognit
         - funlen
+    # Ignore complexity in argument management.
+    - path: internal/arguments/resolve.go
+      linters:
+        - gocognit
     # We only need to account for known types.
     - source: "switch vf.Kind()"
       path: internal/authuser/validation/validation.go

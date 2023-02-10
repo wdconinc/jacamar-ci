@@ -130,6 +130,10 @@ func (a argumenter) subCommands(c *ConcreteArgs) string {
 	signalHelp := signalCmd.Bool("help", false, hlpOptHelp)
 	signalCmd.BoolVar(signalHelp, "h", false, "help")
 
+	lockCmd := flag.NewFlagSet("lock", flag.ExitOnError)
+	lockHelp := lockCmd.Bool("help", false, hlpOptHelp)
+	lockCmd.BoolVar(lockHelp, "h", false, "help")
+
 	switch a.nonFlagArgs[0] {
 	case "config":
 		_ = configCmd.Parse(a.nonFlagArgs[1:])
@@ -167,6 +171,23 @@ func (a argumenter) subCommands(c *ConcreteArgs) string {
 		c.Signal = &SignalCmd{
 			Signal: signalCmd.Arg(0),
 			PID:    signalCmd.Arg(1),
+		}
+	case "lock":
+		if a.auth {
+			return missingSub
+		}
+		_ = lockCmd.Parse(a.nonFlagArgs[1:])
+		if lockCmd.NArg() < 3 || *lockHelp {
+			return fmt.Sprintf(
+				"Usage: %s [options] lock PROPOSED_DIR ID TIMEOUT DIR_PERMISSIONS\n",
+				a.name,
+			)
+		}
+		c.Lock = &LockCmd{
+			ProposedDir:    lockCmd.Arg(0),
+			JobID:          lockCmd.Arg(1),
+			JobTimeout:     lockCmd.Arg(2),
+			DirPermissions: lockCmd.Arg(3),
 		}
 	default:
 		return missingSub
