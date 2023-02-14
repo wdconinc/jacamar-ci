@@ -5,14 +5,15 @@ package configure
 
 const (
 	// EnvVariable is expected in the job's environment for the stateful configuration.
-	EnvVariable      = "JACAMAR_CI_CONFIG_STR"
-	defMaxEnvChars   = 10000
-	defNFSTimeout    = "30s"
-	defKillTimeout   = "120s"
-	defLogLevel      = "debug"
-	defLogLocation   = "syslog"
-	defJWTExpDelay   = "15m"
-	defStaticMinDays = 7
+	EnvVariable           = "JACAMAR_CI_CONFIG_STR"
+	defMaxEnvChars        = 10000
+	defNFSTimeout         = "30s"
+	defKillTimeout        = "120s"
+	defLogLevel           = "debug"
+	defLogLocation        = "syslog"
+	defJWTExpDelay        = "15m"
+	defStaticMinDays      = 7
+	defStaticCleanupLimit = 1
 )
 
 // Configurer implements an interface for loading and interacting with the executor's
@@ -240,6 +241,10 @@ type General struct {
 	// Note this cleanup will only be attempted during the cleanup_exec of a job on the same data_dir.
 	// A value of 0 skips any cleanup (default: 7).
 	StaticMinDays int `toml:"static_min_days"`
+	// StaticCleanupLimit limits the number of folders that can be removed during cleanup at any given time.
+	// This is meant to avoid situations where a single job becomes delayed for an extended period of time
+	// during the cleanup_exec stage (default: 1).
+	StaticCleanupLimit int `toml:"static_cleanup_limit"`
 	// GroupPermissions sets base permissions on Jacamar generated data directories to allow read and execute
 	// access for groups (ie, 0750 permission).
 	GroupPermissions bool `toml:"group_permissions"`

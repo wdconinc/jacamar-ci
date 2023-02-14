@@ -143,8 +143,9 @@ func defaults() Options {
 			NFSTimeout: defNFSTimeout,
 		},
 		General: General{
-			KillTimeout:   defKillTimeout,
-			StaticMinDays: defStaticMinDays,
+			KillTimeout:        defKillTimeout,
+			StaticMinDays:      defStaticMinDays,
+			StaticCleanupLimit: defStaticCleanupLimit,
 		},
 	}
 }
