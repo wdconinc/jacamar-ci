@@ -159,13 +159,14 @@ Any additional cleanup may extend the job's duration, please note this will not 
 func init() {
 	fullOptions = Options{
 		General: General{
-			Name:          "Complete config",
-			Executor:      "batch",
-			RetainLogs:    true,
-			DataDir:       "/ecp",
-			KillTimeout:   "120s",
-			TLSCAFile:     "/some/file.crt",
-			StaticMinDays: defStaticMinDays,
+			Name:               "Complete config",
+			Executor:           "batch",
+			RetainLogs:         true,
+			DataDir:            "/ecp",
+			KillTimeout:        "120s",
+			TLSCAFile:          "/some/file.crt",
+			StaticMinDays:      defStaticMinDays,
+			StaticCleanupLimit: defStaticCleanupLimit,
 		},
 		Auth: Auth{
 			Downscope:          "setuid",

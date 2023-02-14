@@ -169,10 +169,10 @@ func cleanupExec(ae *abstracts.Executor, c arguments.ConcreteArgs) {
 			ae.Msg.Stderr("file lock cleanup error: %s", err.Error())
 		}
 	}
-	staticDirCleanup(ae.Cfg.General(), ae.Env.StatefulEnv.BaseDir)
+	staticDirCleanup(ae.Cfg.General(), ae.Env.StatefulEnv.BaseDir, time.Now())
 }
 
-func staticDirCleanup(gen configure.General, baseDir string) {
+func staticDirCleanup(gen configure.General, baseDir string, now time.Time) {
 	if !gen.StaticBuildsDir || gen.StaticMinDays == 0 {
 		// Account for potential configurations or invalid state that would allow for us
 		// to skip the static directory cleanup process.
@@ -185,13 +185,20 @@ func staticDirCleanup(gen configure.General, baseDir string) {
 	// would be unnecessary.
 	folders, _ := os.ReadDir(baseDir + "/static")
 
-	now := time.Now()
 	dur := time.Duration(gen.StaticMinDays*24) * time.Hour
 
+	removedDirs := 0
 	for _, f := range folders {
 		folderInfo, _ := f.Info()
 		if folderInfo.ModTime().Add(dur).Before(now) {
-			_ = os.RemoveAll(baseDir + "/static/" + folderInfo.Name())
+			err := os.RemoveAll(baseDir + "/static/" + folderInfo.Name())
+
+			if err == nil {
+				removedDirs += 1
+				if removedDirs >= gen.StaticCleanupLimit {
+					return
+				}
+			}
 		}
 	}
 }
