@@ -5,14 +5,15 @@ package configure
 
 const (
 	// EnvVariable is expected in the job's environment for the stateful configuration.
-	EnvVariable      = "JACAMAR_CI_CONFIG_STR"
-	defMaxEnvChars   = 10000
-	defNFSTimeout    = "30s"
-	defKillTimeout   = "120s"
-	defLogLevel      = "debug"
-	defLogLocation   = "syslog"
-	defJWTExpDelay   = "15m"
-	defStaticMinDays = 7
+	EnvVariable           = "JACAMAR_CI_CONFIG_STR"
+	defMaxEnvChars        = 10000
+	defNFSTimeout         = "30s"
+	defKillTimeout        = "120s"
+	defLogLevel           = "debug"
+	defLogLocation        = "syslog"
+	defJWTExpDelay        = "15m"
+	defStaticMinDays      = 7
+	defStaticCleanupLimit = 1
 )
 
 // Configurer implements an interface for loading and interacting with the executor's
@@ -181,6 +182,12 @@ type Batch struct {
 	// AllowIllegalArgs enabled will accept all arguments from a user's variable regardless
 	// of potential for collision with default workflows.
 	AllowIllegalArgs bool `toml:"allow_illegal_args"`
+	// LSFJobCancellation enables the use of 'bkill' to signal a running job it's time to stop
+	// based upon a runner generated SIGTERM. This also enforces that "-J" will be an illegal argument.
+	// Note that future releases should seek to enforce this by default as it provide a stronger/safer
+	// mechanism to ensure jobs are canceled; however, we need to ensure all currently supported
+	// deployed will not be affected by the change first with the new 'bsub' argument.
+	LSFJobCancellation bool `toml:"lsf_job_cancellation"`
 
 	// FFSlurmSacct [Feature Flag] enables the secondary job verification via sacct upon completion
 	// of sbatch. This exists to verify edge cases do not result in pending/running jobs or CI job
@@ -234,6 +241,10 @@ type General struct {
 	// Note this cleanup will only be attempted during the cleanup_exec of a job on the same data_dir.
 	// A value of 0 skips any cleanup (default: 7).
 	StaticMinDays int `toml:"static_min_days"`
+	// StaticCleanupLimit limits the number of folders that can be removed during cleanup at any given time.
+	// This is meant to avoid situations where a single job becomes delayed for an extended period of time
+	// during the cleanup_exec stage (default: 1).
+	StaticCleanupLimit int `toml:"static_cleanup_limit"`
 	// GroupPermissions sets base permissions on Jacamar generated data directories to allow read and execute
 	// access for groups (ie, 0750 permission).
 	GroupPermissions bool `toml:"group_permissions"`
@@ -243,6 +254,16 @@ type General struct {
 	// FFJWTV2 [Feature Flag] Leverage CI_JOB_JWT_V2 for testing purposes in advanced
 	// of an upstream server version 15.0 release.
 	FFJWTV2 bool `toml:"ff_jwt_v2"`
+	// FFLimitBuildDir [Feature Flag] enforces a limited structure on the builds_dir by creating
+	// a user driven process to automatically obtain concurrent directories by requesting file locks
+	FFLimitBuildDir bool `toml:"ff_limit_build_dir"`
+	// MaxBuildDir indicates how many concurrent build directories can be left on the system. Only observed
+	// in conjunction with LimitBuildDir. (default: 0, only limited by cumulative runner concurrency).
+	MaxBuildDir int `toml:"max_build_dir"`
+	// UncapBuildDirCleanup by default cleanup is limited to a single builds_dir in every job. This
+	// is to limit a CI job becoming "stuck" during cleanup, during which we lack the ability to
+	// directly notify the user of any cleanup actions.
+	UncapBuildDirCleanup bool `toml:"uncap_build_dir_cleanup"`
 }
 
 // Options represent all defined aspects of a potential job that are

@@ -18,6 +18,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/pbs"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/shell"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/slurm"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/flock"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
@@ -42,6 +43,9 @@ func Start(c arguments.ConcreteArgs) {
 	switch {
 	case c.Signal != nil:
 		usertools.ManageSignal(msg, *c.Signal, sysExit, exitZero)
+		return
+	case c.Lock != nil:
+		flock.ManageLock(msg, *c.Lock, sysExit, exitZero)
 		return
 	case c.Cleanup != nil:
 		sysExit = exitZero
@@ -158,10 +162,17 @@ func cleanupExec(ae *abstracts.Executor, c arguments.ConcreteArgs) {
 
 	executors.Cleanup(ae)
 
-	staticDirCleanup(ae.Cfg.General(), ae.Env.StatefulEnv.BaseDir)
+	if ae.Cfg.General().FFLimitBuildDir {
+		flock.Release(ae.Env)
+		err := flock.Cleanup(ae.Cfg.General(), ae.Env)
+		if err != nil {
+			ae.Msg.Stderr("file lock cleanup error: %s", err.Error())
+		}
+	}
+	staticDirCleanup(ae.Cfg.General(), ae.Env.StatefulEnv.BaseDir, time.Now())
 }
 
-func staticDirCleanup(gen configure.General, baseDir string) {
+func staticDirCleanup(gen configure.General, baseDir string, now time.Time) {
 	if !gen.StaticBuildsDir || gen.StaticMinDays == 0 {
 		// Account for potential configurations or invalid state that would allow for us
 		// to skip the static directory cleanup process.
@@ -174,13 +185,20 @@ func staticDirCleanup(gen configure.General, baseDir string) {
 	// would be unnecessary.
 	folders, _ := os.ReadDir(baseDir + "/static")
 
-	now := time.Now()
 	dur := time.Duration(gen.StaticMinDays*24) * time.Hour
 
+	removedDirs := 0
 	for _, f := range folders {
 		folderInfo, _ := f.Info()
 		if folderInfo.ModTime().Add(dur).Before(now) {
-			_ = os.RemoveAll(baseDir + "/static/" + folderInfo.Name())
+			err := os.RemoveAll(baseDir + "/static/" + folderInfo.Name())
+
+			if err == nil {
+				removedDirs += 1
+				if removedDirs >= gen.StaticCleanupLimit {
+					return
+				}
+			}
 		}
 	}
 }

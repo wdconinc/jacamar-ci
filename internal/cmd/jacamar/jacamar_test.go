@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
@@ -499,6 +500,48 @@ func Test_cleanupExec(t *testing.T) {
 
 			if tt.assertAbsExec != nil {
 				tt.assertAbsExec(t, tt.ae)
+			}
+		})
+	}
+}
+
+func Test_staticDirCleanup(t *testing.T) {
+	tests := map[string]struct {
+		gen      configure.General
+		baseDir  string
+		now      time.Time
+		prepDir  func(string)
+		checkDir func(*testing.T, string)
+	}{
+		"limited static directory": {
+			gen: configure.General{
+				StaticBuildsDir:    true,
+				StaticMinDays:      1,
+				StaticCleanupLimit: 1,
+			},
+			baseDir: t.TempDir() + "/limit",
+			now:     time.Now().AddDate(0, 0, 3),
+			prepDir: func(baseDir string) {
+				_ = os.MkdirAll(baseDir+"/static/1", 0700)
+				_ = os.MkdirAll(baseDir+"/static/2", 0700)
+			},
+			checkDir: func(t *testing.T, baseDir string) {
+				folders, _ := os.ReadDir(baseDir + "/static")
+				assert.Len(t, folders, 1)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if tt.prepDir != nil {
+				tt.prepDir(tt.baseDir)
+			}
+
+			staticDirCleanup(tt.gen, tt.baseDir, tt.now)
+
+			if tt.checkDir != nil {
+				tt.checkDir(t, tt.baseDir)
 			}
 		})
 	}

@@ -26,11 +26,20 @@ type CleanupCmd struct {
 	Configuration string
 }
 
-// SignalCmd defined the arguments for Jacamar application wrapper around
+// SignalCmd defines the arguments for Jacamar application wrapper around
 // a Linux kill(2) system call.
 type SignalCmd struct {
 	Signal string
 	PID    string
+}
+
+// LockCmd defines arguments for userspace file locking utilized when
+// attempting to claim an open builds_dir.
+type LockCmd struct {
+	ProposedDir    string
+	JobID          string
+	JobTimeout     string
+	DirPermissions string
 }
 
 // ConcreteArgs organizes all supported subcommands.
@@ -40,6 +49,7 @@ type ConcreteArgs struct {
 	Run     *RunCmd
 	Cleanup *CleanupCmd
 	Signal  *SignalCmd
+	Lock    *LockCmd
 	// UnobfuscatedError removes the default obfuscation from all errors.
 	UnobfuscatedError bool
 	// NoAuth skip all authorization level functionality.

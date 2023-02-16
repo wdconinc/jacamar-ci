@@ -18,6 +18,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 // RunAsOverride represents potential values that can be returned to Jacamar to override or
@@ -28,6 +29,13 @@ type RunAsOverride struct {
 	Username string `json:"username" validate:"username"`
 	// DataDir overrides the target data_dir configured by the admin with a new target.
 	DataDir string `json:"data_dir" validate:"directory"`
+	// UsrMsg optional user directed warning/output (depending on exit status).
+	// The message will be conveyed during the use of the RunAsValidator but always be
+	// conveyed via STDERR in order to meet GitLab output requirements.
+	UserMsg string `json:"user_message"`
+	// ErrorMsg optional obfuscated error logged in cases where exit status
+	// of the validation scrip is non-zero.
+	ErrorMsg string `json:"error_message"`
 }
 
 // RunAsValidator implements an interface for interacting with validation scripts.
@@ -70,6 +78,7 @@ func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
 
 	rc.file = auth.RunAs.ValidationScript
 	return runAsScript{
+		msg:      logging.NewMessenger(),
 		runAsCfg: rc,
 	}, nil
 }

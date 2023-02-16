@@ -13,6 +13,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/rules"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 type runAsCfg struct {
@@ -24,6 +25,7 @@ type runAsCfg struct {
 }
 
 type runAsScript struct {
+	msg logging.Messenger
 	runAsCfg
 }
 
@@ -50,16 +52,32 @@ func (rs runAsScript) Execute(
 	}
 
 	ok, output := rs.runAsCfg.invokeRunAsScript(rs.file, initializer)
+	err = parseScriptStdout(output, &over)
+
 	if !ok {
-		return over, fmt.Errorf("script failed - raw output: %s", output)
+		if over.UserMsg != "" {
+			rs.msg.Stderr("RunAs message: %s", over.UserMsg)
+		}
+
+		if over.ErrorMsg != "" {
+			// Log the complete output, so it is available for debug if expected.
+			sysLog.Debug(fmt.Sprintf("RunAs script raw output: %s", output))
+
+			return over, fmt.Errorf("script failed: %s", over.ErrorMsg)
+		}
+
+		// Default to the full output of the script being the error message.
+		return over, fmt.Errorf("script failed - raw output: %s", string(output))
 	}
 
-	err = parseScriptStdout(output, &over)
 	if err != nil {
-		sysLog.Error(fmt.Sprintf("RunAs script raw output: %s", output))
+		sysLog.Error(fmt.Sprintf("RunAs script raw output: %s", string(output)))
 		return over, err
 	}
 
+	if over.UserMsg != "" {
+		rs.msg.Stderr("RunAs message: %s", over.UserMsg)
+	}
 	sysLog.Debug(fmt.Sprintf("RunAs script raw output: %s", output))
 
 	return finalizeOverride(initializer, over)
@@ -102,7 +120,7 @@ func (rc runAsCfg) create(pay gljobctx.Claims, username string) RunAsInit {
 }
 
 // getRunAsUser attempts to find a user provided name in the custom executor
-// provided environment. Nonexistent key/values will not results in an error.
+// provided environment. Nonexistent key/values will not result in an error.
 func getRunAsUser(key string) (username string, err error) {
 	if key != "" {
 		username = strings.TrimSpace(os.Getenv(key))

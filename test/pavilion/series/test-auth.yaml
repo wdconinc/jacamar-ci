@@ -5,6 +5,7 @@ series:
       - shared.auth-version
       - shared.local-jwks
       - shared.root-log-prepare
+      - auth.prep-env
 
   auth-config-exec:
     depends_on: ['auth-basic-tests']
@@ -12,6 +13,7 @@ series:
     tests:
       - auth.config-setuid-valid
       - auth.config-dir-valid
+      - auth.config-limited-valid
       - auth.config-not-found-obfuscated
       - auth.config-not-found-unobfuscated
       - auth.config-user-blocklist
@@ -30,7 +32,9 @@ series:
       - auth.config-custom-builds-vars
       - auth.config-invalid-jwt-claim
       - auth.config-runas-env
+      - auth.config-limited-multiple
       - auth.config-failed-no-exp
+      - auth.config-runas-messages
 
   auth-prepare-exec:
     depends_on: ['auth-config-exec']
@@ -42,6 +46,7 @@ series:
       - auth.prepare-verify-uid-gid
       - auth.prepare-failed-jwt
       - auth.prepare-incorrect-env-cfg
+      - auth.prepare-limited-dir
 
   auth-run-exec:
     depends_on: ['auth-prepare-exec']
@@ -75,7 +80,7 @@ series:
     depends_on: ['auth-cleanup-exec']
     depends_pass: False
     tests:
-      - auth.scope-preapre
+      - auth.scope-prepare
       - auth.scope-run-prepare_script
       - auth.scope-run-get_sources
       - auth.scope-run-restore_cache

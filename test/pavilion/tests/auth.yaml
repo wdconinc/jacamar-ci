@@ -78,9 +78,30 @@ _user-authorized-sigterm:
       CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: sigtermlogs
       JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/capabilities/user_home_sigterm.toml")}}'
 
+
+_limited-dir-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: /limited/user
+      JACAMAR_CI_BUILDS_DIR: /limited/user/builds/project_2002/000
+      JACAMAR_CI_CACHE_DIR: /limited/user/cache
+      JACAMAR_CI_SCRIPT_DIR: /limited/user/scripts/token123/000/group/project/123
+      JACAMAR_CI_PROJECT_PATH: group/project
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_RUNNER_TIMEOUT: '2h0m0s'
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/auth/dir_authorized_limited.toml")}}'
+
 ###############################################################################
 #  misc/basic tests
 ###############################################################################
+
+prep-env:
+  summary: Prepare environment for test requirements
+  run:
+    cmds:
+      - 'mkdir /limited && chmod 777 /limited'
+      - 'mkdir /limited_cleanup && chmod 777 /limited_cleanup'
 
 ###############################################################################
 # config_exec tests
@@ -270,8 +291,11 @@ config-valid-runas:
       username:
         regex: '"JACAMAR_CI_AUTH_USERNAME":"passtest"'
         action: store_true
+      message:
+        regex: 'RunAs\smessage\:'
+        action: store_false
   result_evaluate:
-    result: 'username and return_value == 0'
+    result: 'username and message and return_value == 0'
 
 config-multi-echo-runas:
   inherits_from: _cfg-env
@@ -405,7 +429,7 @@ config-invalid-jwt-claim:
 
 config-runas-env:
   inherits_from: _cfg-env
-  summary: Validate runas environment is containts expected keys.
+  summary: Validate runas environment is contains expected keys.
   run:
     cmds:
       - 'jacamar-auth -u config --configuration {{configs}}/auth/runas_env.toml'
@@ -416,6 +440,49 @@ config-runas-env:
         action: store_true
   result_evaluate:
     result: 'username and return_value == 0'
+
+config-limited-multiple:
+  inherits_from: _cfg-env
+  summary: Load a multiple valid configuration with setuid and a limited data_dir defined.
+  run:
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/dir_authorized_limited.toml&'
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/dir_authorized_limited.toml'
+      - 'ls -la /limited/user/builds/project_2002'
+  result_parse:
+    regex:
+      dir_two:
+        regex: '/limited/user/builds/project_2002/002'
+        action: store_true
+      dir_one:
+        regex: '/limited/user/builds/project_2002/001'
+        action: store_true
+  result_evaluate:
+    result: 'dir_two and dir_one and return_value == 0'
+
+config-limited-valid:
+  inherits_from: _cfg-env
+  summary: Load a valid configuration with setuid and a limited data_dir defined.
+  run:
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/dir_authorized_limited.toml'
+      - 'ls -la /limited/user/builds/project_2002'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+        action: store_true
+      builds_var:
+        regex: '"JACAMAR_CI_BUILDS_DIR":"/limited/user/builds/project_2002/000"'
+        action: store_true
+      builds_dir:
+        regex: '"builds_dir":"/limited/user/builds/project_2002/000"'
+        action: store_true
+      dir_permissions:
+        regex: 'drwx------.*user\suser.*000'
+        action: store_true
+  result_evaluate:
+    result: 'username and builds_var and builds_dir and dir_permissions and return_value == 0'
 
 config-failed-no-exp:
   inherits_from: _cfg-env
@@ -432,6 +499,25 @@ config-failed-no-exp:
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
+
+config-runas-messages:
+  inherits_from: _cfg-env
+  summary: Validate runas user against script, enforce optional user/admin message handling.
+  run:
+    env:
+      CUSTOM_ENV_RUNAS_TARGET: datadir
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/runas_messages.toml'
+  result_parse:
+    regex:
+      user_message:
+        regex: 'RunAs\smessage\:\suser\smessage'
+        action: store_true
+      error_message:
+        regex: 'script\sfailed\:\sadmin\smessage'
+        action: store_true
+  result_evaluate:
+    result: 'error_message and user_message and return_value == 2'
 
 ###############################################################################
 # prepare_exec tests
@@ -501,7 +587,7 @@ prepare-verify-uid-gid:
 
 prepare-failed-jwt:
   inherits_from: _user-authorized-setuid
-  summary: Failed to validated (no JWT) jwt during preapre.
+  summary: Failed to validated (no JWT) jwt during prepare.
   run:
     env:
       CUSTOM_ENV_CI_JOB_JWT: ''
@@ -517,7 +603,7 @@ prepare-failed-jwt:
 
 prepare-incorrect-env-cfg:
   inherits_from: _job-dir-env
-  summary: Downscope environment configureated but contains invalid chracter
+  summary: Downscope environment configuration but contains invalid character.
   run:
     env:
       JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/auth/dir_authorized_invalid_env.toml")}}'
@@ -530,6 +616,30 @@ prepare-incorrect-env-cfg:
         action: store_true
   result_evaluate:
     result: 'output and return_value == 0'
+
+prepare-limited-dir:
+  inherits_from: _limited-dir-env
+  summary: Prepare a limited data dir identified/created during config_exec.
+  run:
+    cmds:
+      - 'jacamar-auth -u prepare'
+      - 'ls -la /limited/user'
+  result_parse:
+    regex:
+      base_permissions:
+        regex: '^drwx------.*user\suser.*\.$'
+        action: store_true
+      builds_permissions:
+        regex: '^drwx------.*user\suser.*builds$'
+        action: store_true
+      cache_permissions:
+        regex: '^drwx------.*user\suser.*cache$'
+        action: store_true
+      scripts_permissions:
+        regex: '^drwx------.*user\suser.*scripts$'
+        action: store_true
+  result_evaluate:
+    result: 'base_permissions and builds_permissions and cache_permissions and scripts_permissions and return_value == 0'
 
 ###############################################################################
 # run_exec tests
@@ -774,8 +884,11 @@ cleanup-fail-runas:
       error_msg:
         regex: 'invalid authorization target user'
         action: store_true
+      message:
+        regex: 'RunAs\smessage\:'
+        action: store_false
   result_evaluate:
-    result: 'error_msg and return_value == 0'
+    result: 'error_msg and message and return_value == 0'
 
 cleanup-miss-downscope:
   inherits_from: _cfg-env
@@ -843,11 +956,23 @@ cleanup-server-response-invalid:
   result_evaluate:
     result: 'error_msg and return_value == 0'
 
+cleanup-limited-multiple:
+  inherits_from: _limited-dir-env
+  summary: Verify cleanup skipped for limited project dirs.
+  run:
+    cmds:
+      - 'export PRE=$(ls /limited/user/builds | wc -l | xargs)'
+      - 'jacamar-auth -u cleanup --configuration {{configs}}/auth/dir_authorized_limited.toml'
+      - 'export POST=$(ls /limited/user/builds | wc -l | xargs)'
+      - 'if [ $PRE = $POST ]; then; exit 0; fi;'
+  result_evaluate:
+    result: 'return_value == 0'
+
 ###############################################################################
 # scope basic checks
 ###############################################################################
 
-scope-preapre:
+scope-prepare:
   inherits_from: _user-authorized-setuid
   summary: Basic downscope verification prepare_exec.
   run:

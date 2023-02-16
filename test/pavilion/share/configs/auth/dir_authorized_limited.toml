@@ -1,0 +1,10 @@
+[general]
+executor = "shell"
+data_dir = "/limited"
+ff_limit_build_dir = true
+
+[auth]
+downscope = "setuid"
+jacamar_path = "/builds/ecp-ci/jacamar-ci/binaries"
+dev_mode = true
+max_env_chars  = 5000
