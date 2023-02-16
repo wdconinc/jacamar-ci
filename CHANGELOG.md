@@ -1,3 +1,26 @@
+## v0.14.0 (February 16, 2023)
+
+### Admin Changes
+
+* Option to allow LSF job termination via `bkill` - `@VarunKoyyalagunta`
+  ([!417](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/417),
+  [!420](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/420))
+* Add a newline to the signal help text for `jacamar` application  - `@tiggi`
+  ([!405](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/405))
+* Improve message handling for RunAs validation
+  ([!421](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/421))
+* Feature flag to allow expanded testing for limited build directories
+  ([!378](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/378))
+
+### Bug & Development Fixes
+
+* Limit simultaneous runs on scheduler tests
+  ([!422](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/422))
+* Minor code quality corrections
+  ([!418](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/418))
+* Establish static directory cleanup limit
+  ([!424](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/424))
+
 ## v0.13.0 (December 22, 2022)
 
 ### User Changes
