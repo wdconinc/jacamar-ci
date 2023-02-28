@@ -132,8 +132,9 @@ func MetaOptions(file string) (toml.MetaData, Options, error) {
 func defaults() Options {
 	return Options{
 		Auth: Auth{
-			MaxEnvChars: defMaxEnvChars,
-			JWTExpDelay: defJWTExpDelay,
+			MaxEnvChars:    defMaxEnvChars,
+			JWTExpDelay:    defJWTExpDelay,
+			JWTEnvVariable: DefJWTEnvVariable,
 			Logging: Logging{
 				Level:    defLogLevel,
 				Location: defLogLocation,

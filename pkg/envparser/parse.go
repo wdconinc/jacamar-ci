@@ -46,7 +46,7 @@ type RequiredEnv struct {
 	ConcurrentID string `key:"CUSTOM_ENV_CI_CONCURRENT_ID"  validate:"number,max=5" required:"true"`
 	RunnerShort  string `key:"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN"  validate:"authToken" required:"true"`
 	ServerURL    string `key:"CUSTOM_ENV_CI_SERVER_URL" validate:"url" required:"true"`
-	CIJobJWT     string `key:"CUSTOM_ENV_CI_JOB_JWT" validate:"jwt" required:"true"`
+	CIJobJWT     string `validate:"jwt"`
 }
 
 // StatefulEnv maintains variables provided back to the runner during the configuration
@@ -247,29 +247,11 @@ func (r *RequiredEnv) override(opt configure.Options) {
 		r.ServerURL = opt.General.GitLabServer
 	}
 
-	if opt.General.FFJWTV2 {
-		r.CIJobJWT = r.jwtV2()
+	jwtKey := envkeys.UserEnvPrefix + configure.DefJWTEnvVariable
+	if opt.Auth.JWTEnvVariable != "" {
+		jwtKey = envkeys.UserEnvPrefix + opt.Auth.JWTEnvVariable
 	}
-}
-
-// jwtV2 observes the FFJWTV2 option and attempts to fetch the related
-// value. If not encountered a warning will be printed and the old JWT used.
-func (r *RequiredEnv) jwtV2() string {
-	jwtV2 := struct {
-		encoded string `validate:"jwt"`
-	}{
-		encoded: os.Getenv(envkeys.UserEnvPrefix + envkeys.CIJobJWTV2),
-	}
-
-	err := vv.Struct(jwtV2)
-	if err != nil || jwtV2.encoded == "" {
-		// Since FFJWTV2 is labeled as a debug option, simply print to stderr
-		// without worrying about obfuscation.
-		_, _ = fmt.Fprintln(os.Stderr, "Invalid V2 JWT encountered, reverting to V1")
-		jwtV2.encoded = r.CIJobJWT
-	}
-
-	return jwtV2.encoded
+	r.CIJobJWT = os.Getenv(jwtKey)
 }
 
 // KeyVarMapping maps the expected key (struct tag UserVarTagName) to the
