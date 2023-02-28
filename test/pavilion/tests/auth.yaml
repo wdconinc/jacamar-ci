@@ -596,7 +596,7 @@ prepare-failed-jwt:
   result_parse:
     regex:
       error_msg:
-        regex: "missing required environment variable CUSTOM_ENV_CI_JOB_JWT"
+        regex: "unable to parse runner environment: Key: \'RequiredEnv.CIJobJWT"
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'

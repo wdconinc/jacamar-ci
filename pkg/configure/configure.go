@@ -6,6 +6,7 @@ package configure
 const (
 	// EnvVariable is expected in the job's environment for the stateful configuration.
 	EnvVariable           = "JACAMAR_CI_CONFIG_STR"
+	DefJWTEnvVariable     = "CI_JOB_JWT"
 	defMaxEnvChars        = 10000
 	defNFSTimeout         = "30s"
 	defKillTimeout        = "120s"
@@ -146,6 +147,9 @@ type Auth struct {
 	// allowed in stages related to artifacts, caching, and cleanup_exec (when stateful variables
 	// are present). By default, this will be set to "15m".
 	JWTExpDelay string `toml:"jwt_exp_delay"`
+	// JWTEnvVariable defined the environment variable to be checked for the id_token
+	// (default: CI_JOB_TOKEN).
+	JWTEnvVariable string `toml:"jwt_env_variable"`
 	// DevMode allows select rules/configurations to be bypassed for the purpose of development
 	// and testing. Not designed for production deployment and may lead to failing jobs.
 	DevMode bool `toml:"dev_mode"`
@@ -251,9 +255,6 @@ type General struct {
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`
-	// FFJWTV2 [Feature Flag] Leverage CI_JOB_JWT_V2 for testing purposes in advanced
-	// of an upstream server version 15.0 release.
-	FFJWTV2 bool `toml:"ff_jwt_v2"`
 	// FFLimitBuildDir [Feature Flag] enforces a limited structure on the builds_dir by creating
 	// a user driven process to automatically obtain concurrent directories by requesting file locks
 	FFLimitBuildDir bool `toml:"ff_limit_build_dir"`

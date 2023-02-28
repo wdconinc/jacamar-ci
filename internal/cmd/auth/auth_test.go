@@ -47,14 +47,14 @@ func init() {
 	buildExit = func() {}
 
 	workingCfgEnv = map[string]string{
-		"TRUSTED_CI_CONCURRENT_PROJECT_ID":       "1",
-		"TRUSTED_CI_JOB_ID":                      "123",
-		"TRUSTED_CI_JOB_TOKEN":                   "JoBt0k3n",
-		"TRUSTED_CI_RUNNER_SHORT_TOKEN":          "abc",
-		"TRUSTED_CI_BUILDS_DIR":                  "/gitlab/builds",
-		"TRUSTED_CI_CACHE_DIR":                   "/gitlab/cache",
-		envkeys.UserEnvPrefix + envkeys.CIJobJWT: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
-		"TRUSTED_CI_SERVER_URL":                  "gitlab.url",
+		"TRUSTED_CI_CONCURRENT_PROJECT_ID":   "1",
+		"TRUSTED_CI_JOB_ID":                  "123",
+		"TRUSTED_CI_JOB_TOKEN":               "JoBt0k3n",
+		"TRUSTED_CI_RUNNER_SHORT_TOKEN":      "abc",
+		"TRUSTED_CI_BUILDS_DIR":              "/gitlab/builds",
+		"TRUSTED_CI_CACHE_DIR":               "/gitlab/cache",
+		envkeys.UserEnvPrefix + "CI_JOB_JWT": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
+		"TRUSTED_CI_SERVER_URL":              "gitlab.url",
 	}
 }
 
