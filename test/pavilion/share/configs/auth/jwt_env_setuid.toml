@@ -1,0 +1,10 @@
+[general]
+executor = "shell"
+retain_logs = true
+data_dir = "$HOME"
+jwt_env_variable = "TEST_JOB_JWT"
+
+[auth]
+downscope = "setuid"
+jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/share/path"
+dev_mode = true

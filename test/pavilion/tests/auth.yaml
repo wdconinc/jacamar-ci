@@ -322,7 +322,7 @@ config-failed-jwt:
   result_parse:
     regex:
       error_msg:
-        regex: 'unable to parse supplied CI_JOB_JWT'
+        regex: 'unable to parse supplied id_token'
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
@@ -420,7 +420,7 @@ config-invalid-jwt-claim:
   result_parse:
     regex:
       error_msg:
-        regex: 'unable to parse supplied CI_JOB_JWT'
+        regex: 'unable to parse supplied id_token'
         action: store_true
       error_details:
         regex: 'Error\:Field validation for .ProjectID. failed'
@@ -495,7 +495,7 @@ config-failed-no-exp:
   result_parse:
     regex:
       error_msg:
-        regex: 'unable to parse supplied CI_JOB_JWT: missing expiration'
+        regex: 'unable to parse supplied id_token: missing expiration'
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
@@ -518,6 +518,55 @@ config-runas-messages:
         action: store_true
   result_evaluate:
     result: 'error_message and user_message and return_value == 2'
+
+config-custom-jwt-env:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism with TEST_JOB_JWT.
+  run:
+    env:
+      CUSTOM_ENV_TEST_JOB_JWT: '{{jwt("default")}}'
+    cmds:
+      - 'unset CUSTOM_ENV_CI_JOB_JWT'
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/jwt_env_setuid.toml'
+  result_parse:
+    regex:
+      username:
+        regex: '"JACAMAR_CI_AUTH_USERNAME":"user"'
+        action: store_true
+      builds_dir:
+        regex: '"JACAMAR_CI_BASE_DIR":"/home/user/.jacamar-ci"'
+        action: store_true
+  result_evaluate:
+    result: 'username and builds_dir and return_value == 0'
+
+config-any-jwt-missing:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism without any JWT.
+  run:
+    cmds:
+      - 'unset CUSTOM_ENV_CI_JOB_JWT'
+      - 'jacamar-auth config --configuration {{configs}}/auth/jwt_env_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'No id_token found on TEST_JOB_JWT variable'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
+config-custom-jwt-missing:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism without the custom JWT.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/jwt_env_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'No id_token found on TEST_JOB_JWT variable'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 0'
 
 ###############################################################################
 # prepare_exec tests
@@ -789,7 +838,7 @@ run-failed-jwt:
   result_parse:
     regex:
       error_msg:
-        regex: 'unable to parse supplied CI_JOB_JWT'
+        regex: 'unable to parse supplied id_token'
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
@@ -934,7 +983,7 @@ cleanup-failed-jwt:
   result_parse:
     regex:
       error_msg:
-        regex: 'unable to parse supplied CI_JOB_JWT'
+        regex: 'unable to parse supplied id_token'
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 0'

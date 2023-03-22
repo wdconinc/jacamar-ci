@@ -179,7 +179,6 @@ func init() {
 			ListsPreValidation: true,
 			RootDirCreation:    true,
 			JWTExpDelay:        "15m",
-			JWTEnvVariable:     DefJWTEnvVariable,
 			RunAs: RunAs{
 				ValidationScript: "valid.bash",
 				RunAsVariable:    "RUNAS",

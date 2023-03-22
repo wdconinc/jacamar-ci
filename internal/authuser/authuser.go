@@ -1,17 +1,15 @@
 // Package authuser (authorize user) maintains the interface for the complete authorization
 // flow, leveraging the job's configuration as well as context provided by the custom executor
-// to ensure a fully authorized user is identified for the CI job.
+// to ensure a fully authorized user is identified for the local job.
 package authuser
 
 import (
 	"fmt"
 	"os/user"
 	"strconv"
-	"time"
-
-	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
@@ -24,12 +22,11 @@ type Authorized interface {
 	CIUser() UserContext
 	// BuildState populates and return the StatefulEnv.
 	BuildState() envparser.StatefulEnv
-	// PrepareNotification returns details on the current job's validated user to
-	// used in the prepare_exec message.
+	// PrepareNotification returns details on the validated user for prepare_exec messaging.
 	PrepareNotification() string
-	// JobJWT returns a subset of the claims from a validated JSON web token  associated
-	// with the  current CI job. This is only present when authorization has not been disabled.
-	JobJWT() gljobctx.Claims
+	// JobContext returns a subset of verified job claims for further access. Note this is
+	// only present when authorization has not been disabled.
+	JobContext() jobtoken.EstablishedContext
 }
 
 // UserContext contains validated user details for the current CI job.
@@ -90,20 +87,9 @@ func SetIntIDs(uid, gid string, u *UserContext) error {
 	return nil
 }
 
-// VerifySetJWT using the supplied validator, check to ensure the JWT is signed and contains
-// an expected payload. Update the UserContext accordingly.
-func VerifySetJWT(jobJWT gljobctx.Validater, req envparser.RequiredEnv) (gljobctx.Claims, error) {
-	jwtClaims, err := jobJWT.ValidateJWT(req.CIJobJWT, req.ServerURL)
-	if err != nil {
-		return gljobctx.Claims{}, fmt.Errorf("unable to parse supplied CI_JOB_JWT: %w", err)
-	}
-
-	return jwtClaims, nil
-}
-
 type Validators struct {
-	RunAs  validation.RunAsValidator
-	JobJWT gljobctx.Validater
+	RunAs validation.RunAsValidator
+	Job   jobtoken.Validator
 }
 
 // EstablishValidators create a series of Validators based upon configuration and identifiable job context.
@@ -117,48 +103,8 @@ func EstablishValidators(
 		return Validators{}, fmt.Errorf("failed to establish RunAs validator: %w", err)
 	}
 
-	expDelay, err := identifyExpDelay(stage, opt.Auth.JWTExpDelay, env.StatefulEnv.Username)
-	if err != nil {
-		return Validators{}, err
-	}
-
-	jobJWT := gljobctx.Options{
-		JobID:               env.RequiredEnv.JobID,
-		TLSCAFile:           opt.General.TLSCAFile,
-		ExpDelay:            expDelay,
-		ClaimsEnvValidation: true,
-	}
-
 	return Validators{
-		RunAs:  rs,
-		JobJWT: jobJWT,
+		RunAs: rs,
+		Job:   jobtoken.NewJob(stage, opt, env),
 	}, err
-}
-
-func identifyExpDelay(stage, expDelay, username string) (time.Duration, error) {
-	if username == "" {
-		// If there exists no username (indicating lack of stateful variables)
-		// we do not allow an expired JWT.
-		return 0, nil
-	}
-
-	// Stages are runner defined: https://docs.gitlab.com/runner/executors/custom.html#run
-	// these are not the same as user defined pipeline stages (via .gitlab-ci.yml).
-	supportedStages := map[string]bool{
-		"archive_cache":               true,
-		"archive_cache_on_failure":    true,
-		"upload_artifacts_on_failure": true,
-		"upload_artifacts_on_success": true,
-		"cleanup_file_variables":      true,
-		"cleanup_exec":                true,
-	}
-
-	// Treat both empty string and zero value as a desire to no allow any
-	// expiration regardless of the stage.
-	if expDelay != "" && expDelay != "0" && supportedStages[stage] {
-		return time.ParseDuration(expDelay)
-	}
-
-	// Default to not allowing any delay.
-	return 0, nil
 }

@@ -6,7 +6,6 @@ package configure
 const (
 	// EnvVariable is expected in the job's environment for the stateful configuration.
 	EnvVariable           = "JACAMAR_CI_CONFIG_STR"
-	DefJWTEnvVariable     = "CI_JOB_JWT"
 	defMaxEnvChars        = 10000
 	defNFSTimeout         = "30s"
 	defKillTimeout        = "120s"
@@ -147,9 +146,8 @@ type Auth struct {
 	// allowed in stages related to artifacts, caching, and cleanup_exec (when stateful variables
 	// are present). By default, this will be set to "15m".
 	JWTExpDelay string `toml:"jwt_exp_delay"`
-	// JWTEnvVariable defined the environment variable to be checked for the id_token
-	// (default: CI_JOB_TOKEN).
-	JWTEnvVariable string `toml:"jwt_env_variable"`
+	// JWTRequiredAud defined a required 'aud' when checking the claim.
+	JWTRequiredAud string `toml:"jwt_required_aud"`
 	// DevMode allows select rules/configurations to be bypassed for the purpose of development
 	// and testing. Not designed for production deployment and may lead to failing jobs.
 	DevMode bool `toml:"dev_mode"`
@@ -252,6 +250,9 @@ type General struct {
 	// GroupPermissions sets base permissions on Jacamar generated data directories to allow read and execute
 	// access for groups (ie, 0750 permission).
 	GroupPermissions bool `toml:"group_permissions"`
+	// JWTEnvVariable defined the environment variable to be checked for the id_token
+	// (default: CI_JOB_JWT).
+	JWTEnvVariable string `toml:"jwt_env_variable"`
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`

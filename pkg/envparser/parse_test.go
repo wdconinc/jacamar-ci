@@ -651,12 +651,34 @@ func TestRequiredEnv_override(t *testing.T) {
 				CIJobJWT: "",
 			},
 			opt: configure.Options{
-				Auth: configure.Auth{
+				General: configure.General{
 					JWTEnvVariable: "TEST_JWT",
 				},
 			},
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + "TEST_JWT": "version.test.jwt",
+			},
+			assertRequiredEnv: func(t *testing.T, env *RequiredEnv) {
+				assert.Equal(t, "version.test.jwt", env.CIJobJWT)
+			},
+		},
+		"missing override jwt fallback": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{
+					Configuration: "test.conf",
+				},
+			},
+			req: &RequiredEnv{
+				ServerURL: "https://gitlab.example.com",
+				CIJobJWT:  "",
+			},
+			opt: configure.Options{
+				General: configure.General{
+					JWTEnvVariable: "TEST_JWT",
+				},
+			},
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + "CI_JOB_JWT": "version.test.jwt",
 			},
 			assertRequiredEnv: func(t *testing.T, env *RequiredEnv) {
 				assert.Equal(t, "version.test.jwt", env.CIJobJWT)
@@ -669,7 +691,7 @@ func TestRequiredEnv_override(t *testing.T) {
 				t.Setenv(k, v)
 			}
 
-			tt.req.override(tt.opt)
+			tt.req.override(tt.c, tt.opt)
 
 			if tt.assertRequiredEnv != nil {
 				tt.assertRequiredEnv(t, tt.req)

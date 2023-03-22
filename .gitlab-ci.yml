@@ -57,6 +57,9 @@ stages:
     - <<: *if-default-branch
     - <<: *if-mr-event
   timeout: 5m
+  id_tokens:
+    TEST_ID_JWT:
+      aud: https://gitlab.com
 
 .build-stage:
   stage: build

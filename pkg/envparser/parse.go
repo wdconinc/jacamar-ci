@@ -2,7 +2,7 @@
 // variables used by the GitLab Runner in order to provide context to a custom executor driver.
 // The ideal scenario involves fetching the ExecutorEnv structure as early as possible during
 // the job's preparation phase. Any missing required variables can lead to unexpected failures that
-// should be avoided by strictly observing any error raised here.
+// should be avoided by strictly observing error raised here.
 package envparser
 
 import (
@@ -31,9 +31,12 @@ const (
 	UserVarTagName = "key"
 	// RequiredKey defines the structure tag indicating if an environment variable is
 	// required. This should be observed, jobs without required variable(s) must fail.
-	RequiredKey     = "required"
-	regexpRunnerVer = `(\d+)\.(\d+)\.(\d+)[a-zA-Z0-9.\-&_]{0,10}`
-	defaultTimeout  = "60m"
+	RequiredKey       = "required"
+	defJWTEnvVariable = "CI_JOB_JWT"
+	regexpRunnerVer   = `(\d+)\.(\d+)\.(\d+)[a-zA-Z0-9.\-&_]{0,10}`
+	defaultTimeout    = "60m"
+	ansiYellow        = "\033[0;33m"
+	ansiReset         = "\033[0;m"
 )
 
 // RequiredEnv identifies variables from the CustomEnv for easy retrieval. During configuration
@@ -50,7 +53,7 @@ type RequiredEnv struct {
 }
 
 // StatefulEnv maintains variables provided back to the runner during the configuration
-// that are then made available to subsequent stages. Some values are not required and may
+// and made available to subsequent stages. Some values are not required and may
 // only be present depending on your configuration.
 type StatefulEnv struct {
 	// BaseDir UserContext.BaseDir - Required
@@ -71,9 +74,8 @@ type StatefulEnv struct {
 	RunnerTimeout string `key:"JACAMAR_CI_RUNNER_TIMEOUT" required:"true"`
 }
 
-// ExecutorEnv maintains a view of all environment variables that are necessary for the completion
-// of a CI job. All variables provided to the driver from the runner should remain available
-// throughout the duration of the process.
+// ExecutorEnv maintains a view of all environment variables and job response details that are
+// necessary for the completion of a CI job.
 type ExecutorEnv struct {
 	RequiredEnv
 	StatefulEnv
@@ -191,7 +193,7 @@ func RetrieveScriptEnv() (string, error) {
 // Fetcher retrieves expected environment variables (required and stateful) and returns them via
 // the ExecutorEnv struct. If any missing variables are detected (that are deemed required) an
 // error message is returned. In addition, a range of validation steps are preformed based upon
-// the CI stage, with expanded checks again the job response during config_exec.
+// the CI stage, with expanded checks against the job response during config_exec.
 func Fetcher(
 	stateReq bool,
 	c arguments.ConcreteArgs,
@@ -202,7 +204,7 @@ func Fetcher(
 	if err = KeyVarMapping(&je.RequiredEnv, env); err != nil {
 		return
 	}
-	(&je.RequiredEnv).override(opt)
+	(&je.RequiredEnv).override(c, opt)
 
 	// Validate known values before continuing to manage response flow. This
 	// may duplicate some efforts of integrating the response file.
@@ -242,16 +244,73 @@ func envMap() map[string]string {
 	return m
 }
 
-func (r *RequiredEnv) override(opt configure.Options) {
+func (r *RequiredEnv) override(c arguments.ConcreteArgs, opt configure.Options) {
 	if opt.General.GitLabServer != "" {
 		r.ServerURL = opt.General.GitLabServer
 	}
 
-	jwtKey := envkeys.UserEnvPrefix + configure.DefJWTEnvVariable
-	if opt.Auth.JWTEnvVariable != "" {
-		jwtKey = envkeys.UserEnvPrefix + opt.Auth.JWTEnvVariable
+	r.CIJobJWT = r.getJWT(c, opt)
+}
+
+// getJWT identifies a GitLab generated id_token/JWT taking into account the
+// admin defined configuration.
+func (r *RequiredEnv) getJWT(c arguments.ConcreteArgs, opt configure.Options) string {
+	var found bool
+	var encoded string
+
+	aud := opt.Auth.JWTRequiredAud
+	if aud == "" {
+		aud = r.ServerURL
 	}
-	r.CIJobJWT = os.Getenv(jwtKey)
+
+	if opt.General.JWTEnvVariable != "" {
+		encoded, found = os.LookupEnv(envkeys.UserEnvPrefix + opt.General.JWTEnvVariable)
+	}
+
+	if !found {
+		// Fallback to default CI_JOB_JWT.
+		encoded = os.Getenv(envkeys.UserEnvPrefix + defJWTEnvVariable)
+	}
+
+	if (!found || encoded == "") && c.Config != nil {
+		// Limit notifications to config_exec to avoid spamming user's job log.
+		_, _ = fmt.Fprintln(os.Stderr, jwtMigrationMsg(aud, opt))
+	}
+
+	// We enforce any JWT requirements later, this separate function is only meant to ensure
+	// a clear error message is surfaced to the user to help correct/migrate to the job
+	// level id_tokens.
+	return encoded
+}
+
+func jwtMigrationMsg(aud string, opt configure.Options) string {
+	var msg strings.Builder
+
+	jwtKey := opt.General.JWTEnvVariable
+	if jwtKey == "" {
+		jwtKey = defJWTEnvVariable
+	}
+
+	msg.WriteString(ansiYellow)
+	msg.WriteString(fmt.Sprintf(
+		"No id_token found on %s variable. %s\n\n",
+		jwtKey,
+		"Please update your CI job to include the following:",
+	))
+	msg.WriteString(ansiReset)
+
+	msg.WriteString(fmt.Sprintf(
+		"\n  id_tokens:\n    %s:\n      aud: %s\n\n\n",
+		jwtKey,
+		aud,
+	))
+
+	msg.WriteString(ansiYellow)
+	msg.WriteString("Prior to server release v16.0 the default CI_JOB_JWT will remain available.")
+	msg.WriteString(" For additional details see: https://docs.gitlab.com/ee/ci/yaml/index.html#id_tokens\n")
+	msg.WriteString(ansiReset)
+
+	return msg.String()
 }
 
 // KeyVarMapping maps the expected key (struct tag UserVarTagName) to the
@@ -296,6 +355,7 @@ func KeyVarMapping(i interface{}, env map[string]string) error {
 
 func init() {
 	vv = validator.New()
+
 	_ = vv.RegisterValidation("directory", rules.CheckDirectory)
 	_ = vv.RegisterValidation("qualifiedDir", rules.CheckQualifiedDirectory)
 	_ = vv.RegisterValidation("unexpandedDirectory", rules.CheckUnexpandedDirectory)

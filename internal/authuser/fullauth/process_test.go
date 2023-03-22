@@ -14,7 +14,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
-	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 func Test_groupIDs(t *testing.T) {
@@ -58,8 +57,10 @@ func Test_checkUserContext(t *testing.T) {
 
 	tests := map[string]authTests{
 		"no downscoping": {
-			u:           &authuser.UserContext{},
-			assertError: tst.AssertNoError,
+			u: &authuser.UserContext{},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"error encountered during user lookup": {
 			auth: configure.Auth{
@@ -123,6 +124,8 @@ func TestUserContext_checkLists(t *testing.T) {
 
 	opt := buildMockFullOpt()
 
+	emptyJob := buildMockJWTCtx(ctrl, gljobctx.Claims{}, true)
+
 	t.Run("list error encountered", func(t *testing.T) {
 		u := &authuser.UserContext{
 			Username: currentUsr.Username,
@@ -130,7 +133,7 @@ func TestUserContext_checkLists(t *testing.T) {
 
 		err := Factory{
 			Opt: opt,
-		}.checkLists(u, currentUsr, gljobctx.Claims{})
+		}.checkLists(u, currentUsr, emptyJob)
 		assert.Error(t, err)
 	})
 
@@ -146,7 +149,7 @@ func TestUserContext_checkLists(t *testing.T) {
 
 		err := Factory{
 			Opt: opt,
-		}.checkLists(u, currentUsr, gljobctx.Claims{})
+		}.checkLists(u, currentUsr, emptyJob)
 		assert.Error(t, err)
 	})
 
@@ -154,6 +157,7 @@ func TestUserContext_checkLists(t *testing.T) {
 		jwt := gljobctx.Claims{
 			PipelineSource: "unexpected",
 		}
+		job := buildMockJWTCtx(ctrl, jwt, true)
 
 		u := &authuser.UserContext{
 			Username: currentUsr.Username,
@@ -168,7 +172,7 @@ func TestUserContext_checkLists(t *testing.T) {
 				m.EXPECT().Error(gomock.Any())
 				return m
 			}(),
-		}.checkLists(u, currentUsr, jwt)
+		}.checkLists(u, currentUsr, job)
 		assert.EqualError(t, err, "invalid pipeline trigger source (unexpected) detected")
 	})
 
@@ -185,7 +189,7 @@ func TestUserContext_checkLists(t *testing.T) {
 
 		err := Factory{
 			Opt: opt,
-		}.checkLists(u, invalidUser, gljobctx.Claims{})
+		}.checkLists(u, invalidUser, emptyJob)
 		assert.Error(t, err)
 	})
 }
@@ -269,19 +273,40 @@ func TestFactory_checkBotAccount(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := tt.factory.checkBotAccount(tt.jwt)
+			job := buildMockJWTCtx(ctrl, tt.jwt, true)
+			err := tt.factory.checkBotAccount(job)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
 			}
 		})
 	}
+
+	t.Run("bot account error observed", func(t *testing.T) {
+		job := buildMockJWTCtx(ctrl, gljobctx.Claims{
+			UserLogin: "group_123_bot1",
+		}, false)
+
+		msg := mock_logging.NewMockMessenger(ctrl)
+		msg.EXPECT().Error(gomock.Any()).AnyTimes()
+
+		err := Factory{
+			Msg: msg,
+		}.validateUser(&authuser.UserContext{}, job)
+
+		assert.EqualError(t, err, "bot account token used for job, unsupported by runner")
+	})
 }
 
 func TestFactory_preUserCheckList(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
 	t.Run("user lookup error observed", func(t *testing.T) {
 		f := Factory{}
-		err := f.preUserCheckList(&authuser.UserContext{Username: "notauser"}, gljobctx.Claims{})
+		job := buildMockJWTCtx(ctrl, gljobctx.Claims{}, true)
+
+		err := f.preUserCheckList(&authuser.UserContext{Username: "notauser"}, job)
 		assert.Error(t, err)
 	})
 }

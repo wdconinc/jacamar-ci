@@ -7,8 +7,8 @@ package mock_validation
 import (
 	gomock "github.com/golang/mock/gomock"
 	logrus "github.com/sirupsen/logrus"
-	gljobctx "gitlab.com/ecp-ci/gljobctx-go"
 	validation "gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
+	jobtoken "gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 	reflect "reflect"
 )
 
@@ -36,16 +36,16 @@ func (m *MockRunAsValidator) EXPECT() *MockRunAsValidatorMockRecorder {
 }
 
 // Execute mocks base method
-func (m *MockRunAsValidator) Execute(pay gljobctx.Claims, username string, sysLog *logrus.Entry) (validation.RunAsOverride, error) {
+func (m *MockRunAsValidator) Execute(job jobtoken.EstablishedContext, username string, sysLog *logrus.Entry) (validation.RunAsOverride, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Execute", pay, username, sysLog)
+	ret := m.ctrl.Call(m, "Execute", job, username, sysLog)
 	ret0, _ := ret[0].(validation.RunAsOverride)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Execute indicates an expected call of Execute
-func (mr *MockRunAsValidatorMockRecorder) Execute(pay, username, sysLog interface{}) *gomock.Call {
+func (mr *MockRunAsValidatorMockRecorder) Execute(job, username, sysLog interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Execute", reflect.TypeOf((*MockRunAsValidator)(nil).Execute), pay, username, sysLog)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Execute", reflect.TypeOf((*MockRunAsValidator)(nil).Execute), job, username, sysLog)
 }

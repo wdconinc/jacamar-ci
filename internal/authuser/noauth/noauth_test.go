@@ -7,30 +7,26 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gljobctx"
-	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_jobtoken"
 )
 
 func TestFactory_EstablishUser(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	jwtTest := mock_gljobctx.NewMockValidater(ctrl)
-	jwtTest.EXPECT().ValidateJWT(
-		gomock.Eq("jwt.failed.example"),
-		gomock.Eq("failed.example"),
-	).Return(gljobctx.Claims{}, errors.New("error message")).AnyTimes()
-	jwtTest.EXPECT().ValidateJWT(
-		gomock.Eq("jwt.success.example"),
-		gomock.Eq("success.example"),
-	).Return(gljobctx.Claims{
-		JobID: "12345",
-	}, nil).AnyTimes()
+	claims := mock_jobtoken.NewMockEstablishedContext(ctrl)
+	claims.EXPECT().DebugMsg().Return("debug...").AnyTimes()
+	claims.EXPECT().ProjectPath().Return("group/project").AnyTimes()
+
+	validJWT := mock_jobtoken.NewMockValidator(ctrl)
+	validJWT.EXPECT().Run().Return(claims, nil).AnyTimes()
+
+	invalidJWT := mock_jobtoken.NewMockValidator(ctrl)
+	invalidJWT.EXPECT().Run().Return(nil, errors.New("error message")).AnyTimes()
 
 	cur, _ := authuser.CurrentUser()
 
@@ -46,7 +42,9 @@ func TestFactory_EstablishUser(t *testing.T) {
 					return nil, errors.New("error message")
 				}
 			},
-			assertError: tst.AssertError,
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
 		},
 		"process current user from state": {
 			f: Factory{
@@ -59,7 +57,9 @@ func TestFactory_EstablishUser(t *testing.T) {
 			mockUser: func() {
 				curUsr = authuser.CurrentUser
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertAuth: func(t *testing.T, auth authuser.Authorized) {
 				assert.Equal(t, auth.CIUser().Username, cur.Username)
 			},
@@ -80,12 +80,14 @@ func TestFactory_EstablishUser(t *testing.T) {
 					}, nil
 				}
 			},
-			assertError: tst.AssertError,
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
 		},
 		"process current user, jwt error": {
 			f: Factory{
 				Valid: authuser.Validators{
-					JobJWT: jwtTest,
+					Job: invalidJWT,
 				},
 				Env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
@@ -98,13 +100,13 @@ func TestFactory_EstablishUser(t *testing.T) {
 				curUsr = authuser.CurrentUser
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to parse supplied CI_JOB_JWT: unable to parse supplied CI_JOB_JWT: error message")
+				assert.EqualError(t, err, "error message")
 			},
 		},
 		"process current user, data_dir error": {
 			f: Factory{
 				Valid: authuser.Validators{
-					JobJWT: jwtTest,
+					Job: validJWT,
 				},
 				Env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
@@ -134,13 +136,15 @@ func TestFactory_EstablishUser(t *testing.T) {
 					},
 				},
 				Valid: authuser.Validators{
-					JobJWT: jwtTest,
+					Job: validJWT,
 				},
 			},
 			mockUser: func() {
 				curUsr = authuser.CurrentUser
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 	}
 	for name, tt := range tests {
@@ -162,6 +166,12 @@ func TestFactory_EstablishUser(t *testing.T) {
 }
 
 func Test_Authorized_Interface(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	job := mock_jobtoken.NewMockEstablishedContext(ctrl)
+	job.EXPECT().ProjectPath().Return("group/project").AnyTimes()
+
 	working := targetCtx{
 		usrCtx: authuser.UserContext{
 			Username:  "username",
@@ -174,16 +184,12 @@ func Test_Authorized_Interface(t *testing.T) {
 			CacheDir:  "/cache",
 			ScriptDir: "/script",
 		},
-		jwt: gljobctx.Claims{
-			JobID: "123",
-		},
+		job: job,
 	}
 
 	t.Run("verify basic interface functionality implemented", func(tt *testing.T) {
 		working.BuildState()
 		assert.Equal(tt, "Running as username UID: 1000 GID: 2000\n", working.PrepareNotification())
-		assert.Equal(tt, gljobctx.Claims{
-			JobID: "123",
-		}, working.JobJWT())
+		assert.NotNil(tt, working.JobContext())
 	})
 }
