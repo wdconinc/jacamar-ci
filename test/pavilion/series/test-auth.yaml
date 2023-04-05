@@ -35,6 +35,9 @@ series:
       - auth.config-limited-multiple
       - auth.config-failed-no-exp
       - auth.config-runas-messages
+      - auth.config-custom-jwt-env
+      - auth.config-any-jwt-missing
+      - auth.config-custom-jwt-missing
 
   auth-prepare-exec:
     depends_on: ['auth-config-exec']

@@ -5,9 +5,9 @@ import (
 	"os/user"
 
 	"github.com/sirupsen/logrus"
-	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -15,7 +15,7 @@ import (
 
 type targetCtx struct {
 	usrCtx authuser.UserContext
-	jwt    gljobctx.Claims
+	job    jobtoken.EstablishedContext
 }
 
 func (t targetCtx) CIUser() authuser.UserContext {
@@ -29,7 +29,7 @@ func (t targetCtx) BuildState() envparser.StatefulEnv {
 		BuildsDir:   t.usrCtx.BuildsDir,
 		CacheDir:    t.usrCtx.CacheDir,
 		ScriptDir:   t.usrCtx.ScriptDir,
-		ProjectPath: t.jwt.ProjectPath,
+		ProjectPath: t.job.ProjectPath(),
 	}
 }
 
@@ -42,8 +42,8 @@ func (t targetCtx) PrepareNotification() string {
 	)
 }
 
-func (t targetCtx) JobJWT() gljobctx.Claims {
-	return t.jwt
+func (t targetCtx) JobContext() jobtoken.EstablishedContext {
+	return t.job
 }
 
 // Factory defines requirements and interface for the entire full authorization workflow. All values
@@ -62,14 +62,12 @@ type Factory struct {
 func (f Factory) EstablishUser() (authuser.Authorized, error) {
 	u := authuser.UserContext{}
 
-	// No-auth will only validate the JWT during initial user identification (config_exec).
-	jwt, err := authuser.VerifySetJWT(f.Valid.JobJWT, f.Env.RequiredEnv)
+	job, err := f.Valid.Job.Run()
 	if err != nil {
-		err = fmt.Errorf("unable to parse supplied CI_JOB_JWT: %w", err)
 		f.SysLog.Error(err)
 		return targetCtx{}, err
 	}
-	f.SysLog.Info(fmt.Sprintf("JWT verified (GitLab login: %s)", jwt.UserLogin))
+	f.SysLog.Info(fmt.Sprintf("job context verified (GitLab login: %s)", job.UserLogin()))
 
 	if f.Env.StatefulEnv.Username != "" {
 		u, err = f.processFromState()
@@ -80,9 +78,9 @@ func (f Factory) EstablishUser() (authuser.Authorized, error) {
 		}
 		f.SysLog.Info(fmt.Sprintf("local account (%s) processed from job state", u.Username))
 	} else {
-		f.SysLog.Debug(fmt.Sprintf("key JWT claims: %+v", jwt))
+		f.SysLog.Debug(job.DebugMsg())
 
-		u, err = f.processFlow(jwt)
+		u, err = f.processFlow(job)
 		if err != nil {
 			err = fmt.Errorf("failed to authorize user for CI job: %w", err)
 			f.SysLog.Error(err.Error())
@@ -97,7 +95,7 @@ func (f Factory) EstablishUser() (authuser.Authorized, error) {
 
 	return targetCtx{
 		usrCtx: u,
-		jwt:    jwt,
+		job:    job,
 	}, nil
 }
 

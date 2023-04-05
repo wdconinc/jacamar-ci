@@ -13,16 +13,21 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_gljobctx"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_validation"
-	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
 
 var (
 	currentUsr *user.User
 )
+
+func init() {
+	// Test involving user accounts must target a valid local account.
+	currentUsr, _ = user.Current()
+}
 
 type authTests struct {
 	auth    configure.Auth
@@ -30,6 +35,7 @@ type authTests struct {
 	env     envparser.ExecutorEnv
 	factory Factory
 	jwt     gljobctx.Claims
+	job     jobtoken.EstablishedContext
 	u       *authuser.UserContext
 	valid   authuser.Validators
 
@@ -66,6 +72,26 @@ func buildMockMinOpt() configure.Options {
 	}
 }
 
+func buildMockJWTCtx(
+	ctrl *gomock.Controller,
+	claims gljobctx.Claims,
+	tokenScope bool,
+) *mock_jobtoken.MockEstablishedContext {
+	m := mock_jobtoken.NewMockEstablishedContext(ctrl)
+
+	m.EXPECT().UserLogin().Return(claims.UserLogin).AnyTimes()
+	m.EXPECT().DebugMsg().Return("{debug...}").AnyTimes()
+	m.EXPECT().PipelineSource().Return(claims.PipelineSource).AnyTimes()
+	m.EXPECT().ProjectPath().Return(claims.ProjectPath).AnyTimes()
+	if tokenScope {
+		m.EXPECT().EnforceTokenScope().Return(nil).AnyTimes()
+	} else {
+		m.EXPECT().EnforceTokenScope().Return(errors.New("invalid token scope")).AnyTimes()
+	}
+
+	return m
+}
+
 func TestFactory_EstablishUser(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -74,18 +100,15 @@ func TestFactory_EstablishUser(t *testing.T) {
 	ll.Out = io.Discard
 	sysLog := logrus.NewEntry(ll)
 
-	jwtTest := mock_gljobctx.NewMockValidater(ctrl)
-	jwtTest.EXPECT().ValidateJWT(
-		gomock.Eq("jwt.failed.example"),
-		gomock.Eq("failed.example"),
-	).Return(gljobctx.Claims{}, errors.New("error message")).AnyTimes()
-	jwtTest.EXPECT().ValidateJWT(
-		gomock.Eq("jwt.success.example"),
-		gomock.Eq("success.example"),
-	).Return(gljobctx.Claims{
-		JobID:     "123",
-		UserLogin: currentUsr.Username,
-	}, nil).AnyTimes()
+	jobSuccess := mock_jobtoken.NewMockValidator(ctrl)
+	jobSuccess.EXPECT().Run().Return(buildMockJWTCtx(ctrl, gljobctx.Claims{
+		UserLogin:      currentUsr.Username,
+		PipelineSource: "web",
+		ProjectPath:    "group/project",
+	}, true), nil).AnyTimes()
+
+	jobFailed := mock_jobtoken.NewMockValidator(ctrl)
+	jobFailed.EXPECT().Run().Return(nil, errors.New("error message")).AnyTimes()
 
 	runasErr := mock_validation.NewMockRunAsValidator(ctrl)
 	runasErr.EXPECT().Execute(gomock.Any(), gomock.Any(), gomock.Any()).Return(validation.RunAsOverride{}, errors.New("error message")).AnyTimes()
@@ -110,7 +133,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtTest,
+					Job: jobSuccess,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -126,12 +149,12 @@ func TestFactory_EstablishUser(t *testing.T) {
 					},
 				},
 				Valid: authuser.Validators{
-					JobJWT: jwtTest,
+					Job: jobFailed,
 				},
 				SysLog: sysLog,
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to parse supplied CI_JOB_JWT: unable to parse supplied CI_JOB_JWT: error message")
+				assert.EqualError(t, err, "error message")
 			},
 		},
 		"completed process from state, no downscope": {
@@ -147,10 +170,12 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtTest,
+					Job: jobSuccess,
 				},
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"context failed from state, setuid downscope": {
 			factory: Factory{
@@ -170,7 +195,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtTest,
+					Job: jobSuccess,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -196,7 +221,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtTest,
+					Job: jobSuccess,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -219,10 +244,12 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtTest,
+					Job: jobSuccess,
 				},
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertAuthorized: func(t *testing.T, auth authuser.Authorized) {
 				assert.Equal(t, currentUsr.Username, auth.CIUser().Username)
 			},
@@ -246,10 +273,12 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtTest,
+					Job: jobSuccess,
 				},
 			},
-			assertError: tst.AssertError,
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
 		},
 		"processes from jwt, user block list pre-validation": {
 			factory: Factory{
@@ -272,7 +301,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtTest,
+					Job: jobSuccess,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -300,7 +329,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtTest,
+					Job: jobSuccess,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -328,8 +357,8 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					RunAs:  runasErr,
-					JobJWT: jwtTest,
+					RunAs: runasErr,
+					Job:   jobSuccess,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -351,11 +380,13 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					RunAs:  runasOverride,
-					JobJWT: jwtTest,
+					RunAs: runasOverride,
+					Job:   jobSuccess,
 				},
 			},
-			assertError: tst.AssertNoError,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 			assertAuthorized: func(t *testing.T, authorized authuser.Authorized) {
 				ctx := authorized.CIUser()
 				assert.Equal(t, "/override/dir", ctx.DataDirOverride)
@@ -380,7 +411,16 @@ func TestFactory_EstablishUser(t *testing.T) {
 				},
 				SysLog: sysLog,
 				Valid: authuser.Validators{
-					JobJWT: jwtTest,
+					Job: func() *mock_jobtoken.MockValidator {
+						m := mock_jobtoken.NewMockValidator(ctrl)
+						m.EXPECT().Run().Return(buildMockJWTCtx(ctrl, gljobctx.Claims{
+							UserLogin:      currentUsr.Username,
+							PipelineSource: "web",
+							ProjectPath:    "group/project",
+						}, false), nil)
+
+						return m
+					}(),
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -406,6 +446,9 @@ func TestFactory_EstablishUser(t *testing.T) {
 }
 
 func Test_Authorized_Interface(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
 	working := targetCtx{
 		usrCtx: authuser.UserContext{
 			Username:  "username",
@@ -418,21 +461,12 @@ func Test_Authorized_Interface(t *testing.T) {
 			CacheDir:  "/cache",
 			ScriptDir: "/script",
 		},
-		jwt: gljobctx.Claims{
-			JobID: "123",
-		},
+		job: buildMockJWTCtx(ctrl, gljobctx.Claims{}, true),
 	}
 
 	t.Run("verify basic interface functionality implemented", func(tt *testing.T) {
 		working.BuildState()
 		assert.Equal(tt, "Running as username UID: 1000 GID: 2000\n", working.PrepareNotification())
-		assert.Equal(tt, gljobctx.Claims{
-			JobID: "123",
-		}, working.JobJWT())
+		assert.NotNil(tt, working.JobContext())
 	})
-}
-
-func init() {
-	// Test involving user accounts must target a valid local account.
-	currentUsr, _ = user.Current()
 }

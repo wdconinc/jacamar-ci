@@ -108,6 +108,9 @@ workflow:
     - .go-tester
   timeout: 5m
   needs: []
+  id_tokens:
+    TEST_ID_JWT:
+      aud: https://code.ornl.gov
 
 ####################
 # Reporting Status #

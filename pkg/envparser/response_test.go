@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -273,19 +274,6 @@ func TestJobResponse_secondaryVerification(t *testing.T) {
 			resp: baseResponse,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "invalid JobToken detected, do not attempt to influence CI_JOB_TOKEN")
-			},
-		}, "multiple JWT variables": {
-			req: &RequiredEnv{
-				ConcurrentID: validConcurrentID,
-				JobID:        validJobID,
-				JobToken:     validJobToken,
-				RunnerShort:  validRunnerShort,
-				ServerURL:    validServerURL,
-				CIJobJWT:     validJWT,
-			},
-			resp: jwtResponse,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid JobJWT detected, do not attempt to influence CI_JOB_JWT")
 			},
 		},
 		"configured ServerURL": {

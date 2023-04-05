@@ -10,10 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gitlab.com/ecp-ci/gljobctx-go"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -32,7 +31,7 @@ func IdentifyDirectories(
 	u *authuser.UserContext,
 	opt configure.Options,
 	req envparser.RequiredEnv,
-	jwt gljobctx.Claims,
+	job jobtoken.EstablishedContext,
 	msg logging.Messenger,
 ) (err error) {
 	if u.HomeDir == "" || u.Username == "" {
@@ -64,12 +63,12 @@ func IdentifyDirectories(
 		return errors.New("unsupported configuration, data_dir must be defined")
 	}
 
-	u.BuildsDir = buildDir(u.BaseDir, req, opt, jwt)
+	u.BuildsDir = buildDir(u.BaseDir, req, opt, job)
 	u.CacheDir = cacheDir(u.BaseDir)
-	u.ScriptDir = scriptDir(u.BaseDir, req, jwt)
+	u.ScriptDir = scriptDir(u.BaseDir, req, job)
 
 	if opt.General.CustomBuildDir || opt.General.FFCustomDataDir {
-		err = customBuildsDir(u, opt, req, jwt, msg)
+		err = customBuildsDir(u, opt, req, job, msg)
 	}
 
 	return err
@@ -121,7 +120,7 @@ func buildDir(
 	base string,
 	req envparser.RequiredEnv,
 	opt configure.Options,
-	jwt gljobctx.Claims,
+	job jobtoken.EstablishedContext,
 ) string {
 	if opt.General.StaticBuildsDir {
 		return strings.Join([]string{base,
@@ -129,7 +128,7 @@ func buildDir(
 		}, "")
 	} else if opt.General.FFLimitBuildDir {
 		return strings.Join([]string{base,
-			"/builds/", projectName(jwt.ProjectPath), "_", jwt.ProjectID,
+			"/builds/", projectName(job.ProjectPath()), "_", job.ProjectID(),
 		}, "")
 	}
 
@@ -147,11 +146,11 @@ func cacheDir(base string) string {
 
 // scriptDir returns target for CI job's DefaultCacheDir:
 // <base_dir>/scripts/<project-path>/<CI_JOB_ID>.
-func scriptDir(base string, req envparser.RequiredEnv, jwtClaims gljobctx.Claims) string {
+func scriptDir(base string, req envparser.RequiredEnv, job jobtoken.EstablishedContext) string {
 	return strings.Join([]string{base,
 		"/scripts/", req.RunnerShort,
 		"/", zeroPadConcurrent(req),
-		"/", jwtClaims.ProjectPath,
+		"/", job.ProjectPath(),
 		"/", req.JobID,
 	}, "")
 }
@@ -162,7 +161,7 @@ func customBuildsDir(
 	u *authuser.UserContext,
 	opt configure.Options,
 	req envparser.RequiredEnv,
-	jwt gljobctx.Claims,
+	job jobtoken.EstablishedContext,
 	msg logging.Messenger,
 ) error {
 	// Root directory creation + custom directory not supported.
@@ -170,7 +169,7 @@ func customBuildsDir(
 		return errors.New("unsupported configuration, root_dir_creation cannot be used with custom builds")
 	}
 
-	if err := realizeCustomDir(u, req, jwt, opt); err != nil {
+	if err := realizeCustomDir(u, req, job, opt); err != nil {
 		// Errors here just result in a warning to the user. We fall back
 		// to the data_dir defined by the admin.
 		msg.Warn(fmt.Sprintf(
@@ -185,7 +184,7 @@ func customBuildsDir(
 func realizeCustomDir(
 	u *authuser.UserContext,
 	req envparser.RequiredEnv,
-	jwt gljobctx.Claims,
+	job jobtoken.EstablishedContext,
 	opt configure.Options,
 ) error {
 	dir, found, err := envparser.CustomBuildsDir()
@@ -210,13 +209,13 @@ func realizeCustomDir(
 	dir = filepath.Clean(dir)
 
 	base := strings.Join([]string{filepath.Clean(strings.TrimSpace(dir)), "/", u.Username}, "")
-	u.BuildsDir = buildDir(base, req, opt, jwt)
+	u.BuildsDir = buildDir(base, req, opt, job)
 
 	if opt.General.FFCustomDataDir {
 		// observer feature flag
 		u.BaseDir = base
 		u.CacheDir = cacheDir(u.BaseDir)
-		u.ScriptDir = scriptDir(u.BaseDir, req, jwt)
+		u.ScriptDir = scriptDir(u.BaseDir, req, job)
 	}
 
 	return nil

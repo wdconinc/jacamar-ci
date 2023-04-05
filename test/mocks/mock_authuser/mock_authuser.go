@@ -6,8 +6,8 @@ package mock_authuser
 
 import (
 	gomock "github.com/golang/mock/gomock"
-	gljobctx "gitlab.com/ecp-ci/gljobctx-go"
 	authuser "gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	jobtoken "gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 	envparser "gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	reflect "reflect"
 )
@@ -77,16 +77,16 @@ func (mr *MockAuthorizedMockRecorder) PrepareNotification() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrepareNotification", reflect.TypeOf((*MockAuthorized)(nil).PrepareNotification))
 }
 
-// JobJWT mocks base method
-func (m *MockAuthorized) JobJWT() gljobctx.Claims {
+// JobContext mocks base method
+func (m *MockAuthorized) JobContext() jobtoken.EstablishedContext {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "JobJWT")
-	ret0, _ := ret[0].(gljobctx.Claims)
+	ret := m.ctrl.Call(m, "JobContext")
+	ret0, _ := ret[0].(jobtoken.EstablishedContext)
 	return ret0
 }
 
-// JobJWT indicates an expected call of JobJWT
-func (mr *MockAuthorizedMockRecorder) JobJWT() *gomock.Call {
+// JobContext indicates an expected call of JobContext
+func (mr *MockAuthorizedMockRecorder) JobContext() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobJWT", reflect.TypeOf((*MockAuthorized)(nil).JobJWT))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobContext", reflect.TypeOf((*MockAuthorized)(nil).JobContext))
 }

@@ -6,47 +6,49 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_jobtoken"
 )
 
-var testJWT gljobctx.Claims
-
-type runasTests struct {
-	auth        configure.Auth
-	jwtClaims   gljobctx.Claims
-	curUsername string
-
-	assertError         func(*testing.T, error)
-	assertRunAsOverride func(*testing.T, RunAsOverride)
-}
-
 func Test_runasEnv(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	job := mock_jobtoken.NewMockEstablishedContext(ctrl)
+	job.EXPECT().Environment().Return([]string{
+		"JWT_ISS=gitlab.example.com",
+		"JWT_JOB_ID=jobID",
+	})
+
 	t.Run("all initializer value should translate to environment variables", func(t *testing.T) {
 		i := runAsCfg{
 			targetUser: "targetUser",
-		}.create(testJWT, "currentUser")
+		}.create(job, "currentUser")
 
 		got := runasEnv(i)
 		assert.Contains(t, got, "RUNAS_TARGET_USER=targetUser")
 		assert.Contains(t, got, "RUNAS_CURRENT_USER=currentUser")
 		assert.Contains(t, got, "JWT_ISS=gitlab.example.com")
-		assert.Contains(t, got, "JWT_NAMESPACE_ID=namespaceID")
-		assert.Contains(t, got, "JWT_PROJECT_ID=projectID")
-		assert.Contains(t, got, "JWT_PROJECT_PATH=project/path")
-		assert.Contains(t, got, "JWT_USER_ID=userID")
-		assert.Contains(t, got, "JWT_USER_EMAIL=user@example.com")
-		assert.Contains(t, got, "JWT_USER_LOGIN=user")
-		assert.Contains(t, got, "JWT_PIPELINE_ID=pipelineID")
 		assert.Contains(t, got, "JWT_JOB_ID=jobID")
 	})
 }
 
 func Test_runasScript_Execute(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	job := mock_jobtoken.NewMockEstablishedContext(ctrl)
+	job.EXPECT().UserLogin().Return("login").AnyTimes()
+	job.EXPECT().Environment().Return([]string{
+		"JWT_ISS=gitlab.example.com",
+		"JWT_JOB_ID=jobID",
+	}).AnyTimes()
+
 	testScript, _ := filepath.Abs("../../../test/scripts/unit/runas.bash")
 	envScript, _ := filepath.Abs("../../../test/scripts/unit/runas_env.bash")
 	msgScript, _ := filepath.Abs("../../../test/scripts/unit/runas_msg.bash")
@@ -62,7 +64,13 @@ func Test_runasScript_Execute(t *testing.T) {
 	ll.Out = io.Discard
 	sysLog := logrus.NewEntry(ll)
 
-	tests := map[string]runasTests{
+	tests := map[string]struct {
+		auth        configure.Auth
+		curUsername string
+
+		assertError         func(*testing.T, error)
+		assertRunAsOverride func(*testing.T, RunAsOverride)
+	}{
 		"passing, valid script user + target": {
 			auth: configure.Auth{
 				RunAs: configure.RunAs{
@@ -277,7 +285,7 @@ func Test_runasScript_Execute(t *testing.T) {
 			rs, err := NewRunAs(tt.auth)
 			assert.NoError(t, err)
 
-			got, err := rs.Execute(tt.jwtClaims, tt.curUsername, sysLog)
+			got, err := rs.Execute(job, tt.curUsername, sysLog)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -290,6 +298,12 @@ func Test_runasScript_Execute(t *testing.T) {
 }
 
 func Test_finalizeOverride(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	job := mock_jobtoken.NewMockEstablishedContext(ctrl)
+	job.EXPECT().UserLogin().Return("login").AnyTimes()
+
 	type args struct {
 		initializer RunAsInit
 		over        RunAsOverride
@@ -321,9 +335,7 @@ func Test_finalizeOverride(t *testing.T) {
 			args: args{
 				initializer: RunAsInit{
 					CurrentUser: "current",
-					JobJWT: gljobctx.Claims{
-						UserLogin: "login",
-					},
+					Job:         job,
 				},
 			},
 			want: RunAsOverride{
@@ -334,9 +346,7 @@ func Test_finalizeOverride(t *testing.T) {
 			args: args{
 				initializer: RunAsInit{
 					CurrentUser: "current",
-					JobJWT: gljobctx.Claims{
-						UserLogin: "login",
-					},
+					Job:         job,
 				},
 				over: RunAsOverride{
 					DataDir: "/example/dir",
@@ -351,9 +361,7 @@ func Test_finalizeOverride(t *testing.T) {
 			args: args{
 				initializer: RunAsInit{
 					CurrentUser: "current",
-					JobJWT: gljobctx.Claims{
-						UserLogin: "login",
-					},
+					Job:         job,
 				},
 				over: RunAsOverride{
 					DataDir: "\\invalid",
@@ -374,21 +382,5 @@ func Test_finalizeOverride(t *testing.T) {
 				t.Errorf("finalizeOverride() got = %v, want %v", got, tt.want)
 			}
 		})
-	}
-}
-
-func init() {
-	testJWT = gljobctx.Claims{
-		JobID:       "jobID",
-		NamespaceID: "namespaceID",
-		PipelineID:  "pipelineID",
-		ProjectID:   "projectID",
-		ProjectPath: "project/path",
-		UserEmail:   "user@example.com",
-		UserID:      "userID",
-		UserLogin:   "user",
-		OverrideClaims: gljobctx.OverrideClaims{
-			Issuer: "gitlab.example.com",
-		},
 	}
 }
