@@ -568,6 +568,37 @@ config-custom-jwt-missing:
   result_evaluate:
     result: 'error_msg and return_value == 0'
 
+config-standard-jwt-found:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration without the custom JWT or supporting configuration.
+  run:
+    cmds:
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      # We shouldn't provide the error message if a CI_JOB_JWT is found but
+      # no configuration is seen.
+      error_msg:
+        regex: 'No id_token found on CI_JOB_JWT variable'
+        action: store_false
+  result_evaluate:
+    result: 'error_msg and return_value == 0'
+
+config-standard-jwt-missing:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration with a setuid run mechanism without any JWT.
+  run:
+    cmds:
+      - 'unset CUSTOM_ENV_CI_JOB_JWT'
+      - 'jacamar-auth config --configuration {{configs}}/auth/user_authorized_setuid.toml'
+  result_parse:
+    regex:
+      error_msg:
+        regex: 'No id_token found on CI_JOB_JWT variable'
+        action: store_true
+  result_evaluate:
+    result: 'error_msg and return_value == 2'
+
 ###############################################################################
 # prepare_exec tests
 ###############################################################################

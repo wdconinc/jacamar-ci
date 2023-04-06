@@ -255,7 +255,7 @@ func (r *RequiredEnv) override(c arguments.ConcreteArgs, opt configure.Options) 
 // getJWT identifies a GitLab generated id_token/JWT taking into account the
 // admin defined configuration.
 func (r *RequiredEnv) getJWT(c arguments.ConcreteArgs, opt configure.Options) string {
-	var found bool
+	var cfgFound, fallFound bool
 	var encoded string
 
 	aud := opt.Auth.JWTRequiredAud
@@ -264,17 +264,18 @@ func (r *RequiredEnv) getJWT(c arguments.ConcreteArgs, opt configure.Options) st
 	}
 
 	if opt.General.JWTEnvVariable != "" {
-		encoded, found = os.LookupEnv(envkeys.UserEnvPrefix + opt.General.JWTEnvVariable)
+		encoded, cfgFound = os.LookupEnv(envkeys.UserEnvPrefix + opt.General.JWTEnvVariable)
 	}
 
-	if !found {
+	if !cfgFound {
 		// Fallback to default CI_JOB_JWT.
-		encoded = os.Getenv(envkeys.UserEnvPrefix + defJWTEnvVariable)
+		encoded, fallFound = os.LookupEnv(envkeys.UserEnvPrefix + defJWTEnvVariable)
 	}
 
-	if (!found || encoded == "") && c.Config != nil {
-		// Limit notifications to config_exec to avoid spamming user's job log.
-		_, _ = fmt.Fprintln(os.Stderr, jwtMigrationMsg(aud, opt))
+	if c.Config != nil {
+		// Limit notifications to config_exec to avoid spamming user's
+		// job log in cases where id_token migration notification required.
+		jwtMigrationMsg(aud, cfgFound, fallFound, opt)
 	}
 
 	// We enforce any JWT requirements later, this separate function is only meant to ensure
@@ -283,10 +284,25 @@ func (r *RequiredEnv) getJWT(c arguments.ConcreteArgs, opt configure.Options) st
 	return encoded
 }
 
-func jwtMigrationMsg(aud string, opt configure.Options) string {
+func jwtMigrationMsg(
+	aud string,
+	cfgFound, fallFound bool,
+	opt configure.Options,
+) {
 	var msg strings.Builder
 
 	jwtKey := opt.General.JWTEnvVariable
+
+	// To preserve compatibility and limit confusion we only want to
+	// notify the user if the identified JWT was obtained through the
+	// fallback key OR was not found at all.
+	// See: https://ecp-ci.gitlab.io/docs/guides/id-token-migration.html
+	if cfgFound {
+		return
+	} else if fallFound && jwtKey == "" {
+		return
+	}
+
 	if jwtKey == "" {
 		jwtKey = defJWTEnvVariable
 	}
@@ -310,7 +326,7 @@ func jwtMigrationMsg(aud string, opt configure.Options) string {
 	msg.WriteString(" For additional details see: https://docs.gitlab.com/ee/ci/yaml/index.html#id_tokens\n")
 	msg.WriteString(ansiReset)
 
-	return msg.String()
+	_, _ = fmt.Fprintln(os.Stderr, msg.String())
 }
 
 // KeyVarMapping maps the expected key (struct tag UserVarTagName) to the

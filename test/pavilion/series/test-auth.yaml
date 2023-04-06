@@ -38,6 +38,8 @@ series:
       - auth.config-custom-jwt-env
       - auth.config-any-jwt-missing
       - auth.config-custom-jwt-missing
+      - auth.config-standard-jwt-found
+      - auth.config-standard-jwt-missing
 
   auth-prepare-exec:
     depends_on: ['auth-config-exec']
