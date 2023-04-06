@@ -9,7 +9,6 @@ import (
 	"os"
 
 	"github.com/sirupsen/logrus"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
@@ -18,6 +17,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/seccomp"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"

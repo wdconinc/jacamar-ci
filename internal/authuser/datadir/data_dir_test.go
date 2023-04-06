@@ -6,12 +6,13 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
@@ -20,7 +21,7 @@ type dirTest struct {
 	cfg      configure.Options
 	req      envparser.RequiredEnv
 	user     *authuser.UserContext
-	claims   gljobctx.Claims
+	job      jobtoken.EstablishedContext
 
 	mockMsg func(*gomock.Controller) *mock_logging.MockMessenger
 
@@ -28,20 +29,20 @@ type dirTest struct {
 	assertUserContext func(*testing.T, *authuser.UserContext)
 }
 
-var testRedEnv envparser.RequiredEnv
-var testRedClaims gljobctx.Claims
-
-func init() {
-	testRedEnv = envparser.RequiredEnv{
+func testRedEnv() envparser.RequiredEnv {
+	return envparser.RequiredEnv{
 		ConcurrentID: "0",
 		JobID:        "123",
 		RunnerShort:  "short",
 	}
-	testRedClaims = gljobctx.Claims{
-		ProjectPath: "group/project",
-		ProjectID:   "7",
-		UserLogin:   "tester",
-	}
+}
+
+func testRedClaims(ctrl *gomock.Controller) jobtoken.EstablishedContext {
+	m := mock_jobtoken.NewMockEstablishedContext(ctrl)
+	m.EXPECT().ProjectID().Return("7").AnyTimes()
+	m.EXPECT().ProjectPath().Return("group/project").AnyTimes()
+	m.EXPECT().UserLogin().Return("tester").AnyTimes()
+	return m
 }
 
 func qualifiedWarning(ctrl *gomock.Controller) *mock_logging.MockMessenger {
@@ -98,8 +99,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					DataDir: "$HOME",
 				},
 			},
-			req:     testRedEnv,
-			claims:  testRedClaims,
+			req:     testRedEnv(),
+			job:     testRedClaims(ctrl),
 			mockMsg: noWarning,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
@@ -127,8 +128,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					DataDir: "$HOME/.gitlab-runner",
 				},
 			},
-			req:     testRedEnv,
-			claims:  testRedClaims,
+			req:     testRedEnv(),
+			job:     testRedClaims(ctrl),
 			mockMsg: noWarning,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
@@ -145,8 +146,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					CustomBuildDir: true,
 				},
 			},
-			req:      testRedEnv,
-			claims:   testRedClaims,
+			req:      testRedEnv(),
+			job:      testRedClaims(ctrl),
 			mockMsg:  noWarning,
 			buildEnv: "/custom/dir",
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
@@ -166,8 +167,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					RootDirCreation: true,
 				},
 			},
-			req:     testRedEnv,
-			claims:  testRedClaims,
+			req:     testRedEnv(),
+			job:     testRedClaims(ctrl),
 			mockMsg: noWarning,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
@@ -194,8 +195,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					CustomBuildDir: true,
 				},
 			},
-			req:      testRedEnv,
-			claims:   testRedClaims,
+			req:      testRedEnv(),
+			job:      testRedClaims(ctrl),
 			mockMsg:  noWarning,
 			buildEnv: "/custom/dir",
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
@@ -229,8 +230,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
-			req:     testRedEnv,
-			claims:  testRedClaims,
+			req:     testRedEnv(),
+			job:     testRedClaims(ctrl),
 			mockMsg: noWarning,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
@@ -249,8 +250,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					RootDirCreation: true,
 				},
 			},
-			req:     testRedEnv,
-			claims:  testRedClaims,
+			req:     testRedEnv(),
+			job:     testRedClaims(ctrl),
 			mockMsg: noWarning,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
@@ -280,8 +281,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				},
 				Auth: configure.Auth{},
 			},
-			req:     testRedEnv,
-			claims:  testRedClaims,
+			req:     testRedEnv(),
+			job:     testRedClaims(ctrl),
 			mockMsg: noWarning,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "unsupported configuration, variable_data_dir no longer supported")
@@ -295,8 +296,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				},
 				Auth: configure.Auth{},
 			},
-			req:     testRedEnv,
-			claims:  testRedClaims,
+			req:     testRedEnv(),
+			job:     testRedClaims(ctrl),
 			mockMsg: noWarning,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "unsupported key (TEST) detected in data_dir")
@@ -313,8 +314,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					RootDirCreation: true,
 				},
 			},
-			req:     testRedEnv,
-			claims:  testRedClaims,
+			req:     testRedEnv(),
+			job:     testRedClaims(ctrl),
 			mockMsg: noWarning,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "unsupported configuration, root_dir_creation cannot be used with custom builds")
@@ -331,8 +332,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					DataDir: "$HOME",
 				},
 			},
-			req:     testRedEnv,
-			claims:  testRedClaims,
+			req:     testRedEnv(),
+			job:     testRedClaims(ctrl),
 			mockMsg: noWarning,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
@@ -364,8 +365,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					CustomBuildDir: true,
 				},
 			},
-			req:      testRedEnv,
-			claims:   testRedClaims,
+			req:      testRedEnv(),
+			job:      testRedClaims(ctrl),
 			mockMsg:  qualifiedWarning,
 			buildEnv: "$INVALID/custom/dir",
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
@@ -384,8 +385,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					FFCustomDataDir: true,
 				},
 			},
-			req:      testRedEnv,
-			claims:   testRedClaims,
+			req:      testRedEnv(),
+			job:      testRedClaims(ctrl),
 			mockMsg:  noWarning,
 			buildEnv: "/custom/dir",
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
@@ -415,8 +416,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					CustomBuildDir: true,
 				},
 			},
-			req:      testRedEnv,
-			claims:   testRedClaims,
+			req:      testRedEnv(),
+			job:      testRedClaims(ctrl),
 			mockMsg:  qualifiedWarning,
 			buildEnv: "/custom/dir/${TEST}",
 			assertError: func(t *testing.T, err error) {
@@ -437,8 +438,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					CustomBuildDir: true,
 				},
 			},
-			req:      testRedEnv,
-			claims:   testRedClaims,
+			req:      testRedEnv(),
+			job:      testRedClaims(ctrl),
 			mockMsg:  noWarning,
 			buildEnv: "/project/space/$USER",
 			assertError: func(t *testing.T, err error) {
@@ -459,8 +460,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					CustomBuildDir: true,
 				},
 			},
-			req:      testRedEnv,
-			claims:   testRedClaims,
+			req:      testRedEnv(),
+			job:      testRedClaims(ctrl),
 			mockMsg:  noWarning,
 			buildEnv: "$HOME/.runner",
 			assertError: func(t *testing.T, err error) {
@@ -481,8 +482,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					CustomBuildDir: true,
 				},
 			},
-			req:      testRedEnv,
-			claims:   testRedClaims,
+			req:      testRedEnv(),
+			job:      testRedClaims(ctrl),
 			mockMsg:  qualifiedWarning,
 			buildEnv: "$HOME/.runner/..",
 			assertError: func(t *testing.T, err error) {
@@ -503,8 +504,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					CustomBuildDir: true,
 				},
 			},
-			req:      testRedEnv,
-			claims:   testRedClaims,
+			req:      testRedEnv(),
+			job:      testRedClaims(ctrl),
 			mockMsg:  qualifiedWarning,
 			buildEnv: "/$(USER)/.runner",
 			assertError: func(t *testing.T, err error) {
@@ -528,8 +529,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					RootDirCreation: true,
 				},
 			},
-			req:     testRedEnv,
-			claims:  testRedClaims,
+			req:     testRedEnv(),
+			job:     testRedClaims(ctrl),
 			mockMsg: noWarning,
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "unsupported configuration, root_dir_creation cannot be used with custom builds")
@@ -548,7 +549,7 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				JobID:        "123",
 				RunnerShort:  "short",
 			},
-			claims:  testRedClaims,
+			job:     testRedClaims(ctrl),
 			mockMsg: noWarning,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
@@ -577,8 +578,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 					FFLimitBuildDir: true,
 				},
 			},
-			req:     testRedEnv,
-			claims:  testRedClaims,
+			req:     testRedEnv(),
+			job:     testRedClaims(ctrl),
 			mockMsg: noWarning,
 			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
 				assert.Equal(
@@ -611,7 +612,7 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				tt.user,
 				tt.cfg,
 				tt.req,
-				tt.claims,
+				tt.job,
 				tt.mockMsg(ctrl),
 			)
 
@@ -639,6 +640,11 @@ func Test_resolveDir(t *testing.T) {
 }
 
 func Test_customBuildsDir(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_jobtoken.NewMockEstablishedContext(ctrl)
+
 	t.Run("disallow root directory creation", func(t *testing.T) {
 		err := customBuildsDir(nil,
 			configure.Options{
@@ -647,7 +653,7 @@ func Test_customBuildsDir(t *testing.T) {
 				},
 			},
 			envparser.RequiredEnv{},
-			gljobctx.Claims{},
+			m,
 			nil,
 		)
 

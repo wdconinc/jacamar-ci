@@ -27,6 +27,9 @@ mockgen -source=internal/gitwebapis/gitwebapis.go \
 mockgen -source=internal/runmechanisms/runmechanisms.go \
     -destination=test/mocks/mock_runmechanisms/mock_run.go \
     -package=mock_runmechanisms
+mockgen -source=internal/jobtoken/context.go \
+    -destination=test/mocks/mock_jobtoken/mock_jobtoken.go \
+    -package=mock_jobtoken
 
 # Shared Packages
 mockgen -source=pkg/batch/batch.go \

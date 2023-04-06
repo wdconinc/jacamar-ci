@@ -11,7 +11,7 @@ include:
   - template: Security/License-Scanning.gitlab-ci.yml
 
 variables:
-  GO_VERSION: "1.19.3"
+  GO_VERSION: "1.19.8"
   CONTAINER: "docker"
 
 default:
@@ -57,6 +57,9 @@ stages:
     - <<: *if-default-branch
     - <<: *if-mr-event
   timeout: 5m
+  id_tokens:
+    TEST_ID_JWT:
+      aud: https://gitlab.com
 
 .build-stage:
   stage: build

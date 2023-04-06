@@ -1,3 +1,19 @@
+## v0.15.0 (April 6, 2023)
+
+### Admin Changes
+
+* Improve JWT handling in advance of server *16.0* release
+  [!427](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/427)
+
+### Bug & Development Fixes
+
+* Removed support for `ff_jwt_v2` configuration
+  [!426](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/426)
+* Upgraded to Go version *1.19.8*
+  [!428](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/428)
+* Set version of vulnerability checker to correct json output
+  [!429](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/429)
+
 ## v0.14.0 (February 16, 2023)
 
 ### Admin Changes

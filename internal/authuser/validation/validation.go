@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 
 	"github.com/sirupsen/logrus"
-	"gitlab.com/ecp-ci/gljobctx-go"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -43,7 +43,7 @@ type RunAsValidator interface {
 	// Execute leverages an admin defined script in conjunction with the currently
 	// identified job context to provide a complete set of verified override values. All
 	// override values returned must be observed, barring any error encountered.
-	Execute(pay gljobctx.Claims, username string, sysLog *logrus.Entry) (RunAsOverride, error)
+	Execute(job jobtoken.EstablishedContext, username string, sysLog *logrus.Entry) (RunAsOverride, error)
 }
 
 // NewRunAs establishing a RunAs Validator based upon job context and admin configuration.

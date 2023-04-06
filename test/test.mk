@@ -43,7 +43,7 @@ test-security-container: #T Run security check using defined container runtime.
 
 .PHONY: test-vuln
 test-vuln: #T Go vulnerability check (see for overview: https://go.dev/blog/vuln)
-	go install golang.org/x/vuln/cmd/govulncheck@latest
+	go install golang.org/x/vuln/cmd/govulncheck@0d17061622df7637d3526b716fb5540940dda2d6
 	govulncheck -v -json ./... > govulncheck.json
 	go run tools/vulnerability-check/vulnerability-check.go govulncheck.json ignored-vulns.json
 

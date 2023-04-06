@@ -19,7 +19,7 @@ include:
   - local: '/.gitlab/ci/pav.gitlab-ci.yml'
 
 variables:
-  GO_VERSION: "1.19.3"
+  GO_VERSION: "1.19.8"
   GOLANGCI_VERSION: "1.45.2"
   GOSEC_VERSION: "2.11.0"
   CONTAINER_RUNTIME: "docker"
@@ -108,6 +108,9 @@ workflow:
     - .go-tester
   timeout: 5m
   needs: []
+  id_tokens:
+    TEST_ID_JWT:
+      aud: https://code.ornl.gov
 
 ####################
 # Reporting Status #

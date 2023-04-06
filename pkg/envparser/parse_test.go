@@ -210,7 +210,7 @@ func TestFetcher(t *testing.T) {
 				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
 				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
 				envkeys.UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
-				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				envkeys.UserEnvPrefix + "CI_JOB_JWT":            validJWT,
 				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
 				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
 				envkeys.StatefulEnvPrefix + "AUTH_USERNAME":     "tester",
@@ -276,7 +276,7 @@ func TestFetcher(t *testing.T) {
 				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
 				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
 				envkeys.UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
-				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				envkeys.UserEnvPrefix + "CI_JOB_JWT":            validJWT,
 				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
 				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
 				"TEST_PATH":               "/usr/bin:/usr/sbin",
@@ -303,7 +303,7 @@ func TestFetcher(t *testing.T) {
 				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
 				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
 				envkeys.UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
-				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        "eyJ:)y.eyJoZWx.sm0r7FO",
+				envkeys.UserEnvPrefix + "CI_JOB_JWT":            "eyJ:)y.eyJoZWx.sm0r7FO",
 				"TRUSTED_CI_CACHE_DIR":                          "/ci/cache",
 				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
 				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
@@ -328,7 +328,7 @@ func TestFetcher(t *testing.T) {
 				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
 				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
 				envkeys.UserEnvPrefix + "CI_SERVER_URL":         "gitlab.",
-				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				envkeys.UserEnvPrefix + "CI_JOB_JWT":            validJWT,
 				"TRUSTED_CI_CACHE_DIR":                          "/ci/cache",
 				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
 				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
@@ -353,7 +353,7 @@ func TestFetcher(t *testing.T) {
 				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
 				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
 				envkeys.UserEnvPrefix + "CI_SERVER_URL":         "https://example.com/gitlab",
-				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				envkeys.UserEnvPrefix + "CI_JOB_JWT":            validJWT,
 				"TRUSTED_CI_CACHE_DIR":                          "/ci/cache",
 				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
 				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
@@ -377,7 +377,7 @@ func TestFetcher(t *testing.T) {
 				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
 				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
 				envkeys.UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
-				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				envkeys.UserEnvPrefix + "CI_JOB_JWT":            validJWT,
 				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
 				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
 				envkeys.StatefulEnvPrefix + "AUTH_USERNAME":     "tester",
@@ -415,7 +415,7 @@ func TestFetcher(t *testing.T) {
 				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
 				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
 				envkeys.UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
-				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				envkeys.UserEnvPrefix + "CI_JOB_JWT":            validJWT,
 				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
 				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
 				envkeys.StatefulEnvPrefix + "AUTH_USERNAME":     "tester",
@@ -448,13 +448,14 @@ func TestFetcher(t *testing.T) {
 				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
 				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
 				envkeys.UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
-				envkeys.UserEnvPrefix + envkeys.CIJobJWT:        validJWT,
+				envkeys.UserEnvPrefix + "CI_JOB_JWT":            validJWT,
 				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
 				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
 				"BUILD_FAILURE_EXIT_CODE":                       "1",
 				"TEST_PATH":                                     "/usr/bin:/usr/sbin",
 				envkeys.JobResponse:                             "../../test/testdata/valid_job_response.json",
 			},
+
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -612,11 +613,13 @@ func TestKeyVarMapping(t *testing.T) {
 
 func TestRequiredEnv_override(t *testing.T) {
 	tests := map[string]envTests{
-		"no changes required": {
+		"standard override": {
 			req: &RequiredEnv{
 				ServerURL: "example.com",
 				JobID:     "123",
-				CIJobJWT:  "example.working.jwt",
+			},
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + "CI_JOB_JWT": "example.working.jwt",
 			},
 			assertRequiredEnv: func(t *testing.T, env *RequiredEnv) {
 				assert.Equal(
@@ -643,36 +646,61 @@ func TestRequiredEnv_override(t *testing.T) {
 				assert.Equal(t, "https://example.com/server", env.ServerURL)
 			},
 		},
-		"fail to override jwt": {
+		"override jwt": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{
+					Configuration: "test.conf",
+				},
+			},
 			req: &RequiredEnv{
-				CIJobJWT: "example.working.jwt",
+				CIJobJWT: "",
 			},
 			opt: configure.Options{
 				General: configure.General{
-					FFJWTV2: true,
+					JWTEnvVariable: "TEST_JWT",
 				},
 			},
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + envkeys.CIJobJWTV2: "",
+				envkeys.UserEnvPrefix + "TEST_JWT": "version.test.jwt",
 			},
 			assertRequiredEnv: func(t *testing.T, env *RequiredEnv) {
-				assert.Equal(t, "example.working.jwt", env.CIJobJWT)
+				assert.Equal(t, "version.test.jwt", env.CIJobJWT)
 			},
 		},
-		"override jwt": {
+		"missing override jwt fallback": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{
+					Configuration: "test.conf",
+				},
+			},
 			req: &RequiredEnv{
-				CIJobJWT: "example.working.jwt",
+				ServerURL: "https://gitlab.example.com",
+				CIJobJWT:  "",
 			},
 			opt: configure.Options{
 				General: configure.General{
-					FFJWTV2: true,
+					JWTEnvVariable: "TEST_JWT",
 				},
 			},
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + envkeys.CIJobJWTV2: "version.two.jwt",
+				envkeys.UserEnvPrefix + "CI_JOB_JWT": "version.test.jwt",
 			},
 			assertRequiredEnv: func(t *testing.T, env *RequiredEnv) {
-				assert.Equal(t, "version.two.jwt", env.CIJobJWT)
+				assert.Equal(t, "version.test.jwt", env.CIJobJWT)
+			},
+		},
+		"missing jwt with no fallback": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{
+					Configuration: "test.conf",
+				},
+			},
+			req: &RequiredEnv{
+				ServerURL: "https://gitlab.example.com",
+				CIJobJWT:  "",
+			},
+			assertRequiredEnv: func(t *testing.T, env *RequiredEnv) {
+				assert.Equal(t, "", env.CIJobJWT)
 			},
 		},
 	}
@@ -682,7 +710,7 @@ func TestRequiredEnv_override(t *testing.T) {
 				t.Setenv(k, v)
 			}
 
-			tt.req.override(tt.opt)
+			tt.req.override(tt.c, tt.opt)
 
 			if tt.assertRequiredEnv != nil {
 				tt.assertRequiredEnv(t, tt.req)

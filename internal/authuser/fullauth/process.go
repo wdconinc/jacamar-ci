@@ -7,11 +7,9 @@ import (
 	"regexp"
 	"strconv"
 
-	"gitlab.com/ecp-ci/gljobctx-go"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/datadir"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/gitwebapis"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
@@ -24,10 +22,10 @@ import (
 // that may return more information than required. It is strongly advised that the error message
 // presented to a CI user only inform them of the general failures and more details are logged
 // by the privileged user.
-func (f Factory) processFlow(jwt gljobctx.Claims) (authuser.UserContext, error) {
+func (f Factory) processFlow(job jobtoken.EstablishedContext) (authuser.UserContext, error) {
 	u := &authuser.UserContext{}
 
-	if err := f.validateUser(u, jwt); err != nil {
+	if err := f.validateUser(u, job); err != nil {
 		return *u, fmt.Errorf("invalid authorization target user: %w", err)
 	}
 
@@ -38,11 +36,11 @@ func (f Factory) processFlow(jwt gljobctx.Claims) (authuser.UserContext, error) 
 		return *u, err
 	}
 
-	if err := datadir.IdentifyDirectories(u, f.Opt, f.Env.RequiredEnv, jwt, f.Msg); err != nil {
+	if err := datadir.IdentifyDirectories(u, f.Opt, f.Env.RequiredEnv, job, f.Msg); err != nil {
 		return *u, fmt.Errorf("unable to identify target directories: %w", err)
 	}
 
-	if err := f.checkTokenScope(gitwebapis.DefaultClient()); err != nil {
+	if err := job.EnforceTokenScope(); err != nil {
 		return *u, fmt.Errorf("failed to enforce ci_job_token_scope: %w", err)
 	}
 
@@ -91,28 +89,28 @@ func groupIDs(usr *user.User) (groups []uint32, err error) {
 	return groups, err
 }
 
-func (f Factory) validateUser(u *authuser.UserContext, jwt gljobctx.Claims) error {
-	if err := f.checkBotAccount(jwt); err != nil {
+func (f Factory) validateUser(u *authuser.UserContext, job jobtoken.EstablishedContext) error {
+	if err := f.checkBotAccount(job); err != nil {
 		return err
 	}
 
 	// Establishing starting/known values. These can change over the course of authorization!
-	u.Username = jwt.UserLogin
+	u.Username = job.UserLogin()
 
 	if f.Opt.Auth.ListsPreValidation {
-		if err := f.preUserCheckList(u, jwt); err != nil {
+		if err := f.preUserCheckList(u, job); err != nil {
 			return err
 		}
 	}
 
 	if f.Valid.RunAs != nil {
-		if err := f.processRunAs(u, jwt); err != nil {
+		if err := f.processRunAs(u, job); err != nil {
 			return fmt.Errorf("RunAs validation: %w", err)
 		}
 	}
 
 	// Check defined allowlist or blocklist (final uid before job execution).
-	if err := f.preUserCheckList(u, jwt); err != nil {
+	if err := f.preUserCheckList(u, job); err != nil {
 		return err
 	}
 
@@ -121,7 +119,7 @@ func (f Factory) validateUser(u *authuser.UserContext, jwt gljobctx.Claims) erro
 
 // checkBotAccount verifies the JWT does not belong to a bot account, only if a
 // downscoping target is configured. Users will be warned of error if encountered.
-func (f Factory) checkBotAccount(jwt gljobctx.Claims) (err error) {
+func (f Factory) checkBotAccount(job jobtoken.EstablishedContext) (err error) {
 	if f.Opt.Auth.AllowBotAccounts || f.Opt.Auth.Downscope == "none" {
 		// In these cases the use of a bot account does not present an issue
 		// in any authorization level workflows.
@@ -131,7 +129,7 @@ func (f Factory) checkBotAccount(jwt gljobctx.Claims) (err error) {
 	// Based upon GitLab documentation rules:
 	// https://docs.gitlab.com/ee/user/project/settings/project_access_tokens.html#project-bot-users
 	re := regexp.MustCompile(`(project|group)_([0-9][0-9]*)_bot([0-9]*)`)
-	if re.MatchString(jwt.UserLogin) {
+	if re.MatchString(job.UserLogin()) {
 		err = errors.New("bot account token used for job, unsupported by runner")
 		f.Msg.Error(err.Error())
 	}
@@ -139,8 +137,8 @@ func (f Factory) checkBotAccount(jwt gljobctx.Claims) (err error) {
 	return
 }
 
-func (f Factory) processRunAs(u *authuser.UserContext, jwt gljobctx.Claims) error {
-	override, err := f.Valid.RunAs.Execute(jwt, u.Username, f.SysLog)
+func (f Factory) processRunAs(u *authuser.UserContext, job jobtoken.EstablishedContext) error {
+	override, err := f.Valid.RunAs.Execute(job, u.Username, f.SysLog)
 	if err != nil {
 		return err
 	}
@@ -154,13 +152,13 @@ func (f Factory) processRunAs(u *authuser.UserContext, jwt gljobctx.Claims) erro
 	return nil
 }
 
-func (f Factory) preUserCheckList(u *authuser.UserContext, jwt gljobctx.Claims) error {
+func (f Factory) preUserCheckList(u *authuser.UserContext, job jobtoken.EstablishedContext) error {
 	target, err := user.Lookup(u.Username)
 	if err != nil {
 		return fmt.Errorf("failed user.Lookup, verify system expectations: %w", err)
 	}
 
-	return f.checkLists(u, target, jwt)
+	return f.checkLists(u, target, job)
 }
 
 // checkLists verifies all allowlist/blocklist logic is observed. It in turn ensures
@@ -168,7 +166,7 @@ func (f Factory) preUserCheckList(u *authuser.UserContext, jwt gljobctx.Claims) 
 func (f Factory) checkLists(
 	u *authuser.UserContext,
 	target *user.User,
-	jwt gljobctx.Claims,
+	job jobtoken.EstablishedContext,
 ) error {
 	groups, err := lookupGroups(target, f.Opt.Auth)
 	if err != nil {
@@ -179,7 +177,7 @@ func (f Factory) checkLists(
 		return err
 	}
 
-	if err = f.validatePipelineSource(jwt.PipelineSource); err != nil {
+	if err = f.validatePipelineSource(job.PipelineSource()); err != nil {
 		return err
 	}
 

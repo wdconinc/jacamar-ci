@@ -106,8 +106,6 @@ func (j JobResponse) secondaryVerification(req RequiredEnv, opts configure.Optio
 		return errors.New("invalid JobID detected, do not attempt to influence CI_JOB_ID")
 	case j.checkJobToken(req):
 		return errors.New("invalid JobToken detected, do not attempt to influence CI_JOB_TOKEN")
-	case j.checkJWT(totalVars):
-		return errors.New("invalid JobJWT detected, do not attempt to influence CI_JOB_JWT")
 	case j.checkConcurrentID(totalVars):
 		return errors.New("invalid ConcurrentID detected, do not attempt to influence CI_CONCURRENT_ID")
 	case j.checkRunnerShort(totalVars):
@@ -133,10 +131,6 @@ func (j JobResponse) checkJobID(req RequiredEnv) bool {
 
 func (j JobResponse) checkJobToken(req RequiredEnv) bool {
 	return j.Token != req.JobToken
-}
-
-func (j JobResponse) checkJWT(totalVars map[string]int) bool {
-	return totalVars["CI_JOB_JWT"] > 1
 }
 
 func (j JobResponse) checkRunnerShort(totalVars map[string]int) bool {

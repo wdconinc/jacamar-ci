@@ -4,10 +4,9 @@ import (
 	"fmt"
 	"os/user"
 
-	"gitlab.com/ecp-ci/gljobctx-go"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/datadir"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -17,7 +16,7 @@ var curUsr func() (*user.User, error)
 
 type targetCtx struct {
 	usrCtx authuser.UserContext
-	jwt    gljobctx.Claims
+	job    jobtoken.EstablishedContext
 }
 
 func (t targetCtx) CIUser() authuser.UserContext {
@@ -31,7 +30,7 @@ func (t targetCtx) BuildState() envparser.StatefulEnv {
 		BuildsDir:   t.usrCtx.BuildsDir,
 		CacheDir:    t.usrCtx.CacheDir,
 		ScriptDir:   t.usrCtx.ScriptDir,
-		ProjectPath: t.jwt.ProjectPath,
+		ProjectPath: t.job.ProjectPath(),
 	}
 }
 
@@ -44,8 +43,8 @@ func (t targetCtx) PrepareNotification() string {
 	)
 }
 
-func (t targetCtx) JobJWT() gljobctx.Claims {
-	return t.jwt
+func (t targetCtx) JobContext() jobtoken.EstablishedContext {
+	return t.job
 }
 
 // Factory defines requirements and interface for the entire no-authorization workflow. All values
@@ -82,16 +81,15 @@ func (f Factory) EstablishUser() (authuser.Authorized, error) {
 func (f Factory) currentUser() (targetCtx, error) {
 	u := authuser.UserContext{}
 
-	// No-auth will only validate the JWT during initial user identification (config_exec).
-	jwt, err := authuser.VerifySetJWT(f.Valid.JobJWT, f.Env.RequiredEnv)
+	job, err := f.Valid.Job.Run()
 	if err != nil {
-		return targetCtx{}, fmt.Errorf("unable to parse supplied CI_JOB_JWT: %w", err)
+		return targetCtx{}, err
 	}
 
 	u.Username = f.usr.Username
 	u.HomeDir = f.usr.HomeDir
 
-	if err = datadir.IdentifyDirectories(&u, f.Opt, f.Env.RequiredEnv, jwt, f.Msg); err != nil {
+	if err = datadir.IdentifyDirectories(&u, f.Opt, f.Env.RequiredEnv, job, f.Msg); err != nil {
 		return targetCtx{}, fmt.Errorf("unable to identify target directories: %w", err)
 	}
 
@@ -99,7 +97,7 @@ func (f Factory) currentUser() (targetCtx, error) {
 
 	return targetCtx{
 		usrCtx: u,
-		jwt:    jwt,
+		job:    job,
 	}, err
 }
 

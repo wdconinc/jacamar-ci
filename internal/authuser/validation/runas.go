@@ -9,7 +9,7 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"github.com/sirupsen/logrus"
-	"gitlab.com/ecp-ci/gljobctx-go"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/rules"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -38,15 +38,15 @@ type RunAsInit struct {
 	// This can differ from the JWT UserLogin depending on configuration of the authorization,
 	// and should be observed when attempting to approve a local user account.
 	CurrentUser string
-	JobJWT      gljobctx.Claims
+	Job         jobtoken.EstablishedContext
 }
 
 func (rs runAsScript) Execute(
-	pay gljobctx.Claims,
+	job jobtoken.EstablishedContext,
 	username string,
 	sysLog *logrus.Entry,
 ) (over RunAsOverride, err error) {
-	initializer, err := rs.runAsCfg.runAsPrep(pay, username)
+	initializer, err := rs.runAsCfg.runAsPrep(job, username)
 	if err != nil {
 		return over, err
 	}
@@ -99,21 +99,21 @@ func finalizeOverride(initializer RunAsInit, over RunAsOverride) (RunAsOverride,
 	return over, nil
 }
 
-func (rc runAsCfg) runAsPrep(pay gljobctx.Claims, username string) (RunAsInit, error) {
+func (rc runAsCfg) runAsPrep(job jobtoken.EstablishedContext, username string) (RunAsInit, error) {
 	if username == "" {
 		return RunAsInit{},
 			errors.New("unexpected system error encountered, no current user can be identified")
 	}
 
 	err := fileStatus(rc.file, rc.sha256)
-	return rc.create(pay, username), err
+	return rc.create(job, username), err
 }
 
-func (rc runAsCfg) create(pay gljobctx.Claims, username string) RunAsInit {
+func (rc runAsCfg) create(job jobtoken.EstablishedContext, username string) RunAsInit {
 	ra := RunAsInit{
 		TargetUser:  rc.targetUser,
 		CurrentUser: username,
-		JobJWT:      pay,
+		Job:         job,
 	}
 
 	return ra
@@ -134,7 +134,7 @@ func getRunAsUser(key string) (username string, err error) {
 }
 
 func runasEnv(initializer RunAsInit) []string {
-	env := initializer.JobJWT.Environment()
+	env := initializer.Job.Environment()
 
 	env = append(env, []string{
 		"RUNAS_TARGET_USER=" + initializer.TargetUser,
