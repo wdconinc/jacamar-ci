@@ -84,6 +84,10 @@ func (j *JobJWT) UserLogin() string {
 	return j.claims.UserLogin
 }
 
+func (j *JobJWT) UserIdentities() []map[string]string {
+	return j.claims.UserIdentities
+}
+
 func identifyExpDelay(stage, expDelay, username string) (time.Duration, error) {
 	if username == "" {
 		// If there exists no username (indicating lack of stateful variables)
