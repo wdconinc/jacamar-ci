@@ -13,8 +13,9 @@ chmod 777 /ecp
 
 echo "Run verification on runner version..."
 
-rpm --import /certs/runner-gitlab-runner-4C80FB51394521E9.pub.gpg
-rpm -K gitlab_runner.rpm
+# https://docs.gitlab.com/runner/install/linux-repository.html#gpg-signatures-for-package-installation
+rpm --import /certs/runner-gitlab-runner-49F16C5CC3A0F81F.pub.gpg
+rpm -Kv gitlab_runner.rpm
 
 echo "Verification OK"
 echo "Installing runner version..."
@@ -31,4 +32,4 @@ gitlab-runner --version
 echo "Starting runner..."
 echo "Press Ctrl+C to exit."
 
-gitlab-runner run &> /etc/gitlab-runner/runner.log
+gitlab-runner run

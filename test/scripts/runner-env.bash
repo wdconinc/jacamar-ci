@@ -7,8 +7,6 @@ set +o noclobber
 
 mkdir -p "${CI_PROJECT_DIR}/srv/"
 
-curl --help
-
 if [ -z "${RUNNER_VERSION}" ]; then
   echo "Getting latest nightly build..."
   curl -o "${CI_PROJECT_DIR}/srv/gitlab_runner.rpm" \
@@ -27,6 +25,7 @@ echo "Setting up container..."
 ${CONTAINER_RUNTIME} run \
   --rm \
   --detach \
+  --name runner \
   -v "${CI_PROJECT_DIR}/srv:/etc/gitlab-runner" \
   -v "${CI_PROJECT_DIR}/test/scripts/runner-install.bash:/runner-install.bash" \
   -v "${CI_PROJECT_DIR}/test/certs:/certs" \

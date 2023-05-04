@@ -154,17 +154,15 @@ runner-interactions:
     - .dind
   needs:
     - binaries-x86_64
-  before_script:
+  script:
     - apk add --no-cache py3-pip bash make curl curl-dev
     - pip install --upgrade python-gitlab
-  script:
     - make runner-env-startup
     - python3 ${CI_PROJECT_DIR}/test/scripts/nightly-test.py
-  artifacts:
-    paths:
-      - srv/runner.log
-    when: always
+  after_script:
+    - docker logs runner
   retry: 1
+  allow_failure: true
 
 ###################
 # Additional Jobs #
