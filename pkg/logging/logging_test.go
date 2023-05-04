@@ -186,3 +186,31 @@ func Test_fields(t *testing.T) {
 		})
 	}
 }
+
+func Test_loggingLevel(t *testing.T) {
+	tests := map[string]struct {
+		logOpts configure.Logging
+		want    logrus.Level
+	}{
+		"missing level defaults": {
+			want: logrus.DebugLevel,
+		},
+		"incorrect log_level defaults": {
+			logOpts: configure.Logging{
+				Level: "incorrect",
+			},
+			want: logrus.DebugLevel,
+		},
+		"correctly level": {
+			logOpts: configure.Logging{
+				Level: "warn",
+			},
+			want: logrus.WarnLevel,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			assert.Equalf(t, tt.want, loggingLevel(tt.logOpts), "loggingLevel(%v)", tt.logOpts)
+		})
+	}
+}
