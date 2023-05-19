@@ -136,9 +136,8 @@ func runasEnv(initializer RunAsInit, sysLog *logrus.Entry) []string {
 	env := initializer.Job.Environment()
 	identities := initializer.Job.UserIdentities()
 	if len(identities) > 0 {
-	  sysLog.Info(fmt.Sprintf("RunAs Identities found in Job: %s", identities))
+		sysLog.Info(fmt.Sprintf("RunAs Identities found in Job: %s", identities))
 	}
-
 
 	env = append(env, []string{
 		"RUNAS_TARGET_USER=" + initializer.TargetUser,
