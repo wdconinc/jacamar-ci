@@ -19,7 +19,12 @@ func Test_runasEnv(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
+	ll := logrus.New()
+	ll.Out = io.Discard
+	sysLog := logrus.NewEntry(ll)
+
 	job := mock_jobtoken.NewMockEstablishedContext(ctrl)
+	job.EXPECT().UserIdentities().Return([]map[string]string{}).AnyTimes()
 	job.EXPECT().Environment().Return([]string{
 		"JWT_ISS=gitlab.example.com",
 		"JWT_JOB_ID=jobID",
@@ -30,7 +35,7 @@ func Test_runasEnv(t *testing.T) {
 			targetUser: "targetUser",
 		}.create(job, "currentUser")
 
-		got := runasEnv(i)
+		got := runasEnv(i, sysLog)
 		assert.Contains(t, got, "RUNAS_TARGET_USER=targetUser")
 		assert.Contains(t, got, "RUNAS_CURRENT_USER=currentUser")
 		assert.Contains(t, got, "JWT_ISS=gitlab.example.com")
@@ -43,6 +48,8 @@ func Test_runasScript_Execute(t *testing.T) {
 	defer ctrl.Finish()
 
 	job := mock_jobtoken.NewMockEstablishedContext(ctrl)
+
+	job.EXPECT().UserIdentities().Return([]map[string]string{}).AnyTimes()
 	job.EXPECT().UserLogin().Return("login").AnyTimes()
 	job.EXPECT().Environment().Return([]string{
 		"JWT_ISS=gitlab.example.com",

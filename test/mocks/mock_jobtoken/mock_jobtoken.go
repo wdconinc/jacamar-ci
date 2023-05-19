@@ -131,6 +131,20 @@ func (mr *MockEstablishedContextMockRecorder) UserLogin() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UserLogin", reflect.TypeOf((*MockEstablishedContext)(nil).UserLogin))
 }
 
+// UserIdentities mocks base method
+func (m *MockEstablishedContext) UserIdentities() []map[string]string {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UserIdentities")
+	ret0, _ := ret[0].([]map[string]string)
+	return ret0
+}
+
+// UserIdentities indicates an expected call of UserIdentities
+func (mr *MockEstablishedContextMockRecorder) UserIdentities() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UserIdentities", reflect.TypeOf((*MockEstablishedContext)(nil).UserIdentities))
+}
+
 // MockValidator is a mock of Validator interface
 type MockValidator struct {
 	ctrl     *gomock.Controller
