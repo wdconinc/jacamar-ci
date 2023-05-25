@@ -20,7 +20,6 @@ include:
 
 variables:
   GO_VERSION: "1.19.8"
-  GOLANGCI_VERSION: "1.45.2"
   GOSEC_VERSION: "2.11.0"
   CONTAINER_RUNTIME: "docker"
   FF_ENABLE_JOB_CLEANUP: 1
@@ -74,7 +73,7 @@ workflow:
 .lint-stage:
   stage: lint
   extends:
-    - .go-tester
+    - .debian-go
   timeout: 5m
 
 .build-stage:
@@ -105,7 +104,7 @@ workflow:
 .test-stage:
   stage: test
   extends:
-    - .go-tester
+    - .debian-go
   timeout: 5m
   needs: []
   id_tokens:

@@ -3,9 +3,6 @@ GO_ARCH ?= amd64
 GO_SHA ?= e1a0bf0ab18c8218805a1003fd702a41e2e807710b770e787e5979d1cf947aba
 GO_URL ?= https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 
-GOLANGCI_VERSION ?= 1.50.1
-GOSEC_VERSION ?= 2.14.0
-
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
 SLURM_VERSION ?= 21.08.6
 PBS_VERSION ?= 20.0.1
@@ -16,7 +13,7 @@ export BUILD_IMG=${CI_REGISTRY}/centos7-builder:${GO_VERSION}
 export PAVILION_IMG=${CI_REGISTRY}/pav-tester:${GO_VERSION}
 export SLURM_IMG=${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
 export PBS_IMG=${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
-export GO_IMG=${CI_REGISTRY}/go-tester:${GO_VERSION}
+export GO_IMG=docker.io/golang:${GO_VERSION}
 export SUSE_IMG=${CI_REGISTRY}/opensuse-builder:${GO_VERSION}
 export FLUX_IMG=${CI_REGISTRY}/flux-tester:${FLUX_VERSION}
 
@@ -29,7 +26,6 @@ build-go-images:
 	$(MAKE) build-centos7-builder
 	$(MAKE) build-fedora-builder
 	$(MAKE) build-opensuse-builder
-	$(MAKE) build-go-tester
 	$(MAKE) build-pav-tester
 	$(MAKE) build-slurm-tester
 	$(MAKE) build-flux-tester
@@ -39,7 +35,6 @@ push-go-images:
 	$(MAKE) push-centos7-builder
 	$(MAKE) push-fedora-builder
 	$(MAKE) push-opensuse-builder
-	$(MAKE) push-go-tester
 	$(MAKE) push-pav-tester
 	$(MAKE) push-slurm-tester
 	$(MAKE) push-flux-tester
@@ -49,7 +44,6 @@ latest-go-images:
 	$(MAKE) latest-centos7-builder
 	$(MAKE) latest-fedora-builder
 	$(MAKE) latest-opensuse-builder
-	$(MAKE) latest-go-tester
 	$(MAKE) latest-pav-tester
 	$(MAKE) latest-slurm-tester
 	$(MAKE) latest-flux-tester
@@ -116,37 +110,6 @@ run-fedora-builder:
 		-e "CI_PROJECT_DIR=${ci_dir}" \
 		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/fedora-builder:${GO_VERSION} /bin/bash
-
-
-#
-# build/containers/go-tester
-.PHONY: build-go-tester
-build-go-tester:
-	${CONTAINER_RUNTIME} build \
-		--build-arg GO_TAG=${GO_VERSION} \
-		--build-arg GOSEC_VERSION=${GOSEC_VERSION} \
-		--build-arg GOLANGCI_VERSION=${GOLANGCI_VERSION} \
-		-t ${CI_REGISTRY}/go-tester:${GO_VERSION} \
-		build/containers/go-tester
-
-.PHONY: push-go-tester
-push-go-tester:
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/go-tester:${GO_VERSION}
-
-.PHONY: latest-go-tester
-latest-go-tester:
-	${CONTAINER_RUNTIME} tag \
-		${CI_REGISTRY}/go-tester:${GO_VERSION} \
-		${CI_REGISTRY}/go-tester:latest
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/go-tester:latest
-
-.PHONY: run-go-tester
-run-go-tester:
-	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:${ci_dir} \
-		-e "CI_PROJECT_DIR=${ci_dir}" \
-		-w ${ci_dir}  \
-		-it ${CI_REGISTRY}/go-tester:${GO_VERSION} /bin/bash
 
 
 #
