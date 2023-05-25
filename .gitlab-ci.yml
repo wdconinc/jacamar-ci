@@ -43,7 +43,7 @@ stages:
 .lint-stage:
   stage: lint
   extends:
-    - .go-tester
+    - .debian-go
   rules:
     - <<: *if-mr-event
   dependencies: []
@@ -51,7 +51,7 @@ stages:
 .test-stage:
   stage: test
   extends:
-    - .go-tester
+    - .debian-go
   rules:
     - <<: *if-main-branch
     - <<: *if-default-branch
