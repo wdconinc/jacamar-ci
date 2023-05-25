@@ -24,7 +24,6 @@ ci_dir=/builds/ecp-ci/jacamar-ci
 .PHONY: build-go-images
 build-go-images:
 	$(MAKE) build-centos7-builder
-	$(MAKE) build-fedora-builder
 	$(MAKE) build-opensuse-builder
 	$(MAKE) build-pav-tester
 	$(MAKE) build-slurm-tester
@@ -33,7 +32,6 @@ build-go-images:
 .PHONY: push-go-images
 push-go-images:
 	$(MAKE) push-centos7-builder
-	$(MAKE) push-fedora-builder
 	$(MAKE) push-opensuse-builder
 	$(MAKE) push-pav-tester
 	$(MAKE) push-slurm-tester
@@ -42,7 +40,6 @@ push-go-images:
 .PHONY: latest-go-images
 latest-go-images:
 	$(MAKE) latest-centos7-builder
-	$(MAKE) latest-fedora-builder
 	$(MAKE) latest-opensuse-builder
 	$(MAKE) latest-pav-tester
 	$(MAKE) latest-slurm-tester
@@ -78,38 +75,6 @@ run-centos7-builder:
 		-e "CI_PROJECT_DIR=${ci_dir}" \
 		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/centos7-builder:${GO_VERSION} /bin/bash
-
-
-#
-# build/containers/fedora-builder
-.PHONY: build-fedora-builder
-build-fedora-builder:
-	${CONTAINER_RUNTIME} build \
-		--build-arg GO_VERSION=${GO_VERSION} \
-		--build-arg GO_ARCH=${GO_ARCH} \
-		--build-arg GO_SHA=${GO_SHA} \
-		--build-arg GO_URL=${GO_URL} \
-		-t ${CI_REGISTRY}/fedora-builder:${GO_VERSION} \
-		build/containers/fedora-builder
-
-.PHONY: push-fedora-builder
-push-fedora-builder:
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/fedora-builder:${GO_VERSION}
-
-.PHONY: latest-fedora-builder
-latest-fedora-builder:
-	${CONTAINER_RUNTIME} tag \
-		${CI_REGISTRY}/fedora-builder:${GO_VERSION} \
-		${CI_REGISTRY}/fedora-builder:latest
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/fedora-builder:latest
-
-.PHONY: run-fedora-builder
-run-fedora-builder:
-	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:${ci_dir} \
-		-e "CI_PROJECT_DIR=${ci_dir}" \
-		-w ${ci_dir}  \
-		-it ${CI_REGISTRY}/fedora-builder:${GO_VERSION} /bin/bash
 
 
 #
