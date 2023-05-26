@@ -37,19 +37,6 @@ RUN python --version \
     && chmod -R 755 /root \
     && chmod 777 /root/.pyenv
 
-ARG GO_VERSION
-ARG GO_ARCH
-ARG GO_SHA
-ARG GO_URL
-ENV GOPATH /go
-
-RUN mkdir -p "$GOPATH/"{src,bin} \
-    && chmod -R 777 "$GOPATH" \
-    && wget -q -O go.tgz "${GO_URL}" \
-	&& echo "${GO_SHA} *go.tgz" | sha256sum -c - \
-	&& tar -C /usr/local -xzf go.tgz \
-	&& rm go.tgz
-
 VOLUME ["/var/lib/mysql", "/var/lib/slurmd", "/var/spool/slurm", "/var/log/slurm"]
 
 ENTRYPOINT ["/tini", "--", "/usr/local/bin/docker-entrypoint.sh"]

@@ -4,7 +4,7 @@ all: #B Build and install all applications locally.
 	$(MAKE) install
 
 .PHONY: build
-build: #B  Build all applications locally in project builds directory.
+build: #B Build all applications locally in project builds directory.
 	$(MAKE) build-dir
 	$(MAKE) build-jacamar
 	$(MAKE) build-auth
@@ -41,3 +41,10 @@ install: #B Install all applications locally at PREFIX.
 bom: #B General software bill of materials using CycloneDX format.
 	mkdir -p bom/
 	cyclonedx-gomod mod -json -output "bom/jacamar-ci_${VERSION}_${GOOS}_${GOARCH}.bom.json" .
+
+.PHONY: pav-tools
+pav-tools: #B Build tools required for testing via Pavilion2.
+	CGO_ENABLED=0 ${GOCMD} build \
+		-trimpath \
+		-o ${BUILDDIR}config2base64 \
+		tools/config2base64/config2base64.go

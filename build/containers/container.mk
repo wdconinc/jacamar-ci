@@ -1,6 +1,6 @@
-GO_VERSION ?= 1.19.8
+GO_VERSION ?= 1.20.4
 GO_ARCH ?= amd64
-GO_SHA ?= e1a0bf0ab18c8218805a1003fd702a41e2e807710b770e787e5979d1cf947aba
+GO_SHA ?= 698ef3243972a51ddb4028e4a1ac63dc6d60821bf18e59a807e051fee0a385bd
 GO_URL ?= https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
@@ -26,24 +26,18 @@ build-go-images:
 	$(MAKE) build-centos7-builder
 	$(MAKE) build-opensuse-builder
 	$(MAKE) build-pav-tester
-	$(MAKE) build-slurm-tester
-	$(MAKE) build-flux-tester
 
 .PHONY: push-go-images
 push-go-images:
 	$(MAKE) push-centos7-builder
 	$(MAKE) push-opensuse-builder
 	$(MAKE) push-pav-tester
-	$(MAKE) push-slurm-tester
-	$(MAKE) push-flux-tester
 
 .PHONY: latest-go-images
 latest-go-images:
 	$(MAKE) latest-centos7-builder
 	$(MAKE) latest-opensuse-builder
 	$(MAKE) latest-pav-tester
-	$(MAKE) latest-slurm-tester
-	$(MAKE) latest-flux-tester
 
 #
 # build/containers/centos7-builder
@@ -116,10 +110,6 @@ build-pbs-tester:
 	${CONTAINER_RUNTIME} build \
 		--build-arg PBS_VER=${PBS_VERSION} \
 		--build-arg PAV_TAG=${PAV_TAG} \
-		--build-arg GO_VERSION=${GO_VERSION} \
-		--build-arg GO_ARCH=${GO_ARCH} \
-		--build-arg GO_SHA=${GO_SHA} \
-		--build-arg GO_URL=${GO_URL} \
 		-t ${PBS_IMG} \
 		build/containers/pbs-tester
 
@@ -182,10 +172,6 @@ run-pav-tester:
 build-slurm-tester:
 	${CONTAINER_RUNTIME} build \
 		--build-arg PAV_TAG=${PAV_TAG} \
-		--build-arg GO_VERSION=${GO_VERSION} \
-		--build-arg GO_ARCH=${GO_ARCH} \
-		--build-arg GO_SHA=${GO_SHA} \
-		--build-arg GO_URL=${GO_URL} \
 		--build-arg SLURM_VERSION=${SLURM_VERSION} \
 		-t ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION} \
 		build/containers/slurm-tester
@@ -216,10 +202,6 @@ run-slurm-tester:
 build-flux-tester:
 	${CONTAINER_RUNTIME} build \
 		--build-arg PAV_TAG=${PAV_TAG} \
-		--build-arg GO_VERSION=${GO_VERSION} \
-		--build-arg GO_ARCH=${GO_ARCH} \
-		--build-arg GO_SHA=${GO_SHA} \
-		--build-arg GO_URL=${GO_URL} \
 		--build-arg FLUX_VERSION=${FLUX_VERSION} \
 		-t ${CI_REGISTRY}/flux-tester:${FLUX_VERSION} \
 		build/containers/flux-tester
