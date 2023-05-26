@@ -20,8 +20,8 @@ build() {
     --rm \
     -v "${root_dir}:${ci_dir}:z" \
     -w ${ci_dir} \
-    -t ${BUILD_IMG} \
-    bash -c "make build"
+    -t "${BUILD_IMG}" \
+    bash -c "make build && make pav-tools"
 
   # Enforce permissions, issues can be caused by vbox mounts.
   chmod -R 755 binaries/
@@ -40,7 +40,7 @@ auth() {
     -v "${root_dir}/binaries:/usr/local/sbin" \
     -e "CI_PROJECT_DIR=${ci_dir}" \
     -e "PAV_TARGET=test-auth" \
-    -t  ${PAVILION_IMG} \
+    -t "${PAVILION_IMG}" \
     bash -c "bash ${tmp_dir}/test/pavilion/run/general.bash"
 }
 
@@ -54,7 +54,7 @@ jacamar() {
     -e "CI_PROJECT_DIR=${ci_dir}" \
     -e "PAV_TARGET=test-jacamar" \
     -u "user" \
-    -t ${PAVILION_IMG} \
+    -t "${PAVILION_IMG}" \
     bash -c "bash ${tmp_dir}/test/pavilion/run/general.bash"
 }
 
@@ -67,7 +67,7 @@ log() {
     -v "${root_dir}/binaries:/usr/local/sbin" \
     -e "CI_PROJECT_DIR=${ci_dir}" \
     -e "PAV_TARGET=test-log" \
-    -t  ${PAVILION_IMG} \
+    -t "${PAVILION_IMG}" \
     bash -c "bash ${tmp_dir}/test/pavilion/run/general.bash"
 }
 
@@ -80,7 +80,7 @@ su_test() {
     -v "${root_dir}/binaries:/usr/local/sbin" \
     -e "CI_PROJECT_DIR=${ci_dir}" \
     -e "PAV_TARGET=test-su" \
-    -t ${PAVILION_IMG} \
+    -t "${PAVILION_IMG}" \
     bash -c "${tmp_dir}/test/pavilion/run/general.bash"
 }
 
@@ -90,9 +90,10 @@ seccomp() {
   ${CONTAINER_RUNTIME} run \
     --rm \
     -v "${root_dir}:${tmp_dir}:z" \
+    -v "${root_dir}/binaries:/opt/jacamar/bin" \
     -e "CI_PROJECT_DIR=${ci_dir}" \
     -e "PAV_TARGET=test-seccomp" \
-    -t  ${PAVILION_IMG} \
+    -t "${PAVILION_IMG}" \
     bash -c "${tmp_dir}/test/pavilion/run/general.bash"
 }
 
@@ -105,7 +106,7 @@ sudo_test() {
     -v "${root_dir}/binaries:/usr/local/sbin" \
     -e "CI_PROJECT_DIR=${ci_dir}" \
     -e "PAV_TARGET=test-sudo" \
-    -t ${PAVILION_IMG} \
+    -t "${PAVILION_IMG}" \
     bash -c "${tmp_dir}/test/pavilion/run/sudo.bash"
 }
 
@@ -118,7 +119,7 @@ capabilities() {
     -v "${root_dir}/binaries:/usr/local/sbin" \
     -e "CI_PROJECT_DIR=${ci_dir}" \
     -e "PAV_TARGET=test-capabilities" \
-    -t ${PAVILION_IMG} \
+    -t "${PAVILION_IMG}" \
     bash -c "${tmp_dir}/test/pavilion/run/capabilities.bash"
 }
 
@@ -132,7 +133,7 @@ strace() {
     -v "${root_dir}/binaries:/usr/local/sbin" \
     -e "CI_PROJECT_DIR=${ci_dir}" \
     -e "PAV_TARGET=test-strace" \
-    -t  ${PAVILION_IMG} \
+    -t "${PAVILION_IMG}" \
     bash -c "bash ${tmp_dir}/test/pavilion/run/general.bash"
 
     pushd "${root_dir}" > /dev/null

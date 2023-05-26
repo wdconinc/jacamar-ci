@@ -19,8 +19,7 @@ include:
   - local: '/.gitlab/ci/pav.gitlab-ci.yml'
 
 variables:
-  GO_VERSION: "1.19.8"
-  GOSEC_VERSION: "2.11.0"
+  GO_VERSION: "1.20.4"
   CONTAINER_RUNTIME: "docker"
   FF_ENABLE_JOB_CLEANUP: 1
 
@@ -79,6 +78,8 @@ workflow:
 .build-stage:
   stage: build
   needs: []
+  after_script:
+    - make pav-tools
 
 .package-stage:
   stage: package
@@ -105,7 +106,7 @@ workflow:
   stage: test
   extends:
     - .debian-go
-  timeout: 5m
+  timeout: 10m
   needs: []
   id_tokens:
     TEST_ID_JWT:

@@ -51,4 +51,9 @@ relocate() {
 
   cp -R "${PAV_CI_DIR}/test/pavilion/working_dir" \
     "${PAV_TMP_DIR}/test/pavilion" > /dev/null
+
+  if [ -z "$(ls -A ${PAV_TMP_DIR}/test/pavilion/working_dir/test_runs)" ]; then
+    echo "No test results found"
+    exit 1
+  fi
 }
