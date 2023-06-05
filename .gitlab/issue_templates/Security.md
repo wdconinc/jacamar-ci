@@ -2,17 +2,25 @@
 
 <!-- Brief summary of issue. -->
 
+## Software Versions
+
+```shell
+$ /opt/jacamar/bin/jacamar --version
+  ...
+  
+$ gitlab-runner --version
+  ...
+```
+
+GitLab Server: <!-- https://your-gitlab-url/help -->
+
 ### Scope of Issue
 
-<!-- Scope of affected facilities/users and priority presented. -->
+<!-- Scope of affected deployment/users and priority presented. -->
 
 ## Steps to reproduce
 
 <!-- Steps that can be taken to reproduce the issue. -->
-
-## Expected behavior
-
-<!-- Description of what is expected. -->
 
 ## Possible fix
 
