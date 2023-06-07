@@ -18,8 +18,10 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
@@ -330,6 +332,18 @@ func Test_mngExec(t *testing.T) {
 	ll := logrus.New()
 	ll.Out = io.Discard
 
+	authM := mock_authuser.NewMockAuthorized(ctrl)
+	authM.EXPECT().CIUser().Return(
+		authuser.UserContext{
+			Username:  "username",
+			BuildsDir: t.TempDir() + "/builds",
+			CacheDir:  t.TempDir() + "/cache",
+		},
+	).AnyTimes()
+	authM.EXPECT().BuildState().Return(
+		envparser.StatefulEnv{},
+	).AnyTimes()
+
 	t.Run("unsupported concrete arguments", func(t *testing.T) {
 		prep := preparations.Factory{
 			Args: arguments.ConcreteArgs{},
@@ -344,5 +358,38 @@ func Test_mngExec(t *testing.T) {
 		}
 
 		mngExec(nil, prep)
+	})
+
+	t.Run("running in dev_mode", func(t *testing.T) {
+		prep := preparations.Factory{
+			Args: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{
+					Configuration: "file",
+				},
+			},
+			AbsExec: &abstracts.Executor{
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Stderr(gomock.Any(), gomock.Any())
+					return m
+				}(),
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(
+						configure.Auth{
+							Downscope: "none",
+							DevMode:   true,
+						},
+					).AnyTimes()
+					m.EXPECT().General().Return(
+						configure.General{},
+					)
+					return m
+				}(),
+			},
+			SysLog: logrus.NewEntry(ll),
+		}
+
+		mngExec(authM, prep)
 	})
 }

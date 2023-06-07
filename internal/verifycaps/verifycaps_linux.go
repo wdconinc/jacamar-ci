@@ -71,7 +71,7 @@ func IsTerminal() bool {
 func IsNoNewPrivs(syslog *logrus.Entry) {
 	v, err := getNoNewPrivs()
 	if err != nil {
-		syslog.Debug("Error encountered checking no_new_privs: ", err.Error())
+		syslog.Warning("Error encountered checking no_new_privs: ", err.Error())
 	} else if v == 1 {
 		// A return of 1 indicates no_new_privs has been set.
 		// https://man7.org/linux/man-pages/man2/prctl.2.html
