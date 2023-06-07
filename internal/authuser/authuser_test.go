@@ -157,7 +157,6 @@ func TestEstablishValidators(t *testing.T) {
 		},
 	}
 
-	tlsFile := os.Getenv("CI_SERVER_TLS_CA_FILE")
 	server := os.Getenv("CI_SERVER_URL")
 	jobID := os.Getenv("CI_JOB_ID")
 	userLogin := os.Getenv("GITLAB_USER_LOGIN")
@@ -169,7 +168,6 @@ func TestEstablishValidators(t *testing.T) {
 				stage: "config_exec",
 				opt: configure.Options{
 					General: configure.General{
-						TLSCAFile:      tlsFile,
 						JWTEnvVariable: "CI_JOB_WT",
 					},
 				},
@@ -207,7 +205,6 @@ func TestEstablishValidators(t *testing.T) {
 				stage: "config_exec",
 				opt: configure.Options{
 					General: configure.General{
-						TLSCAFile:      tlsFile,
 						JWTEnvVariable: "TEST_ID_JWT",
 					},
 					Auth: configure.Auth{},
