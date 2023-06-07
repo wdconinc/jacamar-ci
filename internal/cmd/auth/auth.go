@@ -197,7 +197,7 @@ func runExec(ae *abstracts.Executor, syslog *logrus.Entry, c arguments.ConcreteA
 
 	if err = ae.Runner.PipeOutput(""); err != nil {
 		errMsg := fmt.Sprintf("Error executing run_exec: %s", err.Error())
-		syslog.Debug(errMsg)
+		syslog.Error(errMsg)
 		preparations.StdError(c, errMsg, ae.Msg, buildExit)
 		buildExit()
 	}
@@ -208,7 +208,7 @@ func cleanupExec(ae *abstracts.Executor, syslog *logrus.Entry, c arguments.Concr
 
 	if err := ae.Runner.PipeOutput(""); err != nil {
 		errMsg := fmt.Sprintf("Error executing cleanup_exec: %s", err.Error())
-		syslog.Debug(errMsg)
+		syslog.Warning(errMsg)
 		preparations.StdError(c, errMsg, ae.Msg, buildExit)
 		sysExit()
 	}
