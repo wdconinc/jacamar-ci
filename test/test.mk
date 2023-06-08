@@ -14,7 +14,7 @@ test-container: #T Run entire Go test suite using defined container runtime.
 .PHONY: test-quality
 test-quality: #T Go static linting (requires: https://github.com/golangci/golangci-lint).
 	golangci-lint --version
-	golangci-lint run
+	golangci-lint run --timeout="2m0s"
 
 .PHONY: test-security
 test-security: #T Go security check (requires: https://github.com/securego/gosec).
