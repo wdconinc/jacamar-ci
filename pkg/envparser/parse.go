@@ -202,25 +202,25 @@ func Fetcher(
 	env := envMap()
 
 	if err = KeyVarMapping(&je.RequiredEnv, env); err != nil {
-		return
+		return je, err
 	}
 	(&je.RequiredEnv).override(c, opt)
 
 	// Validate known values before continuing to manage response flow. This
 	// may duplicate some efforts of integrating the response file.
 	if err = vv.Struct(&je.RequiredEnv); err != nil {
-		return
+		return je, err
 	}
 
 	resp, err := responseFlow(je.RequiredEnv, c, opt)
 	if err != nil {
-		return
+		return je, err
 	}
 	je.JobResponse = resp
 
 	if stateReq {
 		if err = KeyVarMapping(&je.StatefulEnv, env); err != nil {
-			return
+			return je, err
 		}
 	}
 

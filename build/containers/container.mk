@@ -1,6 +1,6 @@
-GO_VERSION ?= 1.20.4
+GO_VERSION ?= 1.20.5
 GO_ARCH ?= amd64
-GO_SHA ?= 698ef3243972a51ddb4028e4a1ac63dc6d60821bf18e59a807e051fee0a385bd
+GO_SHA ?= d7ec48cde0d3d2be2c69203bc3e0a44de8660b9c09a6e85c4732a3f7dc442612
 GO_URL ?= https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
