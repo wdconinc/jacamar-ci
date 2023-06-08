@@ -91,7 +91,7 @@ func establishAbstract(
 		// Jacamar system logger likely not available at this point, we will need to
 		// rely on runner's built in logging.
 		err = errorhandling.NewJobCtxError(err)
-		return
+		return auth, prep, err
 	}
 	ae.Msg = msg
 
@@ -103,14 +103,14 @@ func establishAbstract(
 	if err != nil {
 		// Logging managed by authuser package.
 		err = errorhandling.NewAuthError(err)
-		return
+		return auth, prep, err
 	}
 
 	cmdr, err := prep.NewCommander(ctx, auth)
 	if err != nil {
 		syslog.Error("unable to build runner/commander interface: ", err.Error())
 		err = errorhandling.NewRunMechanismError(err)
-		return
+		return auth, prep, err
 	}
 	ae.Runner = basic.NewMechanism(cmdr)
 
