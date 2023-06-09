@@ -86,7 +86,7 @@ func (c Config) PrepareNotification(scriptDir string) string {
 
 	// Note regarding any action that may cause close down during cleanup_exec. We will
 	// not be able to provide these details during the cleanup stage.
-	if c.opt.General.MaxBuildDir > 0 || c.opt.General.StaticMinDays > 0 {
+	if c.opt.General.MaxBuildDir > 2 || c.opt.General.StaticCleanupLimit > 2 {
 		sb.WriteString(ansiBlue + "Performance Notification" + ansiReset)
 		sb.WriteString(": Additional directory cleanup required due to configuration.\n")
 		sb.WriteString("Any additional cleanup may extend the job's duration, please note this will not")
