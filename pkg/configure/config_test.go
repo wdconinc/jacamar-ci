@@ -122,11 +122,12 @@ func TestConfig_PrepareNotification(t *testing.T) {
 		"all cases for config encountered": {
 			opt: Options{
 				General: General{
-					Executor:        "slurm",
-					CustomBuildDir:  true,
-					RetainLogs:      true,
-					StaticMinDays:   7,
-					StaticBuildsDir: true,
+					Executor:           "slurm",
+					CustomBuildDir:     true,
+					RetainLogs:         true,
+					StaticMinDays:      7,
+					StaticBuildsDir:    true,
+					StaticCleanupLimit: 4,
 				},
 				Auth: Auth{
 					RunAs: RunAs{
