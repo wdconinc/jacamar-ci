@@ -1,6 +1,6 @@
 module gitlab.com/ecp-ci/jacamar-ci
 
-go 1.19
+go 1.20
 
 require (
 	github.com/BurntSushi/toml v1.2.1
@@ -9,7 +9,7 @@ require (
 	github.com/seccomp/libseccomp-golang v0.10.0
 	github.com/sirupsen/logrus v1.8.1
 	github.com/stretchr/testify v1.8.1
-	gitlab.com/ecp-ci/gljobctx-go v0.4.0
+	gitlab.com/ecp-ci/gljobctx-go v0.5.0
 	golang.org/x/sys v0.4.0
 	kernel.org/pub/linux/libs/security/libcap/cap v1.2.66
 )

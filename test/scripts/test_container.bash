@@ -8,6 +8,7 @@ echo "Running Jacamar unit tests..."
 
 [ -z "${ROOT_DIR}" ] && ROOT_DIR=$(pwd)
 ci_dir="/builds/ecp-ci/jacamar-ci"
+def_packages="apt-get update && apt-get install -y glibc-source libseccomp-dev"
 
 if [ -n "${2}" ] ; then
   echo "Target package ${2}..."
@@ -23,4 +24,4 @@ ${CONTAINER_RUNTIME} run \
   -e "CGO_ENABLED=0" \
   -w "${ci_dir}" \
   -t  "${GO_IMG}" \
-  bash -c "${TEST_CMD}"
+  bash -c "${def_packages} && ${TEST_CMD}"

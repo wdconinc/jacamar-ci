@@ -6,6 +6,7 @@ import pwd
 import subprocess
 import sys
 
+from distutils.spawn import find_executable
 from pavilion import commands
 from pavilion import expression_functions
 
@@ -38,11 +39,13 @@ class ConfigToBase64(expression_functions.CoreFunctionPlugin):
             name="config_base64",
             arg_specs=(str,))
 
-        self.go_file = os.path.expandvars("$CI_PROJECT_DIR/tools/config2base64/config2base64.go")
+
+        self.app='config2base64'
+        if find_executable(self.app) is None:
+            self.app='/opt/jacamar/bin/config2base64'
 
     def config_base64(self, config_file):
-        name = subprocess.check_output([
-            'go', 'run', self.go_file, os.path.expandvars(config_file)])
+        name = subprocess.check_output([self.app, os.path.expandvars(config_file)])
         return name.strip().decode('UTF-8')
 
 
@@ -56,11 +59,12 @@ class Base64ToConfig(expression_functions.CoreFunctionPlugin):
             name="base64_config",
             arg_specs=(str,))
 
-        self.go_file = os.path.expandvars("$CI_PROJECT_DIR/tools/config2base64/config2base64.go")
+        self.app=os.expandvars='config2base64'
+        if find_executable(self.app) is None:
+            self.app='/opt/jacamar/bin/config2base64'
 
     def base64_config(self, encoded_cfg):
-        name = subprocess.check_output([
-            'go', 'run', self.go_file, os.path.expandvars(encoded_cfg)])
+        name = subprocess.check_output([self.app, os.path.expandvars(config_file)])
         return name.strip().decode('UTF-8')
 
 ###################

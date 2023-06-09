@@ -19,9 +19,7 @@ include:
   - local: '/.gitlab/ci/pav.gitlab-ci.yml'
 
 variables:
-  GO_VERSION: "1.19.8"
-  GOLANGCI_VERSION: "1.45.2"
-  GOSEC_VERSION: "2.11.0"
+  GO_VERSION: "1.20.5"
   CONTAINER_RUNTIME: "docker"
   FF_ENABLE_JOB_CLEANUP: 1
 
@@ -74,12 +72,14 @@ workflow:
 .lint-stage:
   stage: lint
   extends:
-    - .go-tester
+    - .debian-go
   timeout: 5m
 
 .build-stage:
   stage: build
   needs: []
+  after_script:
+    - make pav-tools
 
 .package-stage:
   stage: package
@@ -105,8 +105,8 @@ workflow:
 .test-stage:
   stage: test
   extends:
-    - .go-tester
-  timeout: 5m
+    - .debian-go
+  timeout: 10m
   needs: []
   id_tokens:
     TEST_ID_JWT:
@@ -154,17 +154,15 @@ runner-interactions:
     - .dind
   needs:
     - binaries-x86_64
-  before_script:
+  script:
     - apk add --no-cache py3-pip bash make curl curl-dev
     - pip install --upgrade python-gitlab
-  script:
     - make runner-env-startup
     - python3 ${CI_PROJECT_DIR}/test/scripts/nightly-test.py
-  artifacts:
-    paths:
-      - srv/runner.log
-    when: always
+  after_script:
+    - docker logs runner
   retry: 1
+  allow_failure: true
 
 ###################
 # Additional Jobs #

@@ -1,3 +1,22 @@
+## v0.16.0 (June 9, 2023)
+
+### Admin Changes
+
+* Pass user identities to RunAs validation script - `@joe-snyder`
+  [!433](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/433)
+* Correct `log_level` configuration
+  [!435](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/435)
+
+### Bug & Development Fixes
+
+* Update keys and scripting for optional nightly runner testing
+  [!436](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/436)
+* Upgraded to Go version *1.20.5*
+  [!440](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/440),
+  [!444](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/444)
+* Remove support for fedora-builder image
+  [!439](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/439)
+
 ## v0.15.0 (April 6, 2023)
 
 ### Admin Changes

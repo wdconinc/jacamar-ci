@@ -21,6 +21,8 @@ type EstablishedContext interface {
 	DebugMsg() string
 	// UserLogin returns the user login (username) as defined by the server.
 	UserLogin() string
+	// UserIdentities returns the list of user identities as defined by the server.
+	UserIdentities() []map[string]string
 }
 
 type Validator interface {

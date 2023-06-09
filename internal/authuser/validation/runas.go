@@ -51,7 +51,7 @@ func (rs runAsScript) Execute(
 		return over, err
 	}
 
-	ok, output := rs.runAsCfg.invokeRunAsScript(rs.file, initializer)
+	ok, output := rs.runAsCfg.invokeRunAsScript(rs.file, initializer, sysLog)
 	err = parseScriptStdout(output, &over)
 
 	if !ok {
@@ -115,7 +115,6 @@ func (rc runAsCfg) create(job jobtoken.EstablishedContext, username string) RunA
 		CurrentUser: username,
 		Job:         job,
 	}
-
 	return ra
 }
 
@@ -133,8 +132,12 @@ func getRunAsUser(key string) (username string, err error) {
 	return
 }
 
-func runasEnv(initializer RunAsInit) []string {
+func runasEnv(initializer RunAsInit, sysLog *logrus.Entry) []string {
 	env := initializer.Job.Environment()
+	identities := initializer.Job.UserIdentities()
+	if len(identities) > 0 {
+		sysLog.Info(fmt.Sprintf("RunAs Identities found in Job: %s", identities))
+	}
 
 	env = append(env, []string{
 		"RUNAS_TARGET_USER=" + initializer.TargetUser,
@@ -147,7 +150,7 @@ func runasEnv(initializer RunAsInit) []string {
 // invokeRunAsScript executes the provided script passing it the verifier and username
 // as arguments ($ script verifier username), returning if true (exit status = 0)
 // and  false (!=0) along with any stdout.
-func (rc runAsCfg) invokeRunAsScript(script string, initializer RunAsInit) (bool, []byte) {
+func (rc runAsCfg) invokeRunAsScript(script string, initializer RunAsInit, sysLog *logrus.Entry) (bool, []byte) {
 	var cmd *exec.Cmd
 	/* #nosec */
 	// launching subprocess with variables required
@@ -158,7 +161,7 @@ func (rc runAsCfg) invokeRunAsScript(script string, initializer RunAsInit) (bool
 	}
 
 	tarEnv := rc.env
-	tarEnv = append(tarEnv, runasEnv(initializer)...)
+	tarEnv = append(tarEnv, runasEnv(initializer, sysLog)...)
 	for _, val := range os.Environ() {
 		// We want to avoid passing potential tokens to more process than necessary.
 		if !envparser.SupportedPrefix(val) {

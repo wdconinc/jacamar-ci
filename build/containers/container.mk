@@ -1,10 +1,7 @@
-GO_VERSION ?= 1.19.8
+GO_VERSION ?= 1.20.5
 GO_ARCH ?= amd64
-GO_SHA ?= e1a0bf0ab18c8218805a1003fd702a41e2e807710b770e787e5979d1cf947aba
+GO_SHA ?= d7ec48cde0d3d2be2c69203bc3e0a44de8660b9c09a6e85c4732a3f7dc442612
 GO_URL ?= https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
-
-GOLANGCI_VERSION ?= 1.50.1
-GOSEC_VERSION ?= 2.14.0
 
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
 SLURM_VERSION ?= 21.08.6
@@ -16,7 +13,7 @@ export BUILD_IMG=${CI_REGISTRY}/centos7-builder:${GO_VERSION}
 export PAVILION_IMG=${CI_REGISTRY}/pav-tester:${GO_VERSION}
 export SLURM_IMG=${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
 export PBS_IMG=${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
-export GO_IMG=${CI_REGISTRY}/go-tester:${GO_VERSION}
+export GO_IMG=docker.io/golang:${GO_VERSION}
 export SUSE_IMG=${CI_REGISTRY}/opensuse-builder:${GO_VERSION}
 export FLUX_IMG=${CI_REGISTRY}/flux-tester:${FLUX_VERSION}
 
@@ -27,32 +24,20 @@ ci_dir=/builds/ecp-ci/jacamar-ci
 .PHONY: build-go-images
 build-go-images:
 	$(MAKE) build-centos7-builder
-	$(MAKE) build-fedora-builder
 	$(MAKE) build-opensuse-builder
-	$(MAKE) build-go-tester
 	$(MAKE) build-pav-tester
-	$(MAKE) build-slurm-tester
-	$(MAKE) build-flux-tester
 
 .PHONY: push-go-images
 push-go-images:
 	$(MAKE) push-centos7-builder
-	$(MAKE) push-fedora-builder
 	$(MAKE) push-opensuse-builder
-	$(MAKE) push-go-tester
 	$(MAKE) push-pav-tester
-	$(MAKE) push-slurm-tester
-	$(MAKE) push-flux-tester
 
 .PHONY: latest-go-images
 latest-go-images:
 	$(MAKE) latest-centos7-builder
-	$(MAKE) latest-fedora-builder
 	$(MAKE) latest-opensuse-builder
-	$(MAKE) latest-go-tester
 	$(MAKE) latest-pav-tester
-	$(MAKE) latest-slurm-tester
-	$(MAKE) latest-flux-tester
 
 #
 # build/containers/centos7-builder
@@ -84,69 +69,6 @@ run-centos7-builder:
 		-e "CI_PROJECT_DIR=${ci_dir}" \
 		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/centos7-builder:${GO_VERSION} /bin/bash
-
-
-#
-# build/containers/fedora-builder
-.PHONY: build-fedora-builder
-build-fedora-builder:
-	${CONTAINER_RUNTIME} build \
-		--build-arg GO_VERSION=${GO_VERSION} \
-		--build-arg GO_ARCH=${GO_ARCH} \
-		--build-arg GO_SHA=${GO_SHA} \
-		--build-arg GO_URL=${GO_URL} \
-		-t ${CI_REGISTRY}/fedora-builder:${GO_VERSION} \
-		build/containers/fedora-builder
-
-.PHONY: push-fedora-builder
-push-fedora-builder:
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/fedora-builder:${GO_VERSION}
-
-.PHONY: latest-fedora-builder
-latest-fedora-builder:
-	${CONTAINER_RUNTIME} tag \
-		${CI_REGISTRY}/fedora-builder:${GO_VERSION} \
-		${CI_REGISTRY}/fedora-builder:latest
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/fedora-builder:latest
-
-.PHONY: run-fedora-builder
-run-fedora-builder:
-	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:${ci_dir} \
-		-e "CI_PROJECT_DIR=${ci_dir}" \
-		-w ${ci_dir}  \
-		-it ${CI_REGISTRY}/fedora-builder:${GO_VERSION} /bin/bash
-
-
-#
-# build/containers/go-tester
-.PHONY: build-go-tester
-build-go-tester:
-	${CONTAINER_RUNTIME} build \
-		--build-arg GO_TAG=${GO_VERSION} \
-		--build-arg GOSEC_VERSION=${GOSEC_VERSION} \
-		--build-arg GOLANGCI_VERSION=${GOLANGCI_VERSION} \
-		-t ${CI_REGISTRY}/go-tester:${GO_VERSION} \
-		build/containers/go-tester
-
-.PHONY: push-go-tester
-push-go-tester:
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/go-tester:${GO_VERSION}
-
-.PHONY: latest-go-tester
-latest-go-tester:
-	${CONTAINER_RUNTIME} tag \
-		${CI_REGISTRY}/go-tester:${GO_VERSION} \
-		${CI_REGISTRY}/go-tester:latest
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/go-tester:latest
-
-.PHONY: run-go-tester
-run-go-tester:
-	${CONTAINER_RUNTIME} run \
-		--rm -v ${ROOT_DIR}:${ci_dir} \
-		-e "CI_PROJECT_DIR=${ci_dir}" \
-		-w ${ci_dir}  \
-		-it ${CI_REGISTRY}/go-tester:${GO_VERSION} /bin/bash
 
 
 #
@@ -188,10 +110,6 @@ build-pbs-tester:
 	${CONTAINER_RUNTIME} build \
 		--build-arg PBS_VER=${PBS_VERSION} \
 		--build-arg PAV_TAG=${PAV_TAG} \
-		--build-arg GO_VERSION=${GO_VERSION} \
-		--build-arg GO_ARCH=${GO_ARCH} \
-		--build-arg GO_SHA=${GO_SHA} \
-		--build-arg GO_URL=${GO_URL} \
 		-t ${PBS_IMG} \
 		build/containers/pbs-tester
 
@@ -254,10 +172,6 @@ run-pav-tester:
 build-slurm-tester:
 	${CONTAINER_RUNTIME} build \
 		--build-arg PAV_TAG=${PAV_TAG} \
-		--build-arg GO_VERSION=${GO_VERSION} \
-		--build-arg GO_ARCH=${GO_ARCH} \
-		--build-arg GO_SHA=${GO_SHA} \
-		--build-arg GO_URL=${GO_URL} \
 		--build-arg SLURM_VERSION=${SLURM_VERSION} \
 		-t ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION} \
 		build/containers/slurm-tester
@@ -288,10 +202,6 @@ run-slurm-tester:
 build-flux-tester:
 	${CONTAINER_RUNTIME} build \
 		--build-arg PAV_TAG=${PAV_TAG} \
-		--build-arg GO_VERSION=${GO_VERSION} \
-		--build-arg GO_ARCH=${GO_ARCH} \
-		--build-arg GO_SHA=${GO_SHA} \
-		--build-arg GO_URL=${GO_URL} \
 		--build-arg FLUX_VERSION=${FLUX_VERSION} \
 		-t ${CI_REGISTRY}/flux-tester:${FLUX_VERSION} \
 		build/containers/flux-tester

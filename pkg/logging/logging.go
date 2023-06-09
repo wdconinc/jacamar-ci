@@ -170,7 +170,20 @@ func loggingHook(logOpts configure.Logging) (logrus.Hook, error) {
 }
 
 func loggingLevel(logOpts configure.Logging) logrus.Level {
-	level, err := logrus.ParseLevel(logOpts.Level)
+	cfgLevel := logOpts.CorrectedLevel
+	if cfgLevel == "" {
+		// Due to a documentation issue that has been present for an extensive
+		// period of time we should support both configuration to avoid
+		// additional breaking changes.
+		cfgLevel = logOpts.Level
+	}
+
+	if cfgLevel == "" {
+		// Undefined levels should default to the "debug" level.
+		return logrus.DebugLevel
+	}
+
+	level, err := logrus.ParseLevel(cfgLevel)
 	if err != nil {
 		log.Println("invalid logging level defined, defaulting to debug")
 		level = logrus.DebugLevel

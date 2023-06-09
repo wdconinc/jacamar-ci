@@ -17,7 +17,7 @@ pipelines on powerful scientific development environments.
 ## Breaking Changes in GitLab Server v16.0+
 
 With the upcoming release of GitLab server *16.0*
-([planned] (https://about.gitlab.com/upcoming-releases/)
+([planned](https://about.gitlab.com/upcoming-releases/)
 for May 22, 2023) the
 [old versions of the JWT are being deprecated](https://docs.gitlab.com/ee/update/deprecations.html#old-versions-of-json-web-tokens-are-deprecated)
 in favor of [id_tokens](https://docs.gitlab.com/ee/ci/yaml/index.html#id_tokens).

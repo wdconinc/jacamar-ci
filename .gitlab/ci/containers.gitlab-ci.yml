@@ -15,14 +15,8 @@
     - apt-get update
     - apt-get install -y glibc-source libseccomp-dev
 
-.go-tester:
-  image: registry.gitlab.com/ecp-ci/jacamar-ci/go-tester:$GO_VERSION
-
 .centos7-go:
   image: registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:$GO_VERSION
-
-.fedora-go:
-  image: registry.gitlab.com/ecp-ci/jacamar-ci/fedora-builder:$GO_VERSION
 
 .opensuse-go:
   image: registry.gitlab.com/ecp-ci/jacamar-ci/opensuse-builder:$GO_VERSION

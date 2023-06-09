@@ -2,6 +2,18 @@
 
 <!-- Brief summary of issue. -->
 
+## Software Versions
+
+```shell
+$ /opt/jacamar/bin/jacamar --version
+  ...
+  
+$ gitlab-runner --version
+  ...
+```
+
+GitLab Server: <!-- https://your-gitlab-url/help -->
+
 ## Steps to reproduce
 
 <!-- Steps that can be taken to reproduce the issue. -->

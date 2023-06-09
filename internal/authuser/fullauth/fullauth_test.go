@@ -430,6 +430,39 @@ func TestFactory_EstablishUser(t *testing.T) {
 				}
 			},
 		},
+		"processes from jwt, root prevented": {
+			factory: Factory{
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						CIJobJWT:  "jwt.root.example",
+						ServerURL: "success.example",
+					},
+				},
+				Opt: configure.Options{
+					Auth: configure.Auth{
+						Downscope: "setuid",
+					},
+					General: configure.General{
+						DataDir: "/ci",
+					},
+				},
+				SysLog: sysLog,
+				Valid: authuser.Validators{
+					Job: func() *mock_jobtoken.MockValidator {
+						m := mock_jobtoken.NewMockValidator(ctrl)
+						m.EXPECT().Run().Return(buildMockJWTCtx(ctrl, gljobctx.Claims{
+							UserLogin:      "root",
+							PipelineSource: "web",
+							ProjectPath:    "group/project",
+						}, true), nil)
+						return m
+					}(),
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "cannot execute as root while authorization is enforced")
+			},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

@@ -52,8 +52,11 @@ type RunAs struct {
 type Logging struct {
 	// Enabled allows for system logging of key results from the jacamar-auth application.
 	Enabled bool `toml:"enabled"`
-	// Level denotes the logging level of messages saved (default: debug).
-	Level string `toml:"log_level"`
+	// Level denotes the logging level of messages saved (default: info).
+	// Note, I had a typo in the level, to avoid breaking changes relating to logging we will
+	// need to support both.
+	Level          string `toml:"log_level"`
+	CorrectedLevel string `toml:"level"`
 	// Location identifies where logs will be saved, this can be a distinct file or syslog (default).
 	// In the case of syslog, we will connect to the appropriate log daemon, targeting the
 	// syslog server if related values are not specified.
