@@ -50,7 +50,7 @@ func Run(a *abstracts.Executor, e Executor, auth authuser.Authorized) error {
 		// We use our own more detailed message, thus can ignore the GitLab generated one.
 		printPrepareMessage(a, auth)
 	} else if a.Stage == "get_sources" {
-		err = augmenter.CreateGitAskpass(a.Env, a.Msg)
+		err = augmenter.CreateGitAskpass(a.Env, a.Msg, a.Cfg.General())
 		if err != nil {
 			return fmt.Errorf("unable to CreateGitAskpass: %w", err)
 		}
@@ -130,10 +130,7 @@ func relocateJobScript(a *abstracts.Executor, tarPath string) (err error) {
 			return fmt.Errorf("unable to RetrieveScriptEnv: %w", err)
 		}
 	} else {
-		rules := augmenter.Rules{
-			UnrestrictedCmdline: a.Cfg.General().UnrestrictedCmdline,
-		} // Default rules only
-		contents, err = rules.JobScript(a.ScriptPath, a.Stage, a.Env)
+		contents, err = augmenter.JobScript(a.ScriptPath, a.Stage, a.Env, a.Cfg.General())
 		if err != nil {
 			return fmt.Errorf("unable to augment CI JobScript: %w", err)
 		}

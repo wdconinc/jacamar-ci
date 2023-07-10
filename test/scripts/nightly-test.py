@@ -22,11 +22,14 @@ runner = [r for r in runners_list if str(r.id) == runner_id][0]
 runner_time_elapsed = 0
 
 while not runner.online:
-  runner = [r for r in runners_list if str(r.id) == runner_id][0]
   time.sleep(5)
   runner_time_elapsed += 5
   if runner_time_elapsed > 360:
     break
+
+  # Refresh list of runners.
+  runners_list = project.runners.list()
+  runner = [r for r in runners_list if str(r.id) == runner_id][0]
 
 if runner.online:
   print("Runner is online.")

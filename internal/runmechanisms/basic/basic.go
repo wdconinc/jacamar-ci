@@ -76,12 +76,7 @@ func (m *mechanism) TransferScript(
 	env envparser.ExecutorEnv,
 	opt configure.Options,
 ) error {
-	rules := augmenter.Rules{
-		UnrestrictedCmdline:  opt.General.UnrestrictedCmdline,
-		AllowUserCredentials: false,
-	}
-
-	contents, err := rules.JobScript(path, stage, env)
+	contents, err := augmenter.JobScript(path, stage, env, opt.General)
 	if err != nil {
 		return err
 	}
