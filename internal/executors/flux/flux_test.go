@@ -54,13 +54,13 @@ exit 0
 	jobRun.EXPECT().RequestContext().Return(nil).AnyTimes()
 
 	jobMng := mock_batch.NewMockManager(ctrl)
-	jobMng.EXPECT().BatchCmd(gomock.Any()).Return("flux mini alloc")
+	jobMng.EXPECT().BatchCmd(gomock.Any()).Return("flux alloc")
 	jobMng.EXPECT().UserArgs().Return("args")
 	jobMng.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), "$(flux jobs --format {id} -n --name ci-test_job)", gomock.Any()).Return()
 	jobMng.EXPECT().NFSTimeout(gomock.Eq("42s"), gomock.Any()).AnyTimes()
 
 	jobMsg := mock_logging.NewMockMessenger(ctrl)
-	jobMsg.EXPECT().Notify("Flux job command: %s %s", "flux mini alloc", gomock.Any()).AnyTimes()
+	jobMsg.EXPECT().Notify("Flux job command: %s %s", "flux alloc", gomock.Any()).AnyTimes()
 
 	type fields struct {
 		absExec *abstracts.Executor
@@ -162,7 +162,7 @@ func TestNewExecutor(t *testing.T) {
 	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").Times(2)
 
 	illegalMsg := mock_logging.NewMockMessenger(ctrl)
-	illegalMsg.EXPECT().Notify("Flux job command: %s %s", "flux mini alloc", gomock.Any()).AnyTimes()
+	illegalMsg.EXPECT().Notify("Flux job command: %s %s", "flux alloc", gomock.Any()).AnyTimes()
 	illegalMsg.EXPECT().Warn(
 		gomock.Eq("Illegal argument detected. Please remove: --job-name"),
 	).Times(2)
@@ -226,7 +226,7 @@ func TestNewExecutor(t *testing.T) {
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
-				assert.Equal(t, "/ci/test/bin/flux mini alloc", e.mng.BatchCmd(""))
+				assert.Equal(t, "/ci/test/bin/flux alloc", e.mng.BatchCmd(""))
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)

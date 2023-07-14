@@ -42,7 +42,7 @@ func (e *executor) runFlux() error {
 	go func() {
 		defer wg.Done()
 
-		// Build flux mini alloc submission command.
+		// Build flux alloc submission command.
 		fluxStdin := e.mng.BatchCmd(fmt.Sprintf(
 			"--job-name=%s %s",
 			e.jobName,
@@ -83,7 +83,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 
 	if e.absExec.Stage == "step_script" || ae.Stage == "build_script" {
 		set := batch.Settings{
-			BatchCmd: "flux mini alloc",
+			BatchCmd: "flux alloc",
 			StopCmd:  "flux job cancel",
 			IllegalArgs: []string{
 				"--job-name",

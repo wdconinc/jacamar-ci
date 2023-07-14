@@ -6,7 +6,7 @@ GO_URL ?= https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
 SLURM_VERSION ?= 21.08.6
 PBS_VERSION ?= 20.0.1
-FLUX_VERSION ?= 0.45.0
+FLUX_VERSION ?= 0.52.0
 
 CI_REGISTRY=registry.gitlab.com/ecp-ci/jacamar-ci
 export BUILD_IMG=${CI_REGISTRY}/centos7-builder:${GO_VERSION}
