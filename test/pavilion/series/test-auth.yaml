@@ -65,6 +65,7 @@ series:
       - auth.run-setgid-directory
       - auth.run-verify-egid-noseccomp
       - auth.run-failed-jwt
+      - auth.run-skip-stage
 
   auth-cleanup-exec:
     depends_on: ['auth-run-exec']
