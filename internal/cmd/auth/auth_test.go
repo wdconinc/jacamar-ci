@@ -393,3 +393,67 @@ func Test_mngExec(t *testing.T) {
 		mngExec(authM, prep)
 	})
 }
+
+func Test_enforceRunStageAllowlist(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	ll := logrus.New()
+	ll.Out = io.Discard
+	sysLog := logrus.NewEntry(ll)
+
+	earlyExit = func() {}
+
+	tests := map[string]authTests{
+		"no allowlist defined": {
+			ae: &abstracts.Executor{
+				Stage: "archive_cache",
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(configure.Auth{}).Times(1)
+					return m
+				}(),
+			},
+		},
+		"stage encountered missing on list": {
+			ae: &abstracts.Executor{
+				Stage: "archive_cache",
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(configure.Auth{
+						RunStageAllowlist: []string{
+							"step_script",
+							"get_sources",
+						},
+					}).Times(1)
+					return m
+				}(),
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Warn("Stage archive_cache skipped due to runner configuration")
+					return m
+				}(),
+			},
+		},
+		"stage encountered on list": {
+			ae: &abstracts.Executor{
+				Stage: "step_script",
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(configure.Auth{
+						RunStageAllowlist: []string{
+							"step_script",
+							"get_sources",
+						},
+					}).Times(1)
+					return m
+				}(),
+			},
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			enforceRunStageAllowlist(tt.ae, sysLog)
+		})
+	}
+}

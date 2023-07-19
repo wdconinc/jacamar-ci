@@ -117,7 +117,11 @@ type Auth struct {
 	ShellAllowlist []string `toml:"shell_allowlist"`
 	// PipelineSourceAllowlist is an authoritative list of acceptable CI pipeline sources.
 	PipelineSourceAllowlist []string `toml:"pipeline_source_allowlist"`
-
+	// RunStageAllowlist is an authoritative list of sub-stages within Run
+	// (see: https://docs.gitlab.com/runner/executors/custom.html#run) that can be executed.
+	// When configured any stage encountered that is not on this list will be skipped
+	// with a message to the user.
+	RunStageAllowlist []string `toml:"run_stage_allowlist"`
 	// Downscope target mechanism for execution of all CI scripts and generated
 	// commands through the auth mechanisms (e.g. setuid).
 	Downscope string `toml:"downscope"`

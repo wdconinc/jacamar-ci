@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/sirupsen/logrus"
 
@@ -31,7 +32,7 @@ const (
 
 var (
 	// Functions to facilitate associated process exit.
-	sysExit, buildExit func()
+	sysExit, buildExit, earlyExit func()
 )
 
 // Start initializes the jacamar-auth application process, requires valid command arguments and
@@ -188,6 +189,8 @@ func prepareExec(
 }
 
 func runExec(ae *abstracts.Executor, syslog *logrus.Entry, c arguments.ConcreteArgs) {
+	enforceRunStageAllowlist(ae, syslog)
+
 	err := ae.Runner.TransferScript(c.Run.Script, c.Run.Stage, ae.Env, ae.Cfg.Options())
 	if err != nil {
 		errMsg := fmt.Sprintf("Failed to transfer job script (%s): %s", c.Run.Stage, err.Error())
@@ -272,10 +275,28 @@ func cleanupCfgCheck(logger *logrus.Entry, msg logging.Messenger, file string) {
 	}
 }
 
+func enforceRunStageAllowlist(ae *abstracts.Executor, syslog *logrus.Entry) {
+	allowList := ae.Cfg.Auth().RunStageAllowlist
+
+	if len(allowList) > 0 {
+		for _, v := range allowList {
+			if strings.EqualFold(v, ae.Stage) {
+				return
+			}
+		}
+
+		warnMsg := fmt.Sprintf("Stage %s skipped due to runner configuration", ae.Stage)
+		syslog.Warning(warnMsg)
+		ae.Msg.Warn(warnMsg)
+		earlyExit()
+	}
+}
+
 func init() {
 	// Initialize exit status in order to facilitate potential failures at any stage.
 	sys, build := envparser.ExitCodes()
 
 	sysExit = func() { os.Exit(sys) }
 	buildExit = func() { os.Exit(build) }
+	earlyExit = func() { os.Exit(0) }
 }
