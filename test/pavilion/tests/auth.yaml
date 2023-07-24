@@ -433,6 +433,8 @@ config-runas-env:
   run:
     cmds:
       - 'jacamar-auth -u config --configuration {{configs}}/auth/runas_env.toml'
+      - 'cat /logging/runas.log'
+      - 'cat /tmp/runas.env'
   result_parse:
     regex:
       username:
