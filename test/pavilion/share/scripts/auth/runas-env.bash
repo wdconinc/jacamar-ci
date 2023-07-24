@@ -22,7 +22,13 @@ required=(
   "JWT_ISS"
   "JWT_AUD"
   "JWT_SUB"
+  # user identities
+  "JWT_IDENTITY_GITHUB"
+  "JWT_IDENTITY_HTTPSTESTEXAMPLECOM"
 )
+
+# Dump to file to help with troubleshooting.
+env | grep JWT >> /tmp/runas.env
 
 for e in ${required[@]}; do
   if [[ ! $(env | grep "${e}") ]]; then
