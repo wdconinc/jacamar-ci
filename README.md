@@ -14,11 +14,11 @@ pipelines on powerful scientific development environments.
 
 ![Jacamar CI Logo](build/images/jacamar_ci_logo_md.png)
 
-## Breaking Changes in GitLab Server v16.0+
+## Breaking Changes in GitLab Server v16.5+
 
-With the upcoming release of GitLab server *16.0*
+With the upcoming release of GitLab server *16.5*
 ([planned](https://about.gitlab.com/upcoming-releases/)
-for May 22, 2023) the
+for October 22, 2023) the
 [old versions of the JWT are being deprecated](https://docs.gitlab.com/ee/update/deprecations.html#old-versions-of-json-web-tokens-are-deprecated)
 in favor of [id_tokens](https://docs.gitlab.com/ee/ci/yaml/index.html#id_tokens).
 If you are un-familiar with the ``CI_JOB_JWT`` in Jacamar CI, it
@@ -53,7 +53,7 @@ on installing the release RPM. If you wish to build from source you will need:
 * Bash
 * Git versions 2.9+
 * GitLab Runner 14.3+
-* Go versions 1.19+ (see [official instructions](https://golang.org/doc/install))
+* Go versions 1.20+ (see [official instructions](https://golang.org/doc/install))
 * libc
 * [libseccomp](https://github.com/seccomp/libseccomp) 2.3.1+
 * Make
