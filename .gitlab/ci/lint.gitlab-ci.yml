@@ -2,7 +2,7 @@ quality:
   extends:
     - .lint-stage
   variables:
-    GOLANGCI_VERSION: "1.53.2"
+    GOLANGCI_VERSION: "1.53.3"
   script:
     - curl -sfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v${GOLANGCI_VERSION}
     - make test-quality

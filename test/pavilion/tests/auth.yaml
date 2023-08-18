@@ -497,7 +497,7 @@ config-failed-no-exp:
   result_parse:
     regex:
       error_msg:
-        regex: 'unable to parse supplied id_token: missing expiration'
+        regex: 'invalid claims: missing expiration'
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'

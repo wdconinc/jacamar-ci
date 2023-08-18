@@ -160,45 +160,8 @@ func TestEstablishValidators(t *testing.T) {
 	server := os.Getenv("CI_SERVER_URL")
 	jobID := os.Getenv("CI_JOB_ID")
 	userLogin := os.Getenv("GITLAB_USER_LOGIN")
-
-	encodedJWT := os.Getenv("CI_JOB_JWT")
-	if encodedJWT != "" {
-		tests["valid CI_JOB_JWT test"] = estValidTests{
-			args: args{
-				stage: "config_exec",
-				opt: configure.Options{
-					General: configure.General{
-						JWTEnvVariable: "CI_JOB_WT",
-					},
-				},
-				env: envparser.ExecutorEnv{
-					RequiredEnv: envparser.RequiredEnv{
-						JobID:     jobID,
-						CIJobJWT:  encodedJWT,
-						ServerURL: server,
-					},
-				},
-			},
-			prepareEnv: func(t *testing.T) {
-				t.Setenv("CUSTOM_ENV_CI_JOB_JWT", encodedJWT)
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertValidators: func(t *testing.T, validators authuser.Validators) {
-				assert.Nil(t, validators.RunAs, "RunAs validator")
-				assert.NotNil(t, validators.Job, "JWT validator")
-
-				if validators.Job != nil {
-					claims, err := validators.Job.Run()
-					assert.NoError(t, err, "Job.Run() error")
-					assert.Equal(t, userLogin, claims.UserLogin())
-				}
-			},
-		}
-	}
-
 	encodedID := os.Getenv("TEST_ID_JWT")
+
 	if encodedID != "" {
 		tests["valid id_token test"] = estValidTests{
 			args: args{
