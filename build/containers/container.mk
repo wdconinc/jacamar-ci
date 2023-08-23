@@ -19,6 +19,17 @@ export FLUX_IMG=${CI_REGISTRY}/flux-tester:${FLUX_VERSION}
 
 ci_dir=/builds/ecp-ci/jacamar-ci
 
+.PHONY: all-build-args
+all-build-args:
+	@echo "--build-arg GO_VERSION=${GO_VERSION} \
+--build-arg GO_ARCH=${GO_ARCH} \
+--build-arg GO_SHA=${GO_SHA} \
+--build-arg GO_URL=${GO_URL} \
+--build-arg PAV_TAG=${PAV_TAG} \
+--build-arg PBS_VER=${PBS_VERSION} \
+--build-arg FLUX_VERSION=${FLUX_VERSION} \
+--build-arg SLURM_VERSION=${SLURM_VERSION}"
+
 #
 # rebuild/release images using Go
 .PHONY: build-go-images
