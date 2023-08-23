@@ -168,16 +168,16 @@ runner-interactions:
 # Additional Jobs #
 ###################
 
-binaries-opensuse:
+binaries-suse:
   extends:
     - .build-jobs
-    - .opensuse-go
+    - .suse-builder
 
-opensuse-std-x86_64:
+suse-std-x86_64:
   extends:
     - .package-stage
     - .package-jobs
-    - .opensuse-go
+    - .suse-builder
   script:
     - make release
 

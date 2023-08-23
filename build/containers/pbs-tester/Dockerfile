@@ -1,4 +1,5 @@
-FROM registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:latest
+ARG GO_VERSION
+FROM registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:${GO_VERSION}
 
 # OpenPBS test container
 # https://github.com/openpbs/openpbs/blob/master/INSTALL
