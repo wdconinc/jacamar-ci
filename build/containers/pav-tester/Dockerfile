@@ -1,4 +1,4 @@
-FROM python:3.9-slim
+FROM python:3.9-slim-bullseye as build
 
 RUN useradd -ms /bin/bash user \
     && useradd -ms /bin/bash tester \
@@ -13,7 +13,7 @@ RUN useradd -ms /bin/bash user \
 ARG PAV_TAG
 
 RUN apt-get update \
-    && apt-get install -qy \
+    && apt-get install -y \
         curl \
         gcc \
         g++ \
@@ -58,4 +58,9 @@ RUN mkdir -p "$GOPATH/"{src,bin} \
     && mkdir /builds \
     && chmod 777 /builds
 
+FROM python:3.9-slim-bullseye
+
+COPY --from=build / /
+
+ENV GOPATH /go
 ENV PATH $GOPATH/bin:/usr/local/go/bin:$PATH

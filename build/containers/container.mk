@@ -14,8 +14,8 @@ export PAVILION_IMG=${CI_REGISTRY}/pav-tester:${GO_VERSION}
 export SLURM_IMG=${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
 export PBS_IMG=${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
 export GO_IMG=docker.io/golang:${GO_VERSION}
-export SUSE_IMG=${CI_REGISTRY}/opensuse-builder:${GO_VERSION}
 export FLUX_IMG=${CI_REGISTRY}/flux-tester:${FLUX_VERSION}
+export SUSE_IMG=${CI_REGISTRY}/suse-builder:${GO_VERSION}
 
 ci_dir=/builds/ecp-ci/jacamar-ci
 
@@ -35,20 +35,14 @@ all-build-args:
 .PHONY: build-go-images
 build-go-images:
 	$(MAKE) build-centos7-builder
-	$(MAKE) build-opensuse-builder
+	$(MAKE) build-suse-builder
 	$(MAKE) build-pav-tester
 
 .PHONY: push-go-images
 push-go-images:
 	$(MAKE) push-centos7-builder
-	$(MAKE) push-opensuse-builder
+	$(MAKE) push-suse-builder
 	$(MAKE) push-pav-tester
-
-.PHONY: latest-go-images
-latest-go-images:
-	$(MAKE) latest-centos7-builder
-	$(MAKE) latest-opensuse-builder
-	$(MAKE) latest-pav-tester
 
 #
 # build/containers/centos7-builder
@@ -66,13 +60,6 @@ build-centos7-builder:
 push-centos7-builder:
 	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/centos7-builder:${GO_VERSION}
 
-.PHONY: latest-centos7-builder
-latest-centos7-builder:
-	${CONTAINER_RUNTIME} tag \
-		${CI_REGISTRY}/centos7-builder:${GO_VERSION} \
-		${CI_REGISTRY}/centos7-builder:latest
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/centos7-builder:latest
-
 .PHONY: run-centos7-builder
 run-centos7-builder:
 	${CONTAINER_RUNTIME} run \
@@ -83,42 +70,35 @@ run-centos7-builder:
 
 
 #
-# build/containers/opensuse-builder
-.PHONY: build-opensuse-builder
-build-opensuse-builder:
+# build/containers/suse-builder
+.PHONY: build-suse-builder
+build-suse-builder:
 	${CONTAINER_RUNTIME} build \
 		--build-arg GO_VERSION=${GO_VERSION} \
 		--build-arg GO_ARCH=${GO_ARCH} \
 		--build-arg GO_SHA=${GO_SHA} \
 		--build-arg GO_URL=${GO_URL} \
-		-t ${CI_REGISTRY}/opensuse-builder:${GO_VERSION} \
-		build/containers/opensuse-builder
+		-t ${SUSE_IMG} \
+		build/containers/suse-builder
 
-.PHONY: push-opensuse-builder
-push-opensuse-builder:
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/opensuse-builder:${GO_VERSION}
+.PHONY: push-suse-builder
+push-suse-builder:
+	${CONTAINER_RUNTIME} push ${SUSE_IMG}
 
-.PHONY: latest-opensuse-builder
-latest-opensuse-builder:
-	${CONTAINER_RUNTIME} tag \
-		${CI_REGISTRY}/opensuse-builder:${GO_VERSION} \
-		${CI_REGISTRY}/opensuse-builder:latest
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/opensuse-builder:latest
-
-.PHONY: run-opensuse-builder
-run-opensuse-builder:
+.PHONY: run-suse-builder
+run-suse-builder:
 	${CONTAINER_RUNTIME} run \
 		--rm -v ${ROOT_DIR}:${ci_dir} \
 		-e "CI_PROJECT_DIR=${ci_dir}" \
 		-w ${ci_dir}  \
-		-it ${CI_REGISTRY}/opensuse-builder:${GO_VERSION} /bin/bash
-
+		-it ${SUSE_IMG} /bin/bash
 
 #
 # build/containers/pbs-tester
 .PHONY: build-pbs-tester
 build-pbs-tester:
 	${CONTAINER_RUNTIME} build \
+		--build-arg GO_VERSION=${GO_VERSION} \
 		--build-arg PBS_VER=${PBS_VERSION} \
 		--build-arg PAV_TAG=${PAV_TAG} \
 		-t ${PBS_IMG} \
@@ -127,13 +107,6 @@ build-pbs-tester:
 .PHONY: push-pbs-tester
 push-pbs-tester:
 	${CONTAINER_RUNTIME} push ${PBS_IMG}
-
-.PHONY: latest-pbs-tester
-latest-pbs-tester:
-	${CONTAINER_RUNTIME} tag \
-		${CI_REGISTRY}/pbs-tester:${PBS_VERSION} \
-		${CI_REGISTRY}/pbs-tester:latest
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/pbs-tester:latest
 
 .PHONY: run-pbs-tester
 run-pbs-tester:
@@ -162,13 +135,6 @@ build-pav-tester:
 push-pav-tester:
 	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/pav-tester:${GO_VERSION}
 
-.PHONY: latest-pav-tester
-latest-pav-tester:
-	${CONTAINER_RUNTIME} tag \
-		${CI_REGISTRY}/pav-tester:${GO_VERSION} \
-		${CI_REGISTRY}/pav-tester:latest
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/pav-tester:latest
-
 .PHONY: run-pav-tester
 run-pav-tester:
 	${CONTAINER_RUNTIME} run \
@@ -190,13 +156,6 @@ build-slurm-tester:
 .PHONY: push-slurm-tester
 push-slurm-tester:
 	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}
-
-.PHONY: latest-slurm-tester
-latest-slurm-tester:
-	${CONTAINER_RUNTIME} tag \
-		${CI_REGISTRY}/slurm-tester:${SLURM_VERSION} \
-		${CI_REGISTRY}/slurm-tester:latest
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/slurm-tester:latest
 
 .PHONY: run-slurm-tester
 run-slurm-tester:
@@ -220,13 +179,6 @@ build-flux-tester:
 .PHONY: push-flux-tester
 push-flux-tester:
 	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/flux-tester:${FLUX_VERSION}
-
-.PHONY: latest-flux-tester
-latest-flux-tester:
-	${CONTAINER_RUNTIME} tag \
-		${CI_REGISTRY}/flux-tester:${FLUX_VERSION} \
-		${CI_REGISTRY}/flux-tester:latest
-	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/flux-tester:latest
 
 .PHONY: run-flux-tester
 run-flux-tester:
