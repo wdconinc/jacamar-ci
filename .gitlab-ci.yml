@@ -10,7 +10,7 @@ include:
   - local: '/.gitlab/ci/containers.gitlab-ci.yml'
 
 variables:
-  GO_VERSION: "1.20.5"
+  GO_VERSION: "1.20.9"
   CONTAINER: "docker"
 
 default:
