@@ -1,6 +1,7 @@
 package envparser
 
 import (
+	"fmt"
 	"os"
 	"testing"
 
@@ -234,4 +235,63 @@ func TestSchedulerLogDir(t *testing.T) {
 		assert.True(t, gotFound)
 		assert.EqualError(t, err, "invalid directory provided")
 	})
+}
+
+func TestSchedulerSignal(t *testing.T) {
+	tests := map[string]struct {
+		targetEnv  map[string]string
+		wantSignal string
+		wantFound  bool
+		wantErr    assert.ErrorAssertionFunc
+	}{
+		"no variable": {
+			wantFound: false,
+			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
+				return assert.NoError(t, err)
+			},
+		},
+		"empty variable": {
+			targetEnv: map[string]string{
+				envkeys.SchedulerSignal: "",
+			},
+			wantFound: false,
+			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
+				return assert.NoError(t, err)
+			},
+		},
+		"correct variable": {
+			targetEnv: map[string]string{
+				envkeys.SchedulerSignal: "USR1",
+			},
+			wantSignal: "USR1",
+			wantFound:  true,
+			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
+				return assert.NoError(t, err)
+			},
+		},
+		"invalid variable": {
+			targetEnv: map[string]string{
+				envkeys.SchedulerSignal: "!TEST",
+			},
+			wantFound: true,
+			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
+				return assert.Error(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
+
+			gotSignal, gotFound, err := SchedulerSignal()
+			if !tt.wantErr(t, err, fmt.Sprintf("SchedulerSignal()")) {
+				return
+			}
+			assert.Equalf(t, tt.wantSignal, gotSignal, "SchedulerSignal()")
+			assert.Equalf(t, tt.wantFound, gotFound, "SchedulerSignal()")
+		})
+	}
 }

@@ -2,6 +2,7 @@ package envparser
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"regexp"
 	"strconv"
@@ -109,4 +110,27 @@ func findDir(tarDir string, validateDir func(string) error) (dir string, found b
 	}
 
 	return
+}
+
+// SchedulerSignal returns the name or number of the signal that should be sent to
+// the supported scheduler when a job is canceled. Any signal the is declared
+// but contains non-alphanumeric characters will result in an error.
+func SchedulerSignal() (string, bool, error) {
+	signal := os.Getenv(envkeys.SchedulerSignal)
+	if signal != "" {
+		params := struct {
+			Signal string `validate:"alphanum,max=24"`
+		}{
+			Signal: signal,
+		}
+
+		if err := vv.Struct(&params); err != nil {
+			return "", true, fmt.Errorf(
+				"invalid signal declared, verify %s key is correct (alphanumeric)",
+				envkeys.SchedulerSignal,
+			)
+		}
+	}
+
+	return signal, signal != "", nil
 }

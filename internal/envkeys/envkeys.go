@@ -27,6 +27,9 @@ const (
 	RunnerTimeout = StatefulEnvPrefix + "RUNNER_TIMEOUT"
 	// JacamarShell key to indicate to user profile Jacamar CI is in use.
 	JacamarShell = "JACAMAR_CI_SHELL"
+	// SchedulerSignal optional key allowing users to declare custom signal (name
+	// or number) sent to the scheduler when a job is canceled.
+	SchedulerSignal = UserEnvPrefix + "SCHEDULER_CANCEL_SIGNAL"
 
 	CIRunnerVer = "CI_RUNNER_VERSION"
 	GitTrace    = "GIT_TRACE"
