@@ -1,3 +1,31 @@
+## v0.17.0 (October 27, 2023)
+
+### Admin Changes
+
+* Drop `flux mini alloc` command for newer `flux alloc` - `@alecbcs`
+  [!499](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/449)
+* Optional run sub-stage allowlist
+  [!450](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/450)
+
+### User Changes
+
+* Add support for `scancel` signal variable
+ [!462](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/462)
+
+### Bug & Development Fixes
+
+* Simplify and update the augmenter package and expand testing
+  [!448](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/448)
+* Upgraded to Go version *1.20.10*
+  [!460](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/460)
+* Expanded testing for RunAs identities
+  [!452](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/452)
+* Multiple updates to supported containers
+  ([!455](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/455),
+  [!456](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/456))
+* General updates to multiple dependencies
+  [!454](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/454)
+
 ## v0.16.0 (June 9, 2023)
 
 ### Admin Changes
@@ -421,7 +449,7 @@
   [!178](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/178))
 * Support overriding `data_dir` within RunAs workflow
   ([!187](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/187))
-  
+
 ### Bug & Development Fixes
 
 * Correct RPMs builds on RHEL 8/CentOS 8/Fedora
