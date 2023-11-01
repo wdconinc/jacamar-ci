@@ -119,7 +119,7 @@ run-default-invalid-submission:
   result_parse:
     regex:
       flux_option:
-        regex: 'flux-mini: error: unrecognized arguments'
+        regex: 'flux alloc: error: unrecognized arguments'
         action: store_true
   result_evaluate:
     result: 'flux_option and return_value == 1'

@@ -1,4 +1,4 @@
-FROM centos:7
+FROM centos:7 as build
 
 # gcc for cgo & additonal requirements
 RUN yum update -y \

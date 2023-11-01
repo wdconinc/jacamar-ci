@@ -396,6 +396,39 @@ run-sigterm-logging:
   result_evaluate:
     result: 'output and error_msg'
 
+run-scancel-signal:
+  inherits_from: _job-home-env
+  summary: Verify (user) log file for captured SIGTERM.
+  variables:
+    jobscript: /tmp/scancel-signal.bash
+  run:
+    env:
+      CUSTOM_ENV_SCHEDULER_CANCEL_SIGNAL: "KILL"
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
+      CUSTOM_ENV_CI_JOB_ID: 1003
+      JACAMAR_CI_SCRIPT_DIR:  /home/user/.jacamar-ci/scripts/group/project/1003
+    cmds:
+      - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
+      - "jacamar --no-auth prepare"
+      - "jacamar --no-auth run {{jobscript}} step_script &"
+      - "export SIGTERM_PID=$!"
+      - "sleep 2"
+      - "kill -s SIGTERM ${SIGTERM_PID}"
+      # Wait long enough for all output from the job to be picked up. Changes
+      # to file tailing may leave process open for additional time.
+      - "sleep 30"
+      - "sacct"
+  result_parse:
+    regex:
+      output:
+        regex: 'Using signal KILL if scancel is required'
+        action: store_true
+      sacct:
+        regex: 'ci-1003_.*CANCELLED'
+        action: store_true
+  result_evaluate:
+    result: 'output and sacct'
+
 ###############################################################################
 # scancel tests
 ###############################################################################

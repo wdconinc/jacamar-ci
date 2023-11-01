@@ -12,6 +12,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 type executor struct {
@@ -85,7 +86,7 @@ func (e *executor) submitJob(cmdErr chan error) {
 }
 
 func (e *executor) monitorJob(jobDone chan struct{}) {
-	stopArg := fmt.Sprintf("--name=%s", e.jobName)
+	stopArg := e.constructStopArg()
 
 	var wg sync.WaitGroup
 	wg.Add(1) // outfile
@@ -109,6 +110,23 @@ func (e *executor) monitorJob(jobDone chan struct{}) {
 
 	stopTail <- struct{}{}
 	wg.Wait()
+}
+
+func (e *executor) constructStopArg() (stopArg string) {
+	stopArg = fmt.Sprintf("--name=%s", e.jobName)
+
+	signal, found, err := envparser.SchedulerSignal()
+	if err != nil {
+		// Always fallback to default arguments if the user has provided an invalid argument.
+		e.absExec.Msg.Warn("Reverting standard scancel command: ", err.Error())
+	} else if found {
+		e.absExec.Msg.Stdout(
+			fmt.Sprintf("Using signal %s if scancel is required", signal),
+		)
+		stopArg = fmt.Sprintf("--signal=%s %s", signal, stopArg)
+	}
+
+	return
 }
 
 // verifyJobState establish a secondary check using 'sacct' to ensure a jobs has "COMPLETED"

@@ -117,7 +117,11 @@ type Auth struct {
 	ShellAllowlist []string `toml:"shell_allowlist"`
 	// PipelineSourceAllowlist is an authoritative list of acceptable CI pipeline sources.
 	PipelineSourceAllowlist []string `toml:"pipeline_source_allowlist"`
-
+	// RunStageAllowlist is an authoritative list of sub-stages within Run
+	// (see: https://docs.gitlab.com/runner/executors/custom.html#run) that can be executed.
+	// When configured any stage encountered that is not on this list will be skipped
+	// with a message to the user.
+	RunStageAllowlist []string `toml:"run_stage_allowlist"`
 	// Downscope target mechanism for execution of all CI scripts and generated
 	// commands through the auth mechanisms (e.g. setuid).
 	Downscope string `toml:"downscope"`
@@ -236,8 +240,11 @@ type General struct {
 	// application. Please note runner configuration will likely be required to support its job
 	// script requirements.
 	TLSCAFile string `toml:"tls-ca-file"`
-	// UnrestrictedCmdline allows for unfettered usages of tokens via the command line by all
-	// runner generated job scripts.
+	// UnrestrictedCmdline allows for unfettered usages of tokens via the command line in
+	// previously identified locations (git, artifact-uploader, and artifact-downloader).
+	// Enabling this will allow these identified commands to run without restriction and
+	// should only be done in control environments or when proc(5) has been mounted
+	// to restrict access. Removing these restrictions will also remove the GIT_ASKPASS option.
 	UnrestrictedCmdline bool `toml:"unrestricted_cmd_line"`
 	// StaticBuildsDir the builds_dir should be replaced with a static directory with job specif sub-folders
 	// are not re-used (differentiated with the jobid).

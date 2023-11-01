@@ -15,4 +15,4 @@
 binaries-x86_64:
   extends:
     - .build-jobs
-    - .centos7-go
+    - .go-builder

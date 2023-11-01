@@ -1,4 +1,5 @@
-FROM opensuse/leap:15.3
+# https://registry.suse.com/bci/bci-base-15sp5/index.html
+FROM registry.suse.com/bci/bci-base:latest as build
 
 # gcc for cgo & additonal requirements
 RUN zypper update -y \
@@ -10,7 +11,6 @@ RUN zypper update -y \
         libseccomp-devel \
         make \
         rpm-build \
-        rpmdevtools \
         rpmlint \
         tar \
         wget \
@@ -29,4 +29,9 @@ RUN mkdir -p "$GOPATH/"{src,bin} \
 	&& tar -C /usr/local -xzf go.tgz \
 	&& rm go.tgz
 
+FROM registry.suse.com/bci/bci-base:latest
+
+COPY --from=build / /
+
+ENV GOPATH /go
 ENV PATH $GOPATH/bin:/usr/local/go/bin:$PATH

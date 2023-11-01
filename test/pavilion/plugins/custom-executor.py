@@ -152,6 +152,16 @@ dn/RsYEONbwQSjIfMPkvxF+8HQ==
             "user_login": "user",
             "user_id": "789",
             "user_email": "user@example.com",
+            "user_identities": [
+                {
+                    "provider": "https://test.example.com",
+                    "extern_uid": "user_name"
+                },
+                {
+                    "provider": "github ",
+                    "extern_uid": "123456789"
+                },
+            ],
             "jti": "jwtid1",
             "exp": 4102491661,
             "nbf": 1609462861,

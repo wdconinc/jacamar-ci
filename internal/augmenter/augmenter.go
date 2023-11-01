@@ -3,6 +3,7 @@
 package augmenter
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -17,100 +18,69 @@ import (
 // Rules defines strict regulations for any actions that will be directed towards a
 // provided script. No values are required and default actions are defined in all cases.
 type Rules struct {
-	// UnrestrictedCmdline allows for unfettered usages of tokens via the command line in
-	// previously identified locations (git, artifact-uploader, and artifact-downloader).
-	// Enabling this will allow these identified commands to run without restriction and
-	// should only be done in control environments or when proc(5) has been mounted
-	// to restrict access.
-	UnrestrictedCmdline bool
-	// AllowUserCredentials indicates if Git will allow credential storage are part of
-	// the CI process. This behavior is dictated by the user's global Git configuration
-	// and as such may not be present. On shared/static resources enabling this may
-	// break concurrently running job.
-	AllowUserCredentials bool
-	// RedactedEnvVars can be defined with a list of environment variable keys of which
-	// whose values will be redacted from the script. All keys are case-sensitive.
-	RedactedEnvVars  []string
-	redactedPrefixes []string
+	Gen configure.General
 }
 
 const (
-	artifacts  = `$\'gitlab-runner\' "artifacts-`
-	gitCIUser  = `gitlab-ci-token`
-	gitConfigs = `$\'git\' "config" "-f"`
-	gitHelpers = `"credential.helper" "\"\""\n`
-	gitRemote  = `$\'git\' "remote"`
+	gitCIUser    = `gitlab-ci-token`
+	artifactsExp = `gitlab-runner.{1,24}?artifacts\-`
+	gitURLExp    = `http[s]{0,1}?://gitlab-ci-token`
+	evalExp      = `^[\:\|\s\(\$]{0,8}eval`
+	askVar       = `GIT_ASKPASS`
 )
 
 // JobScript accepts the filepath of a CI job script, the associated sub-stage
 // (https://docs.gitlab.com/runner/executors/custom.html#run), and a trusted
 // CI_PROJECT_DIR equivalent. These details are used in conjunction with the constraints
-// established by the rules to ingest the script and restructure it accordingly.
+// established by the configuration to ingest the script and restructure it accordingly.
 // The finalized script is returned in its completion as an un-encoded string.
-func (r Rules) JobScript(
-	filepath, stage string,
+func JobScript(
+	filepath,
+	stage string,
 	env envparser.ExecutorEnv,
+	gen configure.General,
 ) (string, error) {
-	contents, err := openScript(filepath)
+	oldContents, err := openScript(filepath)
 	if err != nil {
 		return "", err
 	}
 
-	// At this time we do not support any changes to the prepare_script.
-	if stage != "prepare_script" {
-		r.redactedPrefixes = r.prepRedacted()
-		for i, line := range contents {
-			if strings.HasPrefix(line, ": |") {
-				eval := r.realize(
-					stage,
-					env,
-					strings.Split(line, `\n`),
-				)
-				contents[i] = strings.Join(eval, `\n`)
+	var newContents []string
+
+	// Changes are not required for the prepare_script or in cases where the
+	// UnrestrictedCmdline configuration has been enabled.
+	if gen.UnrestrictedCmdline || stage == "prepare_script" {
+		return strings.Join(oldContents, "\n"), nil
+	}
+
+	for _, line := range oldContents {
+		re := regexp.MustCompile(evalExp)
+		if len(re.FindStringSubmatch(line)) > 0 {
+			if potentialGitStage(stage) {
+				newContents = append(newContents, fmt.Sprintf(
+					"export %s=%s",
+					askVar,
+					gitAskpassFile(env),
+				))
 			}
+
+			eval := restrictCmdLine(stage, strings.Split(line, `\n`))
+			newContents = append(newContents, strings.Join(eval, `\n`))
+		} else {
+			newContents = append(newContents, line)
 		}
 	}
 
-	return strings.Join(contents, "\n"), nil
+	return strings.Join(newContents, "\n"), nil
 }
 
-func (r Rules) prepRedacted() (redacted []string) {
-	for _, s := range r.RedactedEnvVars {
-		// Being explicit with the export statement should ensure we only
-		// attempt to locate and redact runner generated variables.
-		redacted = append(redacted, "export "+s+"=$\\'")
-	}
-	return redacted
-}
-
-func (r Rules) realize(stage string, env envparser.ExecutorEnv, eval []string) []string {
-	if !r.UnrestrictedCmdline {
-		eval = r.restrictCmdLine(stage, env, eval)
-	}
-	if !r.AllowUserCredentials && stage == "get_sources" {
-		eval = r.restrictUserCreds(eval)
-	}
-	if len(r.redactedPrefixes) != 0 {
-		eval = r.redactVars(eval)
-	}
-
-	return eval
-}
-
-// restrictCmdLine realizes the specific implementation of the UnrestrictedCmdline rule.
-func (r Rules) restrictCmdLine(stage string, env envparser.ExecutorEnv, eval []string) []string {
-	if potentialGitStage(stage) {
-		eval = append(eval, "")
-		copy(eval[2:], eval[1:])
-		eval[1] = `export GIT_ASKPASS=$\'` + gitAskpassFile(env) + `\'`
-	}
-
+func restrictCmdLine(stage string, eval []string) []string {
 	if stage == "get_sources" {
-		eval = containsAction(eval, gitRemote, gitRemoveToken)
+		eval = containsAction(eval, gitURLExp, gitRemoveToken)
 	}
 
 	if strings.Contains(stage, "artifacts") {
-		eval = containsAction(eval, artifacts, artifactsExportToken)
+		eval = containsAction(eval, artifactsExp, artifactsExportToken)
 	}
 
 	return eval
@@ -127,58 +97,15 @@ func potentialGitStage(stage string) bool {
 	return strings.HasPrefix(stage, "step_")
 }
 
-func containsAction(eval []string, substr string, action func(string) string) []string {
+func containsAction(eval []string, expStr string, action func(string) string) []string {
+	re := regexp.MustCompile(expStr)
 	for i, val := range eval {
-		if strings.Contains(val, substr) {
+		loc := re.FindStringSubmatch(val)
+		if len(loc) > 0 {
 			eval[i] = action(val)
 		}
 	}
-	return eval
-}
 
-// restrictUserCreds realizes the specific implementation of the AllowUserCredentials rule by identifying and
-// updating an identifiable Git configuration rule in the appropriate script:
-// `$\'git\' "config" "-f" "/builds-dir/project.tmp/git-template/config" "???"\n`
-// Since the target configuration file directory is not known we extract it from a matching command and
-// use it when constructing the required configurations. If no matching command found the process
-// will complete without error/modification to the slice under evaluation.
-func (r Rules) restrictUserCreds(eval []string) []string {
-	updated := false // If eval has been updated and process can be stopped?
-
-	for i := range eval {
-		if strings.HasPrefix(eval[len(eval)-1-i], gitConfigs) {
-			tmpLine := strings.Replace(eval[len(eval)-1-i], gitConfigs, "", 1)
-			splits := strings.SplitN(tmpLine, `"`, -1)
-			for _, entry := range splits {
-				if strings.Contains(entry, "git-template") {
-					eval[len(eval)-1-i] = strings.Join([]string{
-						gitConfigs,
-						entry,
-						gitHelpers,
-						eval[len(eval)-1-i],
-					}, " ")
-					updated = true
-				}
-			}
-		}
-
-		if updated {
-			break
-		}
-	}
-	return eval
-}
-
-// redactVars realizes the specific implementation of the RedactedEnvVars rule.
-func (r Rules) redactVars(eval []string) []string {
-	for _, pre := range r.redactedPrefixes {
-		for i, val := range eval {
-			if strings.HasPrefix(val, pre) {
-				eval[i] = pre + "VALUE_REMOVED\\'"
-				// skip once a single redaction has been found ?
-			}
-		}
-	}
 	return eval
 }
 
@@ -207,23 +134,27 @@ func openScript(path string) (s []string, err error) {
 	return
 }
 
-// artifactsExportToken removes the use of --id to provide a token to the
+// artifactsExportToken removes the use of --token to provide a token to the
 // artifact uploader/downloader and instead relies on export (Bash).
 func artifactsExportToken(s string) string {
-	// $\'gitlab-runner\' "artifacts-uploader" "--url" "https://gitlab.example.com/"
-	// "--token" "ciJobToken" "--id" "12"
-	re := regexp.MustCompile(`"--token"\s"(.*?)"`)
-	match := re.FindAllStringSubmatch(s, -1)
-	for _, v := range match {
-		var sb strings.Builder
-		sb.WriteString(`export CI_JOB_TOKEN=$\'`)
-		sb.WriteString(v[1])
-		sb.WriteString(`\' && `)
-		sb.WriteString(strings.ReplaceAll(s, v[0], ""))
-		s = sb.String()
+	split := strings.Split(s, " ")
+
+	var jobToken string
+	var newCmd []string
+
+	for k, v := range split {
+		if strings.Contains(v, "--token") {
+			jobToken = split[k+1]
+			continue
+		} else if jobToken != "" {
+			jobToken = ""
+			continue
+		}
+
+		newCmd = append(newCmd, v)
 	}
 
-	return s
+	return strings.Join(newCmd, " ")
 }
 
 // CreateGitAskpass safely generates a script for handling Git credentials
@@ -232,11 +163,17 @@ func artifactsExportToken(s string) string {
 // is set. Invoking this function is required to realize the AllowUserCredentials
 // rule but remain distinct to support distinct workflows that come with
 // executing CI on a behalf of a user.
-func CreateGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger) error {
-	file := gitAskpassFile(env)
-	err := usertools.GitPassCreation(file, env.RequiredEnv.JobToken)
-	if err == nil && envparser.GitTrace() {
-		msg.Stdout("GIT_ASKPASS script created created: %s", file)
+func CreateGitAskpass(
+	env envparser.ExecutorEnv,
+	msg logging.Messenger,
+	gen configure.General,
+) (err error) {
+	if !gen.UnrestrictedCmdline {
+		file := gitAskpassFile(env)
+		err = usertools.GitPassCreation(file, env.RequiredEnv.JobToken)
+		if err == nil && envparser.GitTrace() {
+			msg.Stdout("GIT_ASKPASS script created created: %s", file)
+		}
 	}
 
 	return err
@@ -245,8 +182,7 @@ func CreateGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger) error {
 // CleanupGitAskpass removes the previously creates GIT_ASKPASS related script. Any error
 // encountered in the process will be ignored.
 func CleanupGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger, gen configure.General) {
-	// In cases where UnrestrictedCmdline is enabled there will be no file to remove.
-	if env.StatefulEnv.BuildsDir != "" && !gen.UnrestrictedCmdline {
+	if env.StatefulEnv.BuildsDir != "" || !gen.UnrestrictedCmdline {
 		file := gitAskpassFile(env)
 		err := os.Remove(file)
 		if err == nil && envparser.GitTrace() {

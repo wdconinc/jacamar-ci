@@ -1,0 +1,11 @@
+[general]
+executor = "shell"
+retain_logs = true
+data_dir = "$HOME"
+
+[auth]
+downscope = "setuid"
+jacamar_path = "/builds/ecp-ci/jacamar-ci/binaries"
+dev_mode = true
+run_stage_allowlist = ["get_sources", "step_script"]
+max_env_chars  = 5000

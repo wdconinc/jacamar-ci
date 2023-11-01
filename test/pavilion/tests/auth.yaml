@@ -433,6 +433,8 @@ config-runas-env:
   run:
     cmds:
       - 'jacamar-auth -u config --configuration {{configs}}/auth/runas_env.toml'
+      - 'cat /logging/runas.log'
+      - 'cat /tmp/runas.env'
   result_parse:
     regex:
       username:
@@ -495,7 +497,7 @@ config-failed-no-exp:
   result_parse:
     regex:
       error_msg:
-        regex: 'unable to parse supplied id_token: missing expiration'
+        regex: 'invalid claims: missing expiration'
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
@@ -873,6 +875,25 @@ run-failed-jwt:
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
+
+run-skip-stage:
+  inherits_from: _user-authorized-setuid
+  summary: Undefined run sub-stage skipped.
+  variables:
+    job_script: /tmp/run-skip-stage.bash
+  run:
+    env:
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/auth/run_stage_allowlist.toml")}}'
+    cmds:
+      - 'cp {{scripts}}/jobs/job-failure.bash {{job_script}}'
+      - 'jacamar-auth -u run {{job_script}} archive_cache'
+  result_parse:
+    regex:
+      output:
+        regex: 'Stage archive_cache skipped due to runner configuration'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 0'
 
 ###############################################################################
 # cleanup_exec tests

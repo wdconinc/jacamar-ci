@@ -19,7 +19,7 @@ include:
   - local: '/.gitlab/ci/pav.gitlab-ci.yml'
 
 variables:
-  GO_VERSION: "1.20.5"
+  GO_VERSION: "1.20.10"
   CONTAINER_RUNTIME: "docker"
   FF_ENABLE_JOB_CLEANUP: 1
 
@@ -168,16 +168,16 @@ runner-interactions:
 # Additional Jobs #
 ###################
 
-binaries-opensuse:
+binaries-suse:
   extends:
     - .build-jobs
-    - .opensuse-go
+    - .suse-builder
 
-opensuse-std-x86_64:
+suse-std-x86_64:
   extends:
     - .package-stage
     - .package-jobs
-    - .opensuse-go
+    - .suse-builder
   script:
     - make release
 

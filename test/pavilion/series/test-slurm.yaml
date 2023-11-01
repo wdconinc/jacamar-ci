@@ -34,6 +34,7 @@ series:
       - slurm.run-sigterm
       - slurm.run-context-timeout
       - slurm.run-sigterm-logging
+      - slurm.run-scancel-signal
 
   slurm-run-scancel:
     depends_on: ['slurm-run-timeout']

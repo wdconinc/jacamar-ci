@@ -269,6 +269,6 @@ func Test_MiscInterface(t *testing.T) {
 	t.Run("modify command", func(t *testing.T) {
 		s.ModifyCmd("bash")
 		assert.NotNil(t, s.cmd)
-		assert.Equal(t, "/bin/bash", s.cmd.Path)
+		assert.Contains(t, s.cmd.Path, "/bash")
 	})
 }

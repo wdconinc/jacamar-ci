@@ -547,3 +547,71 @@ func Test_executor_monitorJob(t *testing.T) {
 		e.monitorJob(nil)
 	})
 }
+
+func Test_executor_constructStopArg(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	type fields struct {
+		absExec *abstracts.Executor
+		jobName string
+	}
+	tests := map[string]struct {
+		targetEnv    map[string]string
+		fields       fields
+		assertString func(*testing.T, string)
+	}{
+		"default when invalid variable": {
+			targetEnv: map[string]string{
+				envkeys.SchedulerSignal: "!TEST",
+			},
+			fields: fields{
+				jobName: "test",
+				absExec: &abstracts.Executor{
+					Msg: func() *mock_logging.MockMessenger {
+						m := mock_logging.NewMockMessenger(ctrl)
+						m.EXPECT().Warn("Reverting standard scancel command: ", gomock.Any())
+						return m
+					}(),
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.NotContains(t, s, "--signal=")
+			},
+		},
+		"user-defined signal": {
+			targetEnv: map[string]string{
+				envkeys.SchedulerSignal: "USR1",
+			},
+			fields: fields{
+				jobName: "test",
+				absExec: &abstracts.Executor{
+					Msg: func() *mock_logging.MockMessenger {
+						m := mock_logging.NewMockMessenger(ctrl)
+						m.EXPECT().Stdout("Using signal USR1 if scancel is required")
+						return m
+					}(),
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Contains(t, s, "--signal=USR1")
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
+
+			e := &executor{
+				absExec: tt.fields.absExec,
+				jobName: tt.fields.jobName,
+			}
+			got := e.constructStopArg()
+
+			tt.assertString(t, got)
+		})
+	}
+}

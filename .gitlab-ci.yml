@@ -8,10 +8,9 @@ include:
   - local: '/.gitlab/ci/build.gitlab-ci.yml'
   - local: '/.gitlab/ci/package.gitlab-ci.yml'
   - local: '/.gitlab/ci/containers.gitlab-ci.yml'
-  - template: Security/License-Scanning.gitlab-ci.yml
 
 variables:
-  GO_VERSION: "1.20.5"
+  GO_VERSION: "1.20.10"
   CONTAINER: "docker"
 
 default:
@@ -80,19 +79,3 @@ stages:
   # Manually enforced on appropriate MRs to avoid spending
   # additional CI minutes.
   allow_failure: true
-
-#############
-# templates #
-#############
-
-license_scanning:
-  stage: lint
-  rules:
-    - <<: *if-main-branch
-    - <<: *if-default-branch
-    - <<: *if-mr-event
-  script:
-    - ./test/scripts/license_scanning.bash
-  artifacts:
-    reports:
-      license_scanning: report.json

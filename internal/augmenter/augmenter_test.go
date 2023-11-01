@@ -23,14 +23,27 @@ type rTests struct {
 	token    string
 	eval     []string
 
+	gen configure.General
 	env envparser.ExecutorEnv
 	msg logging.Messenger
-	r   Rules
 
 	mockSomething func(*testing.T, string)
 	assertError   func(*testing.T, error)
 	assertString  func(*testing.T, string)
 	assertSlice   func(*testing.T, []string)
+}
+
+func Test_constExpressions(t *testing.T) {
+	expressions := []string{
+		artifactsExp,
+		gitURLExp,
+		evalExp,
+	}
+
+	for _, v := range expressions {
+		_, err := regexp.Compile(v)
+		assert.NoError(t, err)
+	}
 }
 
 func TestRules_JobScript(t *testing.T) {
@@ -58,35 +71,6 @@ exit 0
 `, s)
 			},
 		},
-		"identify and remove target redacted environment variables only": {
-			filepath: "../../test/testdata/job-scripts/redactedenvvar_test",
-			stage:    "after_script",
-			env: envparser.ExecutorEnv{
-				RequiredEnv: envparser.RequiredEnv{
-					JobID: "101",
-				},
-			},
-			r: Rules{
-				UnrestrictedCmdline:  true,
-				AllowUserCredentials: true,
-				RedactedEnvVars:      []string{"FOO", "BAR"},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertString: func(t *testing.T, s string) {
-				cmd := exec.Command("bash")
-				cmd.Stdin = bytes.NewBufferString(s)
-				out, err := cmd.CombinedOutput()
-				assert.NoError(t, err, "functional script expected")
-				assert.Equal(
-					t,
-					"pass VALUE_REMOVED VALUE_REMOVED\n",
-					string(out),
-					"expected variables not removed",
-				)
-			},
-		},
 		"verify GIT_ASKPASS variable set for job script": {
 			filepath: "../../test/testdata/job-scripts/askpass_test",
 			stage:    "build_script",
@@ -98,9 +82,8 @@ exit 0
 					BuildsDir: "/builds/0/test",
 				},
 			},
-			r: Rules{
-				UnrestrictedCmdline:  false,
-				AllowUserCredentials: true,
+			gen: configure.General{
+				UnrestrictedCmdline: false,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -162,7 +145,6 @@ exit 0
 					strings.Contains(s, "--token"),
 					"no --token argument should be found",
 				)
-				assert.True(t, strings.Contains(s, "export CI_JOB_TOKEN="))
 			},
 		},
 		"verify GIT_ASKPASS variable set for job step_script": {
@@ -176,9 +158,8 @@ exit 0
 					BuildsDir: "/builds/0/test",
 				},
 			},
-			r: Rules{
-				UnrestrictedCmdline:  false,
-				AllowUserCredentials: true,
+			gen: configure.General{
+				UnrestrictedCmdline: false,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -245,18 +226,85 @@ exit 0
 				)
 			},
 		},
-		"unrestricted command line augmenter": {
-			filepath: "../../test/testdata/job-scripts/get_sources_default",
-			r: Rules{
-				UnrestrictedCmdline: true,
+		"modify get_sources scripts to remove token from URLs - default no FF  ": {
+			filepath: "../../test/testdata/job-scripts/get_sources_v16_ff",
+			stage:    "get_sources",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "303",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
 			},
-			stage: "get_sources",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 			assertString: func(t *testing.T, s string) {
-				assert.Contains(t, s, "https://gitlab-ci-token:ciJobToken@gitlab.example.com/user/scratch-space.git")
-				assert.Contains(t, s, gitHelpers)
+				re := regexp.MustCompile(
+					`https://gitlab-ci-token@gitlab\.example\.com/user/scratch-space\.git`,
+				)
+				match := re.FindAllStringIndex(s, -1)
+				assert.Equal(
+					t,
+					3,
+					len(match),
+					"expected that two add remote commands have been updated",
+				)
+			},
+		},
+		"modify artifact downloader scripts to remove token from command": {
+			filepath: "../../test/testdata/job-scripts/artifact_download_v16",
+			stage:    "download_artifacts",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "123456",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				re := regexp.MustCompile(
+					`gitlab-runner.*artifacts-downloader.*--token\sciJobToken`,
+				)
+				match := re.FindAllStringIndex(s, -1)
+				assert.Equal(
+					t,
+					0,
+					len(match),
+					"expected that two add remote commands have been updated",
+				)
+			},
+		},
+		"modify artifact uploader scripts to remove token from command": {
+			filepath: "../../test/testdata/job-scripts/artifact_upload_v16",
+			stage:    "upload_artifacts_on_failure",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "123456",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				re := regexp.MustCompile(
+					`gitlab-runner.*artifacts-uploader.*--token\sciJobToken`,
+				)
+				match := re.FindAllStringIndex(s, -1)
+				assert.Equal(
+					t,
+					0,
+					len(match),
+					"expected that two add remote commands have been updated",
+				)
 			},
 		},
 	}
@@ -267,7 +315,7 @@ exit 0
 				tt.mockSomething(t, tt.filepath)
 			}
 
-			got, err := tt.r.JobScript(tt.filepath, tt.stage, tt.env)
+			got, err := JobScript(tt.filepath, tt.stage, tt.env, tt.gen)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -382,6 +430,14 @@ func TestCreateGitAskpass(t *testing.T) {
 				assert.Equal(t, "NEW_T0k3n\n", string(out))
 			},
 		},
+		"UnrestrictedCmdline enabled": {
+			gen: configure.General{
+				UnrestrictedCmdline: true,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
 	}
 
 	for name, tt := range tests {
@@ -390,7 +446,7 @@ func TestCreateGitAskpass(t *testing.T) {
 				tt.mockSomething(t, tt.env.StatefulEnv.BuildsDir)
 			}
 
-			err := CreateGitAskpass(tt.env, msg)
+			err := CreateGitAskpass(tt.env, msg, tt.gen)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -442,11 +498,11 @@ func Test_artifactsExportToken(t *testing.T) {
 		{
 			name: "artifact-uploader command, token provided",
 			s:    `$\'gitlab-runner\' "artifacts-uploader" "--url" "https://gitlab.example.com/" "--token" "ciJobToken" "--id" "12"`,
-			want: `export CI_JOB_TOKEN=$\'ciJobToken\' && $\'gitlab-runner\' "artifacts-uploader" "--url" "https://gitlab.example.com/"  "--id" "12"`,
+			want: `$\'gitlab-runner\' "artifacts-uploader" "--url" "https://gitlab.example.com/" "--id" "12"`,
 		}, {
 			name: "artifact-downloader command, token provided",
 			s:    `$\'gitlab-runner\' "artifacts-downloader" "--token" "ciJobToken"`,
-			want: `export CI_JOB_TOKEN=$\'ciJobToken\' && $\'gitlab-runner\' "artifacts-downloader" `,
+			want: `$\'gitlab-runner\' "artifacts-downloader"`,
 		}, {
 			name: "artifact-uploader command, no token provided",
 			s:    `$\'gitlab-runner\' "artifacts-uploader" "--url" "https://gitlab.example.com/" "--id" "12"`,
@@ -477,43 +533,6 @@ func Test_gitAskpassFile(t *testing.T) {
 	})
 }
 
-func TestRules_restrictUserCreds(t *testing.T) {
-	tests := map[string]rTests{
-		"update get_sources script": {
-			eval: []string{
-				`export CI_RUNNER_EXECUTABLE_ARCH=$\'linux/amd64\'\n`,
-				`export GIT_LFS_SKIP_SMUDGE=1\n`,
-				`echo $\'\\x1b[32;1mFetching changes with git depth set to 50...\\x1b[0;m\'\n`,
-				`$\'mkdir\' "-p" "/tmp/user/scratch-space.tmp/git-template"\n`,
-				`$\'git\' "config" "-f" "/tmp/user/scratch-space.tmp/git-template/config" "fetch.recurseSubmodules" "false"\n`,
-				`$\'git\' "config" "-f" "/tmp/user/scratch-space.tmp/git-template/config" "http.https://gitlab.example.com.sslCAInfo" "$CI_SERVER_TLS_CA_FILE"\n`,
-				`$\'git\' "init" "/tmp/user/scratch-space" "--template" "/tmp/user/scratch-space.tmp/git-template"\n$\'cd\' "/tmp/user/scratch-space"\n`,
-				`if $\'git\' "remote" "add" "origin" "https://gitlab-ci-token:ciJobToken@gitlab.example.com/user/scratch-space.git" >/dev/null 2>/dev/null; then\n`,
-			},
-			assertSlice: func(t *testing.T, i []string) {
-				assert.Len(t, i, 8)
-				assert.Contains(t, i[5], "credential.helper")
-			},
-		},
-		"empty eval provided": {
-			eval: []string{},
-			assertSlice: func(t *testing.T, i []string) {
-				assert.Len(t, i, 0)
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			got := tt.r.restrictUserCreds(tt.eval)
-
-			if tt.assertSlice != nil {
-				tt.assertSlice(t, got)
-			}
-		})
-	}
-}
-
 func TestCleanupGitAskpass(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -537,7 +556,7 @@ func TestCleanupGitAskpass(t *testing.T) {
 			},
 		}
 
-		err := CreateGitAskpass(env, nil)
+		err := CreateGitAskpass(env, nil, configure.General{})
 		if err != nil {
 			assert.NoError(t, err, "error generating test files")
 			return
@@ -557,4 +576,39 @@ func TestCleanupGitAskpass(t *testing.T) {
 			UnrestrictedCmdline: true,
 		})
 	})
+}
+
+func Test_containsAction(t *testing.T) {
+	tests := map[string]struct {
+		eval        []string
+		expStr      string
+		action      func(string) string
+		assertSlice func(*testing.T, []string)
+	}{
+		"working example": {
+			eval: []string{
+				"Hello",
+				"example",
+			},
+			expStr: `[hH]ello`,
+			action: func(s string) string {
+				return "World!"
+			},
+			assertSlice: func(t *testing.T, i []string) {
+				assert.Len(t, i, 2)
+				assert.Equal(t, "World!", i[0])
+				assert.Equal(t, "example", i[1])
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			got := containsAction(tt.eval, tt.expStr, tt.action)
+
+			if tt.assertSlice != nil {
+				tt.assertSlice(t, got)
+			}
+		})
+	}
 }
