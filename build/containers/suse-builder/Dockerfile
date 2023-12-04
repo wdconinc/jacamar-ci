@@ -1,5 +1,6 @@
 # https://registry.suse.com/bci/bci-base-15sp5/index.html
-FROM registry.suse.com/bci/bci-base:latest as build
+ARG BCI_VERSION
+FROM registry.suse.com/bci/bci-base:${BCI_VERSION}
 
 # gcc for cgo & additonal requirements
 RUN zypper update -y \
@@ -29,9 +30,4 @@ RUN mkdir -p "$GOPATH/"{src,bin} \
 	&& tar -C /usr/local -xzf go.tgz \
 	&& rm go.tgz
 
-FROM registry.suse.com/bci/bci-base:latest
-
-COPY --from=build / /
-
-ENV GOPATH /go
 ENV PATH $GOPATH/bin:/usr/local/go/bin:$PATH

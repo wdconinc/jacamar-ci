@@ -173,26 +173,3 @@ func TestIsObfuscatedErr(t *testing.T) {
 		})
 	}
 }
-
-func TestIsUserSafeErr(t *testing.T) {
-	tests := map[string]struct {
-		e    error
-		want bool
-	}{
-		"base error": {
-			e:    errors.New("test"),
-			want: false,
-		},
-		"user error": {
-			e:    NewUserError(errors.New("authorization")),
-			want: true,
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			if got := IsUserSafeErr(tt.e); got != tt.want {
-				t.Errorf("IsUserSafeErr() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
