@@ -203,6 +203,7 @@ func NewRunMechanismError(e error) *RunMechanismError {
 	}
 }
 
+// NewSeccompError wraps an existing error generated during related filtering.
 func NewSeccompError(e error) *SeccompError {
 	return &SeccompError{
 		s:        e.Error(),
@@ -265,13 +266,8 @@ func stdErr(c arguments.ConcreteArgs, s string, msg logging.Messenger) {
 	}
 }
 
+// IsObfuscatedErr identifies if the target errors is obfuscated.
 func IsObfuscatedErr(err error, tarErr *ObfuscatedErr) bool {
 	ok := errors.As(err, tarErr)
-	return ok
-}
-
-func IsUserSafeErr(err error) bool {
-	var usrErr *UserError
-	ok := errors.As(err, &usrErr)
 	return ok
 }

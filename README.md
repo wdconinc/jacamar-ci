@@ -14,23 +14,6 @@ pipelines on powerful scientific development environments.
 
 ![Jacamar CI Logo](build/images/jacamar_ci_logo_md.png)
 
-## Breaking Changes in GitLab Server v16.5+
-
-With the upcoming release of GitLab server *16.5*
-([planned](https://about.gitlab.com/upcoming-releases/)
-for October 22, 2023) the
-[old versions of the JWT are being deprecated](https://docs.gitlab.com/ee/update/deprecations.html#old-versions-of-json-web-tokens-are-deprecated)
-in favor of [id_tokens](https://docs.gitlab.com/ee/ci/yaml/index.html#id_tokens).
-If you are un-familiar with the ``CI_JOB_JWT`` in Jacamar CI, it
-is utilized to consistently and securely identify key information
-about the CI job and most importantly the user responsible for
-triggering it.
-
-Complete details on the changes required by users of Jacamar CI
-as well as steps to handle the migration can be found in the
-[Migrating to new id_tokens from CI_JOB_JWT](https://ecp-ci.gitlab.io/docs/guides/id-token-migration.html)
-guide.
-
 ## Documentation
 
 For complete documentation regarding all aspects of deployment and administration of
@@ -128,7 +111,24 @@ The above demonstrates the minimally required configuration in order
 to run. We highly encourage you to explore our documentation for a
 comprehensive look at options available and recommended practices.
 
-# Attributions
+## Breaking Changes in GitLab Server v17.0+
+
+With the upcoming release of GitLab server *17.0*
+([planned](https://about.gitlab.com/upcoming-releases/)
+for May 15, 2024) the
+[old versions of the JWT are being deprecated](https://docs.gitlab.com/ee/update/deprecations.html#old-versions-of-json-web-tokens-are-deprecated)
+in favor of [id_tokens](https://docs.gitlab.com/ee/ci/yaml/index.html#id_tokens).
+If you are un-familiar with the ``CI_JOB_JWT`` in Jacamar CI, it
+is utilized to consistently and securely identify key information
+about the CI job and most importantly the user responsible for
+triggering it.
+
+Complete details on the changes required by users of Jacamar CI
+as well as steps to handle the migration can be found in the
+[Migrating to new id_tokens from CI_JOB_JWT](https://ecp-ci.gitlab.io/docs/guides/id-token-migration.html)
+guide.
+
+## Attributions
 
 * The logo was created by @admgc and is a remix of the
   [Rufous-tailed jacamar](https://en.wikipedia.org/wiki/Jacamar#/media/File:Rufous-tailed_jacamar_(Galbula_ruficauda)_male_2.JPG)

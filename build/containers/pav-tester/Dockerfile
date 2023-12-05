@@ -1,4 +1,4 @@
-FROM python:3.9-slim-bullseye as build
+FROM python:3.9-slim-bullseye AS build
 
 RUN useradd -ms /bin/bash user \
     && useradd -ms /bin/bash tester \
@@ -13,7 +13,7 @@ RUN useradd -ms /bin/bash user \
 ARG PAV_TAG
 
 RUN apt-get update \
-    && apt-get install -y \
+    && apt-get install -y --no-install-recommends \
         curl \
         gcc \
         g++ \
@@ -29,6 +29,7 @@ RUN apt-get update \
         sudo \
         wget \
         vim \
+    && apt-get clean \
     && echo "sudo_user ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
     && touch /var/log/syslog \
     && git clone -q https://github.com/hpc/pavilion2.git \
