@@ -156,13 +156,14 @@ runner-interactions:
     - binaries-x86_64
   script:
     - apk add --no-cache py3-pip bash make curl curl-dev
+    - python3 -m venv $(pwd)/venv
+    - source $(pwd)/venv/bin/activate
     - pip install --upgrade python-gitlab
     - make runner-env-startup
     - python3 ${CI_PROJECT_DIR}/test/scripts/nightly-test.py
   after_script:
     - docker logs runner
   retry: 1
-  allow_failure: true
 
 ###################
 # Additional Jobs #
