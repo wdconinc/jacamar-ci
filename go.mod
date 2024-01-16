@@ -9,7 +9,7 @@ require (
 	github.com/seccomp/libseccomp-golang v0.10.0
 	github.com/sirupsen/logrus v1.8.1
 	github.com/stretchr/testify v1.8.2
-	gitlab.com/ecp-ci/gljobctx-go v0.6.1
+	gitlab.com/ecp-ci/gljobctx-go v0.7.0
 	golang.org/x/sys v0.11.0
 	kernel.org/pub/linux/libs/security/libcap/cap v1.2.69
 )
