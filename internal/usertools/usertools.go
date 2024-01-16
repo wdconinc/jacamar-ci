@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
@@ -28,7 +29,16 @@ const (
 	GroupUmask = 027
 
 	rwPermissions = 0600
-	gitAsk        = "#!/usr/bin/env bash\n\nbuiltin echo %s\n"
+	// gitAsk - Defines structure for script based upon: https://github.com/git/git/blob/master/credential.c#L201
+	gitAsk = `#!%s
+case "$1" in
+  Username*)
+    builtin echo 'gitlab-ci-token'
+    ;;
+  Password*)
+    builtin echo '%s'
+    ;;
+esac`
 )
 
 // PreCleanupVerification is targeted to support ensuring the minimum possible user
@@ -112,7 +122,7 @@ func writeContents(f *os.File, contents string) error {
 // GitPassCreation maintains the folder and script creation for a CI job's
 // GIT_ASKPASS script. A valid CI_JOB_TOKEN and the full path to the script
 // must be provided.
-func GitPassCreation(path, token string) (err error) {
+func GitPassCreation(gen configure.General, path, token string) (err error) {
 	if token == "" {
 		return errors.New("missing job token for GIT_ASKPASS")
 	}
@@ -130,5 +140,7 @@ func GitPassCreation(path, token string) (err error) {
 		return
 	}
 
-	return CreateScript(path, fmt.Sprintf(gitAsk, token))
+	shell := command.IdentifyShell(gen)
+
+	return CreateScript(path, fmt.Sprintf(gitAsk, shell, token))
 }

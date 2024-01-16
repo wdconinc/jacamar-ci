@@ -58,7 +58,7 @@ func JobScript(
 		if len(re.FindStringSubmatch(line)) > 0 {
 			if potentialGitStage(stage) {
 				newContents = append(newContents, fmt.Sprintf(
-					"export %s=%s",
+					"export %s='%s'",
 					askVar,
 					gitAskpassFile(env),
 				))
@@ -114,10 +114,14 @@ func containsAction(eval []string, expStr string, action func(string) string) []
 // "https://gitlab-ci-token:ciJobToken@gitlab.example.com/user/scratch-space.git"
 func gitRemoveToken(s string) string {
 	i := strings.Index(s, gitCIUser)
+	if i == -1 {
+		return s
+	}
+
 	j := strings.Index(s[i:], "@")
 	if i > -1 && j > -1 {
-		pre := s[:i+len(gitCIUser)]
-		post := (s[i:])[j:]
+		pre := s[:i]
+		post := (s[i:])[j+1:]
 		s = pre + post
 	}
 	return s
@@ -170,7 +174,7 @@ func CreateGitAskpass(
 ) (err error) {
 	if !gen.UnrestrictedCmdline {
 		file := gitAskpassFile(env)
-		err = usertools.GitPassCreation(file, env.RequiredEnv.JobToken)
+		err = usertools.GitPassCreation(gen, file, env.RequiredEnv.JobToken)
 		if err == nil && envparser.GitTrace() {
 			msg.Stdout("GIT_ASKPASS script created created: %s", file)
 		}
