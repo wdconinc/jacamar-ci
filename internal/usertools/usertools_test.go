@@ -1,8 +1,8 @@
 package usertools
 
 import (
-	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -118,6 +118,7 @@ func Test_FileGeneration(t *testing.T) {
 
 func TestGitPassCreation(t *testing.T) {
 	tests := map[string]struct {
+		gen        configure.General
 		path       string
 		token      string
 		assertErr  func(*testing.T, error)
@@ -147,7 +148,8 @@ func TestGitPassCreation(t *testing.T) {
 				info, _ := os.Stat(s)
 				assert.Equal(t, "-rwx------", info.Mode().String())
 				b, _ := os.ReadFile(s)
-				assert.Equal(t, fmt.Sprintf(gitAsk, "abc123"), string(b))
+				assert.Contains(t, string(b), "builtin echo 'abc123'", "pass echo")
+				assert.Contains(t, string(b), "builtin echo 'gitlab-ci-token'", "user echo")
 			},
 		},
 		"missing token": {
@@ -156,10 +158,29 @@ func TestGitPassCreation(t *testing.T) {
 				assert.EqualError(t, err, "missing job token for GIT_ASKPASS")
 			},
 		},
+		"shell override": {
+			path:  t.TempDir() + "/.creds/shell",
+			token: "abc123",
+			gen: configure.General{
+				Shell: "/bin/bash",
+			},
+			assertErr: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertFile: func(t *testing.T, s string) {
+				b, _ := os.ReadFile(s)
+				assert.Truef(
+					t,
+					strings.HasPrefix(string(b), "#!/bin/bash"),
+					"script prefix %s",
+					string(b),
+				)
+			},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := GitPassCreation(tt.path, tt.token)
+			err := GitPassCreation(tt.gen, tt.path, tt.token)
 
 			if tt.assertErr != nil {
 				tt.assertErr(t, err)
