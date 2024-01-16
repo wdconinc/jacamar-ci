@@ -6,7 +6,7 @@ from flask import request, jsonify, Response
 app = flask.Flask(__name__)
 app.config["DEBUG"] = True
 
-# /-/jwks
+# /oauth/discovery/keys
 #   test = https://jwt.io/ public key
 #   old = Outdated jwt.io example key
 jwks = {
@@ -30,7 +30,7 @@ jwks = {
 }
 
 
-@app.route('/-/jwks', methods=['GET'])
+@app.route('/oauth/discovery/keys', methods=['GET'])
 def api_all():
     return jsonify(jwks)
 

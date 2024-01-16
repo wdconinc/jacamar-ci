@@ -19,9 +19,9 @@ Verify that the `TRUSTED_CI_SERVER_URL` environment variable is
 to `http://127.0.0.1:5000` for Jacamar to properly interact
 with the endpoint.
 
-## /-/jwks
+## /oauth/discovery/keys
 
-Replicate the functionality of a `gitlab.com/-/jwks` endpoint.
+Replicate the functionality of a `gitlab.com/oauth/discovery/keys` endpoint.
 
 ## /api/v4/jobs
 
