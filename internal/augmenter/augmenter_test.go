@@ -307,6 +307,56 @@ exit 0
 				)
 			},
 		},
+		"verify GIT_CONFIG_COUNT variable skipped if encountered": {
+			filepath: "../../test/testdata/job-scripts/git_config_skip",
+			stage:    "step_script",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "123",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
+			gen: configure.General{
+				UnrestrictedCmdline: false,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				cmd := exec.Command("bash")
+				cmd.Stdin = bytes.NewBufferString(s)
+				out, err := cmd.CombinedOutput()
+				assert.NoError(t, err, "functional script expected")
+				assert.Equal(t, "2\n", string(out))
+			},
+		},
+		"verify GIT_CONFIG_KEY variable set for job step_script": {
+			filepath: "../../test/testdata/job-scripts/git_config_test",
+			stage:    "step_script",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "123",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
+			gen: configure.General{
+				UnrestrictedCmdline: false,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				cmd := exec.Command("bash")
+				cmd.Stdin = bytes.NewBufferString(s)
+				out, err := cmd.CombinedOutput()
+				assert.NoError(t, err, "functional script expected")
+				assert.Equal(t, "credential.helper\n", string(out))
+			},
+		},
 	}
 
 	for name, tt := range tests {

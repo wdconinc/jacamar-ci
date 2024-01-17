@@ -35,6 +35,7 @@ on installing the release RPM. If you wish to build from source you will need:
 
 * Bash
 * Git versions 2.9+
+  - Optionally Git 2.31+ is recommended
 * GitLab Runner 14.3+
 * Go versions 1.20+ (see [official instructions](https://golang.org/doc/install))
 * libc
