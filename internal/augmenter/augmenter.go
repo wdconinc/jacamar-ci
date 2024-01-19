@@ -22,11 +22,12 @@ type Rules struct {
 }
 
 const (
-	gitCIUser    = `gitlab-ci-token`
-	artifactsExp = `gitlab-runner.{1,24}?artifacts\-`
-	gitURLExp    = `http[s]{0,1}?://gitlab-ci-token`
-	evalExp      = `^[\:\|\s\(\$]{0,8}eval`
-	askVar       = `GIT_ASKPASS`
+	gitCIUser      = `gitlab-ci-token`
+	artifactsExp   = `gitlab-runner.{1,24}?artifacts\-`
+	gitURLExp      = `http[s]{0,1}?://gitlab-ci-token`
+	evalExp        = `^[\:\|\s\(\$]{0,8}eval`
+	configCountExp = `GIT_CONFIG_COUNT`
+	askVar         = `GIT_ASKPASS`
 )
 
 // JobScript accepts the filepath of a CI job script, the associated sub-stage
@@ -46,6 +47,7 @@ func JobScript(
 	}
 
 	var newContents []string
+	msg := logging.NewMessenger()
 
 	// Changes are not required for the prepare_script or in cases where the
 	// UnrestrictedCmdline configuration has been enabled.
@@ -57,11 +59,7 @@ func JobScript(
 		re := regexp.MustCompile(evalExp)
 		if len(re.FindStringSubmatch(line)) > 0 {
 			if potentialGitStage(stage) {
-				newContents = append(newContents, fmt.Sprintf(
-					"export %s='%s'",
-					askVar,
-					gitAskpassFile(env),
-				))
+				newContents = appendGitVariables(newContents, line, env, msg)
 			}
 
 			eval := restrictCmdLine(stage, strings.Split(line, `\n`))
@@ -95,6 +93,43 @@ func potentialGitStage(stage string) bool {
 	// We are currently unclear on the functionality of all potential step_* scripts,
 	// as such it is safest to treat them all as we had a build_script.
 	return strings.HasPrefix(stage, "step_")
+}
+
+// appendGitVariables is designed to be call for cases (see potentialGitStage) where a script
+// or user action may interact with Git. All modifications are focused on adding Git observed
+// environment variables in the least disruptive way possible. In all cases we defer to user
+// defined variables even if it means potentially breaking a job script.
+func appendGitVariables(
+	newContents []string,
+	evalLine string,
+	env envparser.ExecutorEnv,
+	msg logging.Messenger,
+) []string {
+	newContents = append(newContents, fmt.Sprintf(
+		"export %s='%s'",
+		askVar,
+		gitAskpassFile(env),
+	))
+
+	re := regexp.MustCompile(configCountExp)
+	if len(re.FindStringSubmatch(evalLine)) > 0 {
+		// We cannot handle a case where the user has set their own variables as it would lead
+		// back to having to directly modify large potions of the eval line. Instead, we skip
+		// the changes and simply notify the user. More information can be found in the user
+		// documentation.
+		msg.Stdout(
+			"Please set GIT_CONFIG_* variables if you have configured a global credential.helper",
+		)
+	} else {
+		// These variables only work with Git version 2.31+; however, since they are not
+		// strictly required for the job to function it should remain optional. Using
+		// these removes the risk of failed jobs due to a globally configured credential.helper
+		newContents = append(newContents, "export GIT_CONFIG_COUNT='1'")
+		newContents = append(newContents, "export GIT_CONFIG_KEY_0='credential.helper'")
+		newContents = append(newContents, "export GIT_CONFIG_VALUE_0=''")
+	}
+
+	return newContents
 }
 
 func containsAction(eval []string, expStr string, action func(string) string) []string {
