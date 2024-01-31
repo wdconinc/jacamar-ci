@@ -125,6 +125,10 @@ func (j *JobJWT) checkTokenScope(api gitwebapis.Client, msg logging.Messenger) e
 			"https://docs.gitlab.com/",
 			"ee/ci/jobs/ci_job_token.html#limit-gitlab-cicd-job-token-access",
 		))
+		msg.Stdout(
+			"If using GitLab 17.0+ this check no longer functions due to deprecated features in " +
+				"the API and must be disabled by your runner administrator.",
+		)
 		err = errors.New("ci_job_token_scope_enabled not enabled for the project")
 	}
 
