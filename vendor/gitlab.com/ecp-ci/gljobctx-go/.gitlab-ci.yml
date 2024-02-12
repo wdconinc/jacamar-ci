@@ -1,0 +1,101 @@
+stages:
+  - lint
+  - test
+
+default:
+  interruptible: true
+
+variables:
+  GO_VERSION: "1.21"
+  GOLANGCI_VERSION: "1.55.2"
+  GOSEC_VERSION: "2.18.2"
+
+###############################
+# Rules / Workflows / Anchors #
+###############################
+
+.if-main-branch: &if-main-branch
+  if: '$CI_COMMIT_BRANCH == "main"'
+
+.if-mr-event: &if-mr-event
+  if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+.if-mr-main: &if-mr-main
+  if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+
+.if-code: &if-code
+  if: '$CI_SERVER_HOST == "code.ornl.gov"'
+
+.rules: &rules
+  rules:
+    - <<: *if-code
+    - <<: *if-main-branch
+    - <<: *if-mr-main
+    - <<: *if-mr-event
+
+.go-jobs:
+  image: golang:$GO_VERSION
+  timeout: 5m
+  <<: *rules
+
+##############
+# Lint Stage #
+##############
+
+.lint-stage:
+  extends:
+    - .go-jobs
+  stage: lint
+
+quality:
+  extends:
+    - .lint-stage
+  script:
+    - curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v${GOLANGCI_VERSION}
+    - make test-quality
+
+security:
+  extends:
+    - .lint-stage
+  script:
+    - curl -sfL https://raw.githubusercontent.com/securego/gosec/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v${GOSEC_VERSION}
+    - make test-security
+
+go-mod:
+  extends:
+    - .lint-stage
+  script:
+    - make check-mod
+
+spdx:
+  extends:
+    - .lint-stage
+  script:
+    - make check-spdx
+
+##############
+# Test Stage #
+##############
+
+gotest:
+  extends:
+    - .go-jobs
+  stage: test
+  id_tokens:
+    TEST_ID_JWT:
+      aud: https://gitlab.com/ecp-ci
+  script:
+    - make test
+  coverage: '/total:\s*\(statements\)\s*\d+.\d+\%/'
+  after_script:
+    - git clone https://github.com/boumenot/gocover-cobertura.git /tmp/gocover-cobertura
+    - pushd /tmp/gocover-cobertura
+    - git checkout v1.2.0
+    - go build -o /usr/bin/gocover-cobertura .
+    - popd
+    - gocover-cobertura < cover.out > cover.xml
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: cover.xml
