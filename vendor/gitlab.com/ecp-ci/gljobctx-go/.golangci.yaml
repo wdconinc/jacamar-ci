@@ -5,6 +5,7 @@ run:
   skip-dirs:
     - build/
     - test/
+    - vendor/
   skip-dirs-use-default: true
   skip-files:
     - ".*mock_.*.go$"

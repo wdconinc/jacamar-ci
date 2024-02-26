@@ -101,7 +101,7 @@ func (j job) processJWT() (Claims, error) {
 
 	key, err := jwks.FetchKey(j.client, j.jwksURL, header.Kid, header.Alg)
 	if err != nil {
-		return Claims{}, newJWKSError(err)
+		return Claims{}, newErrorJWKS(err)
 	}
 
 	return j.parseClaims(key)
