@@ -1,19 +1,16 @@
 package gljobctx
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
-// JWKSError indicates an error associate with retrieving/identifying
-// the content of the JSON Web Key Store.
-type JWKSError struct {
-	err error
-}
+var (
+	// ErrorJWKS indicates an error associate with retrieving/identifying
+	// the content of the JSON Web Key Store.
+	ErrorJWKS = errors.New("unable to retrieve key from JWKS endpoint")
+)
 
-func (j *JWKSError) Error() string {
-	return j.err.Error()
-}
-
-func newJWKSError(err error) error {
-	return &JWKSError{
-		err: fmt.Errorf("unable to retrieve key from JWKS endpoint: %w", err),
-	}
+func newErrorJWKS(err error) error {
+	return fmt.Errorf("%w: %w", ErrorJWKS, err)
 }

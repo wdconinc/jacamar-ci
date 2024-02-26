@@ -5,6 +5,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -54,6 +55,10 @@ func CustomClient(c *http.Client) Client {
 }
 
 func (cm clientManager) GetJSON(tarURL string, headers map[string]string, v interface{}) error {
+	if v == nil {
+		return errors.New("unable to decode response, missing interface")
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), defaultTimeout)
 	defer cancel()
 
@@ -66,8 +71,10 @@ func (cm clientManager) GetJSON(tarURL string, headers map[string]string, v inte
 	if resp.StatusCode != http.StatusOK {
 		return invalidReq(resp)
 	}
-	if err = json.NewDecoder(resp.Body).Decode(v); err != nil {
-		return fmt.Errorf("failed decode response, %w", err)
+
+	b, _ := io.ReadAll(resp.Body)
+	if err = json.Unmarshal(b, v); err != nil {
+		return fmt.Errorf("failed to decode response, %w", err)
 	}
 
 	return nil
