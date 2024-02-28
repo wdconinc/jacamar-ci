@@ -26,6 +26,7 @@ type bashTests struct {
 
 	s       *shell
 	absCmdr *command.AbstractCommander
+	cfg     configure.Configurer
 	auth    *mock_authuser.MockAuthorized
 
 	assertError  func(*testing.T, error)
@@ -171,40 +172,36 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 	tests := map[string]bashTests{
 		"valid base bash command generated": {
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
+			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
 				ep, _ := exec.LookPath("env")
 				assert.Equal(t, ep, s.cmd.Path)
+				assert.Contains(t, s.cmd.Args, "--login")
 			},
 		},
 		"base command generated, no Bash profiled enabled": {
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + "JACAMAR_NO_BASH_PROFILE": "true",
+				envkeys.UserEnvPrefix + envkeys.JacamarNoProfile: "true",
 			},
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
+			cfg: func() configure.Configurer {
+				m := mock_configure.NewMockConfigurer(ctrl)
+				m.EXPECT().General().Return(configure.General{
+					Shell:              "/bin/bash",
+					KillTimeout:        "5s",
+					OptionalLoginShell: true,
+				}).AnyTimes()
+				return m
+			}(),
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
-				// Specifying --noprofile will result in no PATH.
-				out, err := s.ReturnOutput("env | grep PATH | echo pass")
-				assert.NoError(t, err)
-				assert.Equal(t, "pass\n", out)
-			},
-		},
-		"base command generated, source /etc/profile only": {
-			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + "JACAMAR_ETC_PROFILE_ONLY": "true",
-			},
-			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
-			assertShell: func(t *testing.T, s *shell) {
-				assert.NotNil(t, s.cmd)
-				// Source /etc/project will establish a PATH.
-				out, err := s.ReturnOutput("env | grep PATH")
-				assert.NoError(t, err)
-				assert.NotEmpty(t, out)
+				assert.Contains(t, s.cmd.Args, "--noprofile")
 			},
 		},
 		"bash shell with Jacamar shell variable": {
 			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
+			cfg:     cfg,
 			assertShell: func(t *testing.T, s *shell) {
 				assert.NotNil(t, s.cmd)
 				assert.Contains(t, s.cmd.Args, envkeys.JacamarShell+"=1")
@@ -220,7 +217,7 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 
 			f := Factory{
 				AbsCmdr: tt.absCmdr,
-				Cfg:     cfg,
+				Cfg:     tt.cfg,
 			}
 			s := f.CreateBaseShell("/home/user")
 
