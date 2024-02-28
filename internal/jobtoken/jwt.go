@@ -37,6 +37,12 @@ func establishJWT(
 		RequiredAudience:    opt.Auth.JWTRequiredAud,
 	}.ValidateJWT(env.RequiredEnv.CIJobJWT, env.RequiredEnv.ServerURL)
 	if err != nil {
+		if errors.Is(err, gljobctx.ErrorJWKS) {
+			// In this case we want to notify the user of the error to better
+			// clarify why the job might be failing.
+			logging.NewMessenger().Error(err.Error())
+		}
+
 		err = fmt.Errorf(
 			"unable to parse supplied id_token: %w",
 			err,
