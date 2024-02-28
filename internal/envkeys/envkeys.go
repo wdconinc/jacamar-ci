@@ -27,6 +27,8 @@ const (
 	RunnerTimeout = StatefulEnvPrefix + "RUNNER_TIMEOUT"
 	// JacamarShell key to indicate to user profile Jacamar CI is in use.
 	JacamarShell = "JACAMAR_CI_SHELL"
+	// JacamarNoProfile key indicates the users wishes to have a minimum Bash shell.
+	JacamarNoProfile = "JACAMAR_NO_BASH_PROFILE"
 	// SchedulerSignal optional key allowing users to declare custom signal (name
 	// or number) sent to the scheduler when a job is canceled.
 	SchedulerSignal = UserEnvPrefix + "SCHEDULER_CANCEL_SIGNAL"

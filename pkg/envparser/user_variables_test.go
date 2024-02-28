@@ -56,6 +56,11 @@ func TestTrueEnvVar(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("NoProfile", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.JacamarNoProfile, "true")
+		assert.True(t, NoProfile())
+	})
 }
 
 func TestGitTrace(t *testing.T) {

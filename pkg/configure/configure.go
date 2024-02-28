@@ -265,6 +265,11 @@ type General struct {
 	// JWTEnvVariable defined the environment variable to be checked for the id_token
 	// (default: CI_JOB_JWT).
 	JWTEnvVariable string `toml:"jwt_env_variable"`
+	// OptionalLoginShell allows the users, via the JACAMAR_NO_BASH_PROFILE variable, to request that the shell
+	// created locally is no longer a login shell but instead use the "--norc --noprofile" arguments. This
+	// can (and in the case of some executors) break job in unexpected ways. Its highly advised you only
+	// enable this is proper documentation/support is available to users and ideally only for shell executors.
+	OptionalLoginShell bool `toml:"optional_login_shell"`
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`
