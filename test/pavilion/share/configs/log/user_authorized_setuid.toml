@@ -2,11 +2,14 @@
 executor = "shell"
 retain_logs = true
 data_dir = "/logging/tests"
+kill_timeout = "5s"
 
 [auth]
 downscope = "setuid"
 jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/share/path"
+max_env_chars = 5000
 dev_mode = true
 
 [auth.logging]
 enabled = true
+location = "/logging/auth.log"

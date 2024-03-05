@@ -83,7 +83,7 @@ workflow:
 
 .package-stage:
   stage: package
-  timeout: 10m
+  timeout: 20m
   needs:
     - gotest
     - jacamar-tests
