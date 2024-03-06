@@ -34,15 +34,15 @@ _log-dir-env:
 # logging tests
 ###############################################################################
 
-setuid-syslog:
+setuid-log:
   inherits_from: _cfg-env
   summary: Load a basic valid configuration with a setuid run mechanism, logged to syslog.
   run:
     env:
       CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: setuidlg
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/log/user_authorized_setuid.toml'
-      - 'cat /var/log/syslog | grep setuidlg'
+      - 'jacamar-auth -u config --configuration {{configs}}/log/user_authorized_setuid.toml'
+      - 'cat /logging/auth.log | grep setuidlg'
   result_parse:
     regex:
       auth:
@@ -64,8 +64,8 @@ setuid-debug-mode:
     env:
       CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: debuglog
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/log/user_authorized_setuid.toml'
-      - 'cat /var/log/syslog | grep debuglog'
+      - 'jacamar-auth -u config --configuration {{configs}}/log/user_authorized_setuid.toml'
+      - 'cat /logging/auth.log | grep debuglog'
   result_parse:
     regex:
       debug:
@@ -172,7 +172,7 @@ run-sigterm:
       - "sleep 2"
       - "kill -s SIGTERM $(ps -ef | grep root | awk '/[s]igtermlogs/{print $2}')"
       - "sleep 7"
-      - "cat /var/log/syslog | grep sigtermlogs"
+      - "cat /logging/setuid.log | grep sigtermlogs"
       - "ps aux"
   result_parse:
     regex:

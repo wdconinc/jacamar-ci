@@ -9,11 +9,13 @@ series:
     depends_on: ['basic-tests']
     depends_pass: False
     tests:
-      - log.setuid-syslog
+      - log.setuid-log
+      - log.setuid-debug-mode
       - log.blocklist-file
       - log.valid-runas
       - log.invalid-runas
-      - log.prepare-syslog
+      # Skip due to issues with rsyslog
+      #- log.prepare-syslog
       - log.run-sigterm
 
 ordered: True
