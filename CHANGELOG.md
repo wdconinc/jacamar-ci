@@ -1,3 +1,38 @@
+# Changelog
+
+## v0.18.0 (March 6, 2024)
+
+### Admin Changes
+
+* Migrate JWKS to `/oauth/discovery/key` endpoint
+  [!465](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/465)
+* Deprecation warning for `job_token_scope_enforced` configuration
+  [!470](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/470)
+* Clearer error message for JWKS endpoint requests
+  [!474](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/474)
+* Configure option to allow users to request Bash shell with `--noprofile`
+  [!475](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/475)
+
+### Bug & Development Fixes
+
+* Vendor and update all dependencies
+  ([!471](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/471),
+  [!473](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/473))
+* Upgraded to Go version *1.21.8*
+  [!478](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/478)
+* Update runner integration testing
+  [!466](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/466)
+
+## v0.17.1 (January 19, 2024)
+
+### User Changes
+
+* Optionally use `GIT_CONFIG_*` variables for skipping `credential.helper`
+  [!469](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/469)
+* Modify `GIT_ASKPASS` script to improve reliability
+  [!468](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/468)
+
+
 ## v0.17.0 (October 27, 2023)
 
 ### Admin Changes

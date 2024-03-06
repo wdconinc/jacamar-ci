@@ -36,7 +36,7 @@ on installing the release RPM. If you wish to build from source you will need:
 * Bash
 * Git versions 2.9+
   - Optionally Git 2.31+ is recommended
-* GitLab Runner 14.3+
+* GitLab Server & Runner 16+
 * Go versions 1.20+ (see [official instructions](https://golang.org/doc/install))
 * libc
 * [libseccomp](https://github.com/seccomp/libseccomp) 2.3.1+
@@ -116,18 +116,25 @@ comprehensive look at options available and recommended practices.
 
 With the upcoming release of GitLab server *17.0*
 ([planned](https://about.gitlab.com/upcoming-releases/)
-for May 15, 2024) the
-[old versions of the JWT are being deprecated](https://docs.gitlab.com/ee/update/deprecations.html#old-versions-of-json-web-tokens-are-deprecated)
+for May 15, 2024) there are several breaking changes that you
+should be aware of:
+
+* [Old versions of the JWT are being deprecated](https://docs.gitlab.com/ee/update/deprecations.html#old-versions-of-json-web-tokens-are-deprecated)
 in favor of [id_tokens](https://docs.gitlab.com/ee/ci/yaml/index.html#id_tokens).
 If you are un-familiar with the ``CI_JOB_JWT`` in Jacamar CI, it
 is utilized to consistently and securely identify key information
 about the CI job and most importantly the user responsible for
 triggering it.
 
-Complete details on the changes required by users of Jacamar CI
-as well as steps to handle the migration can be found in the
-[Migrating to new id_tokens from CI_JOB_JWT](https://ecp-ci.gitlab.io/docs/guides/id-token-migration.html)
-guide.
+  * Complete details on the changes required by users of Jacamar CI
+    as well as steps to handle the migration can be found in the
+    [Migrating to new id_tokens from CI_JOB_JWT](https://ecp-ci.gitlab.io/docs/guides/id-token-migration.html) guide.
+
+* [JWKS instance endpoint](https://docs.gitlab.com/ee/update/deprecations.html#jwt--jwks-instance-endpoint-is-deprecated) (`/-/jwks`) is being removed in favor
+  of the `/oauth/discovery/keys`. Upgrading to Jacamar CI 0.18+ is the only fix
+  for this.
+
+* The [ci_job_token_scope_enabled field in projects API](https://docs.gitlab.com/ee/update/deprecations.html#the-ci_job_token_scope_enabled-projects-api-attribute-is-deprecated) will be removed breaking the `auth.job_token_scope_enforced` configuration. There is no fix for this.
 
 ## Attributions
 
