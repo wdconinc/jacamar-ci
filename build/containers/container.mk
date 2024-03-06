@@ -1,7 +1,7 @@
-GO_VERSION ?= 1.21.7
+GO_VERSION ?= 1.21.8
 GO_ARCH ?= amd64
-GO_SHA ?= 13b76a9b2a26823e53062fa841b07087d48ae2ef2936445dc34c4ae03293702c
-GO_URL ?= https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
+GO_SHA ?= 538b3b143dc7f32b093c8ffe0e050c260b57fc9d57a12c4140a639a8dd2b4e4f
+GO_URL ?= https://go.dev/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
 SLURM_VERSION ?= 21.08.6
