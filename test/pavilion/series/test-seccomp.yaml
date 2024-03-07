@@ -10,14 +10,16 @@ series:
     depends_pass: False
     tests:
       - seccomp.config-invalid-blocked
-      - seccomp.config-valid-options
+      # Skip due to issues with rsyslog
+      #- seccomp.config-valid-options
 
   seccomp-prepare-exec:
     depends_on: ['seccomp-config-exec']
     depends_pass: False
     tests:
       - seccomp.prepare-no-seccomp
-      - seccomp.prepare-log-allowed
+      # Skip due to issues with rsyslog
+      #- seccomp.prepare-log-allowed
 
   seccomp-run-exec:
     depends_on: ['seccomp-prepare-exec']

@@ -117,7 +117,7 @@ exit 0
 			},
 			assertString: func(t *testing.T, s string) {
 				re := regexp.MustCompile(
-					`"origin"\s"https://gitlab-ci-token@gitlab\.example\.com/user/scratch-space\.git"`,
+					`"origin"\s"https://gitlab\.example\.com/user/scratch-space\.git"`,
 				)
 				match := re.FindAllStringIndex(s, -1)
 				assert.Equal(
@@ -188,7 +188,7 @@ exit 0
 			},
 			assertString: func(t *testing.T, s string) {
 				re := regexp.MustCompile(
-					`"origin"\s"https://gitlab-ci-token@gitlab\.example\.com/user/scratch-space\.git"`,
+					`"origin"\s"https://gitlab\.example\.com/user/scratch-space\.git"`,
 				)
 				match := re.FindAllStringIndex(s, -1)
 				assert.Equal(
@@ -215,7 +215,7 @@ exit 0
 			},
 			assertString: func(t *testing.T, s string) {
 				re := regexp.MustCompile(
-					`"origin"\s"https://gitlab-ci-token@gitlab\.example\.com/user/scratch-space\.git"`,
+					`"origin"\s"https://gitlab\.example\.com/user/scratch-space\.git"`,
 				)
 				match := re.FindAllStringIndex(s, -1)
 				assert.Equal(
@@ -242,7 +242,7 @@ exit 0
 			},
 			assertString: func(t *testing.T, s string) {
 				re := regexp.MustCompile(
-					`https://gitlab-ci-token@gitlab\.example\.com/user/scratch-space\.git`,
+					`https://gitlab\.example\.com/user/scratch-space\.git`,
 				)
 				match := re.FindAllStringIndex(s, -1)
 				assert.Equal(
@@ -305,6 +305,56 @@ exit 0
 					len(match),
 					"expected that two add remote commands have been updated",
 				)
+			},
+		},
+		"verify GIT_CONFIG_COUNT variable skipped if encountered": {
+			filepath: "../../test/testdata/job-scripts/git_config_skip",
+			stage:    "step_script",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "123",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
+			gen: configure.General{
+				UnrestrictedCmdline: false,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				cmd := exec.Command("bash")
+				cmd.Stdin = bytes.NewBufferString(s)
+				out, err := cmd.CombinedOutput()
+				assert.NoError(t, err, "functional script expected")
+				assert.Equal(t, "2\n", string(out))
+			},
+		},
+		"verify GIT_CONFIG_KEY variable set for job step_script": {
+			filepath: "../../test/testdata/job-scripts/git_config_test",
+			stage:    "step_script",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "123",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
+			gen: configure.General{
+				UnrestrictedCmdline: false,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				cmd := exec.Command("bash")
+				cmd.Stdin = bytes.NewBufferString(s)
+				out, err := cmd.CombinedOutput()
+				assert.NoError(t, err, "functional script expected")
+				assert.Equal(t, "credential.helper\n", string(out))
 			},
 		},
 	}
@@ -390,7 +440,7 @@ func TestCreateGitAskpass(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
-		"generate valid credentials script": {
+		"generate valid credentials script (password)": {
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
 					JobID:    "202",
@@ -404,10 +454,30 @@ func TestCreateGitAskpass(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertString: func(t *testing.T, s string) {
-				cmd := exec.Command("bash", s)
+				cmd := exec.Command("bash", s, "Password")
 				out, err := cmd.CombinedOutput()
 				assert.NoError(t, err, "error attempting to execute generated script")
 				assert.Equal(t, "T0k3n\n", string(out))
+			},
+		},
+		"generate valid credentials script (username)": {
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID:    "202",
+					JobToken: "T0k3n",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: tempDir,
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				cmd := exec.Command("bash", s, "Username")
+				out, err := cmd.CombinedOutput()
+				assert.NoError(t, err, "error attempting to execute generated script")
+				assert.Equal(t, "gitlab-ci-token\n", string(out))
 			},
 		},
 		"overwrite an existing valid credentials script": {
@@ -424,7 +494,7 @@ func TestCreateGitAskpass(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertString: func(t *testing.T, s string) {
-				cmd := exec.Command("bash", s)
+				cmd := exec.Command("bash", s, "Password")
 				out, err := cmd.CombinedOutput()
 				assert.NoError(t, err, "error attempting to execute generated script")
 				assert.Equal(t, "NEW_T0k3n\n", string(out))
@@ -469,15 +539,23 @@ func Test_gitRemoveToken(t *testing.T) {
 		{
 			name: "receive generic https url",
 			s:    "https://gitlab-ci-token:ciJobToken@gitlab.example.com/user/scratch-space.git",
-			want: "https://gitlab-ci-token@gitlab.example.com/user/scratch-space.git",
+			want: "https://gitlab.example.com/user/scratch-space.git",
 		}, {
 			name: "receive generic http url",
 			s:    "http://gitlab-ci-token:ciJobToken@gitlab.example.com/user/scratch-space.git",
-			want: "http://gitlab-ci-token@gitlab.example.com/user/scratch-space.git",
+			want: "http://gitlab.example.com/user/scratch-space.git",
 		}, {
 			name: "job token has already been removed",
 			s:    "http://gitlab-ci-token@gitlab.example.com/user/scratch-space.git",
-			want: "http://gitlab-ci-token@gitlab.example.com/user/scratch-space.git",
+			want: "http://gitlab.example.com/user/scratch-space.git",
+		}, {
+			name: "unknown url w/creds encountered",
+			s:    "http://bot:test@gitlab.example.com/user/scratch-space.git",
+			want: "http://bot:test@gitlab.example.com/user/scratch-space.git",
+		}, {
+			name: "missing schema",
+			s:    "gitlab-ci-token:ciJobToken@gitlab.example.com/user/scratch-space.git",
+			want: "gitlab.example.com/user/scratch-space.git",
 		},
 	}
 	for _, tt := range tests {

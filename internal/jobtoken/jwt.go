@@ -37,6 +37,12 @@ func establishJWT(
 		RequiredAudience:    opt.Auth.JWTRequiredAud,
 	}.ValidateJWT(env.RequiredEnv.CIJobJWT, env.RequiredEnv.ServerURL)
 	if err != nil {
+		if errors.Is(err, gljobctx.ErrorJWKS) {
+			// In this case we want to notify the user of the error to better
+			// clarify why the job might be failing.
+			logging.NewMessenger().Error(err.Error())
+		}
+
 		err = fmt.Errorf(
 			"unable to parse supplied id_token: %w",
 			err,
@@ -125,6 +131,10 @@ func (j *JobJWT) checkTokenScope(api gitwebapis.Client, msg logging.Messenger) e
 			"https://docs.gitlab.com/",
 			"ee/ci/jobs/ci_job_token.html#limit-gitlab-cicd-job-token-access",
 		))
+		msg.Stdout(
+			"If using GitLab 17.0+ this check no longer functions due to deprecated features in " +
+				"the API and must be disabled by your runner administrator.",
+		)
 		err = errors.New("ci_job_token_scope_enabled not enabled for the project")
 	}
 

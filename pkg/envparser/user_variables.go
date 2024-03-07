@@ -134,3 +134,8 @@ func SchedulerSignal() (string, bool, error) {
 
 	return signal, signal != "", nil
 }
+
+// NoProfile identifies if the user has requested "JACAMAR_NO_BASH_PROFILE" option.
+func NoProfile() bool {
+	return TrueEnvVar(envkeys.UserEnvPrefix + envkeys.JacamarNoProfile)
+}

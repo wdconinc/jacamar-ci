@@ -16,6 +16,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 type shell struct {
@@ -127,14 +128,29 @@ func (f Factory) CreateBaseShell(auHome string) *shell {
 	// Override and enforce default behaviors.
 	s.abs.KillTimeout = 0 * time.Second
 
-	s.build(
-		"/usr/bin/env",
+	args := append([]string{
 		"-i",
 		fmt.Sprintf("HOME=%s", auHome),
 		fmt.Sprintf("%s=1", envkeys.JacamarShell),
 		command.IdentifyShell(f.Cfg.General()),
-		"--login",
+	}, f.bashArgs()...)
+
+	s.build(
+		"/usr/bin/env",
+		args...,
 	)
 
 	return s
+}
+
+func (f Factory) bashArgs() []string {
+	if f.Cfg.General().OptionalLoginShell && envparser.NoProfile() {
+		return []string{
+			"--noprofile",
+		}
+	}
+
+	return []string{
+		"--login",
+	}
 }

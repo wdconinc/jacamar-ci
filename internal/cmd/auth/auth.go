@@ -258,7 +258,7 @@ func exitPanic(c arguments.ConcreteArgs, msg logging.Messenger) {
 
 // cleanupCfgCheck supports additional verification of the supplied configuration.
 func cleanupCfgCheck(logger *logrus.Entry, msg logging.Messenger, file string) {
-	meta, _, err := configure.MetaOptions(file)
+	meta, opts, err := configure.MetaOptions(file)
 	if err != nil {
 		// We can ignore errors as they are captured and shared elsewhere.
 		return
@@ -272,6 +272,13 @@ func cleanupCfgCheck(logger *logrus.Entry, msg logging.Messenger, file string) {
 		)
 		msg.Stderr(m)
 		logger.Warn(m)
+	}
+
+	if opts.Auth.TokenScopeEnforced {
+		logger.Warn(
+			"job_token_scope_enforced configuration is no longer supported due to changes in " +
+				"GitLab server 17.0+. Please see https://gitlab.com/ecp-ci/jacamar-ci/-/issues/156 for details.",
+		)
 	}
 }
 

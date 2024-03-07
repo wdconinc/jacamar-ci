@@ -16,6 +16,10 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
+const (
+	outputMessage = `RunAs script raw output: %s`
+)
+
 type runAsCfg struct {
 	file   string
 	sha256 string
@@ -61,7 +65,7 @@ func (rs runAsScript) Execute(
 
 		if over.ErrorMsg != "" {
 			// Log the complete output, so it is available for debug if expected.
-			sysLog.Debug(fmt.Sprintf("RunAs script raw output: %s", output))
+			sysLog.Debug(fmt.Sprintf(outputMessage, output))
 
 			return over, fmt.Errorf("script failed: %s", over.ErrorMsg)
 		}
@@ -71,14 +75,14 @@ func (rs runAsScript) Execute(
 	}
 
 	if err != nil {
-		sysLog.Error(fmt.Sprintf("RunAs script raw output: %s", string(output)))
+		sysLog.Error(fmt.Sprintf(outputMessage, string(output)))
 		return over, err
 	}
 
 	if over.UserMsg != "" {
 		rs.msg.Stderr("RunAs message: %s", over.UserMsg)
 	}
-	sysLog.Debug(fmt.Sprintf("RunAs script raw output: %s", output))
+	sysLog.Debug(fmt.Sprintf(outputMessage, output))
 
 	return finalizeOverride(initializer, over)
 }

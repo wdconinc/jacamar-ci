@@ -23,9 +23,9 @@ test-security: #T Go security check (requires: https://github.com/securego/gosec
 
 .PHONY: test-vuln
 test-vuln: #T Go vulnerability check (see for overview: https://go.dev/blog/vuln)
-	go install golang.org/x/vuln/cmd/govulncheck@0d17061622df7637d3526b716fb5540940dda2d6
-	govulncheck -v -json ./... > govulncheck.json
-	go run tools/vulnerability-check/vulnerability-check.go govulncheck.json ignored-vulns.json
+	${GOCMD} install golang.org/x/vuln/cmd/govulncheck@v1.0.1
+	govulncheck ./...
+
 
 .PHONY: check-mod
 check-mod: #T Check if modifications to go.sum required during CI/CD.

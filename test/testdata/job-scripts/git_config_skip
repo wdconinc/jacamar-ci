@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+
+set -eo pipefail
+set +o noclobber
+: | eval $'export GIT_CONFIG_COUNT=$\'2\'\nexport FOO=$\'hello\'\nexport BAR=$\'world\'\necho "${GIT_CONFIG_COUNT}"\n'
+exit 0

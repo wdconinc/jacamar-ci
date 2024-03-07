@@ -99,6 +99,26 @@ func TestNewJob(t *testing.T) {
 				}
 			},
 		},
+		"jwks error": {
+			stage: "config_exec",
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID:     "123",
+					ServerURL: "https://127.0.0.1",
+					CIJobJWT:  "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InRlc3QifQ.eyJ1c2VyX2xvZ2luIjoidXNlciIsInByb2plY3RfcGF0aCI6InNsdWcvdGVzdCIsImpvYl9pZCI6MTIzLCJleHAiOjMyNDkxODIwMTYwfQ.GCZ02BpMdbUkXrXCd1zBZWWco7p8QMPXjRdxCb9ICGeGxxtxF4eUeYgjz-5XFLyLUuL3JbxuT5atm8ckMR_DUr6Ami6knDGFvWUjHD007RT9lUghBdqDOp--2eTNRbI4ivwU87oC-sfKx9F9X9CTTN85fLQesx6STm7GQRzHMFJCmMN2p0fdxAZMQcmoSJioe7YYLxPvNyu4ylHYZHA6WJ0FzEwUj23R1Cwm74H59b4O47DSILH8T49lEJRvp_WGYkFPhREnldYcQtWX0BJHL-hrpYfUy6WjQdviPj_X7jnKmsG5madX_dkvWDRRQ_0SLfeqiQlG6pqpAEjjMGlnoA",
+				},
+			},
+			assertValidator: func(t *testing.T, validator Validator) {
+				assert.NotNil(t, validator)
+				if validator != nil {
+					_, err := validator.Run()
+					assert.Error(t, err)
+					if err != nil {
+						assert.Contains(t, err.Error(), "unable to parse supplied id_token")
+					}
+				}
+			},
+		},
 	}
 
 	for name, tt := range tests {

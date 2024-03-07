@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+
+set -eo pipefail
+set +o noclobber
+: | eval $'export EXAMPLE=$\'test\'\nexport FOO=$\'hello\'\nexport BAR=$\'world\'\necho "${GIT_CONFIG_KEY_0}"\n'
+exit 0

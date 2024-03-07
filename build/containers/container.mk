@@ -1,12 +1,13 @@
-GO_VERSION ?= 1.20.10
+GO_VERSION ?= 1.21.8
 GO_ARCH ?= amd64
-GO_SHA ?= 80d34f1fd74e382d86c2d6102e0e60d4318461a7c2f457ec1efc4042752d4248
-GO_URL ?= https://golang.org/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
+GO_SHA ?= 538b3b143dc7f32b093c8ffe0e050c260b57fc9d57a12c4140a639a8dd2b4e4f
+GO_URL ?= https://go.dev/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
 SLURM_VERSION ?= 21.08.6
 PBS_VERSION ?= 20.0.1
 FLUX_VERSION ?= 0.52.0
+BCI_VERSION ?= 15.5
 
 CI_REGISTRY=registry.gitlab.com/ecp-ci/jacamar-ci
 export BUILD_IMG=${CI_REGISTRY}/centos7-builder:${GO_VERSION}
@@ -28,7 +29,8 @@ all-build-args:
 --build-arg PAV_TAG=${PAV_TAG} \
 --build-arg PBS_VER=${PBS_VERSION} \
 --build-arg FLUX_VERSION=${FLUX_VERSION} \
---build-arg SLURM_VERSION=${SLURM_VERSION}"
+--build-arg SLURM_VERSION=${SLURM_VERSION} \
+--build-arg BCI_VERSION=${BCI_VERSION}"
 
 #
 # rebuild/release images using Go
@@ -78,6 +80,7 @@ build-suse-builder:
 		--build-arg GO_ARCH=${GO_ARCH} \
 		--build-arg GO_SHA=${GO_SHA} \
 		--build-arg GO_URL=${GO_URL} \
+		--build-args BCI_VERSION=${BCI_VERSION} \
 		-t ${SUSE_IMG} \
 		build/containers/suse-builder
 

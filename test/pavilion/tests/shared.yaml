@@ -16,7 +16,7 @@ local-jwks:
   summary: Curl local JWKS test endpoint.
   run:
     cmds:
-      - curl 127.0.0.1:5000/-/jwks
+      - curl 127.0.0.1:5000/oauth/discovery/keys
 
 root-log-prepare:
   summary: Prepare scripts and environment for system logger tests.

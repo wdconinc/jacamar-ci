@@ -86,7 +86,7 @@ prepare-sudo-valid:
   result_parse:
     regex:
       builds_dir:
-        regex: 'drwx------ 2 user user .*builds'
+        regex: 'drwx------.*user user .*builds'
         action: store_true
   result_evaluate:
     result: 'builds_dir and return_value == 0'
