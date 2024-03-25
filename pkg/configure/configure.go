@@ -160,6 +160,10 @@ type Auth struct {
 	DevMode bool `toml:"dev_mode"`
 	// NoNewPrivs enforces PR_SET_NO_NEW_PRIVS, functional without seccomp filters.
 	NoNewPrivs bool `toml:"no_new_privs"`
+	// EnforceNoLogin indicates that jobs should be blocked during configuration if a pam_nologin
+	// file (/etc/nologin or /var/run/nologin) is encountered. The contents of this file will
+	// be presented to the user in their job log.
+	EnforceNoLogin bool `toml:"enforce_nologin"`
 
 	// TokenScopeEnforced (deprecated in server version 17+) ensures all incoming jobs have the
 	// 'ci_job_token_scoped_enabled' at time of job authorization, obtained via the /jobs endpoint

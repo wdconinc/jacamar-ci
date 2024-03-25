@@ -27,13 +27,15 @@ import (
 )
 
 var (
-	estValid   func(string, configure.Options, envparser.ExecutorEnv) (authuser.Validators, error)
-	isTerminal func() bool
+	estValid     func(string, configure.Options, envparser.ExecutorEnv) (authuser.Validators, error)
+	isTerminal   func() bool
+	noLoginFiles []string
 )
 
 func init() {
 	estValid = authuser.EstablishValidators
 	isTerminal = verifycaps.IsTerminal
+	noLoginFiles = []string{"/etc/nologin", "/var/run/nologin"}
 }
 
 type Factory struct {
@@ -195,6 +197,12 @@ func (f Factory) NewCommander(ctx context.Context, auth authuser.Authorized) (co
 		return f.nonAuthLevel(absCmdr, auth), nil
 	}
 
+	// Before generating an auth level command interface or running any additional
+	// components check if the nologin file should be observed.
+	if err := enforceNoLogin(f.AbsExec.Cfg.Auth(), f.AbsExec.Msg); err != nil {
+		return nil, err
+	}
+
 	return f.authorizationLevel(absCmdr, auth)
 }
 
@@ -243,4 +251,25 @@ func (f Factory) authorizationLevel(
 	}
 
 	return cmdr, err
+}
+
+// enforceNoLogin based upon the configuration will optionally check for the existence of
+// the "/etc/nologin" or "/var/run/nologin" files. If present, the user will be notified
+// (via stderr) of the contents of this file and an error returned.
+func enforceNoLogin(opts configure.Auth, msg logging.Messenger) error {
+	if !opts.EnforceNoLogin {
+		return nil
+	}
+
+	for _, v := range noLoginFiles {
+		b, err := os.ReadFile(v) // #nosec G304
+		if err == nil {
+			errMsg := fmt.Errorf("job prevented due to %s file", v)
+			msg.Error(errMsg.Error())
+			msg.Stderr(string(b))
+			return errMsg
+		}
+	}
+
+	return nil
 }
