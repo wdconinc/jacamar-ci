@@ -93,6 +93,14 @@ func (c Config) PrepareNotification(scriptDir string) string {
 		sb.WriteString(" come at the cost of your compute time but may slightly delay subsequent jobs.\n")
 	}
 
+	if c.opt.General.RunMechanism != "" {
+		sb.WriteString(fmt.Sprintf("Run mechanism %s ", c.opt.General.RunMechanism))
+		if !c.opt.General.ForceMechanism {
+			sb.WriteString("optionally ")
+		}
+		sb.WriteString("enabled\n")
+	}
+
 	return sb.String()
 }
 

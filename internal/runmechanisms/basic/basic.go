@@ -18,6 +18,14 @@ type mechanism struct {
 	cmdr command.Commander
 }
 
+// NewMechanism generates a basic Runner interface that will insert
+// no influence over stdin/script provided.
+func NewMechanism(cmdr command.Commander) *mechanism {
+	return &mechanism{
+		cmdr: cmdr,
+	}
+}
+
 func (m *mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 	if m.cmdr.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
@@ -88,12 +96,4 @@ func (m *mechanism) TransferScript(
 
 func (m *mechanism) ModifyCmd(name string, arg ...string) {
 	m.cmdr.ModifyCmd(name, arg...)
-}
-
-// NewMechanism generates a basic Runner interface that will insert
-// no influence over stdin/script provided.
-func NewMechanism(cmdr command.Commander) *mechanism {
-	return &mechanism{
-		cmdr: cmdr,
-	}
 }

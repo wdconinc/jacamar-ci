@@ -1,0 +1,16 @@
+[general]
+executor = "shell"
+data_dir = "$HOME"
+custom_build_dir = true
+run_mechanism = "podman"
+force_mechanism = false
+
+[general.podman]
+application_path = "/usr/bin/podman"
+runner_image = "registry.gitlab.com/ecp-ci/jacamar-ci/alpine-runner:latest"
+default_image = "docker.io/library/debian:latest"
+
+[auth]
+downscope = "setuid"
+max_env_chars = 10000
+dev_mode = true

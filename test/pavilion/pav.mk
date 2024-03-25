@@ -42,6 +42,11 @@ pav-container-pbs: #T Testing PBS executor using Pavilion2 via a container.
 	$(MAKE) pav-clean
 	@bash ./test/pavilion/run/start.bash pbs
 
+.PHONY: pav-container-podman
+pav-container-podman: #T Testing Podman RunMechanism using Pavilion2 via a container.
+	$(MAKE) pav-clean
+	@bash ./test/pavilion/run/start.bash podman
+
 .PHONY: pav-container-slurm
 pav-container-slurm: #T Testing Slurm executor using Pavilion2 via a container.
 	$(MAKE) pav-clean

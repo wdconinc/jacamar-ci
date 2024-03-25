@@ -1,0 +1,202 @@
+_cfg-env:
+  variables:
+    configs: $CI_PROJECT_DIR/test/pavilion/share/configs
+    scripts: $CI_PROJECT_DIR/test/pavilion/share/scripts
+    plugins: $CI_PROJECT_DIR/test/pavilion/share/go-plugins
+    responses: $CI_PROJECT_DIR/test/pavilion/share/responses
+    jacamar_auth: /opt/jacamar/bin/jacamar-auth
+    jacamar_chown: /opt/jacamar/bin/jacamar-chown
+    jacamar_perms: /opt/jacamar/bin/jacamar-perms
+    jacamar_inheritable: /opt/jacamar/bin/jacamar-inheritable
+  run:
+    env:
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 123
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
+      CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt("default")}}'
+      CUSTOM_ENV_CI_RUNNER_VERSION: '15.7.0'
+      SYSTEM_FAILURE_EXIT_CODE: 2
+      BUILD_FAILURE_EXIT_CODE: 1
+      JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
+      JACAMAR_CI_RUNNER_TIMEOUT: '1h0m0s'
+
+_user-home-setuid:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR:   /home/user/.jacamar-ci
+      JACAMAR_CI_BUILDS_DIR: /home/user/.jacamar-ci/builds
+      JACAMAR_CI_CACHE_DIR:  /home/user/.jacamar-ci/cache
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/group/project/123
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: group/project
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/podman/home_standard.toml")}}'
+
+###############################################################################
+#  misc/basic tests
+###############################################################################
+
+verify-podman:
+  inherits_from: _cfg-env
+  summary: Verify Podman binary.
+  run:
+    cmds:
+      - 'podman version'
+  result_evaluate:
+    result: 'return_value == 0'
+
+user-run:
+  inherits_from: _cfg-env
+  summary: User namespace run command.
+  run:
+    cmds:
+      - 'su -l user -c "podman run docker.io/library/hello-world"'
+  result_parse:
+    regex:
+      hello:
+        regex: 'Hello from Docker'
+        action: store_true
+  result_evaluate:
+    result: 'hello and return_value == 0'
+
+user-pull-runner:
+  inherits_from: _cfg-env
+  summary: User namespace pull command (pull larger runner image).
+  run:
+    cmds:
+      - 'su -l user -c "podman pull registry.gitlab.com/gitlab-org/gitlab-runner:ubi-fips-v15.8.0"'
+  result_parse:
+    regex:
+      storing:
+        regex: 'Writing manifest'
+        action: store_true
+  result_evaluate:
+    result: 'storing and return_value == 0'
+
+###############################################################################
+# config_exec/prepare_exec tests
+###############################################################################
+
+config-valid:
+  inherits_from: _user-home-setuid
+  summary: Load a basic valid configuration with run_mechanism defined.
+  run:
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/podman/home_standard.toml'
+  result_parse:
+    regex:
+      image_name:
+        regex: '"JACAMAR_CI_IMAGE_NAME":"docker.io/library/ubuntu:latest"'
+        action: store_true
+  result_evaluate:
+    result: 'image_name and return_value == 0'
+
+config-bash-mechanism:
+  inherits_from: _user-home-setuid
+  summary: Load a basic valid configuration with bash mechanism defined.
+  run:
+    env:
+      CUSTOM_ENV_JACAMAR_CI_NO_MECHANISM: "1"
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/podman/home_optional.toml'
+  result_evaluate:
+    result: 'return_value == 0'
+
+config-podman-mechanism:
+  inherits_from: _user-home-setuid
+  summary: Load a basic valid configuration with podman mechanism defined.
+  run:
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/podman/home_optional.toml'
+  result_parse:
+    regex:
+      image_name:
+        regex: '"JACAMAR_CI_IMAGE_NAME":"docker.io/library/ubuntu:latest"'
+        action: store_true
+  result_evaluate:
+    result: 'image_name and return_value == 0'
+
+prepare-directories:
+  inherits_from: _user-home-setuid
+  summary: Prepare default directories.
+  run:
+    cmds:
+      - 'jacamar-auth -u prepare'
+      - 'ls -la /home/user'
+  result_evaluate:
+    result: 'return_value == 0'
+
+###############################################################################
+# prepare_script (pull) tests
+###############################################################################
+
+default-image-pulled:
+  inherits_from: _user-home-setuid
+  summary: Default image pulled when missing.
+  run:
+    cmds:
+      - 'cp {{scripts}}/jobs/job-os.bash /tmp/jobs-prepare.bash'
+      - 'jacamar-auth -u run /tmp/jobs-prepare.bash step_script'
+  result_parse:
+    regex:
+      pull:
+        regex: 'Trying to pull docker.io/library/debian:latest'
+        action: store_true
+      gnu:
+        regex: 'Debian GNU'
+        action: store_true
+  result_evaluate:
+    result: 'pull and gnu and return_value == 0'
+
+###############################################################################
+# run_exec tests
+###############################################################################
+
+verify-job-os:
+  inherits_from: _user-home-setuid
+  summary: Default image pulled when missing.
+  run:
+    cmds:
+      - 'cp {{scripts}}/jobs/job-os.bash /tmp/jobs-os.bash'
+      - 'jacamar-auth -u run /tmp/jobs-os.bash step_script'
+  result_parse:
+    regex:
+      operating_system:
+        regex: 'ID\=debian'
+        action: store_true
+  result_evaluate:
+    result: 'operating_system and return_value == 0'
+
+verify-runner-os:
+  inherits_from: _user-home-setuid
+  summary: Runner image pulled when required.
+  run:
+    cmds:
+      - 'cp {{scripts}}/jobs/job-os.bash /tmp/runner-os.bash'
+      - 'jacamar-auth -u run /tmp/runner-os.bash get_source'
+  result_parse:
+    regex:
+      operating_system:
+        regex: 'ID\=alpine'
+        action: store_true
+  result_evaluate:
+    result: 'operating_system and return_value == 0'
+
+verify-user-image:
+  inherits_from: _user-home-setuid
+  summary: User defined image pulled for after_script.
+  run:
+    env:
+      JACAMAR_CI_IMAGE_NAME: "docker.io/library/ubuntu:latest"
+    cmds:
+      - 'cp {{scripts}}/jobs/job-os.bash /tmp/user-os.bash'
+      - 'jacamar-auth -u run /tmp/user-os.bash after_script'
+  result_parse:
+    regex:
+      operating_system:
+        regex: 'ID\=ubuntu'
+        action: store_true
+  result_evaluate:
+    result: 'operating_system and return_value == 0'

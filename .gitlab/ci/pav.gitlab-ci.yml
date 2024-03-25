@@ -76,3 +76,8 @@ strace-test:
     paths:
       - strace-results
     expire_in: 5 days
+
+podman-test:
+  <<: *pavilion-tests
+  script:
+    - make pav-container-podman

@@ -1,0 +1,83 @@
+// Package runnerinit handles methods associated with initializing the correct RunMechanism
+// based upon configuration, stage, and user settings.
+package runnerinit
+
+import (
+	"fmt"
+	"strings"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/podman"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+)
+
+const (
+	defaultMech = ""
+	podmanMech  = "podman"
+)
+
+// InitializeUserRunner correctly identifies the target run mechanism based upon configuration and user
+// variables to be leveraged in downscoped job execution.
+func InitializeUserRunner(
+	cmdr command.Commander,
+	env envparser.ExecutorEnv,
+	gen configure.General,
+	msg logging.Messenger,
+	stage string,
+) (runner runmechanisms.Runner, err error) {
+	rm := idUserMech(env, gen)
+	switch rm {
+	case podmanMech:
+		runner, err = podman.NewMechanism(cmdr, env, gen, msg, stage)
+	case defaultMech:
+		runner = basic.NewMechanism(cmdr)
+	default:
+		err = fmt.Errorf(
+			"unknown run mechanism '%s' proposed",
+			rm,
+		)
+	}
+
+	return
+}
+
+// PrepareRunner supports actions during the prepare_exec stage for non-standard RunMechanism that
+// require additional validation/setup even if they are not directly being invoked.
+func PrepareRunner(
+	env envparser.ExecutorEnv,
+	gen configure.General,
+	msg logging.Messenger,
+) (err error) {
+	switch idUserMech(env, gen) {
+	case podmanMech:
+		err = podman.PrepSetup(env, gen, msg)
+	}
+
+	return
+}
+
+func idUserMech(env envparser.ExecutorEnv, gen configure.General) string {
+	if gen.ForceMechanism {
+		return strings.ToLower(gen.RunMechanism)
+	} else if gen.RunMechanism == defaultMech {
+		return defaultMech
+	} else if envparser.TrueEnvVar(envkeys.JacamarNoMechanism) {
+		return defaultMech
+	}
+
+	// Defer to underlying implementations to identify if the proposed mechanism
+	// will be used based upon the known known elements of the job context.
+	switch gen.RunMechanism {
+	case podmanMech:
+		if podman.CheckProposeMechanism(env) {
+			return podmanMech
+		}
+	}
+
+	return defaultMech
+}
