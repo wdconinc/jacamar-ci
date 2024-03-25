@@ -23,11 +23,13 @@ import (
 // to realize the majority of the functionality.
 // https://gitlab.com/gitlab-org/gitlab-runner/-/blob/main/common/network.go
 type JobResponse struct {
-	ID         int        `json:"id"`
-	Token      string     `json:"token"`
-	GitInfo    GitInfo    `json:"git_info"`
-	Variables  []Variable `json:"variables"`
-	RunnerInfo RunnerInfo `json:"runner_info"`
+	ID          int          `json:"id"`
+	Token       string       `json:"token"`
+	GitInfo     GitInfo      `json:"git_info"`
+	Image       Image        `json:"image"`
+	Credentials []Credential `json:"credentials"`
+	Variables   []Variable   `json:"variables"`
+	RunnerInfo  RunnerInfo   `json:"runner_info"`
 }
 
 type GitInfo struct {
@@ -44,6 +46,19 @@ type Variable struct {
 
 type RunnerInfo struct {
 	Timeout int `json:"timeout"`
+}
+
+type Image struct {
+	Name       string   `json:"name"`
+	Entrypoint []string `json:"entrypoint"`
+	PullPolicy []string `json:"pull_policy"`
+}
+
+type Credential struct {
+	Type     string `json:"type"`
+	URL      string `json:"url"`
+	Username string `json:"username"`
+	Password string `json:"password"`
 }
 
 func responseFlow(
@@ -73,10 +88,7 @@ func responseFlow(
 	if err != nil && c.Config != nil {
 		// In cases of failures attempted user influence implied, error should be conveyed to user
 		// during the config_exec stage, repetition of error message will only clutter system logging.
-		log.Println(fmt.Sprintf(
-			"Please correct your CI job before proceeding: %s",
-			err.Error(),
-		))
+		log.Printf("Please correct your CI job before proceeding: %s\n", err.Error())
 	}
 
 	return resp, err
@@ -166,6 +178,20 @@ func (j JobResponse) checkServerURL(totalVars map[string]int, req RequiredEnv, o
 // the stateful variables during the config_exec stage.
 func (j JobResponse) ExpandState(state *StatefulEnv) {
 	state.RunnerTimeout = j.runnerTimeout()
+
+	// In some cases cannot simply pass the use defined values to stateful environment variables
+	// as they can be arbitrarily defined. Additionally, we may wish to add expanded levels
+	// of validation in the future to avoid breaking Bash commands generated for the associated
+	// run mechanisms if GitLab's allowed characters are not sufficient.
+	state.ImageName = j.Image.Name
+	state.RegistryCredentials = j.encodeRegistryCredentials()
+	state.ImageEntryPoint = j.prepareImageEntrypoint()
+
+	// We do not have a concept of "allowed" pull policies so we will only attempt to observe
+	// the first one the user defined.
+	if len(j.Image.PullPolicy) > 0 {
+		state.PullPolicy = j.Image.PullPolicy[0]
+	}
 }
 
 func (j JobResponse) runnerTimeout() string {

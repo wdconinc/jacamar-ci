@@ -79,7 +79,12 @@
     }
   ],
   "image": {
-    "name": ""
+    "name": "docker.io/library/ubuntu:latest",
+    "entrypoint": [
+      "/bin/bash",
+      "-l",
+      "-c"
+    ]
   },
   "services": [],
   "artifacts": null,

@@ -270,6 +270,13 @@ type General struct {
 	// can (and in the case of some executors) break job in unexpected ways. Its highly advised you only
 	// enable this is proper documentation/support is available to users and ideally only for shell executors.
 	OptionalLoginShell bool `toml:"optional_login_shell"`
+	// RunMechanism defines a proposed run_mechanism to executor user/runner scripts (default: undefined).
+	RunMechanism string `toml:"run_mechanism"`
+	// ForceMechanism requires the defined mechanism is used for all jobs, ignoring user setting/behaviors
+	// that normally trigger its usage.
+	ForceMechanism bool `toml:"force_mechanism"`
+
+	Podman Podman `toml:"podman"`
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`
@@ -283,6 +290,45 @@ type General struct {
 	// is to limit a CI job becoming "stuck" during cleanup, during which we lack the ability to
 	// directly notify the user of any cleanup actions.
 	UncapBuildDirCleanup bool `toml:"uncap_build_dir_cleanup"`
+}
+
+// Podman configurations are observed in cases where the 'run_mechanism = "podman"' is configured.
+type Podman struct {
+	// ApplicationPath full path to the Podman application, used in constructing all commands.
+	ApplicationPath string `toml:"application_path"`
+	// RunnerImage helper image that are used by all jobs for all standard runner interactions.
+	RunnerImage string `toml:"runner_image"`
+	// RunnerOptions 'podman run ...' options that are used for runner defined job steps associated
+	// with the runner_image.
+	RunnerOptions []string `toml:"runner_options"`
+	// RunnerEntryPoint override the default ENTRYPOINT/COMMAND uses for runner defined job steps.
+	RunnerEntryPoint []string `toml:"runner_entry_point"`
+	// RunnerPullPolicy define policy (e.g., Always) observed by runner images.
+	RunnerPullPolicy string `toml:"runner_pull_policy"`
+	// DefaultImage used when no user defined 'Image' is present for the job. There is no default
+	// and jobs can fail if a user does not provide their own.
+	DefaultImage string `toml:"default_image"`
+	// CustomOptions any 'podman run ...' options that are used for user defined job steps.
+	CustomOptions []string `toml:"custom_options"`
+	// CustomEntryPoint override the default ENTRYPOINT/COMMAND used for user defined job steps.
+	CustomEntryPoint []string `toml:"user_entry_point"`
+	// StepScriptOnly limits the use of containers to the step_script/build_script. This is
+	// useful in cases where a deployment may limit containers to compute environment
+	// (i.e., Slurm/LSF executors).
+	StepScriptOnly bool `toml:"step_script_only"`
+	// DisableContainerRemoval prevents the '--rm' options from being used on generated commands.
+	DisableContainerRemoval bool `toml:"disable_container_removal"`
+	// ImageAllowlist when defined only images that match this list of regular expressions will
+	// be observed. Errors in the provided expressions will result in failed jobs. Please note
+	// the check is enforced by the jacamar-auth application.
+	ImageAllowlist []string `toml:"image_allowlist"`
+	// UserVolumeVariable defines the prefix for a CI variable users can leverage to mount
+	// volumes. Leaving this undefined means no user defined volumes will be mounted.
+	UserVolumeVariable string `toml:"user_volume_variable"`
+	// PrepScript allows for an admin defined script to be run during the prepare_exec stage.
+	// This aims to allow for standard influence over a user's configurations/files to ensure
+	// Podman to run correctly (i.e., set default configurations in a users home directory).
+	PrepScript string `toml:"prep_script"`
 }
 
 // Options represent all defined aspects of a potential job that are

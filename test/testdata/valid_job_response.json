@@ -663,7 +663,15 @@
     }
   ],
   "image": {
-    "name": ""
+    "name": "example/image:tag",
+    "pull_policy": [
+      "always",
+      "if-not-present"
+    ],
+    "entrypoint": [
+      "foo",
+      "bar"
+    ]
   },
   "services": [],
   "artifacts": null,

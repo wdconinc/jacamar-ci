@@ -32,6 +32,9 @@ const (
 	// SchedulerSignal optional key allowing users to declare custom signal (name
 	// or number) sent to the scheduler when a job is canceled.
 	SchedulerSignal = UserEnvPrefix + "SCHEDULER_CANCEL_SIGNAL"
+	// JacamarNoMechanism key for a user defined variable requesting no non-standard
+	// run_mechanism is used.
+	JacamarNoMechanism = UserEnvPrefix + "JACAMAR_CI_NO_MECHANISM"
 
 	CIRunnerVer = "CI_RUNNER_VERSION"
 	GitTrace    = "GIT_TRACE"

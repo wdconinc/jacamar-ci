@@ -145,6 +145,20 @@ strace() {
     popd > /dev/null
 }
 
+podman-runmech() {
+  echo "Testing Podman RunMechanism + Setuid Downscoping..."
+  echo "Image: ${PODMAN_IMG}"
+  ${CONTAINER_RUNTIME} run \
+    --rm \
+    --privileged \
+    -v "${root_dir}:${tmp_dir}:z" \
+    -v "${root_dir}/binaries:/usr/local/sbin" \
+    -e "CI_PROJECT_DIR=${ci_dir}" \
+    -e "PAV_TARGET=test-podman" \
+    -t "${PODMAN_IMG}" \
+    bash -c "${tmp_dir}/test/pavilion/run/general.bash"
+}
+
 ###########################
 # Slurm testing functions #
 ###########################
@@ -241,6 +255,9 @@ case "${1}" in
     ;;
   pbs)
     pbs
+    ;;
+  podman)
+    podman-runmech
     ;;
   sacctmgr)
     sacctmgr_update

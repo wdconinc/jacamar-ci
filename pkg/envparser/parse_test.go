@@ -30,15 +30,18 @@ type envTests struct {
 	stateReq    bool
 	contents    string
 	maxEnvChars int
+	stateful    StatefulEnv
 
+	assertBoolean     func(*testing.T, bool)
+	assertError       func(*testing.T, error)
 	assertExecutorEnv func(*testing.T, ExecutorEnv)
+	assertExitStatus  func(*testing.T, int, int)
+	assertMap         func(*testing.T, map[string]string)
 	assertRequiredEnv func(*testing.T, *RequiredEnv)
 	assertResponse    func(*testing.T, JobResponse)
-	assertExitStatus  func(*testing.T, int, int)
-	assertError       func(*testing.T, error)
-	assertString      func(*testing.T, string)
 	assertSlice       func(*testing.T, []string)
-	assertBoolean     func(*testing.T, bool)
+	assertStateful    func(*testing.T, StatefulEnv)
+	assertString      func(*testing.T, string)
 }
 
 func TestExitCodes(t *testing.T) {

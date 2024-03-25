@@ -19,7 +19,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/shell"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/slurm"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/flock"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/runnerinit"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -59,32 +59,40 @@ func establishAbstract(
 	ctx context.Context,
 	c arguments.ConcreteArgs,
 	msg logging.Messenger,
-) (prep preparations.Factory, auth authuser.Authorized) {
+) (preparations.Factory, authuser.Authorized) {
 	ae, syslog, err := preparations.JobContext(c, sysExit)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
-		return
+		return preparations.Factory{}, nil
 	}
 	ae.Msg = msg
 
-	prep.AbsExec = ae
-	prep.Args = c
-	prep.SysLog = syslog
+	prep := preparations.Factory{
+		AbsExec: ae,
+		Args:    c,
+		SysLog:  syslog,
+	}
 
-	auth, err = prep.NewAuthorizedUser()
+	auth, err := prep.NewAuthorizedUser()
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
-		return
+		return preparations.Factory{}, nil
 	}
 
 	cmdr, err := prep.NewCommander(ctx, auth)
 	if err != nil {
 		preparations.StdError(c, err.Error(), msg, sysExit)
-		return
+		return preparations.Factory{}, nil
 	}
-	ae.Runner = basic.NewMechanism(cmdr)
 
-	return
+	runner, err := runnerinit.InitializeUserRunner(cmdr, ae.Env, ae.Cfg.General(), msg, ae.Stage)
+	if err != nil {
+		preparations.StdError(c, err.Error(), msg, sysExit)
+		return preparations.Factory{}, nil
+	}
+	ae.Runner = runner
+
+	return prep, auth
 }
 
 func newExecutor(ae *abstracts.Executor) (executors.Executor, error) {
