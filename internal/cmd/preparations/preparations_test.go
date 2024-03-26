@@ -655,3 +655,67 @@ func Test_execOptions(t *testing.T) {
 		})
 	}
 }
+
+func Test_enforceNoLogin(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	tests := map[string]struct {
+		opts        configure.Auth
+		msg         logging.Messenger
+		mockFiles   func(*testing.T) []string
+		assertError func(*testing.T, error)
+	}{
+		"file encountered": {
+			opts: configure.Auth{
+				EnforceNoLogin: true,
+			},
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Error(gomock.Any())
+				m.EXPECT().Stderr("login disabled")
+				return m
+			}(),
+			mockFiles: func(t *testing.T) []string {
+				filename := t.TempDir() + "/nologin"
+				os.WriteFile(filename, []byte("login disabled"), 0644)
+				return []string{filename}
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
+		},
+		"not enforced": {
+			mockFiles: func(t *testing.T) []string {
+				filename := t.TempDir() + "/nologin"
+				os.WriteFile(filename, []byte("login disabled"), 0644)
+				return []string{filename}
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"no file encountered": {
+			opts: configure.Auth{
+				EnforceNoLogin: true,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if tt.mockFiles != nil {
+				noLoginFiles = tt.mockFiles(t)
+			}
+
+			err := enforceNoLogin(tt.opts, tt.msg)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
+}
