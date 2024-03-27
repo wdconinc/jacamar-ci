@@ -4,7 +4,6 @@ package runnerinit
 
 import (
 	"fmt"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
@@ -52,10 +51,11 @@ func PrepareRunner(
 	env envparser.ExecutorEnv,
 	gen configure.General,
 	msg logging.Messenger,
+	run runmechanisms.Runner,
 ) (err error) {
 	switch idUserMech(env, gen) {
 	case podmanMech:
-		err = podman.PrepSetup(env, gen, msg)
+		err = podman.PrepSetup(env, gen, msg, run)
 	}
 
 	return
@@ -63,7 +63,7 @@ func PrepareRunner(
 
 func idUserMech(env envparser.ExecutorEnv, gen configure.General) string {
 	if gen.ForceMechanism {
-		return strings.ToLower(gen.RunMechanism)
+		return gen.RunMechanism
 	} else if gen.RunMechanism == defaultMech {
 		return defaultMech
 	} else if envparser.TrueEnvVar(envkeys.JacamarNoMechanism) {

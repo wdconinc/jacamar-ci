@@ -79,7 +79,7 @@
     }
   ],
   "image": {
-    "name": "docker.io/library/ubuntu:latest",
+    "name": "registry.access.redhat.com/ubi9/ubi-minimal:latest",
     "entrypoint": [
       "/bin/bash",
       "-l",

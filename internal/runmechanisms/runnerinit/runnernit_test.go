@@ -14,19 +14,24 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
+type runTests struct {
+	stage string
+
+	cmdr command.Commander
+	env  envparser.ExecutorEnv
+	gen  configure.General
+	msg  logging.Messenger
+	run  runmechanisms.Runner
+
+	targetEnv map[string]string
+
+	assertError  func(*testing.T, error)
+	assertRunner func(*testing.T, runmechanisms.Runner)
+	assertString func(*testing.T, string)
+}
+
 func TestInitializeUserRunner(t *testing.T) {
-	tests := map[string]struct {
-		cmdr  command.Commander
-		env   envparser.ExecutorEnv
-		gen   configure.General
-		msg   logging.Messenger
-		stage string
-
-		targetEnv map[string]string
-
-		assertError  func(*testing.T, error)
-		assertRunner func(*testing.T, runmechanisms.Runner)
-	}{
+	tests := map[string]runTests{
 		"unknown mechanism": {
 			gen: configure.General{
 				RunMechanism:   "bash",
@@ -113,15 +118,7 @@ func TestInitializeUserRunner(t *testing.T) {
 }
 
 func TestPrepareRunner(t *testing.T) {
-	tests := map[string]struct {
-		env envparser.ExecutorEnv
-		gen configure.General
-		msg logging.Messenger
-
-		targetEnv map[string]string
-
-		assertError func(*testing.T, error)
-	}{
+	tests := map[string]runTests{
 		"missing runner_image": {
 			gen: configure.General{
 				RunMechanism:   "podman",
@@ -144,7 +141,7 @@ func TestPrepareRunner(t *testing.T) {
 				t.Setenv(k, v)
 			}
 
-			err := PrepareRunner(tt.env, tt.gen, tt.msg)
+			err := PrepareRunner(tt.env, tt.gen, tt.msg, tt.run)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -154,11 +151,7 @@ func TestPrepareRunner(t *testing.T) {
 }
 
 func Test_idUserMech(t *testing.T) {
-	tests := map[string]struct {
-		env          envparser.ExecutorEnv
-		gen          configure.General
-		assertString func(*testing.T, string)
-	}{
+	tests := map[string]runTests{
 		"default": {
 			assertString: func(t *testing.T, s string) {
 				assert.Equal(t, defaultMech, s)

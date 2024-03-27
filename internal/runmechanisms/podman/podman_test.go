@@ -17,23 +17,27 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_command"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
 type podmanTests struct {
-	stage     string
-	src       string
-	image     string
-	options   string
-	cmdr      command.Commander
-	gen       configure.General
-	auth      configure.Auth
-	env       envparser.ExecutorEnv
-	msg       logging.Messenger
+	image   string
+	options string
+	src     string
+	stage   string
+
+	auth configure.Auth
+	cmdr command.Commander
+	env  envparser.ExecutorEnv
+	gen  configure.General
+	msg  logging.Messenger
+	run  runmechanisms.Runner
+
 	targetEnv map[string]string
 
 	assertError  func(*testing.T, error)
-	assertString func(*testing.T, string)
 	assertRunner func(*testing.T, runmechanisms.Runner)
+	assertString func(*testing.T, string)
 }
 
 func TestPrepSetup(t *testing.T) {
@@ -56,8 +60,14 @@ func TestPrepSetup(t *testing.T) {
 					ImageName: "registry.example.com/group/test:latest",
 				},
 			},
+			run: func() runmechanisms.Runner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().ReturnOutput(gomock.Any()).Times(2)
+				return m
+			}(),
 			msg: func() logging.Messenger {
 				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Stdout(gomock.Any()).AnyTimes()
 				return m
 			}(),
 			assertError: func(t *testing.T, err error) {
@@ -138,15 +148,43 @@ func TestPrepSetup(t *testing.T) {
 					ImageName: "registry.example.io/group/test:latest",
 				},
 			},
+			msg: func() logging.Messenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Stdout(gomock.Any()).AnyTimes()
+				return m
+			}(),
+			run: func() runmechanisms.Runner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().ReturnOutput(gomock.Any()).Times(2)
+				return m
+			}(),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
+			},
+		},
+		"failed to generate auth file": {
+			gen: configure.General{
+				Executor: "shell",
+				Podman: configure.Podman{
+					ApplicationPath: "/usr/bin/podman",
+					RunnerImage:     "registry.example.com/runner:version",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ImageName:           "registry.example.io/group/test:latest",
+					RegistryCredentials: "testing",
+				},
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "invalid registry credentials")
 			},
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := PrepSetup(tt.env, tt.gen, tt.msg)
+			err := PrepSetup(tt.env, tt.gen, tt.msg, tt.run)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -294,8 +332,8 @@ func TestNewMechanism(t *testing.T) {
 				assert.Error(t, r.JobScriptOutput(""), "JobScriptReturn")
 			},
 		},
-		"prepare_script error": {
-			stage: "prepare_script",
+		"PrepScript error": {
+			stage: "prepare_exec",
 			gen: configure.General{
 				Executor: "shell",
 				Podman: configure.Podman{
@@ -311,24 +349,6 @@ func TestNewMechanism(t *testing.T) {
 			}(),
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "failed to run PrepScript")
-			},
-		},
-		"prepare_script failed to generate auth file": {
-			stage: "prepare_script",
-			gen: configure.General{
-				Executor: "shell",
-				Podman: configure.Podman{
-					ApplicationPath: "/usr/bin/podman",
-					RunnerImage:     "registry.example.com/runner:version",
-				},
-			},
-			env: envparser.ExecutorEnv{
-				StatefulEnv: envparser.StatefulEnv{
-					RegistryCredentials: "testing",
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.ErrorContains(t, err, "invalid registry credentials")
 			},
 		},
 		"get_sources no image": {

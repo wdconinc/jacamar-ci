@@ -6,7 +6,6 @@ series:
       - shared.local-jwks
       - podman.verify-podman
       - podman.user-pull-runner
-      - podman.user-run
 
   podman-config-exec:
     depends_on: ['podman-basic-tests']
@@ -22,6 +21,7 @@ series:
     depends_pass: False
     tests:
       - podman.default-image-pulled
+      - podman.user-image-pulled
 
   podman-run-exec:
     depends_on: ['podman-prepare-exec']
