@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -18,7 +19,6 @@ const (
 
 	authOpt       = "--authfile"
 	entrypointOpt = "--entrypoint"
-	pullOpt       = "--pull"
 	rmOpt         = "--rm"
 	volumeOpt     = "--volume"
 	terminalOpt   = "--tty"
@@ -31,6 +31,62 @@ func getImage(env envparser.ExecutorEnv, gen configure.General, stage string) st
 	}
 
 	return gen.Podman.RunnerImage
+}
+
+// pullImages implements the required 'podman pull' for both user and runner images adhering
+// to configuration requirements. Baring any errors users should only see the output from
+// their job image being retrieved.
+func pullImages(
+	env envparser.ExecutorEnv,
+	gen configure.General,
+	msg logging.Messenger,
+	run runmechanisms.Runner,
+	stage string,
+) error {
+	if gen.Podman.RunnerImage != "" {
+		out, err := execPull(
+			gen,
+			env,
+			run,
+			gen.Podman.RunnerImage,
+			gen.Podman.RunnerPullPolicy,
+			stage,
+		)
+		if err != nil {
+			msg.Stderr(out)
+			return err
+		}
+	}
+
+	out, err := execPull(gen, env, run, userImage(gen, env), env.PullPolicy, stage)
+	msg.Stdout(out)
+
+	return err
+}
+
+func execPull(
+	gen configure.General,
+	env envparser.ExecutorEnv,
+	run runmechanisms.Runner,
+	image, policy, stage string,
+) (string, error) {
+	// We need to translate the GitLab runner defined policies
+	// to those Podman will observe when required.
+	// https://docs.gitlab.com/ee/ci/yaml/#imagepull_policy
+	// https://docs.podman.io/en/latest/markdown/podman-run.1.html#pull-policy
+	if policy == "never" {
+		return "", nil
+	}
+
+	if policy == "if-not-present" {
+		_, err := run.ReturnOutput(buildPodmanExists(gen, image))
+		if err == nil {
+			return "", nil
+		}
+	}
+
+	// Treat "always" as the default policy.
+	return run.ReturnOutput(buildPodmanPull(gen, env, image, stage))
 }
 
 func userImage(gen configure.General, env envparser.ExecutorEnv) string {
@@ -106,7 +162,32 @@ func identifyEntrypoint(cfg []string) string {
 	return fmt.Sprintf(" %s '%s'", entrypointOpt, sb.String())
 }
 
-// buildPodmanRun generates a "podman run" command string.
+func buildPodmanExists(gen configure.General, image string) string {
+	var sb strings.Builder
+
+	sb.WriteString(podmanApplication(gen))
+	sb.WriteString(" image exists")
+	sb.WriteString(fmt.Sprintf(" '%s'", image))
+
+	return sb.String()
+}
+
+func buildPodmanPull(
+	gen configure.General,
+	env envparser.ExecutorEnv,
+	image,
+	stage string,
+) string {
+	var sb strings.Builder
+
+	sb.WriteString(podmanApplication(gen))
+	sb.WriteString(" pull")
+	sb.WriteString(authFileOpt(env, stage))
+	sb.WriteString(fmt.Sprintf(" '%s'", image))
+
+	return sb.String()
+}
+
 func buildPodmanRun(
 	gen configure.General,
 	env envparser.ExecutorEnv,
@@ -125,9 +206,10 @@ func buildPodmanRun(
 	sb.WriteString(userDefVolumes(gen, msg))
 	sb.WriteString(authFileOpt(env, stage))
 	sb.WriteString(" " + options)
+	// The process to pull the image has already occurred and should be locally available.
+	sb.WriteString(" --pull never ")
 	sb.WriteString(rmContainerOpt(gen))
-	sb.WriteString(imagePullOpt(env, gen, stage))
-	sb.WriteString(fmt.Sprintf(" %s %s", terminalOpt, image))
+	sb.WriteString(fmt.Sprintf(" %s '%s'", terminalOpt, image))
 
 	return sb.String()
 }
@@ -189,28 +271,6 @@ func rmContainerOpt(gen configure.General) string {
 		return ""
 	}
 	return " " + rmOpt
-}
-
-func imagePullOpt(env envparser.ExecutorEnv, gen configure.General, stage string) string {
-	var tarPolicy string
-	if userRunStage(stage) {
-		// We need to translate the GitLab runner defined policies
-		// to those Podman will observe when required.
-		switch env.PullPolicy {
-		case "if-not-present":
-			tarPolicy = "missing"
-		default:
-			tarPolicy = env.PullPolicy
-		}
-	} else {
-		tarPolicy = gen.Podman.RunnerPullPolicy
-	}
-
-	if tarPolicy == "" {
-		return ""
-	}
-
-	return fmt.Sprintf(" %s '%s'", pullOpt, tarPolicy)
 }
 
 func userDefVolumes(gen configure.General, msg logging.Messenger) string {

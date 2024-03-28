@@ -44,7 +44,12 @@ func CheckProposeMechanism(env envparser.ExecutorEnv) bool {
 // variables for the Podman mechanism. It should be run during prepare_exec stage in order to
 // ensure that once utilized in a downscoped environments known errors are avoided. Users will
 // be provided errors messages where appropriate.
-func PrepSetup(env envparser.ExecutorEnv, gen configure.General, msg logging.Messenger) error {
+func PrepSetup(
+	env envparser.ExecutorEnv,
+	gen configure.General,
+	msg logging.Messenger,
+	run runmechanisms.Runner,
+) error {
 	if gen.Podman.RunnerImage == "" && gen.ForceMechanism {
 		// We do not currently support a default runner registry/version.
 		return errors.New("missing Podman runner_image configuration")
@@ -77,7 +82,11 @@ func PrepSetup(env envparser.ExecutorEnv, gen configure.General, msg logging.Mes
 		return errors.New("user defined image not allowed")
 	}
 
-	return nil
+	if err := generateAuthFile(env); err != nil {
+		return fmt.Errorf("failed to generate auth file: %w", err)
+	}
+
+	return pullImages(env, gen, msg, run, "prepare_exec")
 }
 
 // NewMechanism generates an implementation of the Runner interface supporting the
@@ -91,16 +100,6 @@ func NewMechanism(
 	stage string,
 ) (runmechanisms.Runner, error) {
 	if stage == "prepare_exec" {
-		userNotification(env, gen, msg)
-		// We cannot pull/use images during this stage as we rely upon the creation
-		// of several standard directories to mount into the container. These are only
-		// present after 'jacamar' has created them during this "prepare_exec" stage.
-		return basic.NewMechanism(cmdr), nil
-	} else if stage == "prepare_script" {
-		if err := generateAuthFile(env); err != nil {
-			return nil, fmt.Errorf("failed to generate auth file: %w", err)
-		}
-
 		if gen.Podman.PrepScript != "" {
 			out, err := cmdr.ReturnOutput(gen.Podman.PrepScript)
 			if err != nil {
@@ -111,6 +110,12 @@ func NewMechanism(
 				)
 			}
 		}
+
+		userNotification(env, gen, msg)
+		// We cannot pull/use images during this stage as we rely upon the creation
+		// of several standard directories to mount into the container. These are only
+		// present after 'jacamar' has created them during this "prepare_exec" stage.
+		return basic.NewMechanism(cmdr), nil
 	} else if stage == "cleanup_exec" {
 		// Cleanup does not invoke runner generated scripts. Additionally, we cannot
 		// rely upon a functional container in case of failures.

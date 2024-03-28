@@ -33,6 +33,7 @@ _user-home-setuid:
       JACAMAR_CI_AUTH_USERNAME: user
       JACAMAR_CI_PROJECT_PATH: group/project
       JACAMAR_CI_CONFIG_STR: '{{config_base64("/builds/ecp-ci/jacamar-ci/test/pavilion/share/configs/podman/home_standard.toml")}}'
+      JACAMAR_CI_IMAGE_NAME: registry.access.redhat.com/ubi9/ubi-minimal:latest
 
 ###############################################################################
 #  misc/basic tests
@@ -46,20 +47,6 @@ verify-podman:
       - 'podman version'
   result_evaluate:
     result: 'return_value == 0'
-
-user-run:
-  inherits_from: _cfg-env
-  summary: User namespace run command.
-  run:
-    cmds:
-      - 'su -l user -c "podman run docker.io/library/hello-world"'
-  result_parse:
-    regex:
-      hello:
-        regex: 'Hello from Docker'
-        action: store_true
-  result_evaluate:
-    result: 'hello and return_value == 0'
 
 user-pull-runner:
   inherits_from: _cfg-env
@@ -80,7 +67,7 @@ user-pull-runner:
 ###############################################################################
 
 config-valid:
-  inherits_from: _user-home-setuid
+  inherits_from: _cfg-env
   summary: Load a basic valid configuration with run_mechanism defined.
   run:
     cmds:
@@ -88,13 +75,13 @@ config-valid:
   result_parse:
     regex:
       image_name:
-        regex: '"JACAMAR_CI_IMAGE_NAME":"docker.io/library/ubuntu:latest"'
+        regex: '"JACAMAR_CI_IMAGE_NAME":"registry.access.redhat.com/ubi9/ubi-minimal:latest"'
         action: store_true
   result_evaluate:
     result: 'image_name and return_value == 0'
 
 config-bash-mechanism:
-  inherits_from: _user-home-setuid
+  inherits_from: _cfg-env
   summary: Load a basic valid configuration with bash mechanism defined.
   run:
     env:
@@ -105,7 +92,7 @@ config-bash-mechanism:
     result: 'return_value == 0'
 
 config-podman-mechanism:
-  inherits_from: _user-home-setuid
+  inherits_from: _cfg-env
   summary: Load a basic valid configuration with podman mechanism defined.
   run:
     cmds:
@@ -113,7 +100,7 @@ config-podman-mechanism:
   result_parse:
     regex:
       image_name:
-        regex: '"JACAMAR_CI_IMAGE_NAME":"docker.io/library/ubuntu:latest"'
+        regex: '"JACAMAR_CI_IMAGE_NAME":"registry.access.redhat.com/ubi9/ubi-minimal:latest"'
         action: store_true
   result_evaluate:
     result: 'image_name and return_value == 0'
@@ -137,18 +124,35 @@ default-image-pulled:
   summary: Default image pulled when missing.
   run:
     cmds:
-      - 'cp {{scripts}}/jobs/job-os.bash /tmp/jobs-prepare.bash'
-      - 'jacamar-auth -u run /tmp/jobs-prepare.bash step_script'
+      - 'cp {{scripts}}/jobs/job-os.bash /tmp/default-image-pulled.bash'
+      - 'jacamar-auth prepare'
+      - 'podman image ls'
   result_parse:
     regex:
       pull:
-        regex: 'Trying to pull docker.io/library/debian:latest'
-        action: store_true
-      gnu:
-        regex: 'Debian GNU'
+        regex: 'Trying to pull registry.access.redhat.com/ubi9/ubi-minimal:latest'
         action: store_true
   result_evaluate:
-    result: 'pull and gnu and return_value == 0'
+    result: 'pull and return_value == 0'
+
+user-image-pulled:
+  inherits_from: _user-home-setuid
+  summary: Default image pulled when missing.
+  run:
+    env:
+      JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/group/project/456
+      JACAMAR_CI_IMAGE_NAME: registry.access.redhat.com/ubi9/ubi:latest
+    cmds:
+      - 'cp {{scripts}}/jobs/job-os.bash /tmp/user-image-pulled.bash'
+      - 'jacamar-auth prepare'
+      - 'podman image ls'
+  result_parse:
+    regex:
+      pull:
+        regex: 'Trying to pull registry.access.redhat.com/ubi9/ubi:latest'
+        action: store_true
+  result_evaluate:
+    result: 'pull and return_value == 0'
 
 ###############################################################################
 # run_exec tests
@@ -164,7 +168,7 @@ verify-job-os:
   result_parse:
     regex:
       operating_system:
-        regex: 'ID\=debian'
+        regex: 'ID\=\"rhel\"'
         action: store_true
   result_evaluate:
     result: 'operating_system and return_value == 0'
@@ -175,7 +179,7 @@ verify-runner-os:
   run:
     cmds:
       - 'cp {{scripts}}/jobs/job-os.bash /tmp/runner-os.bash'
-      - 'jacamar-auth -u run /tmp/runner-os.bash get_source'
+      - 'jacamar-auth -u run /tmp/runner-os.bash get_sources'
   result_parse:
     regex:
       operating_system:
@@ -189,14 +193,14 @@ verify-user-image:
   summary: User defined image pulled for after_script.
   run:
     env:
-      JACAMAR_CI_IMAGE_NAME: "docker.io/library/ubuntu:latest"
+      JACAMAR_CI_IMAGE_NAME: "registry.access.redhat.com/ubi9/ubi:latest"
     cmds:
       - 'cp {{scripts}}/jobs/job-os.bash /tmp/user-os.bash'
       - 'jacamar-auth -u run /tmp/user-os.bash after_script'
   result_parse:
     regex:
       operating_system:
-        regex: 'ID\=ubuntu'
+        regex: 'ID\=\"rhel\"'
         action: store_true
   result_evaluate:
     result: 'operating_system and return_value == 0'

@@ -12,6 +12,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/runnerinit"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -30,7 +31,11 @@ type Executor interface {
 
 // Prepare realizes generic aspects of the prepare_exec custom executor stage.
 func Prepare(a *abstracts.Executor) error {
-	return usertools.CreateDirectories(a.Env.StatefulEnv, a.Cfg.General())
+	if err := usertools.CreateDirectories(a.Env.StatefulEnv, a.Cfg.General()); err != nil {
+		return err
+	}
+
+	return runnerinit.PrepareRunner(a.Env, a.Cfg.General(), a.Msg, a.Runner)
 }
 
 // Run realizes generic aspects of the run_exec custom executor stage prior to calling the

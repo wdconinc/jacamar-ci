@@ -308,6 +308,7 @@ type Podman struct {
 	// RunnerEntryPoint override the default ENTRYPOINT/COMMAND uses for runner defined job steps.
 	RunnerEntryPoint []string `toml:"runner_entry_point"`
 	// RunnerPullPolicy define policy (e.g., Always) observed by runner images.
+	// See: https://docs.gitlab.com/ee/ci/yaml/#imagepull_policy
 	RunnerPullPolicy string `toml:"runner_pull_policy"`
 	// DefaultImage used when no user defined 'Image' is present for the job. There is no default
 	// and jobs can fail if a user does not provide their own.

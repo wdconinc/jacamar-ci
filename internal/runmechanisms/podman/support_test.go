@@ -1,15 +1,154 @@
 package podman
 
 import (
+	"errors"
 	"os"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
+
+func Test_pullImages(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	msg := logging.NewMessenger()
+
+	tests := map[string]podmanTests{
+		"fail to pull runner image": {
+			gen: configure.General{
+				Podman: configure.Podman{
+					ApplicationPath: "/usr/bin/podman",
+					RunnerImage:     "test:latest",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir:           "/tmp/script/job",
+					RegistryCredentials: "ZXhhbXBsZS5jb20:dXNlcjpwYXNz,cmVnLmV4YW1wbGUuY29t:dGVzdDpwYXNz",
+				},
+			},
+			run: func() runmechanisms.Runner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().ReturnOutput("/usr/bin/podman pull --authfile '/tmp/script/job/auth.json' 'test:latest'").Return("podman runner_image error", errors.New("error message"))
+				return m
+			}(),
+			stage: "prepare_script",
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "error message")
+			},
+		},
+		"pull runner image": {
+			gen: configure.General{
+				Podman: configure.Podman{
+					ApplicationPath: "/usr/bin/podman",
+					RunnerImage:     "test:latest",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir:           "/tmp/script/job",
+					RegistryCredentials: "ZXhhbXBsZS5jb20:dXNlcjpwYXNz,cmVnLmV4YW1wbGUuY29t:dGVzdDpwYXNz",
+					ImageName:           "user:latest",
+				},
+			},
+			run: func() runmechanisms.Runner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().ReturnOutput("/usr/bin/podman pull --authfile '/tmp/script/job/auth.json' 'test:latest'").Return("podman success", nil)
+				m.EXPECT().ReturnOutput("/usr/bin/podman pull --authfile '/tmp/script/job/auth.json' 'user:latest'").Return("podman user_image error", errors.New("error message"))
+				return m
+			}(),
+			stage: "prepare_script",
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "error message")
+			},
+		},
+		"pull user image": {
+			gen: configure.General{
+				Podman: configure.Podman{
+					ApplicationPath: "/usr/bin/podman",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir:           "/tmp/script/job",
+					RegistryCredentials: "ZXhhbXBsZS5jb20:dXNlcjpwYXNz,cmVnLmV4YW1wbGUuY29t:dGVzdDpwYXNz",
+					ImageName:           "user:latest",
+				},
+			},
+			run: func() runmechanisms.Runner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().ReturnOutput("/usr/bin/podman pull --authfile '/tmp/script/job/auth.json' 'user:latest'").Return("podman user_image success", nil)
+				return m
+			}(),
+			stage: "prepare_script",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"never pull user image": {
+			gen: configure.General{
+				Podman: configure.Podman{
+					ApplicationPath: "/usr/bin/podman",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir:           "/tmp/script/job",
+					RegistryCredentials: "ZXhhbXBsZS5jb20:dXNlcjpwYXNz,cmVnLmV4YW1wbGUuY29t:dGVzdDpwYXNz",
+					ImageName:           "user:latest",
+					PullPolicy:          "never",
+				},
+			},
+			stage: "prepare_script",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"user image present": {
+			gen: configure.General{
+				Podman: configure.Podman{
+					ApplicationPath: "/usr/bin/podman",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir:           "/tmp/script/job",
+					RegistryCredentials: "ZXhhbXBsZS5jb20:dXNlcjpwYXNz,cmVnLmV4YW1wbGUuY29t:dGVzdDpwYXNz",
+					ImageName:           "user:latest",
+					PullPolicy:          "if-not-present",
+				},
+			},
+			run: func() runmechanisms.Runner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().ReturnOutput("/usr/bin/podman image exists 'user:latest'").Return("", nil)
+				return m
+			}(),
+			stage: "prepare_script",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			err := pullImages(tt.env, tt.gen, msg, tt.run, tt.stage)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
+}
 
 func Test_identifyEntrypoint(t *testing.T) {
 	t.Run("default entrypoints", func(t *testing.T) {
@@ -78,19 +217,6 @@ func Test_buildPodmanRun(t *testing.T) {
 				assert.NotContains(t, s, rmOpt)
 			},
 		},
-		"image pull policy": {
-			env:   defEnv,
-			image: "registry.example.com/test:latest",
-			stage: "get_sources",
-			gen: configure.General{
-				Podman: configure.Podman{
-					RunnerPullPolicy: "always",
-				},
-			},
-			assertString: func(t *testing.T, s string) {
-				assert.Contains(t, s, pullOpt+" 'always'")
-			},
-		},
 		"user volumes": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
@@ -118,54 +244,6 @@ func Test_buildPodmanRun(t *testing.T) {
 			}
 
 			got := buildPodmanRun(tt.gen, tt.env, tt.msg, tt.image, tt.options, tt.stage)
-
-			if tt.assertString != nil {
-				tt.assertString(t, got)
-			}
-		})
-	}
-}
-
-func Test_imagePullOpt(t *testing.T) {
-	tests := map[string]podmanTests{
-		"if-not-present": {
-			env: envparser.ExecutorEnv{
-				StatefulEnv: envparser.StatefulEnv{
-					PullPolicy: "if-not-present",
-				},
-			},
-			stage: "step_script",
-			assertString: func(t *testing.T, s string) {
-				assert.Contains(t, s, pullOpt+" 'missing'")
-			},
-		},
-		"nothing": {
-			stage: "step_script",
-			assertString: func(t *testing.T, s string) {
-				assert.Empty(t, s)
-			},
-		},
-		"runner always": {
-			env: envparser.ExecutorEnv{
-				StatefulEnv: envparser.StatefulEnv{
-					PullPolicy: "if-not-present",
-				},
-			},
-			gen: configure.General{
-				Podman: configure.Podman{
-					RunnerPullPolicy: "always",
-				},
-			},
-			stage: "download_artifacts",
-			assertString: func(t *testing.T, s string) {
-				assert.Contains(t, s, pullOpt+" 'always'")
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			got := imagePullOpt(tt.env, tt.gen, tt.stage)
 
 			if tt.assertString != nil {
 				tt.assertString(t, got)

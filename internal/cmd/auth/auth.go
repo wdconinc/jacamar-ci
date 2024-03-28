@@ -16,7 +16,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/runnerinit"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/seccomp"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
@@ -179,12 +178,6 @@ func prepareExec(
 			errorhandling.MessageError(c, ae.Msg, err)
 			sysExit()
 		}
-	}
-
-	if err := runnerinit.PrepareRunner(ae.Env, ae.Cfg.General(), ae.Msg); err != nil {
-		syslog.Error(err.Error())
-		preparations.StdError(c, err.Error(), ae.Msg, buildExit)
-		sysExit()
 	}
 
 	if err := ae.Runner.PipeOutput(""); err != nil {
