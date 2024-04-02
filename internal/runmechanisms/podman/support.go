@@ -51,6 +51,7 @@ func pullImages(
 			gen.Podman.RunnerImage,
 			gen.Podman.RunnerPullPolicy,
 			stage,
+			false,
 		)
 		if err != nil {
 			msg.Stderr(out)
@@ -59,7 +60,7 @@ func pullImages(
 	}
 
 	usrImage := userImage(gen, env, stage)
-	out, err := execPull(gen, env, run, usrImage, env.PullPolicy, stage)
+	out, err := execPull(gen, env, run, usrImage, env.PullPolicy, stage, true)
 	if err != nil {
 		return fmt.Errorf("unable to pull user image (%s): %w", usrImage, err)
 	}
@@ -73,6 +74,7 @@ func execPull(
 	env envparser.ExecutorEnv,
 	run runmechanisms.Runner,
 	image, policy, stage string,
+	userImage bool,
 ) (string, error) {
 	// We need to translate the GitLab runner defined policies
 	// to those Podman will observe when required.
@@ -90,7 +92,7 @@ func execPull(
 	}
 
 	// Treat "always" as the default policy.
-	return run.ReturnOutput(buildPodmanPull(gen, env, image, stage))
+	return run.ReturnOutput(buildPodmanPull(gen, env, image, stage, userImage))
 }
 
 func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (img string) {
@@ -190,14 +192,14 @@ func buildPodmanExists(gen configure.General, image string) string {
 func buildPodmanPull(
 	gen configure.General,
 	env envparser.ExecutorEnv,
-	image,
-	stage string,
+	image, stage string,
+	userImage bool,
 ) string {
 	var sb strings.Builder
 
 	sb.WriteString(podmanApplication(gen))
 	sb.WriteString(" pull")
-	sb.WriteString(authFileOpt(env, stage))
+	sb.WriteString(authFileOpt(env, stage, userImage))
 	sb.WriteString(fmt.Sprintf(" '%s'", image))
 
 	return sb.String()
@@ -207,9 +209,7 @@ func buildPodmanRun(
 	gen configure.General,
 	env envparser.ExecutorEnv,
 	msg logging.Messenger,
-	image,
-	options,
-	stage string,
+	image, options, stage string,
 ) string {
 	var sb strings.Builder
 
@@ -219,7 +219,7 @@ func buildPodmanRun(
 	sb.WriteString(cacheMountOpt(env))
 	sb.WriteString(scriptMountOpt(env))
 	sb.WriteString(userDefVolumes(gen, msg))
-	sb.WriteString(authFileOpt(env, stage))
+	sb.WriteString(authFileOpt(env, stage, userRunStage(stage)))
 	sb.WriteString(" " + options)
 	// The process to pull the image has already occurred and should be locally available.
 	sb.WriteString(" --pull never ")
