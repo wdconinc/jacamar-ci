@@ -111,10 +111,11 @@ func NewMechanism(
 			}
 		}
 
-		userNotification(env, gen, msg)
-		// We cannot pull/use images during this stage as we rely upon the creation
+		userNotification(env, gen, msg, stage)
+		// We cannot pull/use images at this point in the stage as we rely upon the creation
 		// of several standard directories to mount into the container. These are only
-		// present after 'jacamar' has created them during this "prepare_exec" stage.
+		// present after 'jacamar' has created them, after this point the 'PrepSetup' function
+		// should be called to finalize setup.
 		return basic.NewMechanism(cmdr), nil
 	} else if stage == "cleanup_exec" {
 		// Cleanup does not invoke runner generated scripts. Additionally, we cannot

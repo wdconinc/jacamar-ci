@@ -355,3 +355,95 @@ func Test_buildOptions(t *testing.T) {
 		})
 	}
 }
+
+func Test_userImage(t *testing.T) {
+	tests := map[string]podmanTests{
+		"default image": {
+			gen: configure.General{
+				Podman: configure.Podman{
+					DefaultImage: "debian:latest",
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, "debian:latest", s)
+			},
+		},
+		"user image": {
+			gen: configure.General{
+				Podman: configure.Podman{
+					DefaultImage: "debian:latest",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ImageName: "alpine:latest",
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, "alpine:latest", s)
+			},
+		},
+		"user image archived": {
+			gen: configure.General{
+				Podman: configure.Podman{
+					DefaultImage:  "debian:latest",
+					ArchiveFormat: "docker-archive",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir: "/script",
+					ImageName: "alpine:latest",
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, "docker-archive:/script/image", s)
+			},
+		},
+		"dir archive": {
+			gen: configure.General{
+				Podman: configure.Podman{
+					DefaultImage:  "debian:latest",
+					ArchiveFormat: "docker-dir",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir: "/script",
+					ImageName: "alpine:latest",
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, "dir:/script/image", s)
+			},
+		},
+		"prepare_exec": {
+			gen: configure.General{
+				Podman: configure.Podman{
+					DefaultImage:  "debian:latest",
+					ArchiveFormat: "docker-archive",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir: "/script",
+					ImageName: "alpine:latest",
+				},
+			},
+			stage: "prepare_exec",
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, "alpine:latest", s)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			got := userImage(tt.gen, tt.env, tt.stage)
+
+			if tt.assertString != nil {
+				tt.assertString(t, got)
+			}
+		})
+	}
+}
