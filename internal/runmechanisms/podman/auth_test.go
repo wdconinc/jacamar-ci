@@ -75,6 +75,7 @@ func Test_authFileOpt(t *testing.T) {
 			},
 		},
 		"used defined auth during get_sources": {
+			userImage: false,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + authFileKey: "/example/auth.json",
 			},
@@ -90,6 +91,7 @@ func Test_authFileOpt(t *testing.T) {
 			},
 		},
 		"used defined auth during after_script": {
+			userImage: true,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + authFileKey: tmpAuthFile,
 			},
@@ -105,6 +107,7 @@ func Test_authFileOpt(t *testing.T) {
 			},
 		},
 		"used defined auth contents": {
+			userImage: true,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + authFileKey: `{"auth":"example"}`,
 			},
@@ -120,6 +123,7 @@ func Test_authFileOpt(t *testing.T) {
 			},
 		},
 		"auth during step_script": {
+			userImage: true,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					RegistryCredentials: "cmVnLmV4YW1wbGUuY29t:dGVzdDpwYXNz",
@@ -131,6 +135,22 @@ func Test_authFileOpt(t *testing.T) {
 				assert.Equal(t, " --authfile '/script/dir/auth.json'", s)
 			},
 		},
+		"user defined auth during prepare_exec (w/error)": {
+			userImage: true,
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + authFileKey: `{"auth":"example"}`,
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					RegistryCredentials: "cmVnLmV4YW1wbGUuY29t:dGVzdDpwYXNz",
+					ScriptDir:           t.TempDir() + "/podman-test",
+				},
+			},
+			stage: "prepare_exec",
+			assertString: func(t *testing.T, s string) {
+				assert.Contains(t, s, "/user-auth.json")
+			},
+		},
 	}
 
 	for name, tt := range tests {
@@ -139,7 +159,7 @@ func Test_authFileOpt(t *testing.T) {
 				t.Setenv(k, v)
 			}
 
-			got := authFileOpt(tt.env, tt.stage)
+			got := authFileOpt(tt.env, tt.stage, tt.userImage)
 
 			if tt.assertString != nil {
 				tt.assertString(t, got)

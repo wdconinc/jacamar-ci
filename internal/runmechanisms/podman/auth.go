@@ -68,8 +68,10 @@ func generateAuthFile(env envparser.ExecutorEnv) error {
 }
 
 // authFileOpt optionally provides the appropriate flag (--authfile) to be used in
-// Podman commands.
-func authFileOpt(env envparser.ExecutorEnv, stage string) string {
+// Podman commands. Specifying if this is support a user defined image is important
+// as auth will be handled different with runner images, as user can optionally provide
+// their own authfile via CI/CD variables.
+func authFileOpt(env envparser.ExecutorEnv, stage string, userImage bool) string {
 	if env.StatefulEnv.RegistryCredentials == "" {
 		return ""
 	}
@@ -78,16 +80,21 @@ func authFileOpt(env envparser.ExecutorEnv, stage string) string {
 
 	// In this case we will defer to the using the auth file generated using
 	// GitLab credentials to whatever the user has supplied.
-	if found && userRunStage(stage) {
+	if found && userImage {
 		var filename string
 
 		_, err := os.Stat(contents)
 		if err != nil {
+			filename = userAuthFileName(env)
+
 			// There are cases in GitLab where the file will not be created
 			// and we will need to generate it first.
-			err = usertools.CreateFile(userAuthFileName(env), contents)
-			if err != nil {
-				filename = userAuthFileName(env)
+			err = usertools.CreateFile(filename, contents)
+			if err != nil && stage == "prepare_exec" {
+				fmt.Printf(
+					"Error encountered generating authfile (%s), this may impact Podman actions\n",
+					filename,
+				)
 			}
 		} else {
 			filename = contents
