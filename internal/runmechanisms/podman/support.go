@@ -27,7 +27,7 @@ const (
 // getImage for the appropriate stage based upon configuration.
 func getImage(env envparser.ExecutorEnv, gen configure.General, stage string) string {
 	if userRunStage(stage) {
-		return userImage(gen, env)
+		return userImage(gen, env, stage)
 	}
 
 	return gen.Podman.RunnerImage
@@ -54,14 +54,18 @@ func pullImages(
 		)
 		if err != nil {
 			msg.Stderr(out)
-			return err
+			return fmt.Errorf("unable to pull runner image (%s): %w", gen.Podman.RunnerImage, err)
 		}
 	}
 
-	out, err := execPull(gen, env, run, userImage(gen, env), env.PullPolicy, stage)
+	usrImage := userImage(gen, env, stage)
+	out, err := execPull(gen, env, run, usrImage, env.PullPolicy, stage)
+	if err != nil {
+		return fmt.Errorf("unable to pull user image (%s): %w", usrImage, err)
+	}
 	msg.Stdout(out)
 
-	return err
+	return execSave(gen, env, msg, run, usrImage)
 }
 
 func execPull(
@@ -89,21 +93,32 @@ func execPull(
 	return run.ReturnOutput(buildPodmanPull(gen, env, image, stage))
 }
 
-func userImage(gen configure.General, env envparser.ExecutorEnv) string {
+func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (img string) {
 	if env.StatefulEnv.ImageName == "" {
-		return gen.Podman.DefaultImage
+		img = gen.Podman.DefaultImage
+	} else {
+		img = env.StatefulEnv.ImageName
 	}
 
-	return env.StatefulEnv.ImageName
+	if archiveDisabled(gen) {
+		return
+	} else if stage == "prepare_exec" {
+		// During prepare stages we only use the default image name to be used
+		// when pulling/saving the image.
+		return
+	}
+
+	return archiveImage(gen, env)
 }
 
 func userNotification(
 	env envparser.ExecutorEnv,
 	gen configure.General,
 	msg logging.Messenger,
+	stage string,
 ) {
 	msg.Notify("Podman support enabled")
-	msg.Stdout("Target Image: %s", userImage(gen, env))
+	msg.Stdout("Target Image: %s", userImage(gen, env, stage))
 	if gen.Podman.RunnerImage != "" {
 		msg.Stdout("Runner Image: %s", gen.Podman.RunnerImage)
 	}

@@ -154,6 +154,10 @@ func defaults() Options {
 			KillTimeout:        defKillTimeout,
 			StaticMinDays:      defStaticMinDays,
 			StaticCleanupLimit: defStaticCleanupLimit,
+
+			Podman: Podman{
+				ArchiveFormat: defPodmanArchive,
+			},
 		},
 	}
 }

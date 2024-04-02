@@ -170,6 +170,9 @@ func init() {
 			TLSCAFile:          "/some/file.crt",
 			StaticMinDays:      defStaticMinDays,
 			StaticCleanupLimit: defStaticCleanupLimit,
+			Podman: Podman{
+				ArchiveFormat: defPodmanArchive,
+			},
 		},
 		Auth: Auth{
 			Downscope:          "setuid",

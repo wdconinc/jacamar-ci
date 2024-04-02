@@ -14,6 +14,7 @@ const (
 	defJWTExpDelay        = "15m"
 	defStaticMinDays      = 7
 	defStaticCleanupLimit = 1
+	defPodmanArchive      = "docker-archive"
 )
 
 // Configurer implements an interface for loading and interacting with the executor's
@@ -334,6 +335,10 @@ type Podman struct {
 	// This aims to allow for standard influence over a user's configurations/files to ensure
 	// Podman to run correctly (i.e., set default configurations in a users home directory).
 	PrepScript string `toml:"prep_script"`
+	// ArchiveFormat defines how images will be archived (default: docker-archive) after being pulled.
+	// If set to "none" these steps will be skipped. See the official documentation for details:
+	// https://docs.podman.io/en/latest/markdown/podman-save.1.html#format-format
+	ArchiveFormat string `toml:"archive_format"`
 }
 
 // Options represent all defined aspects of a potential job that are
