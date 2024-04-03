@@ -10,6 +10,11 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
+const (
+	formatDockerArchive = "docker-archive"
+	formatNone          = "none"
+)
+
 // execSave executes a crafted 'podman save ...' command targeting the supplied image.
 // If the feature is enabled. The image will be saved to the job's script directory.
 func execSave(
@@ -28,7 +33,7 @@ func execSave(
 	sb.WriteString(podmanApplication(gen))
 	sb.WriteString(" save --quiet")
 	sb.WriteString(fmt.Sprintf(" -o '%s'", archivePath(env)))
-	sb.WriteString(fmt.Sprintf(" --format %s", gen.Podman.ArchiveFormat))
+	sb.WriteString(fmt.Sprintf(" --format %s", archiveFormat(gen)))
 	sb.WriteString(fmt.Sprintf(" '%s'", image))
 
 	out, err := run.ReturnOutput(sb.String())
@@ -42,7 +47,22 @@ func execSave(
 
 // archiveDisabled identifies if based upon configuration archiving has been disabled.
 func archiveDisabled(gen configure.General) bool {
-	return gen.Podman.ArchiveFormat == "none" || gen.Podman.ArchiveFormat == ""
+	return archiveFormat(gen) == formatNone
+}
+
+// archiveFormat identifies based upon configuration or best guess what format should be used
+// when deciding to archive an image.
+func archiveFormat(gen configure.General) string {
+	if gen.Podman.ArchiveFormat != "" {
+		return gen.Podman.ArchiveFormat
+	}
+
+	switch strings.TrimSpace(strings.ToLower(gen.Executor)) {
+	case "shell":
+		return formatNone
+	}
+
+	return formatDockerArchive
 }
 
 // archivePath returns the full path to the image archive.
@@ -52,9 +72,10 @@ func archivePath(env envparser.ExecutorEnv) string {
 
 // archiveImage returns an image name with proper transport defined.
 func archiveImage(gen configure.General, env envparser.ExecutorEnv) string {
-	if gen.Podman.ArchiveFormat == "docker-dir" {
+	format := archiveFormat(gen)
+	if format == "docker-dir" {
 		return fmt.Sprintf("dir:%s", archivePath(env))
 	}
 
-	return fmt.Sprintf("%s:%s", gen.Podman.ArchiveFormat, archivePath(env))
+	return fmt.Sprintf("%s:%s", format, archivePath(env))
 }

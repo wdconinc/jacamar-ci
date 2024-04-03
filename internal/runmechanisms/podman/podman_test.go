@@ -48,6 +48,7 @@ func TestPrepSetup(t *testing.T) {
 	tests := map[string]podmanTests{
 		"valid request with allowlist": {
 			gen: configure.General{
+				Executor: "shell",
 				Podman: configure.Podman{
 					RunnerImage: "registry.example.com/runner:version",
 					ImageAllowlist: []string{
@@ -77,6 +78,7 @@ func TestPrepSetup(t *testing.T) {
 		},
 		"invalid request with allowlist": {
 			gen: configure.General{
+				Executor: "shell",
 				Podman: configure.Podman{
 					RunnerImage: "registry.example.com/runner:version",
 					ImageAllowlist: []string{
@@ -101,6 +103,7 @@ func TestPrepSetup(t *testing.T) {
 		},
 		"missing runner image": {
 			gen: configure.General{
+				Executor:       "shell",
 				ForceMechanism: true,
 				Podman:         configure.Podman{},
 			},
@@ -110,6 +113,7 @@ func TestPrepSetup(t *testing.T) {
 		},
 		"no default image": {
 			gen: configure.General{
+				Executor: "shell",
 				Podman: configure.Podman{
 					RunnerImage: "registry.example.com/runner:version",
 				},
@@ -125,6 +129,7 @@ func TestPrepSetup(t *testing.T) {
 		},
 		"invalid regex": {
 			gen: configure.General{
+				Executor: "shell",
 				Podman: configure.Podman{
 					RunnerImage: "registry.example.com/runner:version",
 					ImageAllowlist: []string{
@@ -140,6 +145,7 @@ func TestPrepSetup(t *testing.T) {
 		},
 		"valid request no allowlist": {
 			gen: configure.General{
+				Executor: "shell",
 				Podman: configure.Podman{
 					RunnerImage: "registry.example.com/runner:version",
 				},

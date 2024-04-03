@@ -28,6 +28,7 @@ func Test_pullImages(t *testing.T) {
 				Podman: configure.Podman{
 					ApplicationPath: "/usr/bin/podman",
 					RunnerImage:     "test:latest",
+					ArchiveFormat:   "none",
 				},
 			},
 			env: envparser.ExecutorEnv{
@@ -51,6 +52,7 @@ func Test_pullImages(t *testing.T) {
 				Podman: configure.Podman{
 					ApplicationPath: "/usr/bin/podman",
 					RunnerImage:     "test:latest",
+					ArchiveFormat:   "none",
 				},
 			},
 			env: envparser.ExecutorEnv{
@@ -75,6 +77,7 @@ func Test_pullImages(t *testing.T) {
 			gen: configure.General{
 				Podman: configure.Podman{
 					ApplicationPath: "/usr/bin/podman",
+					ArchiveFormat:   "none",
 				},
 			},
 			env: envparser.ExecutorEnv{
@@ -94,8 +97,9 @@ func Test_pullImages(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
-		"never pull user image": {
+		"never pull user image (shell)": {
 			gen: configure.General{
+				Executor: "shell",
 				Podman: configure.Podman{
 					ApplicationPath: "/usr/bin/podman",
 				},
@@ -113,8 +117,9 @@ func Test_pullImages(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
-		"user image present": {
+		"user image present (shell)": {
 			gen: configure.General{
+				Executor: "shell",
 				Podman: configure.Podman{
 					ApplicationPath: "/usr/bin/podman",
 				},
@@ -132,7 +137,33 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/podman image exists 'user:latest'").Return("", nil)
 				return m
 			}(),
-			stage: "prepare_script",
+			stage: "prepare_exec",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"user image present (flux)": {
+			gen: configure.General{
+				Executor: "flux",
+				Podman: configure.Podman{
+					ApplicationPath: "/usr/bin/podman",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir:           "/tmp/script/job",
+					RegistryCredentials: "ZXhhbXBsZS5jb20:dXNlcjpwYXNz,cmVnLmV4YW1wbGUuY29t:dGVzdDpwYXNz",
+					ImageName:           "user:latest",
+					PullPolicy:          "if-not-present",
+				},
+			},
+			run: func() runmechanisms.Runner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().ReturnOutput("/usr/bin/podman image exists 'user:latest'").Return("", nil)
+				m.EXPECT().ReturnOutput("/usr/bin/podman save --quiet -o '/tmp/script/job/image' --format docker-archive 'user:latest'").Return("", nil)
+				return m
+			}(),
+			stage: "prepare_exec",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -361,6 +392,18 @@ func Test_userImage(t *testing.T) {
 		"default image": {
 			gen: configure.General{
 				Podman: configure.Podman{
+					DefaultImage:  "debian:latest",
+					ArchiveFormat: "none",
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, "debian:latest", s)
+			},
+		},
+		"default image for shell": {
+			gen: configure.General{
+				Executor: "shell",
+				Podman: configure.Podman{
 					DefaultImage: "debian:latest",
 				},
 			},
@@ -368,10 +411,27 @@ func Test_userImage(t *testing.T) {
 				assert.Equal(t, "debian:latest", s)
 			},
 		},
+		"default image for flux": {
+			gen: configure.General{
+				Executor: "flux",
+				Podman: configure.Podman{
+					DefaultImage: "debian:latest",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir: "/script",
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, "docker-archive:/script/image", s)
+			},
+		},
 		"user image": {
 			gen: configure.General{
 				Podman: configure.Podman{
-					DefaultImage: "debian:latest",
+					DefaultImage:  "debian:latest",
+					ArchiveFormat: "none",
 				},
 			},
 			env: envparser.ExecutorEnv{
