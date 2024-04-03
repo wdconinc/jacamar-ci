@@ -74,7 +74,7 @@ func execPull(
 	env envparser.ExecutorEnv,
 	run runmechanisms.Runner,
 	image, policy, stage string,
-	userImage bool,
+	usrImage bool,
 ) (string, error) {
 	// We need to translate the GitLab runner defined policies
 	// to those Podman will observe when required.
@@ -92,7 +92,7 @@ func execPull(
 	}
 
 	// Treat "always" as the default policy.
-	return run.ReturnOutput(buildPodmanPull(gen, env, image, stage, userImage))
+	return run.ReturnOutput(buildPodmanPull(gen, env, image, stage, usrImage))
 }
 
 func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (img string) {
@@ -193,13 +193,13 @@ func buildPodmanPull(
 	gen configure.General,
 	env envparser.ExecutorEnv,
 	image, stage string,
-	userImage bool,
+	usrImage bool,
 ) string {
 	var sb strings.Builder
 
 	sb.WriteString(podmanApplication(gen))
 	sb.WriteString(" pull")
-	sb.WriteString(authFileOpt(env, stage, userImage))
+	sb.WriteString(authFileOpt(env, stage, usrImage))
 	sb.WriteString(fmt.Sprintf(" '%s'", image))
 
 	return sb.String()
