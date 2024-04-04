@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.19.0 (April 3, 2024)
+
+### Admin Changes
+
+* Introduce Podman run mechanism
+  ([!419](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/419),
+  [!484](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/484),
+  [!483](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/483))
+* Support `enforce_nologin` configuration during auth
+  [!480](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/480)
+
 ## v0.18.0 (March 6, 2024)
 
 ### Admin Changes

@@ -1,6 +1,6 @@
 # Slurm Docker Container on CentOS 7: https://github.com/giovtorres/docker-centos7-slurm
 ARG SLURM_VERSION
-FROM giovtorres/docker-centos7-slurm:${SLURM_VERSION} as build
+FROM giovtorres/docker-centos7-slurm:${SLURM_VERSION} AS build
 
 RUN useradd -ms /bin/bash user \
     && echo "user ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
