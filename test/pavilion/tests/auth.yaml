@@ -102,6 +102,7 @@ prep-env:
     cmds:
       - 'mkdir /limited && chmod 777 /limited'
       - 'mkdir /limited_cleanup && chmod 777 /limited_cleanup'
+      - 'echo "login currently disabled" >> /etc/nologin'
 
 ###############################################################################
 # config_exec tests
@@ -600,6 +601,20 @@ config-standard-jwt-missing:
         action: store_true
   result_evaluate:
     result: 'error_msg and return_value == 2'
+
+config-setuid-nologin:
+  inherits_from: _cfg-env
+  summary: Load a basic valid configuration and encounter a nologin file.
+  run:
+    cmds:
+      - 'jacamar-auth -u config --configuration {{configs}}/auth/nologin_enforced.toml'
+  result_parse:
+    regex:
+      output:
+        regex: 'login currently disabled'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 2'
 
 ###############################################################################
 # prepare_exec tests

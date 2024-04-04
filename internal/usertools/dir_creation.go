@@ -30,7 +30,10 @@ func CreateDirectories(state envparser.StatefulEnv, opt configure.General) error
 	directories := []string{
 		state.BaseDir,
 		state.BuildsDir,
-		state.CacheDir,
+		// In some cases we may need to leverage a more limited CacheDir prior to its creation
+		// by the runner generated restore_cache/archive_cache scripts. Doing this will not
+		// interfere with any 'mkdir -p' invoked by those scripts.
+		state.CacheDir + "/" + state.ProjectPath,
 		state.ScriptDir,
 	}
 

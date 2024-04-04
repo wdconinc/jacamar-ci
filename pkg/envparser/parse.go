@@ -72,6 +72,15 @@ type StatefulEnv struct {
 	ProjectPath string `key:"JACAMAR_CI_PROJECT_PATH" required:"false"`
 	// RunnerTimeout maximum job timeout identified in job response - Required
 	RunnerTimeout string `key:"JACAMAR_CI_RUNNER_TIMEOUT" required:"true"`
+	// ImageName user defined container - Optional
+	ImageName string `key:"JACAMAR_CI_IMAGE_NAME" required:"false"`
+	// ImageEntryPoint user defined (command separated) CLI entrypoint value (--entrypoint) - Optional
+	ImageEntryPoint string `key:"JACAMAR_CI_IMAGE_ENTRYPOINT" required:"false"`
+	// RegistryCredentials comma separated url:encoded credentials that can be inserted into
+	// a container runtime auth file. Please use the DecodeRegistryCredentials to fetch - Optional
+	RegistryCredentials string `key:"JACAMAR_CI_REGISTRY_CREDENTIALS" required:"false"`
+	// PullPolicy the first user provided pull_policy for images, if provided.
+	PullPolicy string `key:"JACAMAR_CI_PULL_POLICY" required:"false"`
 }
 
 // ExecutorEnv maintains a view of all environment variables and job response details that are

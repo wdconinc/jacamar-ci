@@ -1,7 +1,6 @@
 package envparser
 
 import (
-	"fmt"
 	"os"
 	"testing"
 
@@ -292,7 +291,7 @@ func TestSchedulerSignal(t *testing.T) {
 			}
 
 			gotSignal, gotFound, err := SchedulerSignal()
-			if !tt.wantErr(t, err, fmt.Sprintf("SchedulerSignal()")) {
+			if !tt.wantErr(t, err, "SchedulerSignal()") {
 				return
 			}
 			assert.Equalf(t, tt.wantSignal, gotSignal, "SchedulerSignal()")

@@ -561,7 +561,7 @@ cleanup-verify-script:
 
 cleanup-credentials-removed:
   inherits_from: _job-home-save
-  summary: Verify Git credentials removed during clenaup.
+  summary: Verify Git credentials removed during cleanup.
   run:
     env:
       JACAMAR_CI_BUILDS_DIR: /home/user/.cleanup/builds/test-404

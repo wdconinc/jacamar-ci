@@ -8,6 +8,7 @@ SLURM_VERSION ?= 21.08.6
 PBS_VERSION ?= 20.0.1
 FLUX_VERSION ?= 0.52.0
 BCI_VERSION ?= 15.5
+PODMAN_VERSION ?= 4.9.0
 
 CI_REGISTRY=registry.gitlab.com/ecp-ci/jacamar-ci
 export BUILD_IMG=${CI_REGISTRY}/centos7-builder:${GO_VERSION}
@@ -17,6 +18,7 @@ export PBS_IMG=${CI_REGISTRY}/pbs-tester:${PBS_VERSION}
 export GO_IMG=docker.io/golang:${GO_VERSION}
 export FLUX_IMG=${CI_REGISTRY}/flux-tester:${FLUX_VERSION}
 export SUSE_IMG=${CI_REGISTRY}/suse-builder:${GO_VERSION}
+export PODMAN_IMG=${CI_REGISTRY}/podman-tester:${PODMAN_VERSION}
 
 ci_dir=/builds/ecp-ci/jacamar-ci
 
@@ -30,7 +32,8 @@ all-build-args:
 --build-arg PBS_VER=${PBS_VERSION} \
 --build-arg FLUX_VERSION=${FLUX_VERSION} \
 --build-arg SLURM_VERSION=${SLURM_VERSION} \
---build-arg BCI_VERSION=${BCI_VERSION}"
+--build-arg BCI_VERSION=${BCI_VERSION} \
+--build-arg PODMAN_VERSION=${PODMAN_VERSION}"
 
 #
 # rebuild/release images using Go
@@ -190,3 +193,34 @@ run-flux-tester:
 		-e "CI_PROJECT_DIR=${ci_dir}" \
 		-w ${ci_dir}  \
 		-it ${CI_REGISTRY}/flux-tester:${FLUX_VERSION}
+
+#
+# build/containers/podman-tester
+.PHONY: build-podman-tester
+build-podman-tester:
+	${CONTAINER_RUNTIME} build \
+		--build-arg PODMAN_VERSION=${PODMAN_VERSION} \
+  		--build-arg PAV_TAG=${PAV_TAG} \
+		--build-arg GO_VERSION=${GO_VERSION} \
+		--build-arg GO_ARCH=${GO_ARCH} \
+		--build-arg GO_SHA=${GO_SHA} \
+		--build-arg GO_URL=${GO_URL} \
+		-t ${CI_REGISTRY}/podman-tester:${PODMAN_VERSION} \
+		build/containers/podman-tester
+
+.PHONY: latest-podman-tester
+latest-podman-tester:
+	${CONTAINER_RUNTIME} tag \
+		${CI_REGISTRY}/podman-tester:${GO_VERSION} \
+		${CI_REGISTRY}/podman-tester:latest
+	${CONTAINER_RUNTIME} push ${CI_REGISTRY}/podman-tester:latest
+
+.PHONY: run-podman-tester
+run-podman-tester:
+	${CONTAINER_RUNTIME} run \
+		--rm \
+		--privileged \
+		-v ${ROOT_DIR}:${ci_dir} \
+		-e "CI_PROJECT_DIR=${ci_dir}" \
+		-w ${ci_dir}  \
+		-it ${CI_REGISTRY}/podman-tester:${PODMAN_VERSION} /bin/bash

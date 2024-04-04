@@ -173,7 +173,7 @@ func prepareExec(
 ) {
 	if (ae.Cfg.Auth()).RootDirCreation {
 		if err := rootDirManagement(auth); err != nil {
-			err = errorhandling.NewAuthError(fmt.Errorf("error managaing base directory: %w", err))
+			err = errorhandling.NewAuthError(fmt.Errorf("error managing base directory: %w", err))
 			syslog.Error(err)
 			errorhandling.MessageError(c, ae.Msg, err)
 			sysExit()

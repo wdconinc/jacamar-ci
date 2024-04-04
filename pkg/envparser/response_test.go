@@ -3,6 +3,7 @@ package envparser
 import (
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -362,32 +363,95 @@ func TestJobResponse_secondaryVerification(t *testing.T) {
 	}
 }
 
-func TestJobResponse_runnerTimeout(t *testing.T) {
-	tests := map[string]struct {
-		timeout int
-		want    string
-	}{
+func TestJobResponse_ExpandState(t *testing.T) {
+	tests := map[string]envTests{
 		"default timeout": {
-			timeout: 0,
-			want:    defaultTimeout,
+			assertStateful: func(t *testing.T, se StatefulEnv) {
+				assert.Equal(t, defaultTimeout, se.RunnerTimeout)
+			},
 		},
 		"duration parsed": {
-			timeout: 300,
-			want:    "5m0s",
+			resp: JobResponse{
+				RunnerInfo: RunnerInfo{
+					Timeout: 300,
+				},
+			},
+			assertStateful: func(t *testing.T, se StatefulEnv) {
+				assert.Equal(t, "5m0s", se.RunnerTimeout)
+			},
+		},
+		"encoded registry entries": {
+			resp: JobResponse{
+				Credentials: []Credential{
+					{
+						Type: "test",
+					}, {
+						Type:     "registry",
+						URL:      "example.com",
+						Username: "user",
+						Password: "pass",
+					}, {
+						Type:     "registry",
+						URL:      "reg.example.com",
+						Username: "test",
+						Password: "pass",
+					},
+				},
+			},
+			assertStateful: func(t *testing.T, se StatefulEnv) {
+				assert.Len(t, strings.Split(se.RegistryCredentials, ","), 2)
+			},
+		},
+		"entrypoint array": {
+			resp: JobResponse{
+				Image: Image{
+					Entrypoint: []string{"bash", "-c"},
+				},
+			},
+			assertStateful: func(t *testing.T, se StatefulEnv) {
+				assert.Equal(t, "bash,-c", se.ImageEntryPoint)
+			},
+		},
+		"entrypoint one": {
+			resp: JobResponse{
+				Image: Image{
+					Entrypoint: []string{"cmd"},
+				},
+			},
+			assertStateful: func(t *testing.T, se StatefulEnv) {
+				assert.Equal(t, "cmd", se.ImageEntryPoint)
+			},
+		},
+		"image name": {
+			resp: JobResponse{
+				Image: Image{
+					Name: "docker.io/library/debian:latest",
+				},
+			},
+			assertStateful: func(t *testing.T, se StatefulEnv) {
+				assert.Equal(t, "docker.io/library/debian:latest", se.ImageName)
+			},
+		},
+		"pull policy": {
+			resp: JobResponse{
+				Image: Image{
+					PullPolicy: []string{"always", "if-not-present"},
+				},
+			},
+			assertStateful: func(t *testing.T, se StatefulEnv) {
+				assert.Equal(t, "always", se.PullPolicy)
+			},
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			j := JobResponse{
-				RunnerInfo: RunnerInfo{
-					Timeout: tt.timeout,
-				},
-			}
 			s := StatefulEnv{}
-			j.ExpandState(&s)
+			tt.resp.ExpandState(&s)
 
-			assert.Equal(t, tt.want, s.RunnerTimeout)
+			if tt.assertStateful != nil {
+				tt.assertStateful(t, s)
+			}
 		})
 	}
 }

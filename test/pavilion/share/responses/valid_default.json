@@ -79,7 +79,12 @@
     }
   ],
   "image": {
-    "name": ""
+    "name": "registry.access.redhat.com/ubi9/ubi-minimal:latest",
+    "entrypoint": [
+      "/bin/bash",
+      "-l",
+      "-c"
+    ]
   },
   "services": [],
   "artifacts": null,
