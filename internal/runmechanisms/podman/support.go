@@ -61,10 +61,10 @@ func pullImages(
 
 	usrImage := userImage(gen, env, stage)
 	out, err := execPull(gen, env, run, usrImage, env.PullPolicy, stage, true)
+	msg.Stdout(out)
 	if err != nil {
 		return fmt.Errorf("unable to pull user image (%s): %w", usrImage, err)
 	}
-	msg.Stdout(out)
 
 	return execSave(gen, env, msg, run, usrImage)
 }
