@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.19.1 (April 5, 2024)
+
+### Admin Changes
+
+* Correct Podman pull output
+  [!488](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/488)
+
 ## v0.19.0 (April 3, 2024)
 
 ### Admin Changes
