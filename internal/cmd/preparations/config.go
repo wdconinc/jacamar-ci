@@ -40,7 +40,7 @@ func (f Factory) ConfigExec(auth authuser.Authorized, exit func()) {
 	}
 
 	f.AbsExec.Msg.Stdout(js) // Print configuration.
-	f.SysLog.Debug(fmt.Sprintf("configuration payload established'"))
+	f.SysLog.Debugf("configuration payload established'%s'", js)
 }
 
 // configJSON encodes the included proj struct as json and returns it as a string for stdout.
