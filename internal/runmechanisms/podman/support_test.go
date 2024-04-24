@@ -266,6 +266,20 @@ func Test_buildPodmanRun(t *testing.T) {
 				assert.Contains(t, s, "--volume '/opt/example:/opt/example:Z'")
 			},
 		},
+		"volume labels": {
+			env:   defEnv,
+			image: "registry.example.com/test:latest",
+			stage: "step_script",
+			gen: configure.General{
+				Podman: configure.Podman{
+					VolumeLabels: true,
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Contains(t, s, "--volume '/tmp/builds:/tmp/builds:Z'")
+				assert.Contains(t, s, "--volume '/tmp/cache/:/tmp/cache/:z'")
+			},
+		},
 	}
 
 	for name, tt := range tests {
