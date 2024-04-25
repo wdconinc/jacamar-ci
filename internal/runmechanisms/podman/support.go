@@ -215,9 +215,9 @@ func buildPodmanRun(
 
 	sb.WriteString(podmanApplication(gen))
 	sb.WriteString(" run")
-	sb.WriteString(buildsMountOpt(env))
-	sb.WriteString(cacheMountOpt(env))
-	sb.WriteString(scriptMountOpt(env))
+	sb.WriteString(buildsMountOpt(gen, env))
+	sb.WriteString(cacheMountOpt(gen, env))
+	sb.WriteString(scriptMountOpt(gen, env))
 	sb.WriteString(userDefVolumes(gen, msg))
 	sb.WriteString(authFileOpt(env, stage, userRunStage(stage)))
 	sb.WriteString(" " + options)
@@ -258,27 +258,36 @@ func podmanApplication(gen configure.General) string {
 	return "/usr/bin/" + podmanApp
 }
 
-func buildsMountOpt(env envparser.ExecutorEnv) string {
+func buildsMountOpt(gen configure.General, env envparser.ExecutorEnv) string {
 	return fmt.Sprintf(
-		" %s '%s:%s:Z'",
+		" %s '%s:%s%s'",
 		volumeOpt,
 		env.StatefulEnv.BuildsDir,
 		env.StatefulEnv.BuildsDir,
+		volLabel(gen, ":Z"),
 	)
 }
 
-func cacheMountOpt(env envparser.ExecutorEnv) string {
+func cacheMountOpt(gen configure.General, env envparser.ExecutorEnv) string {
 	cacheDir := env.StatefulEnv.CacheDir + "/" + env.StatefulEnv.ProjectPath
-	return fmt.Sprintf(" %s '%s:%s:z'", volumeOpt, cacheDir, cacheDir)
+	return fmt.Sprintf(" %s '%s:%s%s'", volumeOpt, cacheDir, cacheDir, volLabel(gen, ":z"))
 }
 
-func scriptMountOpt(env envparser.ExecutorEnv) string {
+func scriptMountOpt(gen configure.General, env envparser.ExecutorEnv) string {
 	return fmt.Sprintf(
-		" %s '%s:%s:Z'",
+		" %s '%s:%s%s'",
 		volumeOpt,
 		env.StatefulEnv.ScriptDir,
 		env.StatefulEnv.ScriptDir,
+		volLabel(gen, ":Z"),
 	)
+}
+
+func volLabel(gen configure.General, proposedLabel string) string {
+	if gen.Podman.VolumeLabels {
+		return proposedLabel
+	}
+	return ""
 }
 
 func rmContainerOpt(gen configure.General) string {
