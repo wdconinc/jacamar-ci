@@ -9,6 +9,7 @@ force_mechanism = true
 application_path = "/usr/bin/podman"
 runner_image = "registry.gitlab.com/ecp-ci/jacamar-ci/alpine-runner:latest"
 default_image = "registry.access.redhat.com/ubi9/ubi-minimal:latest"
+custom_options = ["--uts=private"]
 
 [auth]
 downscope = "setuid"

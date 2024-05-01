@@ -13,6 +13,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
@@ -278,6 +279,33 @@ func Test_buildPodmanRun(t *testing.T) {
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "--volume '/tmp/builds:/tmp/builds:Z'")
 				assert.Contains(t, s, "--volume '/tmp/cache/:/tmp/cache/:z'")
+			},
+		},
+		"valid user defined hostname": {
+			env:   defEnv,
+			image: "registry.example.com/test:latest",
+			stage: "step_script",
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "test",
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Contains(t, s, "--hostname \"test\"")
+			},
+		},
+		"invalid user defined hostname": {
+			env:   defEnv,
+			image: "registry.example.com/test:latest",
+			stage: "step_script",
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "!test",
+			},
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Warn(gomock.Eq("invalid hostname declared, verify JACAMAR_CI_HOSTNAME key (see: https://tools.ietf.org/html/rfc1123)"))
+				return m
+			}(),
+			assertString: func(t *testing.T, s string) {
+				assert.NotContains(t, s, "--hostname")
 			},
 		},
 	}

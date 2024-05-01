@@ -33,10 +33,12 @@ const (
 	// required. This should be observed, jobs without required variable(s) must fail.
 	RequiredKey       = "required"
 	defJWTEnvVariable = "CI_JOB_JWT"
-	regexpRunnerVer   = `(\d+)\.(\d+)\.(\d+)[a-zA-Z0-9.\-&_]{0,10}`
 	defaultTimeout    = "60m"
 	ansiYellow        = "\033[0;33m"
 	ansiReset         = "\033[0;m"
+
+	regexpRunnerVer = `(\d+)\.(\d+)\.(\d+)[a-zA-Z0-9.\-&_]{0,10}`
+	regexpHostVar   = `\??{?(HOSTNAME)}?`
 )
 
 // RequiredEnv identifies variables from the CustomEnv for easy retrieval. During configuration

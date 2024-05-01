@@ -19,6 +19,7 @@ const (
 
 	authOpt       = "--authfile"
 	entrypointOpt = "--entrypoint"
+	hostnameOpt   = "--hostname"
 	rmOpt         = "--rm"
 	volumeOpt     = "--volume"
 	terminalOpt   = "--tty"
@@ -219,6 +220,7 @@ func buildPodmanRun(
 	sb.WriteString(cacheMountOpt(gen, env))
 	sb.WriteString(scriptMountOpt(gen, env))
 	sb.WriteString(userDefVolumes(gen, msg))
+	sb.WriteString(userDefHostname(msg))
 	sb.WriteString(authFileOpt(env, stage, userRunStage(stage)))
 	sb.WriteString(" " + options)
 	// The process to pull the image has already occurred and should be locally available.
@@ -309,6 +311,20 @@ func userDefVolumes(gen configure.General, msg logging.Messenger) string {
 	}
 
 	return sb.String()
+}
+
+func userDefHostname(msg logging.Messenger) (s string) {
+	val, found, err := envparser.ContainerHostname()
+	if err != nil {
+		// We need to notify the user of this scenario so they can make corrections to the variable.
+		msg.Warn(err.Error())
+	} else if found {
+		// The ContainerHostname function has already verified the value and we need to support cases
+		// where specific values will have variables that need expanded in the Bash script.
+		s = fmt.Sprintf(" %s \"%s\"", hostnameOpt, val)
+	}
+
+	return
 }
 
 // userRunStage identifies stages where a user defined image would be appropriate.

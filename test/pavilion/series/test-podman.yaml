@@ -30,6 +30,7 @@ series:
       - podman.verify-job-os
       - podman.verify-runner-os
       - podman.verify-user-image
+      - podman.verify-user-hostname
 
 ordered: True
 simultaneous: 2
