@@ -36,10 +36,17 @@ type SignalCmd struct {
 // LockCmd defines arguments for userspace file locking utilized when
 // attempting to claim an open builds_dir.
 type LockCmd struct {
-	ProposedDir    string
-	JobID          string
-	JobTimeout     string
+	ProposedDir string
+	JobID       string
+	// JobTimeout (in seconds) defined in job response.
+	JobTimeout string
+	// DirPermissions defined the folder permissions (e.g., 448 for 0700).
 	DirPermissions string
+	// Debug when enabled will write relevant output/errors to a file.
+	Debug bool
+	// Revalidate when enabled will wait shortly and then re-verify the lock
+	// before accepting.
+	Revalidate bool
 }
 
 // ConcreteArgs organizes all supported subcommands.

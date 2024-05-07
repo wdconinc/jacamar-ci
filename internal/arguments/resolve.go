@@ -133,6 +133,10 @@ func (a argumenter) subCommands(c *ConcreteArgs) string {
 	lockCmd := flag.NewFlagSet("lock", flag.ExitOnError)
 	lockHelp := lockCmd.Bool("help", false, hlpOptHelp)
 	lockCmd.BoolVar(lockHelp, "h", false, "help")
+	lockDebug := lockCmd.Bool("debug", false, "Debug logging file generated in proposed directory.")
+	lockCmd.BoolVar(lockDebug, "d", false, "debug")
+	lockReValidate := lockCmd.Bool("revalidate", false, "Attempt process to revalidate lock file(s).")
+	lockCmd.BoolVar(lockReValidate, "r", false, "revalidate")
 
 	switch a.nonFlagArgs[0] {
 	case "config":
@@ -179,7 +183,7 @@ func (a argumenter) subCommands(c *ConcreteArgs) string {
 		_ = lockCmd.Parse(a.nonFlagArgs[1:])
 		if lockCmd.NArg() < 3 || *lockHelp {
 			return fmt.Sprintf(
-				"Usage: %s [options] lock PROPOSED_DIR ID TIMEOUT DIR_PERMISSIONS\n",
+				"Usage: %s [options] lock [-debug] PROPOSED_DIR ID TIMEOUT DIR_PERMISSIONS\n",
 				a.name,
 			)
 		}
@@ -188,6 +192,8 @@ func (a argumenter) subCommands(c *ConcreteArgs) string {
 			JobID:          lockCmd.Arg(1),
 			JobTimeout:     lockCmd.Arg(2),
 			DirPermissions: lockCmd.Arg(3),
+			Debug:          *lockDebug,
+			Revalidate:     *lockReValidate,
 		}
 	default:
 		return missingSub
@@ -215,6 +221,7 @@ func buildHelp(auth bool, name string) string {
 
 	if !auth {
 		sb.WriteString("  signal   Wrapper to send signal to target process\n")
+		sb.WriteString("  lock     Manage locking files to limited build directories\n")
 	}
 
 	return sb.String()

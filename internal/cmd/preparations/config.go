@@ -3,15 +3,14 @@ package preparations
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"reflect"
 	"strconv"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/flock"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/version"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -113,10 +112,12 @@ func (f Factory) updateDirs(p *proj, auth authuser.Authorized) (err error) {
 	if f.AbsExec.Cfg.General().FFLimitBuildDir {
 		var dir string
 		dir, err = f.identifyConcurrent(auth)
-		p.Builds = p.Builds + "/" + dir
 		if err != nil {
 			return
 		}
+
+		f.SysLog.Debugf("concurrent directory identified via flock: %s", dir)
+		p.Builds = p.Builds + "/" + dir
 	}
 
 	return
@@ -132,6 +133,7 @@ func (f Factory) identifyConcurrent(auth authuser.Authorized) (string, error) {
 			JobID:          f.AbsExec.Env.JobID,
 			JobTimeout:     strconv.Itoa(f.AbsExec.Env.JobResponse.RunnerInfo.Timeout),
 			DirPermissions: prepPermissions(f.AbsExec.Cfg.General()),
+			Debug:          f.AbsExec.Cfg.General().FileLockDebug,
 		},
 	}
 
@@ -144,17 +146,18 @@ func (f Factory) identifyConcurrent(auth authuser.Authorized) (string, error) {
 	}
 
 	out, cmdErr := cmdr.ReturnOutput("")
-	out = strings.TrimSpace(out)
-	_, strErr := strconv.Atoi(out)
+	concurrent, strErr := flock.UnwrapConcurrentDir(out)
+
 	if strErr != nil || cmdErr != nil {
-		// Generate new error to avoid using unknown downscope output.
-		err = errors.New(
-			"jacamar lock command failed, verify user application permissions and " +
-				"no additional output injected into downscope command's stdout",
-		)
+		err = fmt.Errorf("failed to request file lock in %s dir", auth.CIUser().BuildsDir)
+
+		// Inform the user of the error message associated with locking, in some
+		// cases this could be caused by their profile/settings. The downscope library
+		// enforces a maximum length of any related output.
+		f.SysLog.Errorf("%s: '%s'", err.Error(), out)
 	}
 
-	return out, err
+	return concurrent, err
 }
 
 func prepPermissions(gen configure.General) string {

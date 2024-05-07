@@ -261,6 +261,36 @@ func TestJacamarCmd(t *testing.T) {
 			name: "/bin/jacamar",
 			args: []string{"--no-auth", "signal", "SIGTERM", "1234"},
 		},
+		"standard lock command": {
+			auth: configure.Auth{
+				JacamarPath: "/bin",
+			},
+			c: arguments.ConcreteArgs{
+				Lock: &arguments.LockCmd{
+					ProposedDir: "/tmp",
+					JobID:       "123",
+					JobTimeout:  "0",
+				},
+			},
+			name: "/bin/jacamar",
+			args: []string{"--no-auth", "lock", "/tmp", "123", "0"},
+		},
+		"complete lock command": {
+			auth: configure.Auth{
+				JacamarPath: "/bin",
+			},
+			c: arguments.ConcreteArgs{
+				Lock: &arguments.LockCmd{
+					Debug:       true,
+					Revalidate:  true,
+					ProposedDir: "/tmp",
+					JobID:       "123",
+					JobTimeout:  "0",
+				},
+			},
+			name: "/bin/jacamar",
+			args: []string{"--no-auth", "lock", "-debug", "-revalidate", "/tmp", "123", "0"},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
