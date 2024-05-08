@@ -30,6 +30,7 @@ type envTests struct {
 	targetEnv   map[string]string
 	stateReq    bool
 	contents    string
+	prefix      string
 	maxEnvChars int
 	stateful    StatefulEnv
 
@@ -52,6 +53,8 @@ func TestMustCompile(t *testing.T) {
 	_, err = regexp.Compile(regexpRunnerVer)
 	assert.NoError(t, err, "regexpRunnerVer")
 
+	_, err = regexp.Compile(regexpVolLabel)
+	assert.NoError(t, err, "regexpVolLabel")
 }
 
 func TestExitCodes(t *testing.T) {

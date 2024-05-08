@@ -140,7 +140,7 @@ func CheckDirectory(v validator.FieldLevel) bool {
 }
 
 // CheckQualifiedDirectory verifies the validity of an expected Unix path without checking
-// for  its existence on the system. Absolute and fully qualified (filepath.Clean should not
+// for its existence on the system. Absolute and fully qualified (filepath.Clean should not
 // be required by provided value) is required. Implements validator.Func for String types only.
 func CheckQualifiedDirectory(v validator.FieldLevel) bool {
 	matched := CheckDirectory(v)

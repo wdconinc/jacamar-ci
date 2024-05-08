@@ -139,28 +139,3 @@ func SchedulerSignal() (string, bool, error) {
 func NoProfile() bool {
 	return TrueEnvVar(envkeys.UserEnvPrefix + envkeys.JacamarNoProfile)
 }
-
-// ContainerHostname identifies an optionally defined hostname a user can provide
-// for a container run mechanism. The returned value is considered safe for CLI
-// interactions and in select cases (e.g., HOSTNAME) should be expanded by Bash.
-func ContainerHostname() (string, bool, error) {
-	re := regexp.MustCompile(regexpHostVar)
-	val, found := os.LookupEnv(envkeys.UserEnvPrefix + envkeys.JacamarHostname)
-	if found && val != "" && !re.MatchString(val) {
-		params := struct {
-			Host string `validate:"hostname"`
-		}{
-			Host: val,
-		}
-
-		if err := vv.Struct(&params); err != nil {
-			return "", true, fmt.Errorf(
-				"invalid hostname declared, verify %s key (see: %s)",
-				envkeys.JacamarHostname,
-				"https://tools.ietf.org/html/rfc1123",
-			)
-		}
-	}
-
-	return val, found, nil
-}

@@ -37,8 +37,9 @@ const (
 	ansiYellow        = "\033[0;33m"
 	ansiReset         = "\033[0;m"
 
-	regexpRunnerVer = `(\d+)\.(\d+)\.(\d+)[a-zA-Z0-9.\-&_]{0,10}`
 	regexpHostVar   = `\??{?(HOSTNAME)}?`
+	regexpRunnerVer = `(\d+)\.(\d+)\.(\d+)[a-zA-Z0-9.\-&_]{0,10}`
+	regexpVolLabel  = `^[a-zA-Z0-9]{0,16}$`
 )
 
 // RequiredEnv identifies variables from the CustomEnv for easy retrieval. During configuration

@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 func Test_StatefulEnv_DecodeRegistryCredentials(t *testing.T) {
@@ -41,37 +40,25 @@ func Test_StatefulEnv_DecodeRegistryCredentials(t *testing.T) {
 	}
 }
 
-func TestUserVolumes(t *testing.T) {
+func TestContainerVolumes(t *testing.T) {
 	tests := map[string]envTests{
 		"invalid variable provided": {
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + "TEST_VAR_0": "$test",
 			},
-			opt: configure.Options{
-				General: configure.General{
-					Podman: configure.Podman{
-						UserVolumeVariable: "TEST_VAR",
-					},
-				},
-			},
+			prefix: "TEST_VAR",
 			assertError: func(t *testing.T, err error) {
-				assert.ErrorContains(t, err, "invalid characters")
+				assert.ErrorContains(t, err, "invalid directory")
 			},
 		},
-		"missing value": {
+		"missing value skipped": {
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + "TEST_VAR_0": "/var/test:/opt:z",
-				envkeys.UserEnvPrefix + "TEST_VAR_1": "",
+				envkeys.UserEnvPrefix + "TEST_VAR_0":     "/var/test:/opt:z",
+				envkeys.UserEnvPrefix + "TEST_VAR_EMPTY": "",
 			},
-			opt: configure.Options{
-				General: configure.General{
-					Podman: configure.Podman{
-						UserVolumeVariable: "TEST_VAR",
-					},
-				},
-			},
+			prefix: "TEST_VAR",
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "no volume detected for TEST_VAR_1")
+				assert.NoError(t, err)
 			},
 		},
 		"multiple valid paths": {
@@ -79,23 +66,46 @@ func TestUserVolumes(t *testing.T) {
 				envkeys.UserEnvPrefix + "TEST_VAR_0": "/var/test:/opt:z",
 				envkeys.UserEnvPrefix + "TEST_VAR_1": "/test",
 			},
-			opt: configure.Options{
-				General: configure.General{
-					Podman: configure.Podman{
-						UserVolumeVariable: "TEST_VAR",
-					},
-				},
-			},
+			prefix: "TEST_VAR",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 			assertSlice: func(t *testing.T, s []string) {
 				assert.Len(t, s, 2)
+				assert.Contains(t, s, "/var/test:/opt:z")
+				assert.Contains(t, s, "/test")
 			},
 		},
 		"skip process": {
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
+			},
+			assertSlice: func(t *testing.T, s []string) {
+				assert.Len(t, s, 0)
+			},
+		},
+		"invalid label": {
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + "TEST_VAR_0": "/var/test:/opt:z",
+				envkeys.UserEnvPrefix + "TEST_VAR_1": "/test",
+				envkeys.UserEnvPrefix + "TEST_VAR_2": "/test:/labels:/case",
+			},
+			prefix: "TEST_VAR",
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "invalid label")
+			},
+			assertSlice: func(t *testing.T, s []string) {
+				assert.Len(t, s, 2)
+				assert.NotContains(t, s, "/labels")
+			},
+		},
+		"invalid segments": {
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + "TEST_VAR_0": "/var/test:/opt:z:Z",
+			},
+			prefix: "TEST_VAR",
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "invalid number of segments")
 			},
 			assertSlice: func(t *testing.T, s []string) {
 				assert.Len(t, s, 0)
@@ -109,7 +119,7 @@ func TestUserVolumes(t *testing.T) {
 				t.Setenv(k, v)
 			}
 
-			got, err := UserVolumes(tt.opt.General)
+			got, err := ContainerVolumes(tt.prefix)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -117,6 +127,84 @@ func TestUserVolumes(t *testing.T) {
 			if tt.assertSlice != nil {
 				tt.assertSlice(t, got)
 			}
+		})
+	}
+}
+
+func TestContainerHostname(t *testing.T) {
+	tests := map[string]struct {
+		targetEnv map[string]string
+		wantVal   string
+		wantFound bool
+		wantErr   assert.ErrorAssertionFunc
+	}{
+		"no variable": {
+			wantFound: false,
+			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
+				return assert.NoError(t, err)
+			},
+		},
+		"empty variable": {
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "",
+			},
+			wantFound: true,
+			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
+				return assert.NoError(t, err)
+			},
+		},
+		"correct variable": {
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "test-host",
+			},
+			wantVal:   "test-host",
+			wantFound: true,
+			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
+				return assert.NoError(t, err)
+			},
+		},
+		"invalid variable": {
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "!TEST",
+			},
+			wantFound: true,
+			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
+				return assert.Error(t, err)
+			},
+		},
+		"environment variable": {
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "$PATH",
+			},
+			wantFound: true,
+			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
+				return assert.Error(t, err)
+			},
+		},
+		"HOSTNAME variable": {
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "${HOSTNAME}",
+			},
+			wantFound: true,
+			wantVal:   "${HOSTNAME}",
+			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
+				return assert.NoError(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
+
+			gotVal, gotFound, err := ContainerHostname()
+			if !tt.wantErr(t, err, "ContainerHostname()") {
+				return
+			}
+			assert.Equalf(t, tt.wantVal, gotVal, "ContainerHostname()")
+			assert.Equalf(t, tt.wantFound, gotFound, "ContainerHostname()")
 		})
 	}
 }
