@@ -300,7 +300,7 @@ func rmContainerOpt(gen configure.General) string {
 }
 
 func userDefVolumes(gen configure.General, msg logging.Messenger) string {
-	vols, err := envparser.UserVolumes(gen)
+	vols, err := envparser.ContainerVolumes(gen.Podman.UserVolumeVariable)
 	if err != nil {
 		msg.Warn(err.Error())
 	}

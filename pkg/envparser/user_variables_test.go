@@ -309,80 +309,23 @@ func TestSchedulerSignal(t *testing.T) {
 	}
 }
 
-func TestContainerHostname(t *testing.T) {
+func TestValidateDirectory(t *testing.T) {
 	tests := map[string]struct {
-		targetEnv map[string]string
-		wantVal   string
-		wantFound bool
-		wantErr   assert.ErrorAssertionFunc
+		dir         string
+		assertError func(*testing.T, error)
 	}{
-		"no variable": {
-			wantFound: false,
-			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
-				return assert.NoError(t, err)
-			},
-		},
-		"empty variable": {
-			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "",
-			},
-			wantFound: true,
-			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
-				return assert.NoError(t, err)
-			},
-		},
-		"correct variable": {
-			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "test-host",
-			},
-			wantVal:   "test-host",
-			wantFound: true,
-			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
-				return assert.NoError(t, err)
-			},
-		},
-		"invalid variable": {
-			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "!TEST",
-			},
-			wantFound: true,
-			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
-				return assert.Error(t, err)
-			},
-		},
-		"environment variable": {
-			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "$PATH",
-			},
-			wantFound: true,
-			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
-				return assert.Error(t, err)
-			},
-		},
-		"HOSTNAME variable": {
-			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "${HOSTNAME}",
-			},
-			wantFound: true,
-			wantVal:   "${HOSTNAME}",
-			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
-				return assert.NoError(t, err)
+		"unresolved variables": {
+			dir: "/example/${USER}/test",
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
 			},
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			for k, v := range tt.targetEnv {
-				t.Setenv(k, v)
-			}
-
-			gotVal, gotFound, err := ContainerHostname()
-			if !tt.wantErr(t, err, "ContainerHostname()") {
-				return
-			}
-			assert.Equalf(t, tt.wantVal, gotVal, "ContainerHostname()")
-			assert.Equalf(t, tt.wantFound, gotFound, "ContainerHostname()")
+			err := ValidateDirectory(tt.dir)
+			tt.assertError(t, err)
 		})
 	}
 }
