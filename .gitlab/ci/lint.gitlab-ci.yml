@@ -13,5 +13,11 @@ security:
   variables:
     GOSEC_VERSION: "2.18.2"
   script:
-    - curl -sfL https://raw.githubusercontent.com/securego/gosec/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v${GOSEC_VERSION}
+    - | 
+      curl -L -o "/tmp/v${GOSEC_VERSION}.tar.gz" "https://github.com/securego/gosec/archive/refs/tags/v${GOSEC_VERSION}.tar.gz"
+      tar -xf "/tmp/v${GOSEC_VERSION}.tar.gz" --directory /tmp
+      pushd /tmp/gosec-${GOSEC_VERSION}
+        make build
+        mv gosec $(go env GOPATH)/bin/gosec
+      popd
     - make test-security

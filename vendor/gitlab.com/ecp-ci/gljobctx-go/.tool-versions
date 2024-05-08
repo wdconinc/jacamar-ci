@@ -3,5 +3,5 @@
 # <plugin> <default-version> <other-version>
 # Officially supported plugins (https://asdf-vm.com/#/plugins-all)
 
-golang 1.21.7
+golang 1.22.2
 make

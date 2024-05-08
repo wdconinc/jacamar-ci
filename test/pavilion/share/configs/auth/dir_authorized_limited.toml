@@ -2,6 +2,7 @@
 executor = "shell"
 data_dir = "/limited"
 ff_limit_build_dir = true
+file_lock_debug = true
 
 [auth]
 downscope = "setuid"

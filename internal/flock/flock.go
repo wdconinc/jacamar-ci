@@ -1,62 +1,46 @@
-// Package flock leverages the underlying system call (flock(2)) in conjunction
+// Package flock leverages the underlying system call (fcntl(2)) in conjunction
 // with pre-established rules to generate unique directories on supporting systems
 // that will not conflict with other jobs running across a range of resources.
 package flock
 
 import (
-	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
-	"sort"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
+	"github.com/sirupsen/logrus"
 	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
-type lockedData struct {
-	JobID      string `json:"job_id"`
-	Expiration string `json:"expiration"`
+var (
+	// mngLogger supports optional debug logging during ManageLock lock process.
+	mngLogger *logrus.Logger
+)
 
-	file *os.File
-}
+const (
+	// maxConcurrent is an arbitrary value established to prevent potential infinite loops. Any
+	// currently supported deployment would not be able to simultaneous run anywhere near this many
+	// jobs at the same time for a single project.
+	maxConcurrent   = 999
+	defaultTimeout  = 3600
+	filePermissions = 0600
 
-// ManageLock maintains the workflow for generating a valid builds directory and returning
-// the target via stdout if completed successfully.
-func ManageLock(msg logging.Messenger, lCmd arguments.LockCmd, sysErr, exitZero func()) {
-	mode := convertPerms(lCmd.DirPermissions)
-	timeout, err := strconv.Atoi(lCmd.JobTimeout)
-	if err != nil {
-		msg.Stderr("Invalid timeout: %s", lCmd.JobTimeout)
-		sysErr()
-	}
+	reValidTime = 5 * time.Second
 
-	cDir, err := generate(lCmd.ProposedDir, lCmd.JobID, timeout, mode)
-	if err != nil {
-		msg.Stderr("Unable to generate lock: %s", err.Error())
-		sysErr()
-	}
-
-	msg.Stdout(cDir)
-	exitZero()
-}
-
-func convertPerms(dirPermissions string) os.FileMode {
-	i, err := strconv.ParseUint(dirPermissions, 10, 64)
-	if err != nil {
-		return os.FileMode(usertools.OwnerPermissions)
-	}
-
-	return os.FileMode(uint32(i))
-}
+	rightDelimiter = "}}"
+	leftDelimiter  = "{{"
+)
 
 // ProposedBuildsDir uses the current base directory to identify and generate a new
 // proposed location that can be used in locking workflow. Please note that no
@@ -68,133 +52,253 @@ func ProposedBuildsDir(baseDir string, claims gljobctx.Claims) string {
 	return baseDir + "/builds/" + projectName + "_" + claims.ProjectID
 }
 
-// open establishes RDWR access or generate the provided file.
-func open(fileName string) (*os.File, error) {
-	/* #nosec */
-	// variable file path required
-	return os.OpenFile(fileName, os.O_CREATE|os.O_RDWR, 0600)
-}
-
-// read examines the provided lock file and attempt to unmarshal the lockfile
-// data. Regardless of error an empty structure will always be returned.
-func read(file *os.File) *lockedData {
-	var ld lockedData
-	ld.file = file
-
-	_, _ = file.Seek(0, 0)
-	data := make([]byte, 0, 256)
-	for {
-		n, err := file.Read(data[len(data):cap(data)])
-		data = data[:len(data)+n]
-		if err != nil {
-			if err == io.EOF {
-				_ = json.Unmarshal(data, &ld)
-			}
-			break
-		}
+// UnwrapConcurrentDir should be run to identify and verify the output from a
+// 'jacamar lock' command. This can be used as the concurrent directory.
+func UnwrapConcurrentDir(s string) (string, error) {
+	out, _, _ := strings.Cut(s, rightDelimiter)
+	_, out, _ = strings.Cut(out, leftDelimiter)
+	_, err := strconv.Atoi(out)
+	if err != nil {
+		return "", errors.New("integer directory not identified")
+	} else if out == "" {
+		return "", errors.New("no directory provided")
 	}
 
-	return &ld
+	return out, nil
 }
 
-func (l *lockedData) claim(jobTimeout int, jobID string) error {
-	now := time.Now()
-	dur := time.Second * time.Duration(jobTimeout+600)
-
-	l.Expiration = strconv.FormatInt(now.Add(dur).Unix(), 10)
-	l.JobID = jobID
-
-	return l.update()
+func wrapConcurrentDir(s string) string {
+	return fmt.Sprintf("%s%s%s", leftDelimiter, s, rightDelimiter)
 }
 
-func (l *lockedData) release() error {
-	l.Expiration = ""
+// ManageLock maintains the workflow for generating a valid builds directory and returning
+// the target (e.g., 003) via stdout if completed successfully.
+func ManageLock(msg logging.Messenger, lCmd arguments.LockCmd, sysErr, exitZero func()) {
+	lCmd.ProposedDir = filepath.Clean(lCmd.ProposedDir)
 
-	return l.update()
-}
-
-func (l *lockedData) update() error {
-	var b []byte
-
-	_, _ = l.file.Seek(0, 0)
-	err := syscall.Truncate(l.file.Name(), 0)
-	if err == nil {
-		b, err = json.Marshal(l)
-		if err == nil {
-			_, err = l.file.Write(b)
-		}
+	// This directory may need generated prior to prepare_exec. As such it cannot
+	// be assumed the downscoped user has the necessary permissions.
+	if err := os.MkdirAll(lCmd.ProposedDir, convertPerms(lCmd.DirPermissions)); err != nil {
+		msg.Stderr("Unable to generate builds dir: %s", err.Error())
+		sysErr()
 	}
 
-	return err
-}
+	establishLogger(lCmd)
 
-// expired examines the identified lockfile date and determines if the expiration has been reached.
-func (l *lockedData) expired() bool {
-	if l.Expiration == "" {
-		return true
+	cDir, err := generate(lCmd)
+	if err != nil {
+		mngLogger.Error(err.Error())
+		msg.Stderr(err.Error())
+		sysErr()
 	}
 
-	now := time.Now()
-	exp, _ := strconv.ParseInt(l.Expiration, 10, 64)
-
-	return now.Unix() >= exp
+	msg.Stdout(wrapConcurrentDir(cDir))
+	exitZero()
 }
 
-// exists identifies if a file/folder is present.
-func exists(name string) bool {
-	_, err := os.Stat(name)
+// Release attempts to remove the expiration from the lock allowing potential re-use
+// and cleanup of the target directory.
+func Release(env envparser.ExecutorEnv) {
+	// Errors identified either opening the file or obtaining the lock should result
+	// in a skip. Future jobs that attempt to utilize these folders will encounter the
+	// same error (if system/permission related) and the resulting message will be
+	// better presented during prepare_exec.
 
-	return err == nil
-}
-
-// currentSubDirs returns a slice of subdirectories found within path.
-func currentSubDirs(dirname string) (dirs []os.DirEntry, err error) {
-	tmpDir, err := os.ReadDir(dirname)
+	file, err := openLocked(statefulLockName(env.StatefulEnv), syscall.F_SETLKW)
 	if err != nil {
 		return
 	}
+	defer relinquishLock(file)
 
-	for _, d := range tmpDir {
-		if d.IsDir() {
-			dirs = append(dirs, d)
+	ld := read(file)
+	_ = ld.release()
+}
+
+// Cleanup removes expired subdirectories whose concurrent value exceeds the maximum allowed.
+func Cleanup(gen configure.General, env envparser.ExecutorEnv) error {
+	if gen.MaxBuildDir == 0 {
+		// Zero indicates no maximum concurrent folder restrictions.
+		return nil
+	}
+
+	targetDir := statefulBaseName(env.StatefulEnv)
+	subDirs, err := currentSubDirs(targetDir)
+	if err != nil {
+		return err
+	}
+
+	if len(subDirs) > gen.MaxBuildDir {
+		for i := gen.MaxBuildDir; i < len(subDirs); i++ {
+			result := cleanupLock(targetDir, subDirs[i].Name())
+			if result && !gen.UncapBuildDirCleanup {
+				break
+			}
 		}
 	}
-	sort.Slice(dirs, func(t, s int) bool {
-		return dirs[t].Name() < dirs[s].Name()
-	})
 
-	return
+	return nil
 }
 
-// potentialLockTarget preforms a simple check on a files eligibility for a lock
-// prior to any request. Not all potential cases can be account for; however,
-// obvious cases where a lock is not required will be identified.
-func potentialLockTarget(file *os.File) bool {
+// generate uses the file locking workflows to create a dedicated concurrent
+// folder within the proposed directory that will be unique for the job's duration.
+// If required the new directory with concurrent value post-fixed will be created
+// (example: /test/directory -> /test/directory/004) and the utilized concurrent value
+// is returned to support updating the auth processes identified builds_dir. Any created
+// directory will observe the provided FileMode.
+func generate(lCmd arguments.LockCmd) (string, error) {
+	// Loop until we identify a valid directory or the maximum concurrent value is reached.
+	for concurrent := range maxConcurrent {
+		obtained, tmpCon, err := generateLock(lCmd, concurrent)
+		if err != nil {
+			mngLogger.Infof(
+				"unable to lock file %v: %s",
+				concurrent,
+				err.Error(),
+			)
+			continue
+		} else if obtained {
+			mngLogger.Infof("identified concurrent target: %s", tmpCon)
+			return tmpCon, nil
+		}
+	}
+
+	return "", fmt.Errorf("surpassed maximum concurrent value (%v)", maxConcurrent)
+}
+
+func generateLock(lCmd arguments.LockCmd, concurrent int) (bool, string, error) {
+	targetCon := zeroPadConcurrent(concurrent)
+	targetDir := targetDirName(targetCon, lCmd.ProposedDir)
+	targetLock := lockFileName(targetCon, lCmd.ProposedDir)
+
+	file, err := openCreate(targetLock)
+	if err != nil {
+		return false, "", fmt.Errorf("failed to create lock file: %w", err)
+	}
+
+	if err = fcntlSyscall(file.Fd(), syscall.F_WRLCK, syscall.F_SETLK); err != nil {
+		return false, "", fmt.Errorf("fcntl syscall error: %w", err)
+	}
+	defer relinquishLock(file)
+
 	ld := read(file)
-	return ld.expired()
+	if !ld.expired() {
+		mngLogger.Infof("lock file %s has not expired", targetLock)
+		return false, "", nil
+	}
+	err = ld.claim(lCmd)
+	if err != nil {
+		mngLogger.Warnf("failed to claim %s: %s", targetLock, err.Error())
+	}
+
+	if err == nil {
+		// This directory may need generated prior to prepare_exec.
+		err := os.MkdirAll(targetDir, convertPerms(lCmd.DirPermissions))
+		if err != nil {
+			return false, "", fmt.Errorf("failed to create lock dir: %w", err)
+		}
+	}
+
+	// I'm not confident this will address all issues but due to limits in my ability
+	// to test all cases this optional check attempts to ensure the locks file is
+	// still restricted to this specific job.
+	if lCmd.Revalidate {
+		time.Sleep(reValidTime)
+		if err = fcntlSyscall(file.Fd(), syscall.F_RDLCK, syscall.F_GETLK); err != nil {
+			return false, "", fmt.Errorf("failed to re-obtain F_GETLK: %w", err)
+		}
+
+		reLd := read(file)
+		if reLd.JobID != lCmd.JobID {
+			return false, "", fmt.Errorf("failed revalidation, claimed by %s", reLd.JobID)
+		}
+	}
+
+	mngLogger.Infof("file claimed with %s expiration on %s host", ld.Expiration, ld.Hostname)
+
+	return err == nil, targetCon, err
 }
 
-func statefulBaseName(state envparser.StatefulEnv) string {
-	i := strings.LastIndex(state.BuildsDir, "/")
+// cleanupLock attempts to remove the lock file and associated directory. If successful
+// will return 'true'.
+func cleanupLock(baseDir, subDir string) bool {
+	file, err := openLocked(lockFileName(subDir, baseDir), syscall.F_SETLK)
+	if err != nil {
+		return false
+	}
+	defer relinquishLock(file)
 
-	return state.BuildsDir[0:i]
+	if (read(file)).expired() {
+		err = os.RemoveAll(fmt.Sprintf("%s/%s", baseDir, subDir))
+		return err == nil
+	}
+
+	return false
 }
 
-func statefulConcurrent(state envparser.StatefulEnv) string {
-	return state.BuildsDir[len(state.BuildsDir)-3:]
+func openLocked(fileName string, lockCmd int) (*os.File, error) {
+	file, err := openCreate(fileName)
+	if err == nil {
+		err = fcntlSyscall(file.Fd(), syscall.F_WRLCK, lockCmd)
+	}
+
+	return file, err
 }
 
-func statefulLockName(state envparser.StatefulEnv) string {
-	dir := statefulBaseName(state)
-	concurrent := statefulConcurrent(state)
+func zeroPadConcurrent(concurrent int) string {
+	cID := strconv.Itoa(concurrent)
+	for len(cID) < 3 {
+		cID = "0" + cID
+	}
 
-	return lockFileName(concurrent, dir)
+	return cID
 }
 
-func targetDirName(concurrent, dirname string) string {
-	return fmt.Sprintf("%s/%s", dirname, concurrent)
+func openCreate(fileName string) (*os.File, error) {
+	/* #nosec */
+	// variable file path required
+	return os.OpenFile(fileName, os.O_CREATE|os.O_RDWR, filePermissions)
 }
 
-func lockFileName(concurrent, dirname string) string {
-	return fmt.Sprintf("%s/.%s.lock", dirname, concurrent)
+func relinquishLock(file *os.File) {
+	if file != nil {
+		/* #nosec */
+		// Errors cannot be handled and no user notification possible.
+		_ = fcntlSyscall(file.Fd(), syscall.F_UNLCK, syscall.F_SETLKW)
+		_ = file.Close()
+	}
+}
+
+func fcntlSyscall(fd uintptr, how, cmd int) error {
+	// https://man7.org/linux/man-pages/man2/fcntl.2.html
+	lk := syscall.Flock_t{
+		Type:   int16(how),
+		Start:  0,
+		Len:    0,
+		Whence: io.SeekStart,
+	}
+
+	return syscall.FcntlFlock(fd, cmd, &lk)
+}
+
+func establishLogger(lCmd arguments.LockCmd) {
+	mngLogger = logrus.New()
+	mngLogger.SetOutput(io.Discard)
+
+	if lCmd.Debug {
+		debugDir := fmt.Sprintf("%s/lock_debug", lCmd.ProposedDir)
+		_ = os.MkdirAll(debugDir, convertPerms(lCmd.DirPermissions))
+
+		filePath := fmt.Sprintf("%s/%s.json", debugDir, lCmd.JobID)
+
+		/* #nosec */
+		// variable file path required
+		f, err := os.OpenFile(filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, filePermissions)
+
+		// We have no way to deal with this error and will just need to defer to
+		// the default of no logging.
+		if err == nil {
+			mngLogger.SetFormatter(&logrus.JSONFormatter{DisableTimestamp: false})
+			mngLogger.SetOutput(f)
+		}
+	}
 }
