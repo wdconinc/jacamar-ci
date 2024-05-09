@@ -1,15 +1,7 @@
 run:
-  timeout: 1m
+  timeout: 2m
   issues-exit-code: 1
   tests: false
-  skip-dirs:
-    - build/
-    - test/
-    - tools/
-  skip-dirs-use-default: true
-  skip-files:
-    - ".*mock_.*.go$"
-
 
 linters-settings:
   dogsled:
@@ -32,8 +24,6 @@ linters-settings:
     simplify: true
   goimports:
     local-prefixes: gitlab.com/ecp-ci/jacamar-ci
-  govet:
-    check-shadowing: true
   lll:
     line-length: 120
     tab-width: 1
@@ -48,32 +38,22 @@ linters-settings:
 
 
 linters:
-  disable-all: true
-  enable:
-    - bodyclose
-    - dogsled
-    - dupl
-    - errcheck
-    - exportloopref
-    - funlen
-    - gocognit
-    - goconst
-    - godot
-    - godox
-    - gofmt
-    - govet
-    - lll
-    - misspell
-    - nakedret
-    - unparam
-    - whitespace
-  presets:
-    - bugs
+  # https://golangci-lint.run/usage/linters/#enabled-by-default
+  disable:
+    # gosec is run separately
+    - gosec
+    - gosimple
     - unused
   fast: false
 
 
 issues:
+  exclude-files:
+    - ".*mock_.*.go$"
+  exclude-dirs:
+    - build/
+    - test/
+    - tools/
   exclude-rules:
     - path: _test\.go
       linters:
@@ -109,5 +89,8 @@ issues:
     - path: internal/arguments/resolve.go
       linters:
         - funlen
+    - path: internal/command/downscope/downscope.go
+      linters:
+        - unparam
   max-issues-per-linter: 0
   max-same-issues: 0

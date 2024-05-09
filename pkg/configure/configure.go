@@ -284,8 +284,9 @@ type General struct {
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`
+
 	// FFLimitBuildDir [Feature Flag] enforces a limited structure on the builds_dir by creating
-	// a user driven process to automatically obtain concurrent directories by requesting file locks
+	// a user driven process to automatically obtain concurrent directories through file locking.
 	FFLimitBuildDir bool `toml:"ff_limit_build_dir"`
 	// MaxBuildDir indicates how many concurrent build directories can be left on the system. Only observed
 	// in conjunction with LimitBuildDir. (default: 0, only limited by cumulative runner concurrency).
@@ -294,6 +295,16 @@ type General struct {
 	// is to limit a CI job becoming "stuck" during cleanup, during which we lack the ability to
 	// directly notify the user of any cleanup actions.
 	UncapBuildDirCleanup bool `toml:"uncap_build_dir_cleanup"`
+	// FileLockDebug if enabled will create a log file that outlines all actions of the
+	// 'jacamar lock' process occurring in userspace. This should only be used for troubleshooting
+	// potential errors with the process of generating/claiming file locks as there is no
+	// automated cleanup on these files.
+	FileLockDebug bool `toml:"file_lock_debug"`
+	// RevalidateLock when enabled attempts to revalidate the lock file(s) associated with the
+	// limited build directories before reporting. If any error is encountered a new lock file
+	// will be pursued. This currently has limited testing and should likely be used in conjunction
+	// with the FileLockDebug during initial deployment.
+	RevalidateLock bool `toml:"revalidate_lock"`
 }
 
 // Podman configurations are observed in cases where the 'run_mechanism = "podman"' is configured.
@@ -341,6 +352,8 @@ type Podman struct {
 	// when a Batch executor is encountered the "docker-archive" will be used and for basic
 	// shell interactions the "none" option will be preferred.
 	ArchiveFormat string `toml:"archive_format"`
+	// VolumeLabels uses the :z/:Z labels when mounting Jacamar CI identified volumes.
+	VolumeLabels bool `toml:"volume_labels"`
 }
 
 // Options represent all defined aspects of a potential job that are

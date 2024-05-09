@@ -1,6 +1,6 @@
 .PHONY: test
 test: #T Run entire Go test suite locally, coverage report generated.
-	${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -tags netgo -timeout 2m -v ./... \
+	GOEXPERIMENT=nocoverageredesign ${GOCMD} test -p 1 -coverprofile ${COVER_REPORT} -cover -tags netgo -timeout 2m -v ./... \
 		&& ${GOCMD} tool cover -func=${COVER_REPORT}
 
 .PHONY: test-package

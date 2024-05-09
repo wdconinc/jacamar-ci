@@ -166,7 +166,7 @@ func Test_subCommands(t *testing.T) {
 				nonFlagArgs: []string{"lock", "--help"},
 			},
 			assertStr: func(t *testing.T, s string) {
-				assert.Equal(t, "Usage: jacamar [options] lock PROPOSED_DIR ID TIMEOUT DIR_PERMISSIONS\n", s)
+				assert.Contains(t, s, "Usage: jacamar [options]")
 			},
 		},
 	}

@@ -204,3 +204,20 @@ verify-user-image:
         action: store_true
   result_evaluate:
     result: 'operating_system and return_value == 0'
+
+verify-user-hostname:
+  inherits_from: _user-home-setuid
+  summary: Ensure user defined hostname observed.
+  run:
+    env:
+      CUSTOM_ENV_JACAMAR_CI_HOSTNAME: "image-test"
+    cmds:
+      - 'cp {{scripts}}/jobs/job-env.bash /tmp/hostname.bash'
+      - 'jacamar-auth -u run /tmp/hostname.bash step_script'
+  result_parse:
+    regex:
+      hostname:
+        regex: 'HOSTNAME=image-test'
+        action: store_true
+  result_evaluate:
+    result: 'hostname and return_value == 0'

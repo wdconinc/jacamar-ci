@@ -423,6 +423,10 @@ func TestDirectory(t *testing.T) {
 			file:    "/test\n\\/folder",
 			wantErr: true,
 		},
+		"special characters": {
+			file:    "/test!folder/one",
+			wantErr: true,
+		},
 	}
 
 	for name, tt := range tests {

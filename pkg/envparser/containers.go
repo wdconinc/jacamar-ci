@@ -4,11 +4,10 @@ import (
 	"encoding/base64"
 	"fmt"
 	"os"
-	"path/filepath"
+	"regexp"
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 // encodeRegistryCredentials encodes all registry credentials provided by the GitLab
@@ -52,29 +51,87 @@ func (s StatefulEnv) DecodeRegistryCredentials() map[string]string {
 	return creds
 }
 
-func UserVolumes(gen configure.General) (s []string, err error) {
-	if gen.Podman.UserVolumeVariable == "" {
-		return
+// ContainerVolumes identifies all user defined container volumes/mounts based
+// upon the provided environment prefix. The required formant of '/dir:/dir:label'
+// is enforced, though only the first directory is required. Errors encountered are
+// combined into a single message with the goal of allowing you use valid mounts
+// and still inform the user of any variables that may need modified.
+func ContainerVolumes(varPrefix string) ([]string, error) {
+	if varPrefix == "" {
+		return []string{}, nil
 	}
+
+	volumes := make([]string, 0)
+	errMsgs := make([]string, 0)
 
 	env := os.Environ()
 	for _, v := range env {
-		if strings.HasPrefix(v, envkeys.UserEnvPrefix+gen.Podman.UserVolumeVariable) {
+		if strings.HasPrefix(v, envkeys.UserEnvPrefix+varPrefix) {
 			split := strings.Split(v, "=")
 			key := strings.TrimPrefix(split[0], envkeys.UserEnvPrefix)
 
 			if split[1] == "" {
-				err = fmt.Errorf("no volume detected for %s", key)
+				// skip empty variables
+				continue
 			}
 
-			tmpPath := filepath.Clean(split[1])
-			if strings.ContainsAny(tmpPath, "! | $") {
-				err = fmt.Errorf("invalid characters detected in %s", key)
+			components := strings.Split(split[1], ":")
+			if len(components) > 3 {
+				errMsgs = append(errMsgs, fmt.Sprintf("invalid number of segments ':' in %s", key))
+				continue
 			}
 
-			s = append(s, tmpPath)
+			rvl := regexp.MustCompile(regexpVolLabel)
+
+			for k, v := range components {
+				if k == 2 {
+					if !rvl.MatchString(v) {
+						errMsgs = append(errMsgs, fmt.Sprintf("invalid label detected in %s", key))
+						continue
+					}
+				} else {
+					if err := ValidateDirectory(v); err != nil {
+						errMsgs = append(errMsgs, fmt.Sprintf("invalid directory detected in %s", key))
+						continue
+					}
+				}
+
+				if k == len(components)-1 {
+					volumes = append(volumes, split[1])
+				}
+			}
 		}
 	}
 
-	return
+	var err error
+	if len(errMsgs) > 0 {
+		err = fmt.Errorf(strings.Join(errMsgs, ", "))
+	}
+
+	return volumes, err
+}
+
+// ContainerHostname identifies an optionally defined hostname a user can provide
+// for a container run mechanism. The returned value is considered safe for CLI
+// interactions and in select cases (e.g., HOSTNAME) should be expanded by Bash.
+func ContainerHostname() (string, bool, error) {
+	re := regexp.MustCompile(regexpHostVar)
+	val, found := os.LookupEnv(envkeys.UserEnvPrefix + envkeys.JacamarHostname)
+	if found && val != "" && !re.MatchString(val) {
+		params := struct {
+			Host string `validate:"hostname"`
+		}{
+			Host: val,
+		}
+
+		if err := vv.Struct(&params); err != nil {
+			return "", true, fmt.Errorf(
+				"invalid hostname declared, verify %s key (see: %s)",
+				envkeys.JacamarHostname,
+				"https://tools.ietf.org/html/rfc1123",
+			)
+		}
+	}
+
+	return val, found, nil
 }

@@ -282,6 +282,15 @@ func TestSchedulerSignal(t *testing.T) {
 				return assert.Error(t, err)
 			},
 		},
+		"environment variable": {
+			targetEnv: map[string]string{
+				envkeys.SchedulerSignal: "$PATH",
+			},
+			wantFound: true,
+			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
+				return assert.Error(t, err)
+			},
+		},
 	}
 
 	for name, tt := range tests {
@@ -296,6 +305,27 @@ func TestSchedulerSignal(t *testing.T) {
 			}
 			assert.Equalf(t, tt.wantSignal, gotSignal, "SchedulerSignal()")
 			assert.Equalf(t, tt.wantFound, gotFound, "SchedulerSignal()")
+		})
+	}
+}
+
+func TestValidateDirectory(t *testing.T) {
+	tests := map[string]struct {
+		dir         string
+		assertError func(*testing.T, error)
+	}{
+		"unresolved variables": {
+			dir: "/example/${USER}/test",
+			assertError: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			err := ValidateDirectory(tt.dir)
+			tt.assertError(t, err)
 		})
 	}
 }

@@ -32,7 +32,7 @@ var (
 
 const (
 	// byteLimit is the maximum capacity for any output captured.
-	byteLimit = 32
+	byteLimit = 50
 )
 
 func init() {

@@ -19,6 +19,7 @@ const (
 
 	authOpt       = "--authfile"
 	entrypointOpt = "--entrypoint"
+	hostnameOpt   = "--hostname"
 	rmOpt         = "--rm"
 	volumeOpt     = "--volume"
 	terminalOpt   = "--tty"
@@ -215,10 +216,11 @@ func buildPodmanRun(
 
 	sb.WriteString(podmanApplication(gen))
 	sb.WriteString(" run")
-	sb.WriteString(buildsMountOpt(env))
-	sb.WriteString(cacheMountOpt(env))
-	sb.WriteString(scriptMountOpt(env))
+	sb.WriteString(buildsMountOpt(gen, env))
+	sb.WriteString(cacheMountOpt(gen, env))
+	sb.WriteString(scriptMountOpt(gen, env))
 	sb.WriteString(userDefVolumes(gen, msg))
+	sb.WriteString(userDefHostname(msg))
 	sb.WriteString(authFileOpt(env, stage, userRunStage(stage)))
 	sb.WriteString(" " + options)
 	// The process to pull the image has already occurred and should be locally available.
@@ -258,27 +260,36 @@ func podmanApplication(gen configure.General) string {
 	return "/usr/bin/" + podmanApp
 }
 
-func buildsMountOpt(env envparser.ExecutorEnv) string {
+func buildsMountOpt(gen configure.General, env envparser.ExecutorEnv) string {
 	return fmt.Sprintf(
-		" %s '%s:%s:Z'",
+		" %s '%s:%s%s'",
 		volumeOpt,
 		env.StatefulEnv.BuildsDir,
 		env.StatefulEnv.BuildsDir,
+		volLabel(gen, ":Z"),
 	)
 }
 
-func cacheMountOpt(env envparser.ExecutorEnv) string {
+func cacheMountOpt(gen configure.General, env envparser.ExecutorEnv) string {
 	cacheDir := env.StatefulEnv.CacheDir + "/" + env.StatefulEnv.ProjectPath
-	return fmt.Sprintf(" %s '%s:%s:z'", volumeOpt, cacheDir, cacheDir)
+	return fmt.Sprintf(" %s '%s:%s%s'", volumeOpt, cacheDir, cacheDir, volLabel(gen, ":z"))
 }
 
-func scriptMountOpt(env envparser.ExecutorEnv) string {
+func scriptMountOpt(gen configure.General, env envparser.ExecutorEnv) string {
 	return fmt.Sprintf(
-		" %s '%s:%s:Z'",
+		" %s '%s:%s%s'",
 		volumeOpt,
 		env.StatefulEnv.ScriptDir,
 		env.StatefulEnv.ScriptDir,
+		volLabel(gen, ":Z"),
 	)
+}
+
+func volLabel(gen configure.General, proposedLabel string) string {
+	if gen.Podman.VolumeLabels {
+		return proposedLabel
+	}
+	return ""
 }
 
 func rmContainerOpt(gen configure.General) string {
@@ -289,7 +300,7 @@ func rmContainerOpt(gen configure.General) string {
 }
 
 func userDefVolumes(gen configure.General, msg logging.Messenger) string {
-	vols, err := envparser.UserVolumes(gen)
+	vols, err := envparser.ContainerVolumes(gen.Podman.UserVolumeVariable)
 	if err != nil {
 		msg.Warn(err.Error())
 	}
@@ -300,6 +311,20 @@ func userDefVolumes(gen configure.General, msg logging.Messenger) string {
 	}
 
 	return sb.String()
+}
+
+func userDefHostname(msg logging.Messenger) (s string) {
+	val, found, err := envparser.ContainerHostname()
+	if err != nil {
+		// We need to notify the user of this scenario so they can make corrections to the variable.
+		msg.Warn(err.Error())
+	} else if found {
+		// The ContainerHostname function has already verified the value and we need to support cases
+		// where specific values will have variables that need expanded in the Bash script.
+		s = fmt.Sprintf(" %s \"%s\"", hostnameOpt, val)
+	}
+
+	return
 }
 
 // userRunStage identifies stages where a user defined image would be appropriate.

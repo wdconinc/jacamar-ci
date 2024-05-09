@@ -1,6 +1,7 @@
 package envparser
 
 import (
+	"regexp"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -29,6 +30,7 @@ type envTests struct {
 	targetEnv   map[string]string
 	stateReq    bool
 	contents    string
+	prefix      string
 	maxEnvChars int
 	stateful    StatefulEnv
 
@@ -42,6 +44,17 @@ type envTests struct {
 	assertSlice       func(*testing.T, []string)
 	assertStateful    func(*testing.T, StatefulEnv)
 	assertString      func(*testing.T, string)
+}
+
+func TestMustCompile(t *testing.T) {
+	_, err := regexp.Compile(regexpHostVar)
+	assert.NoError(t, err, "regexpHostVar")
+
+	_, err = regexp.Compile(regexpRunnerVer)
+	assert.NoError(t, err, "regexpRunnerVer")
+
+	_, err = regexp.Compile(regexpVolLabel)
+	assert.NoError(t, err, "regexpVolLabel")
 }
 
 func TestExitCodes(t *testing.T) {
