@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.20.0 (May 9, 2024)
+
+### Admin Changes
+
+* Improve performance and logging of limited_build_dir feature
+ [!458](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/458)
+
+### Bug & Development Fixes
+
+* Update linter versions and configurations
+  [!493](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/493)
+* Go version *1.22.2*
+  [!491](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/491)
+
+## v0.19.2 (May 9, 2024)
+
+### User Changes
+
+* Support user defined host for Podman via `JACAMAR_CI_HOSTNAME`
+  [!494](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/494)
+
+### Admin Changes
+
+* Improve user volume handling for container mechanisms
+  [!496](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/496)
+* Add optional `volume_labels` for Podman
+  [!492](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/492)
+
 ## v0.19.1 (April 5, 2024)
 
 ### Admin Changes
@@ -49,7 +77,6 @@
   [!469](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/469)
 * Modify `GIT_ASKPASS` script to improve reliability
   [!468](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/468)
-
 
 ## v0.17.0 (October 27, 2023)
 
