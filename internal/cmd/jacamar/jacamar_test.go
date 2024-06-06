@@ -266,6 +266,11 @@ func Test_mngExec(t *testing.T) {
 		prep := preparations.Factory{
 			Args: arguments.ConcreteArgs{},
 			AbsExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().General().Return(configure.General{}).AnyTimes()
+					return m
+				}(),
 				Msg: func() *mock_logging.MockMessenger {
 					m := mock_logging.NewMockMessenger(ctrl)
 					m.EXPECT().Stderr(gomock.Any(), gomock.Eq("Invalid subcommand - See $ jacamar --help")).Times(1)
