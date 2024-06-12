@@ -264,7 +264,27 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "*podman.mechanism", reflect.TypeOf(r).String())
+			},
+		},
+		"step_script (build_script) only": {
+			stage: "build_script",
+			gen: configure.General{
+				Executor: "shell",
+				Podman: configure.Podman{
+					RunnerImage:    "registry.example.com/runner:version",
+					StepScriptOnly: true,
+				},
+			},
+			msg: func() logging.Messenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				return m
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
+				assert.Equal(t, "*podman.mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"after_script step only": {
