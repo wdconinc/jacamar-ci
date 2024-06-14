@@ -279,6 +279,11 @@ type General struct {
 	// ForceMechanism requires the defined mechanism is used for all jobs, ignoring user setting/behaviors
 	// that normally trigger its usage.
 	ForceMechanism bool `toml:"force_mechanism"`
+	// SetStackSize is an optional configuration that overrides behavior found in RHEL 8+
+	// (source: https://access.redhat.com/solutions/6454591) that reverts the stack size to 8m when
+	// capabilities are used. This will cause the user's environment to set the ulimit to match
+	// the available hard limit, normally configured through the runner's systemd file.
+	SetStackSize bool `toml:"set_stack_size"`
 
 	Podman Podman `toml:"podman"`
 
