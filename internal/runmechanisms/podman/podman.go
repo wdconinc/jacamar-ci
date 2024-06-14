@@ -127,7 +127,7 @@ func NewMechanism(
 		return basic.NewMechanism(cmdr), nil
 	}
 
-	if (stage == "step_script" || stage == "build_script") && gen.Podman.StepScriptOnly {
+	if !(stage == "step_script" || stage == "build_script") && gen.Podman.StepScriptOnly {
 		return basic.NewMechanism(cmdr), nil
 	}
 
