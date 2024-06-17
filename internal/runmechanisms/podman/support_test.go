@@ -205,6 +205,9 @@ func Test_buildPodmanRun(t *testing.T) {
 	tmpAuthFile := t.TempDir() + "/auth.json"
 	_ = os.WriteFile(tmpAuthFile, []byte{}, 0600)
 
+	stdMsg := mock_logging.NewMockMessenger(ctrl)
+	stdMsg.EXPECT().Stdout(gomock.Eq("Podman run command: %s"), gomock.Any()).AnyTimes()
+
 	defEnv := envparser.ExecutorEnv{
 		StatefulEnv: envparser.StatefulEnv{
 			BuildsDir:           "/tmp/builds",
@@ -220,6 +223,16 @@ func Test_buildPodmanRun(t *testing.T) {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
 			stage: "step_script",
+			msg:   stdMsg,
+			assertString: func(t *testing.T, s string) {
+				assert.Contains(t, s, "registry.example.com/test:latest")
+				assert.Contains(t, s, authOpt)
+			},
+		},
+		"standard after_script command": {
+			env:   defEnv,
+			image: "registry.example.com/test:latest",
+			stage: "after_script",
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "registry.example.com/test:latest")
 				assert.Contains(t, s, authOpt)
@@ -229,6 +242,7 @@ func Test_buildPodmanRun(t *testing.T) {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
 			stage: "step_script",
+			msg:   stdMsg,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + authFileKey: tmpAuthFile,
 			},
@@ -240,6 +254,7 @@ func Test_buildPodmanRun(t *testing.T) {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
 			stage: "step_script",
+			msg:   stdMsg,
 			gen: configure.General{
 				Podman: configure.Podman{
 					DisableContainerRemoval: true,
@@ -253,6 +268,7 @@ func Test_buildPodmanRun(t *testing.T) {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
 			stage: "step_script",
+			msg:   stdMsg,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + "VOLUMES_0": "/opt/example:/opt/example:Z",
 				envkeys.UserEnvPrefix + "VOLUMES_1": "/opt/test_1:/opt/test_1",
@@ -271,6 +287,7 @@ func Test_buildPodmanRun(t *testing.T) {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
 			stage: "step_script",
+			msg:   stdMsg,
 			gen: configure.General{
 				Podman: configure.Podman{
 					VolumeLabels: true,
@@ -285,6 +302,7 @@ func Test_buildPodmanRun(t *testing.T) {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
 			stage: "step_script",
+			msg:   stdMsg,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "test",
 			},
@@ -302,6 +320,7 @@ func Test_buildPodmanRun(t *testing.T) {
 			msg: func() *mock_logging.MockMessenger {
 				m := mock_logging.NewMockMessenger(ctrl)
 				m.EXPECT().Warn(gomock.Eq("invalid hostname declared, verify JACAMAR_CI_HOSTNAME key (see: https://tools.ietf.org/html/rfc1123)"))
+				m.EXPECT().Stdout(gomock.Eq("Podman run command: %s"), gomock.Any())
 				return m
 			}(),
 			assertString: func(t *testing.T, s string) {
@@ -322,6 +341,7 @@ func Test_buildPodmanRun(t *testing.T) {
 					gomock.Eq(userArgKey),
 					gomock.Eq("EOF found when expecting closing quote"),
 				)
+				m.EXPECT().Stdout(gomock.Eq("Podman run command: %s"), gomock.Any())
 				return m
 			}(),
 			assertString: func(t *testing.T, s string) {
@@ -332,6 +352,7 @@ func Test_buildPodmanRun(t *testing.T) {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
 			stage: "step_script",
+			msg:   stdMsg,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + userArgKey: "--test \"val\"",
 			},
@@ -343,6 +364,7 @@ func Test_buildPodmanRun(t *testing.T) {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
 			stage: "step_script",
+			msg:   stdMsg,
 			gen: configure.General{
 				Podman: configure.Podman{
 					DisableUserArgs: true,

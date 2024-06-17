@@ -7,6 +7,12 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
+const (
+	stepScript  = "step_script"
+	buildScript = "build_script"
+	afterScript = "after_script"
+)
+
 // Runner implements a supported interface with a goal of allowing commands (provided
 // in stdin form) to be executed by an underlying layer (i.e., Bash) remaining consistent
 // across the entire job execution.
@@ -43,4 +49,20 @@ type Runner interface {
 	// ModifyCmd updates the underlying command with the named program with the given arguments.
 	// Will be ignored in cases where downscoping is enabled.
 	ModifyCmd(name string, arg ...string)
+}
+
+// UserRunStage identifies stages where a user defined image would be appropriate.
+func UserRunStage(stage string) bool {
+	is := map[string]bool{
+		stepScript:  true,
+		buildScript: true,
+		afterScript: true,
+	}
+	return is[stage]
+}
+
+// StepScriptStage identifies if the provides stage is the 'step_script' (e.g.,
+// combination before_script + script).
+func StepScriptStage(stage string) bool {
+	return stage == stepScript || stage == buildScript
 }
