@@ -221,3 +221,21 @@ verify-user-hostname:
         action: store_true
   result_evaluate:
     result: 'hostname and return_value == 0'
+
+verify-user-args:
+  inherits_from: _user-home-setuid
+  summary: User defined argument observed.
+  run:
+    env:
+      JACAMAR_CI_IMAGE_NAME: "registry.access.redhat.com/ubi9/ubi:latest"
+    cmds:
+      - 'export CUSTOM_ENV_JACAMAR_CI_PODMAN_ARGS="--workdir /tmp"'
+      - 'cp {{scripts}}/jobs/job-env.bash /tmp/user-env.bash'
+      - 'jacamar-auth -u run /tmp/user-env.bash step_script'
+  result_parse:
+    regex:
+      pwd:
+        regex: 'PWD\=\/tmp'
+        action: store_true
+  result_evaluate:
+    result: 'pwd and return_value == 0'

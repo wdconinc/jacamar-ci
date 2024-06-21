@@ -31,6 +31,7 @@ series:
       - podman.verify-runner-os
       - podman.verify-user-image
       - podman.verify-user-hostname
+      - podman.verify-user-args
 
 ordered: True
 simultaneous: 2

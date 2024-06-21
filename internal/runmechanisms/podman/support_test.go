@@ -308,6 +308,53 @@ func Test_buildPodmanRun(t *testing.T) {
 				assert.NotContains(t, s, "--hostname")
 			},
 		},
+		"invalid user defined args": {
+			env:   defEnv,
+			image: "registry.example.com/test:latest",
+			stage: "step_script",
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + userArgKey: "--test='val",
+			},
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Warn(
+					gomock.Eq("Error encountered parsing %s value: %s"),
+					gomock.Eq(userArgKey),
+					gomock.Eq("EOF found when expecting closing quote"),
+				)
+				return m
+			}(),
+			assertString: func(t *testing.T, s string) {
+				assert.NotContains(t, s, "--test")
+			},
+		},
+		"valid user defined args": {
+			env:   defEnv,
+			image: "registry.example.com/test:latest",
+			stage: "step_script",
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + userArgKey: "--test \"val\"",
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Contains(t, s, " '--test' 'val' ")
+			},
+		},
+		"user defined args disabled": {
+			env:   defEnv,
+			image: "registry.example.com/test:latest",
+			stage: "step_script",
+			gen: configure.General{
+				Podman: configure.Podman{
+					DisableUserArgs: true,
+				},
+			},
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + userArgKey: "--test \"val\"",
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.NotContains(t, s, " '--test' 'val' ")
+			},
+		},
 	}
 
 	for name, tt := range tests {

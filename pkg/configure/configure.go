@@ -359,6 +359,10 @@ type Podman struct {
 	ArchiveFormat string `toml:"archive_format"`
 	// VolumeLabels uses the :z/:Z labels when mounting Jacamar CI identified volumes.
 	VolumeLabels bool `toml:"volume_labels"`
+	// DisableUserArgs prevents users from providing custom arguments via the
+	// JACAMAR_CI_PODMAN_ARGS environment that will be integrated into the resulting
+	// mechanism (these are only observed during user defined job steps).
+	DisableUserArgs bool `toml:"disable_user_args"`
 }
 
 // Options represent all defined aspects of a potential job that are

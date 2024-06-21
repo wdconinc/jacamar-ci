@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -16,6 +18,7 @@ import (
 const (
 	podmanApp   = "podman"
 	authFileKey = "REGISTRY_AUTH_FILE"
+	userArgKey  = "JACAMAR_CI_PODMAN_ARGS"
 
 	authOpt       = "--authfile"
 	entrypointOpt = "--entrypoint"
@@ -226,6 +229,7 @@ func buildPodmanRun(
 	// The process to pull the image has already occurred and should be locally available.
 	sb.WriteString(" --pull never ")
 	sb.WriteString(rmContainerOpt(gen))
+	sb.WriteString(userDefArgs(gen, msg))
 	sb.WriteString(fmt.Sprintf(" %s '%s'", terminalOpt, image))
 
 	return sb.String()
@@ -325,6 +329,21 @@ func userDefHostname(msg logging.Messenger) (s string) {
 	}
 
 	return
+}
+
+func userDefArgs(gen configure.General, msg logging.Messenger) string {
+	if gen.Podman.DisableUserArgs {
+		return ""
+	}
+
+	proposedArgs := os.Getenv(envkeys.UserEnvPrefix + userArgKey)
+	userArgs, err := augmenter.ConstructUserArgs(proposedArgs)
+	if err != nil {
+		msg.Warn("Error encountered parsing %s value: %s", userArgKey, err.Error())
+		return ""
+	}
+
+	return userArgs
 }
 
 // userRunStage identifies stages where a user defined image would be appropriate.
