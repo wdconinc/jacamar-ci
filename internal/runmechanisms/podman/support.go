@@ -30,7 +30,7 @@ const (
 
 // getImage for the appropriate stage based upon configuration.
 func getImage(env envparser.ExecutorEnv, gen configure.General, stage string) string {
-	if userRunStage(stage) {
+	if runmechanisms.UserRunStage(stage) {
 		return userImage(gen, env, stage)
 	}
 
@@ -147,7 +147,7 @@ func buildOptions(
 ) (options string) {
 	var sharedOptions string
 
-	if userRunStage(stage) {
+	if runmechanisms.UserRunStage(stage) {
 		options = strings.Join(gen.Podman.CustomOptions, " ")
 		if len(gen.Podman.CustomEntryPoint) > 0 {
 			sharedOptions = identifyEntrypoint(gen.Podman.CustomEntryPoint)
@@ -224,13 +224,17 @@ func buildPodmanRun(
 	sb.WriteString(scriptMountOpt(gen, env))
 	sb.WriteString(userDefVolumes(gen, msg))
 	sb.WriteString(userDefHostname(msg))
-	sb.WriteString(authFileOpt(env, stage, userRunStage(stage)))
+	sb.WriteString(authFileOpt(env, stage, runmechanisms.UserRunStage(stage)))
 	sb.WriteString(" " + options)
 	// The process to pull the image has already occurred and should be locally available.
 	sb.WriteString(" --pull never ")
 	sb.WriteString(rmContainerOpt(gen))
 	sb.WriteString(userDefArgs(gen, msg))
 	sb.WriteString(fmt.Sprintf(" %s '%s'", terminalOpt, image))
+
+	if runmechanisms.StepScriptStage(stage) {
+		msg.Stdout("Podman run command: %s", sb.String())
+	}
 
 	return sb.String()
 }
@@ -344,14 +348,4 @@ func userDefArgs(gen configure.General, msg logging.Messenger) string {
 	}
 
 	return userArgs
-}
-
-// userRunStage identifies stages where a user defined image would be appropriate.
-func userRunStage(stage string) bool {
-	is := map[string]bool{
-		"step_script":  true,
-		"build_script": true,
-		"after_script": true,
-	}
-	return is[stage]
 }

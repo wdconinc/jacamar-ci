@@ -258,6 +258,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 			msg: func() logging.Messenger {
 				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Stdout(gomock.Eq("Podman run command: %s"), gomock.Any()).AnyTimes()
 				return m
 			}(),
 			assertError: func(t *testing.T, err error) {
@@ -278,6 +279,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 			msg: func() logging.Messenger {
 				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Stdout(gomock.Eq("Podman run command: %s"), gomock.Any()).AnyTimes()
 				return m
 			}(),
 			assertError: func(t *testing.T, err error) {
@@ -456,6 +458,7 @@ func TestNewMechanism(t *testing.T) {
 		cmd.EXPECT().ModifyCmd("/bin/bash", []string{"--noprofile"}).Times(1)
 
 		msg := mock_logging.NewMockMessenger(ctrl)
+		msg.EXPECT().Stdout(gomock.Eq("Podman run command: %s"), gomock.Any()).AnyTimes()
 
 		got, err := NewMechanism(
 			cmd,

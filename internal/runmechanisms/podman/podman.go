@@ -123,11 +123,11 @@ func NewMechanism(
 		return basic.NewMechanism(cmdr), nil
 	}
 
-	if !userRunStage(stage) && gen.Podman.RunnerImage == "" && !gen.ForceMechanism {
+	if !runmechanisms.UserRunStage(stage) && gen.Podman.RunnerImage == "" && !gen.ForceMechanism {
 		return basic.NewMechanism(cmdr), nil
 	}
 
-	if !(stage == "step_script" || stage == "build_script") && gen.Podman.StepScriptOnly {
+	if !runmechanisms.StepScriptStage(stage) && gen.Podman.StepScriptOnly {
 		return basic.NewMechanism(cmdr), nil
 	}
 
