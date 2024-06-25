@@ -5,37 +5,38 @@
 package mock_batch
 
 import (
+	reflect "reflect"
+	time "time"
+
 	gomock "github.com/golang/mock/gomock"
 	runmechanisms "gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	logging "gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
-	reflect "reflect"
-	time "time"
 )
 
-// MockManager is a mock of Manager interface
+// MockManager is a mock of Manager interface.
 type MockManager struct {
 	ctrl     *gomock.Controller
 	recorder *MockManagerMockRecorder
 }
 
-// MockManagerMockRecorder is the mock recorder for MockManager
+// MockManagerMockRecorder is the mock recorder for MockManager.
 type MockManagerMockRecorder struct {
 	mock *MockManager
 }
 
-// NewMockManager creates a new mock instance
+// NewMockManager creates a new mock instance.
 func NewMockManager(ctrl *gomock.Controller) *MockManager {
 	mock := &MockManager{ctrl: ctrl}
 	mock.recorder = &MockManagerMockRecorder{mock}
 	return mock
 }
 
-// EXPECT returns an object that allows the caller to indicate expected use
+// EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockManager) EXPECT() *MockManagerMockRecorder {
 	return m.recorder
 }
 
-// BatchCmd mocks base method
+// BatchCmd mocks base method.
 func (m *MockManager) BatchCmd(arg0 string) string {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "BatchCmd", arg0)
@@ -43,13 +44,37 @@ func (m *MockManager) BatchCmd(arg0 string) string {
 	return ret0
 }
 
-// BatchCmd indicates an expected call of BatchCmd
+// BatchCmd indicates an expected call of BatchCmd.
 func (mr *MockManagerMockRecorder) BatchCmd(arg0 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BatchCmd", reflect.TypeOf((*MockManager)(nil).BatchCmd), arg0)
 }
 
-// StateCmd mocks base method
+// MonitorTermination mocks base method.
+func (m *MockManager) MonitorTermination(arg0 runmechanisms.Runner, arg1 chan struct{}, arg2, arg3 string) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "MonitorTermination", arg0, arg1, arg2, arg3)
+}
+
+// MonitorTermination indicates an expected call of MonitorTermination.
+func (mr *MockManagerMockRecorder) MonitorTermination(arg0, arg1, arg2, arg3 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MonitorTermination", reflect.TypeOf((*MockManager)(nil).MonitorTermination), arg0, arg1, arg2, arg3)
+}
+
+// NFSTimeout mocks base method.
+func (m *MockManager) NFSTimeout(arg0 string, arg1 logging.Messenger) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "NFSTimeout", arg0, arg1)
+}
+
+// NFSTimeout indicates an expected call of NFSTimeout.
+func (mr *MockManagerMockRecorder) NFSTimeout(arg0, arg1 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NFSTimeout", reflect.TypeOf((*MockManager)(nil).NFSTimeout), arg0, arg1)
+}
+
+// StateCmd mocks base method.
 func (m *MockManager) StateCmd() string {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "StateCmd")
@@ -57,13 +82,13 @@ func (m *MockManager) StateCmd() string {
 	return ret0
 }
 
-// StateCmd indicates an expected call of StateCmd
+// StateCmd indicates an expected call of StateCmd.
 func (mr *MockManagerMockRecorder) StateCmd() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StateCmd", reflect.TypeOf((*MockManager)(nil).StateCmd))
 }
 
-// StopCmd mocks base method
+// StopCmd mocks base method.
 func (m *MockManager) StopCmd() string {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "StopCmd")
@@ -71,39 +96,13 @@ func (m *MockManager) StopCmd() string {
 	return ret0
 }
 
-// StopCmd indicates an expected call of StopCmd
+// StopCmd indicates an expected call of StopCmd.
 func (mr *MockManagerMockRecorder) StopCmd() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StopCmd", reflect.TypeOf((*MockManager)(nil).StopCmd))
 }
 
-// UserArgs mocks base method
-func (m *MockManager) UserArgs() string {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UserArgs")
-	ret0, _ := ret[0].(string)
-	return ret0
-}
-
-// UserArgs indicates an expected call of UserArgs
-func (mr *MockManagerMockRecorder) UserArgs() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UserArgs", reflect.TypeOf((*MockManager)(nil).UserArgs))
-}
-
-// NFSTimeout mocks base method
-func (m *MockManager) NFSTimeout(arg0 string, arg1 logging.Messenger) {
-	m.ctrl.T.Helper()
-	m.ctrl.Call(m, "NFSTimeout", arg0, arg1)
-}
-
-// NFSTimeout indicates an expected call of NFSTimeout
-func (mr *MockManagerMockRecorder) NFSTimeout(arg0, arg1 interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NFSTimeout", reflect.TypeOf((*MockManager)(nil).NFSTimeout), arg0, arg1)
-}
-
-// TailFiles mocks base method
+// TailFiles mocks base method.
 func (m *MockManager) TailFiles(arg0 []string, arg1 chan struct{}, arg2 time.Duration, arg3 logging.Messenger) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "TailFiles", arg0, arg1, arg2, arg3)
@@ -111,20 +110,22 @@ func (m *MockManager) TailFiles(arg0 []string, arg1 chan struct{}, arg2 time.Dur
 	return ret0
 }
 
-// TailFiles indicates an expected call of TailFiles
+// TailFiles indicates an expected call of TailFiles.
 func (mr *MockManagerMockRecorder) TailFiles(arg0, arg1, arg2, arg3 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TailFiles", reflect.TypeOf((*MockManager)(nil).TailFiles), arg0, arg1, arg2, arg3)
 }
 
-// MonitorTermination mocks base method
-func (m *MockManager) MonitorTermination(arg0 runmechanisms.Runner, arg1 chan struct{}, arg2, arg3 string) {
+// UserArgs mocks base method.
+func (m *MockManager) UserArgs() string {
 	m.ctrl.T.Helper()
-	m.ctrl.Call(m, "MonitorTermination", arg0, arg1, arg2, arg3)
+	ret := m.ctrl.Call(m, "UserArgs")
+	ret0, _ := ret[0].(string)
+	return ret0
 }
 
-// MonitorTermination indicates an expected call of MonitorTermination
-func (mr *MockManagerMockRecorder) MonitorTermination(arg0, arg1, arg2, arg3 interface{}) *gomock.Call {
+// UserArgs indicates an expected call of UserArgs.
+func (mr *MockManagerMockRecorder) UserArgs() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MonitorTermination", reflect.TypeOf((*MockManager)(nil).MonitorTermination), arg0, arg1, arg2, arg3)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UserArgs", reflect.TypeOf((*MockManager)(nil).UserArgs))
 }

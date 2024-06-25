@@ -23,6 +23,7 @@ func TestJwtInterface(t *testing.T) {
 	t.Run("basic interface", func(t *testing.T) {
 		j := &JobJWT{
 			claims: gljobctx.Claims{
+				PipelineID:     "42",
 				PipelineSource: "source",
 				ProjectID:      "123",
 				ProjectPath:    "group/project",
@@ -34,6 +35,7 @@ func TestJwtInterface(t *testing.T) {
 
 		assert.Error(t, j.EnforceTokenScope())
 
+		assert.Equal(t, "42", j.PipelineID())
 		assert.Equal(t, "123", j.ProjectID())
 		assert.Equal(t, "group/project", j.ProjectPath())
 		assert.Equal(t, "source", j.PipelineSource())

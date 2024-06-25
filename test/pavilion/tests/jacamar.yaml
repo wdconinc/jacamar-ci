@@ -17,6 +17,7 @@ _cfg-env:
       BUILD_FAILURE_EXIT_CODE: 1
       JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
       JACAMAR_CI_RUNNER_TIMEOUT: '1h0m0s'
+      JACAMAR_CI_PIPELINE_ID: 456
 
 _job-home-env:
   inherits_from: _cfg-env

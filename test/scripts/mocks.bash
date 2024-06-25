@@ -5,39 +5,42 @@
 set -eo pipefail
 set -o xtrace
 
+mock_cmd="$(go env GOPATH)/bin/mockgen"
+${mock_cmd} --version
+
 # Internal Packages
-mockgen -source=internal/authuser/authuser.go \
+${mock_cmd} -source=internal/authuser/authuser.go \
     -destination=test/mocks/mock_authuser/mock_authuser.go \
     -package=mock_authuser
-mockgen -source=internal/authuser/validation/validation.go \
+${mock_cmd} -source=internal/authuser/validation/validation.go \
     -destination=test/mocks/mock_validation/mock_validation.go \
     -package=mock_validation
-mockgen -source=internal/command/command.go \
+${mock_cmd} -source=internal/command/command.go \
     -destination=test/mocks/mock_command/mock_command.go \
     -package=mock_command
-mockgen -source=internal/command/signal.go \
+${mock_cmd} -source=internal/command/signal.go \
     -destination=test/mocks/mock_command/mock_signaler.go \
     -package=mock_command
-mockgen -source=internal/executors/executors.go \
+${mock_cmd} -source=internal/executors/executors.go \
     -destination=test/mocks/mock_executors/mock_executors.go \
     -package=mock_executors
-mockgen -source=internal/gitwebapis/gitwebapis.go \
+${mock_cmd} -source=internal/gitwebapis/gitwebapis.go \
     -destination=test/mocks/mock_gitwebapis/gitwebapis_mock.go \
     -package=mock_gitwebapis
-mockgen -source=internal/runmechanisms/runmechanisms.go \
+${mock_cmd} -source=internal/runmechanisms/runmechanisms.go \
     -destination=test/mocks/mock_runmechanisms/mock_run.go \
     -package=mock_runmechanisms
-mockgen -source=internal/jobtoken/context.go \
+${mock_cmd} -source=internal/jobtoken/context.go \
     -destination=test/mocks/mock_jobtoken/mock_jobtoken.go \
     -package=mock_jobtoken
 
 # Shared Packages
-mockgen -source=pkg/batch/batch.go \
+${mock_cmd} -source=pkg/batch/batch.go \
     -destination=test/mocks/mock_batch/mock_batch.go \
     -package=mock_batch
-mockgen -source=pkg/configure/configure.go \
+${mock_cmd} -source=pkg/configure/configure.go \
     -destination=test/mocks/mock_configure/mock_configure.go \
     -package=mock_configure
-mockgen -source=pkg/logging/logging.go \
+${mock_cmd} -source=pkg/logging/logging.go \
     -destination=test/mocks/mock_logging/mock_logging.go \
     -package=mock_logging

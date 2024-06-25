@@ -5,102 +5,35 @@
 package mock_logging
 
 import (
-	gomock "github.com/golang/mock/gomock"
 	reflect "reflect"
+
+	gomock "github.com/golang/mock/gomock"
 )
 
-// MockMessenger is a mock of Messenger interface
+// MockMessenger is a mock of Messenger interface.
 type MockMessenger struct {
 	ctrl     *gomock.Controller
 	recorder *MockMessengerMockRecorder
 }
 
-// MockMessengerMockRecorder is the mock recorder for MockMessenger
+// MockMessengerMockRecorder is the mock recorder for MockMessenger.
 type MockMessengerMockRecorder struct {
 	mock *MockMessenger
 }
 
-// NewMockMessenger creates a new mock instance
+// NewMockMessenger creates a new mock instance.
 func NewMockMessenger(ctrl *gomock.Controller) *MockMessenger {
 	mock := &MockMessenger{ctrl: ctrl}
 	mock.recorder = &MockMessengerMockRecorder{mock}
 	return mock
 }
 
-// EXPECT returns an object that allows the caller to indicate expected use
+// EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockMessenger) EXPECT() *MockMessengerMockRecorder {
 	return m.recorder
 }
 
-// Stdout mocks base method
-func (m *MockMessenger) Stdout(arg0 string, arg1 ...interface{}) {
-	m.ctrl.T.Helper()
-	varargs := []interface{}{arg0}
-	for _, a := range arg1 {
-		varargs = append(varargs, a)
-	}
-	m.ctrl.Call(m, "Stdout", varargs...)
-}
-
-// Stdout indicates an expected call of Stdout
-func (mr *MockMessengerMockRecorder) Stdout(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	varargs := append([]interface{}{arg0}, arg1...)
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Stdout", reflect.TypeOf((*MockMessenger)(nil).Stdout), varargs...)
-}
-
-// Stderr mocks base method
-func (m *MockMessenger) Stderr(arg0 string, arg1 ...interface{}) {
-	m.ctrl.T.Helper()
-	varargs := []interface{}{arg0}
-	for _, a := range arg1 {
-		varargs = append(varargs, a)
-	}
-	m.ctrl.Call(m, "Stderr", varargs...)
-}
-
-// Stderr indicates an expected call of Stderr
-func (mr *MockMessengerMockRecorder) Stderr(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	varargs := append([]interface{}{arg0}, arg1...)
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Stderr", reflect.TypeOf((*MockMessenger)(nil).Stderr), varargs...)
-}
-
-// Warn mocks base method
-func (m *MockMessenger) Warn(arg0 string, arg1 ...interface{}) {
-	m.ctrl.T.Helper()
-	varargs := []interface{}{arg0}
-	for _, a := range arg1 {
-		varargs = append(varargs, a)
-	}
-	m.ctrl.Call(m, "Warn", varargs...)
-}
-
-// Warn indicates an expected call of Warn
-func (mr *MockMessengerMockRecorder) Warn(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	varargs := append([]interface{}{arg0}, arg1...)
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Warn", reflect.TypeOf((*MockMessenger)(nil).Warn), varargs...)
-}
-
-// Notify mocks base method
-func (m *MockMessenger) Notify(arg0 string, arg1 ...interface{}) {
-	m.ctrl.T.Helper()
-	varargs := []interface{}{arg0}
-	for _, a := range arg1 {
-		varargs = append(varargs, a)
-	}
-	m.ctrl.Call(m, "Notify", varargs...)
-}
-
-// Notify indicates an expected call of Notify
-func (mr *MockMessengerMockRecorder) Notify(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	varargs := append([]interface{}{arg0}, arg1...)
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Notify", reflect.TypeOf((*MockMessenger)(nil).Notify), varargs...)
-}
-
-// Error mocks base method
+// Error mocks base method.
 func (m *MockMessenger) Error(arg0 string, arg1 ...interface{}) {
 	m.ctrl.T.Helper()
 	varargs := []interface{}{arg0}
@@ -110,9 +43,77 @@ func (m *MockMessenger) Error(arg0 string, arg1 ...interface{}) {
 	m.ctrl.Call(m, "Error", varargs...)
 }
 
-// Error indicates an expected call of Error
+// Error indicates an expected call of Error.
 func (mr *MockMessengerMockRecorder) Error(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]interface{}{arg0}, arg1...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Error", reflect.TypeOf((*MockMessenger)(nil).Error), varargs...)
+}
+
+// Notify mocks base method.
+func (m *MockMessenger) Notify(arg0 string, arg1 ...interface{}) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{arg0}
+	for _, a := range arg1 {
+		varargs = append(varargs, a)
+	}
+	m.ctrl.Call(m, "Notify", varargs...)
+}
+
+// Notify indicates an expected call of Notify.
+func (mr *MockMessengerMockRecorder) Notify(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{arg0}, arg1...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Notify", reflect.TypeOf((*MockMessenger)(nil).Notify), varargs...)
+}
+
+// Stderr mocks base method.
+func (m *MockMessenger) Stderr(arg0 string, arg1 ...interface{}) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{arg0}
+	for _, a := range arg1 {
+		varargs = append(varargs, a)
+	}
+	m.ctrl.Call(m, "Stderr", varargs...)
+}
+
+// Stderr indicates an expected call of Stderr.
+func (mr *MockMessengerMockRecorder) Stderr(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{arg0}, arg1...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Stderr", reflect.TypeOf((*MockMessenger)(nil).Stderr), varargs...)
+}
+
+// Stdout mocks base method.
+func (m *MockMessenger) Stdout(arg0 string, arg1 ...interface{}) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{arg0}
+	for _, a := range arg1 {
+		varargs = append(varargs, a)
+	}
+	m.ctrl.Call(m, "Stdout", varargs...)
+}
+
+// Stdout indicates an expected call of Stdout.
+func (mr *MockMessengerMockRecorder) Stdout(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{arg0}, arg1...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Stdout", reflect.TypeOf((*MockMessenger)(nil).Stdout), varargs...)
+}
+
+// Warn mocks base method.
+func (m *MockMessenger) Warn(arg0 string, arg1 ...interface{}) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{arg0}
+	for _, a := range arg1 {
+		varargs = append(varargs, a)
+	}
+	m.ctrl.Call(m, "Warn", varargs...)
+}
+
+// Warn indicates an expected call of Warn.
+func (mr *MockMessengerMockRecorder) Warn(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{arg0}, arg1...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Warn", reflect.TypeOf((*MockMessenger)(nil).Warn), varargs...)
 }

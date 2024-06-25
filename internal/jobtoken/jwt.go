@@ -70,6 +70,10 @@ func (j *JobJWT) Environment() []string {
 	return j.claims.Environment()
 }
 
+func (j *JobJWT) PipelineID() string {
+	return j.claims.PipelineID
+}
+
 func (j *JobJWT) ProjectID() string {
 	return j.claims.ProjectID
 }

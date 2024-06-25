@@ -84,6 +84,8 @@ type StatefulEnv struct {
 	RegistryCredentials string `key:"JACAMAR_CI_REGISTRY_CREDENTIALS" required:"false"`
 	// PullPolicy the first user provided pull_policy for images, if provided.
 	PullPolicy string `key:"JACAMAR_CI_PULL_POLICY" required:"false"`
+	// PipelineID is the GitLab generated CI_PIPELINE_ID.
+	PipelineID string `key:"JACAMAR_CI_PIPELINE_ID" required:"true"`
 }
 
 // ExecutorEnv maintains a view of all environment variables and job response details that are
