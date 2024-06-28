@@ -5,37 +5,38 @@
 package mock_validation
 
 import (
+	reflect "reflect"
+
 	gomock "github.com/golang/mock/gomock"
 	logrus "github.com/sirupsen/logrus"
 	validation "gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	jobtoken "gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
-	reflect "reflect"
 )
 
-// MockRunAsValidator is a mock of RunAsValidator interface
+// MockRunAsValidator is a mock of RunAsValidator interface.
 type MockRunAsValidator struct {
 	ctrl     *gomock.Controller
 	recorder *MockRunAsValidatorMockRecorder
 }
 
-// MockRunAsValidatorMockRecorder is the mock recorder for MockRunAsValidator
+// MockRunAsValidatorMockRecorder is the mock recorder for MockRunAsValidator.
 type MockRunAsValidatorMockRecorder struct {
 	mock *MockRunAsValidator
 }
 
-// NewMockRunAsValidator creates a new mock instance
+// NewMockRunAsValidator creates a new mock instance.
 func NewMockRunAsValidator(ctrl *gomock.Controller) *MockRunAsValidator {
 	mock := &MockRunAsValidator{ctrl: ctrl}
 	mock.recorder = &MockRunAsValidatorMockRecorder{mock}
 	return mock
 }
 
-// EXPECT returns an object that allows the caller to indicate expected use
+// EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockRunAsValidator) EXPECT() *MockRunAsValidatorMockRecorder {
 	return m.recorder
 }
 
-// Execute mocks base method
+// Execute mocks base method.
 func (m *MockRunAsValidator) Execute(job jobtoken.EstablishedContext, username string, sysLog *logrus.Entry) (validation.RunAsOverride, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Execute", job, username, sysLog)
@@ -44,7 +45,7 @@ func (m *MockRunAsValidator) Execute(job jobtoken.EstablishedContext, username s
 	return ret0, ret1
 }
 
-// Execute indicates an expected call of Execute
+// Execute indicates an expected call of Execute.
 func (mr *MockRunAsValidatorMockRecorder) Execute(job, username, sysLog interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Execute", reflect.TypeOf((*MockRunAsValidator)(nil).Execute), job, username, sysLog)

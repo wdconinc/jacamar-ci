@@ -22,6 +22,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
@@ -332,6 +333,9 @@ func Test_mngExec(t *testing.T) {
 	ll := logrus.New()
 	ll.Out = io.Discard
 
+	tokenM := mock_jobtoken.NewMockEstablishedContext(ctrl)
+	tokenM.EXPECT().PipelineID().Return("123")
+
 	authM := mock_authuser.NewMockAuthorized(ctrl)
 	authM.EXPECT().CIUser().Return(
 		authuser.UserContext{
@@ -343,6 +347,7 @@ func Test_mngExec(t *testing.T) {
 	authM.EXPECT().BuildState().Return(
 		envparser.StatefulEnv{},
 	).AnyTimes()
+	authM.EXPECT().JobContext().Return(tokenM).AnyTimes()
 
 	t.Run("unsupported concrete arguments", func(t *testing.T) {
 		prep := preparations.Factory{

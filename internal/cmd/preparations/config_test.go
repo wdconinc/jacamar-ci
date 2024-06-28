@@ -13,11 +13,15 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
 func passingAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
+	c := mock_jobtoken.NewMockEstablishedContext(ctrl)
+	c.EXPECT().PipelineID().Return("123").AnyTimes()
+
 	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().BuildState().Return(envparser.StatefulEnv{
 		BaseDir:     "/base",
@@ -34,14 +38,19 @@ func passingAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 		CacheDir:  "/cache",
 		ScriptDir: "/script",
 	}).AnyTimes()
+	m.EXPECT().JobContext().Return(c).AnyTimes()
 
 	return m
 }
 
 func missingAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
+	c := mock_jobtoken.NewMockEstablishedContext(ctrl)
+	c.EXPECT().PipelineID().Return("123").AnyTimes()
+
 	m := mock_authuser.NewMockAuthorized(ctrl)
 	m.EXPECT().BuildState().Return(envparser.StatefulEnv{}).AnyTimes()
 	m.EXPECT().CIUser().Return(authuser.UserContext{}).AnyTimes()
+	m.EXPECT().JobContext().Return(c).AnyTimes()
 
 	return m
 }
@@ -198,6 +207,7 @@ func Test_buildState(t *testing.T) {
 					"JACAMAR_CI_SCRIPT_DIR":     "/script",
 					"JACAMAR_CI_PROJECT_PATH":   "group/project",
 					"JACAMAR_CI_RUNNER_TIMEOUT": "60m",
+					"JACAMAR_CI_PIPELINE_ID":    "123",
 				}
 				assert.Equal(t, req, m)
 			},
