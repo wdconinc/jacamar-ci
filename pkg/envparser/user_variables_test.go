@@ -1,7 +1,6 @@
 package envparser
 
 import (
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -222,8 +221,7 @@ func TestSchedulerLogDir(t *testing.T) {
 		assert.NoError(t, err)
 	})
 	t.Run("found directory no error", func(t *testing.T) {
-		_ = os.Setenv(envkeys.UserEnvPrefix+envkeys.CopySchedulerLogs, "/example/working/dir")
-		defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + envkeys.CopySchedulerLogs) }()
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.CopySchedulerLogs, "/example/working/dir")
 
 		gotDir, gotFound, err := SchedulerLogDir()
 		assert.Equal(t, "/example/working/dir", gotDir)
@@ -231,8 +229,7 @@ func TestSchedulerLogDir(t *testing.T) {
 		assert.NoError(t, err)
 	})
 	t.Run("found directory invalid", func(t *testing.T) {
-		_ = os.Setenv(envkeys.UserEnvPrefix+envkeys.CopySchedulerLogs, "invalid/$(dir)")
-		defer func() { _ = os.Unsetenv(envkeys.UserEnvPrefix + envkeys.CopySchedulerLogs) }()
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.CopySchedulerLogs, "invalid/$(dir)")
 
 		gotDir, gotFound, err := SchedulerLogDir()
 		assert.Equal(t, "", gotDir)
@@ -256,7 +253,7 @@ func TestSchedulerSignal(t *testing.T) {
 		},
 		"empty variable": {
 			targetEnv: map[string]string{
-				envkeys.SchedulerSignal: "",
+				envkeys.UserEnvPrefix + envkeys.SchedulerSignal: "",
 			},
 			wantFound: false,
 			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
@@ -265,7 +262,7 @@ func TestSchedulerSignal(t *testing.T) {
 		},
 		"correct variable": {
 			targetEnv: map[string]string{
-				envkeys.SchedulerSignal: "USR1",
+				envkeys.UserEnvPrefix + envkeys.SchedulerSignal: "USR1",
 			},
 			wantSignal: "USR1",
 			wantFound:  true,
@@ -275,7 +272,7 @@ func TestSchedulerSignal(t *testing.T) {
 		},
 		"invalid variable": {
 			targetEnv: map[string]string{
-				envkeys.SchedulerSignal: "!TEST",
+				envkeys.UserEnvPrefix + envkeys.SchedulerSignal: "!TEST",
 			},
 			wantFound: true,
 			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
@@ -284,7 +281,7 @@ func TestSchedulerSignal(t *testing.T) {
 		},
 		"environment variable": {
 			targetEnv: map[string]string{
-				envkeys.SchedulerSignal: "$PATH",
+				envkeys.UserEnvPrefix + envkeys.SchedulerSignal: "$PATH",
 			},
 			wantFound: true,
 			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
