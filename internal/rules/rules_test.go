@@ -25,10 +25,6 @@ func TestCheckUserName(t *testing.T) {
 	validate := validator.New()
 	_ = validate.RegisterValidation("username", rules.CheckUsername)
 
-	type myTest struct {
-		Name string `validate:"username"`
-	}
-
 	tests := map[string]struct {
 		username string
 		wantErr  bool
@@ -77,23 +73,14 @@ func TestCheckUserName(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			v := myTest{
-				Name: tt.username,
-			}
-
-			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+			if err := validate.Var(tt.username, "username"); (err != nil) != tt.wantErr {
 				t.Errorf("CheckUsername() return = %v, want %v", err, tt.wantErr)
 			}
 		})
 	}
 
 	t.Run("invalid variable type", func(t *testing.T) {
-		type typeTest struct {
-			Token int `validate:"username"`
-		}
-		err := validate.Struct(typeTest{
-			Token: 1,
-		})
+		err := validate.Var(1, "username")
 		assert.Error(t, err)
 	})
 }
@@ -101,10 +88,6 @@ func TestCheckUserName(t *testing.T) {
 func TestCheckSHA256(t *testing.T) {
 	validate := validator.New()
 	_ = validate.RegisterValidation("sha256", rules.CheckSHA256)
-
-	type myTest struct {
-		Sha256 string `validate:"sha256"`
-	}
 
 	tests := map[string]struct {
 		checksum string
@@ -126,23 +109,14 @@ func TestCheckSHA256(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			v := myTest{
-				Sha256: tt.checksum,
-			}
-
-			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+			if err := validate.Var(tt.checksum, "sha256"); (err != nil) != tt.wantErr {
 				t.Errorf("CheckSHA256() return = %v, want %v", err, tt.wantErr)
 			}
 		})
 	}
 
 	t.Run("invalid variable type", func(t *testing.T) {
-		type typeTest struct {
-			Token int `validate:"sha256"`
-		}
-		err := validate.Struct(typeTest{
-			Token: 1,
-		})
+		err := validate.Var(1, "sha256")
 		assert.Error(t, err)
 	})
 }
@@ -150,10 +124,6 @@ func TestCheckSHA256(t *testing.T) {
 func TestProjectPath(t *testing.T) {
 	validate := validator.New()
 	_ = validate.RegisterValidation("projectPath", rules.CheckProjectPath)
-
-	type myTest struct {
-		Path string `validate:"projectPath"`
-	}
 
 	tests := map[string]struct {
 		path    string
@@ -191,23 +161,14 @@ func TestProjectPath(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			v := myTest{
-				Path: tt.path,
-			}
-
-			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+			if err := validate.Var(tt.path, "projectPath"); (err != nil) != tt.wantErr {
 				t.Errorf("CheckProjectPath() return = %v, want %v", err, tt.wantErr)
 			}
 		})
 	}
 
 	t.Run("invalid variable type", func(t *testing.T) {
-		type typeTest struct {
-			Token int `validate:"projectPath"`
-		}
-		err := validate.Struct(typeTest{
-			Token: 1,
-		})
+		err := validate.Var(1, "projectPath")
 		assert.Error(t, err)
 	})
 }
@@ -215,10 +176,6 @@ func TestProjectPath(t *testing.T) {
 func TestGitLabToken(t *testing.T) {
 	validate := validator.New()
 	_ = validate.RegisterValidation("gitlabToken", rules.CheckGitLabToken)
-
-	type myTest struct {
-		Token string `validate:"gitlabToken"`
-	}
 
 	tests := map[string]struct {
 		token   string
@@ -240,23 +197,14 @@ func TestGitLabToken(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			v := myTest{
-				Token: tt.token,
-			}
-
-			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+			if err := validate.Var(tt.token, "gitlabToken"); (err != nil) != tt.wantErr {
 				t.Errorf("CheckGitLabToken() return = %v, want %v", err, tt.wantErr)
 			}
 		})
 	}
 
 	t.Run("invalid variable type", func(t *testing.T) {
-		type typeTest struct {
-			Token int `validate:"gitlabToken"`
-		}
-		err := validate.Struct(typeTest{
-			Token: 1,
-		})
+		err := validate.Var(1, "gitlabToken")
 		assert.Error(t, err)
 	})
 }
@@ -264,10 +212,6 @@ func TestGitLabToken(t *testing.T) {
 func TestAuthToken(t *testing.T) {
 	validate := validator.New()
 	_ = validate.RegisterValidation("authToken", rules.CheckAuthToken)
-
-	type myTest struct {
-		Token string `validate:"authToken"`
-	}
 
 	tests := map[string]struct {
 		token   string
@@ -305,11 +249,7 @@ func TestAuthToken(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			v := myTest{
-				Token: tt.token,
-			}
-
-			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+			if err := validate.Var(tt.token, "authToken"); (err != nil) != tt.wantErr {
 				t.Errorf("CheckAuthToken() return = %v, want %v", err, tt.wantErr)
 			}
 		})
@@ -329,10 +269,6 @@ func TestAuthToken(t *testing.T) {
 func TestJWT(t *testing.T) {
 	validate := validator.New()
 	_ = validate.RegisterValidation("jwt", rules.CheckJWT)
-
-	type myTest struct {
-		JWT string `validate:"jwt"`
-	}
 
 	tests := map[string]struct {
 		jwt     string
@@ -358,23 +294,14 @@ func TestJWT(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			v := myTest{
-				JWT: tt.jwt,
-			}
-
-			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+			if err := validate.Var(tt.jwt, "jwt"); (err != nil) != tt.wantErr {
 				t.Errorf("CheckAuthToken() return = %v, want %v", err, tt.wantErr)
 			}
 		})
 	}
 
 	t.Run("invalid variable type", func(t *testing.T) {
-		type typeTest struct {
-			Token int `validate:"jwt"`
-		}
-		err := validate.Struct(typeTest{
-			Token: 1,
-		})
+		err := validate.Var(1, "jwt")
 		assert.Error(t, err)
 	})
 }
@@ -382,10 +309,6 @@ func TestJWT(t *testing.T) {
 func TestDirectory(t *testing.T) {
 	validate := validator.New()
 	_ = validate.RegisterValidation("directory", rules.CheckDirectory)
-
-	type myTest struct {
-		File string `validate:"directory"`
-	}
 
 	tests := map[string]struct {
 		file    string
@@ -431,11 +354,7 @@ func TestDirectory(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			v := myTest{
-				File: tt.file,
-			}
-
-			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+			if err := validate.Var(tt.file, "directory"); (err != nil) != tt.wantErr {
 				t.Errorf("CheckDirectory() return = %v, want %v", err, tt.wantErr)
 			}
 		})
@@ -455,10 +374,6 @@ func TestDirectory(t *testing.T) {
 func TestQualifiedDirectory(t *testing.T) {
 	validate := validator.New()
 	_ = validate.RegisterValidation("qualifiedDirectory", rules.CheckQualifiedDirectory)
-
-	type myTest struct {
-		File string `validate:"qualifiedDirectory"`
-	}
 
 	tests := map[string]struct {
 		file    string
@@ -488,23 +403,14 @@ func TestQualifiedDirectory(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			v := myTest{
-				File: tt.file,
-			}
-
-			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+			if err := validate.Var(tt.file, "qualifiedDirectory"); (err != nil) != tt.wantErr {
 				t.Errorf("CheckAbsDirectory() return = %v, want %v", err, tt.wantErr)
 			}
 		})
 	}
 
 	t.Run("invalid variable type", func(t *testing.T) {
-		type typeTest struct {
-			Token int `validate:"qualifiedDirectory"`
-		}
-		err := validate.Struct(typeTest{
-			Token: 1,
-		})
+		err := validate.Var(1, "qualifiedDirectory")
 		assert.Error(t, err)
 	})
 }
@@ -512,10 +418,6 @@ func TestQualifiedDirectory(t *testing.T) {
 func TestCheckUnexpandedDirectory(t *testing.T) {
 	validate := validator.New()
 	_ = validate.RegisterValidation("unexpandedDirectory", rules.CheckUnexpandedDirectory)
-
-	type myTest struct {
-		File string `validate:"unexpandedDirectory"`
-	}
 
 	tests := map[string]struct {
 		file    string
@@ -562,23 +464,14 @@ func TestCheckUnexpandedDirectory(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			v := myTest{
-				File: tt.file,
-			}
-
-			if err := validate.Struct(v); (err != nil) != tt.wantErr {
+			if err := validate.Var(tt.file, "unexpandedDirectory"); (err != nil) != tt.wantErr {
 				t.Errorf("CheckUnexpandedDirectory() return = %v, want %v", err, tt.wantErr)
 			}
 		})
 	}
 
 	t.Run("invalid variable type", func(t *testing.T) {
-		type typeTest struct {
-			Token int `validate:"unexpandedDirectory"`
-		}
-		err := validate.Struct(typeTest{
-			Token: 1,
-		})
+		err := validate.Var(1, "unexpandedDirectory")
 		assert.Error(t, err)
 	})
 }

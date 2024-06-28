@@ -118,13 +118,7 @@ func ContainerHostname() (string, bool, error) {
 	re := regexp.MustCompile(regexpHostVar)
 	val, found := os.LookupEnv(envkeys.UserEnvPrefix + envkeys.JacamarHostname)
 	if found && val != "" && !re.MatchString(val) {
-		params := struct {
-			Host string `validate:"hostname"`
-		}{
-			Host: val,
-		}
-
-		if err := vv.Struct(&params); err != nil {
+		if err := vv.Var(val, "hostname"); err != nil {
 			return "", true, fmt.Errorf(
 				"invalid hostname declared, verify %s key (see: %s)",
 				envkeys.JacamarHostname,
