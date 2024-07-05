@@ -16,7 +16,7 @@
     - apt-get install -y glibc-source libseccomp-dev
 
 .go-builder:
-  image: registry.gitlab.com/ecp-ci/jacamar-ci/centos7-builder:$GO_VERSION
+  image: registry.gitlab.com/ecp-ci/jacamar-ci/suse-builder:$GO_VERSION
 
 .suse-builder:
   image: registry.gitlab.com/ecp-ci/jacamar-ci/suse-builder:$GO_VERSION
