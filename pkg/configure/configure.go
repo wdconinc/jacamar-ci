@@ -203,11 +203,20 @@ type Batch struct {
 	// mechanism to ensure jobs are canceled; however, we need to ensure all currently supported
 	// deployed will not be affected by the change first with the new 'bsub' argument.
 	LSFJobCancellation bool `toml:"lsf_job_cancellation"`
+	// DefaultArgs provides an admin controlled mechanism to inject default/required arguments
+	// into job submission commands. These arguments are not checked again any disallowed arguments
+	// (e.g., those that attempt to modify log output) so care and test maybe required before using
+	// in production.
+	DefaultArgs []string `toml:"default_args"`
 
 	// FFSlurmSacct [Feature Flag] enables the secondary job verification via sacct upon completion
 	// of sbatch. This exists to verify edge cases do not result in pending/running jobs or CI job
 	// status from incorrectly account for canceled job.
 	FFSlurmSacct bool `toml:"ff_slurm_sacct"`
+	// FFUserArgs [Feature Flag] modifies how user argument (usually provided via the
+	// SCHEDULER_PARAMETERS variable) are handled. Introducing best effort shell quoting
+	// and attempting to improve reliability in generated scripts.
+	FFUserArgs bool `toml:"ff_user_args"`
 }
 
 // General represents configuration options that can apply throughout the job (from authorization

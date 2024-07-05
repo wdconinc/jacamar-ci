@@ -383,7 +383,7 @@ func TestNewExecutor(t *testing.T) {
 				assert.Nil(t, e)
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
+				assert.ErrorContains(t, err, "illegal arguments must be addressed before continuing")
 			},
 		},
 		"illegal argument allowed": {

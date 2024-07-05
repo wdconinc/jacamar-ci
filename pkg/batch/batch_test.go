@@ -34,48 +34,49 @@ func TestJob_checkIllegalArgs(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	m := mock_logging.NewMockMessenger(ctrl)
-	m.EXPECT().Warn(
-		gomock.Eq(`Illegal argument detected. Please remove: --Error=foo`),
-	)
-	m.EXPECT().Warn(
-		gomock.Eq("Illegal argument detected. Please remove: -o --Time=1h"),
-	)
-
 	tests := map[string]batchTests{
 		"empty illegal arguments and empty user arguments": {
-			job: Job{},
-			msg: m, // none
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
 		"arguments defined but not illegal argument detected": {
-			job: Job{
-				illegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
-				userArgs:    []string{"-a", "test", "-b"},
+			settings: Settings{
+				IllegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
 			},
-			msg: m, // none
+			arg: "-a test -b",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
 		"multiple illegal arguments found": {
-			job: Job{
-				illegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
-				userArgs:    []string{"-o", "output", "-b", "--Time=1h"},
+			settings: Settings{
+				IllegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
 			},
-			msg: m,
+			arg: "-o output -b --Time=1h",
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Warn(
+					gomock.Eq("Illegal argument detected. Please remove: -o --Time"),
+				)
+				return m
+			}(),
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
 			},
 		},
 		"single illegal argument found": {
-			job: Job{
-				illegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
-				userArgs:    []string{"-a", "test", "--Error=foo"},
+			settings: Settings{
+				IllegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
 			},
-			msg: m,
+			arg: "-a test --Error=foo",
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Warn(
+					gomock.Eq(`Illegal argument detected. Please remove: --Error`),
+				)
+				return m
+			}(),
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
 			},
@@ -84,7 +85,7 @@ func TestJob_checkIllegalArgs(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := tt.job.checkIllegalArgs(tt.msg)
+			err := checkIllegalArgs(tt.msg, tt.arg, tt.settings.IllegalArgs)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -212,7 +213,7 @@ func Test_NewBatchJob(t *testing.T) {
 			msg: func() *mock_logging.MockMessenger {
 				m := mock_logging.NewMockMessenger(ctrl)
 				m.EXPECT().Warn(
-					gomock.Eq("Illegal argument detected. Please remove: --job-name=test"),
+					gomock.Eq("Illegal argument detected. Please remove: --job-name"),
 				)
 				return m
 			}(),

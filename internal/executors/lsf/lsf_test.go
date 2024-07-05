@@ -198,7 +198,7 @@ func TestNewExecutor(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+"TEST_BSUB_PARAMETERS", "-e test.txt")
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
+				assert.ErrorContains(t, err, "illegal arguments must be addressed before continuing")
 			},
 			assertExecutor: func(t *testing.T, e executors.Executor) {
 				assert.Nil(t, e)
@@ -243,7 +243,7 @@ func TestNewExecutor(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+"TEST_BSUB_PARAMETERS", "-J name")
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
+				assert.ErrorContains(t, err, "illegal arguments must be addressed before continuing")
 			},
 			assertExecutor: func(t *testing.T, e executors.Executor) {
 				assert.Nil(t, e)

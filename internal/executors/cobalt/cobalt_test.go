@@ -183,7 +183,7 @@ func TestNewExecutor(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "-o custom.output")
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
+				assert.ErrorContains(t, err, "illegal arguments must be addressed before continuing")
 			},
 		},
 	}
