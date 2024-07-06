@@ -222,6 +222,38 @@ func Test_NewBatchJob(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
+		"illegal arguments": {
+			settings: Settings{
+				BatchCmd:    "batch",
+				IllegalArgs: []string{"-J", "--job-name"},
+			},
+			batch: configure.Batch{
+				ArgumentsVariable: []string{"PARAMS"},
+			},
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Warn(
+					gomock.Eq("Illegal argument detected. Please remove: --job-name"),
+				)
+				return m
+			}(),
+			arg: "--foo=bar -a --job-name=test",
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "illegal arguments must be addressed")
+			},
+		},
+		"quote": {
+			settings: Settings{
+				BatchCmd: "batch",
+			},
+			batch: configure.Batch{
+				ArgumentsVariable: []string{"PARAMS"},
+			},
+			arg: "--foo=bar -a --job-name='test",
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "expecting closing quote")
+			},
+		},
 	}
 
 	for name, tt := range tests {
