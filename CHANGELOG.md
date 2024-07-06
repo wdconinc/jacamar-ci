@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.21.0 (July 9, 2024)
+
+### Admin Changes
+
+* Introduce optional Podman arg variable
+  [!503](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/503)
+* Support setting stack size in userspace
+  [!501](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/501)
+* Improve scheduler arguments and support default configurations
+  [!505](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/505)
+
+### User Changes
+
+* Print Podman run command to job log
+  [!504](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/504)
+
+### Bug & Development Fixes
+
+* Correct Podman `StepScriptOnly` logic
+  [!502](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/502)
+* Go version *1.22.4*
+  [!508](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/508)
+* Update dependencies
+  [!507](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/507)
+* Add Pipeline ID to stateful environment
+  [!506](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/506)
+
 ## v0.20.0 (May 9, 2024)
 
 ### Admin Changes
