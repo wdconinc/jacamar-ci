@@ -7,6 +7,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/shlex"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
@@ -61,12 +64,11 @@ type Settings struct {
 // Job represents details/configurations associated with any batch executor
 // that are established at the start of a CI job.
 type Job struct {
-	batchCmd    string
-	stateCmd    string
-	stopCmd     string
-	illegalArgs []string
-	userArgs    []string // Arguments provided by the user.
-	envVars     []string
+	batchCmd string
+	stateCmd string
+	stopCmd  string
+	userArgs string
+	envVars  []string
 }
 
 func (j Job) BatchCmd(args string) string {
@@ -93,7 +95,7 @@ func (j Job) StopCmd() string {
 }
 
 func (j Job) UserArgs() string {
-	return strings.Join(j.userArgs, " ")
+	return j.userArgs
 }
 
 func (j Job) NFSTimeout(duration string, msg logging.Messenger) {
@@ -184,14 +186,35 @@ func PrefixSchedulerPath(app, path string) string {
 	return app
 }
 
-// checkIllegalArgs compares the provided list of arguments against the scheduler  system defined
+func constructUserArgs(s Settings, opt configure.Batch, msg logging.Messenger) (string, error) {
+	proposedArgs := identifyUserArgs(opt.ArgumentsVariable, msg)
+
+	err := checkIllegalArgs(msg, proposedArgs, s.IllegalArgs)
+	if err != nil && !opt.AllowIllegalArgs {
+		return "", err
+	}
+
+	proposedArgs = strings.Join(opt.DefaultArgs, " ") + proposedArgs
+	if opt.FFUserArgs {
+		return augmenter.ConstructUserArgs(proposedArgs)
+	}
+
+	return proposedArgs, nil
+}
+
+// checkIllegalArgs compares the provided list of arguments against the scheduler system defined
 // list of illegal arguments. A warning message is returned.
-func (j Job) checkIllegalArgs(msg logging.Messenger) (err error) {
+func checkIllegalArgs(msg logging.Messenger, proposed string, illegalArgs []string) (err error) {
+	split, err := shlex.Split(proposed)
+	if err != nil {
+		return err
+	}
+
 	var warnings string
-	for i := range j.userArgs {
-		for k := range j.illegalArgs {
-			if strings.HasPrefix(j.userArgs[i], j.illegalArgs[k]) {
-				warnings = warnings + " " + j.userArgs[i]
+	for _, v := range split {
+		for _, k := range illegalArgs {
+			if strings.HasPrefix(v, k) {
+				warnings = warnings + " " + k
 			}
 		}
 	}
@@ -206,7 +229,7 @@ func (j Job) checkIllegalArgs(msg logging.Messenger) (err error) {
 
 // identifyUserArgs parses an environment provided by the custom executor. Will observer default
 // SCHEDULER_PARAMETER value and warn users if nothing is found.
-func identifyUserArgs(keys []string, msg logging.Messenger) []string {
+func identifyUserArgs(keys []string, msg logging.Messenger) string {
 	// Default to "SCHEDULER_PARAMETERS" always established.
 	keys = append(keys, "SCHEDULER_PARAMETERS")
 
@@ -215,7 +238,7 @@ func identifyUserArgs(keys []string, msg logging.Messenger) []string {
 		// validation can be identified.
 		v, f := os.LookupEnv(envkeys.UserEnvPrefix + k)
 		if f {
-			return strings.Split(v, " ")
+			return v
 		}
 	}
 
@@ -223,7 +246,7 @@ func identifyUserArgs(keys []string, msg logging.Messenger) []string {
 		"No %s variable detected, please check your CI job if this is unexpected.",
 		keys[0],
 	)
-	return []string{}
+	return ""
 }
 
 // NewBatchJob uses the configuration and baseline Settings to establish an interface for
@@ -231,20 +254,16 @@ func identifyUserArgs(keys []string, msg logging.Messenger) []string {
 // potentially undesirable states (e.g. illegal arguments or missing parameters)
 // are encountered.
 func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) (Manager, error) {
-	mgr := Job{
-		batchCmd:    PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
-		stateCmd:    PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
-		stopCmd:     PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
-		illegalArgs: s.IllegalArgs,
-		userArgs:    identifyUserArgs(opt.ArgumentsVariable, msg),
-		envVars:     opt.EnvVars,
+	userArgs, err := constructUserArgs(s, opt, msg)
+	if err != nil {
+		return nil, fmt.Errorf("failed to construct scheduler args: %w", err)
 	}
 
-	err := mgr.checkIllegalArgs(msg)
-	if opt.AllowIllegalArgs {
-		// Ignore any error if allowed through configuration.
-		err = nil
-	}
-
-	return mgr, err
+	return Job{
+		batchCmd: PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
+		stateCmd: PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
+		stopCmd:  PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
+		userArgs: userArgs,
+		envVars:  opt.EnvVars,
+	}, nil
 }
