@@ -235,6 +235,7 @@ func TestFetcher(t *testing.T) {
 				envkeys.StatefulEnvPrefix + "CACHE_DIR":         "/ci/cache",
 				envkeys.StatefulEnvPrefix + "SCRIPT_DIR":        "/ci/script",
 				envkeys.StatefulEnvPrefix + "PROJECT_PATH":      "group/project",
+				envkeys.StatefulEnvPrefix + "PIPELINE_ID":       "42",
 				envkeys.RunnerTimeout:                           "300s",
 				"BUILD_FAILURE_EXIT_CODE":                       "1",
 				"TEST_PATH":                                     "/usr/bin:/usr/sbin",
@@ -259,6 +260,7 @@ func TestFetcher(t *testing.T) {
 					ScriptDir:     "/ci/script",
 					ProjectPath:   "group/project",
 					RunnerTimeout: "300s",
+					PipelineID:    "42",
 				}, env.StatefulEnv)
 			},
 		},
@@ -440,6 +442,7 @@ func TestFetcher(t *testing.T) {
 				envkeys.StatefulEnvPrefix + "CACHE_DIR":         "/ci/cache",
 				envkeys.StatefulEnvPrefix + "SCRIPT_DIR":        "/ci/script",
 				envkeys.StatefulEnvPrefix + "PROJECT_PATH":      "group/project",
+				envkeys.StatefulEnvPrefix + "PIPELINE_ID":       "42",
 				envkeys.RunnerTimeout:                           "300s",
 				"BUILD_FAILURE_EXIT_CODE":                       "1",
 				"TEST_PATH":                                     "/usr/bin:/usr/sbin",

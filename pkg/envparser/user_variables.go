@@ -11,6 +11,24 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 )
 
+const (
+	genericDirErrMsg = "invalid directory provided"
+)
+
+// GetUserVar finds and optionally validates the given key set by the user. Note that an
+// empty value is not considered found (unlike with os.LookupEnv), this is due to how
+// GitLab variables are set, meaning overriding a CI variable at the job the level
+func GetUserVar(key, tag string) (string, bool, error) {
+	val := os.Getenv(envkeys.UserEnvPrefix + key)
+	if tag != "" && val != "" {
+		if err := vv.Var(val, tag); err != nil {
+			return "", true, err
+		}
+	}
+
+	return val, val != "", nil
+}
+
 // GitTrace if Git's tracing/debug is expected.
 func GitTrace() bool {
 	return TrueEnvVar(envkeys.UserEnvPrefix + envkeys.GitTrace)
@@ -58,81 +76,49 @@ func ValidRunnerVersion(major, minor int) bool {
 // conveyed as a boolean and does not result in any error message. Unexpanded variables detected
 // in the directory do not cause errors, and upon expansion the path should be re-validated.
 func CustomBuildsDir() (dir string, found bool, err error) {
-	return findDir(
-		envkeys.UserEnvPrefix+envkeys.CustomBuildsDir,
-		func(dir string) error {
-			params := struct {
-				Dir string `validate:"unexpandedDirectory"`
-			}{
-				Dir: dir,
-			}
-
-			if err = vv.Struct(&params); err != nil {
-				err = errors.New("invalid directory provided")
-			}
-
-			return err
-		})
+	return findDirEnv(envkeys.CustomBuildsDir, "unexpandedDirectory")
 }
 
 // SchedulerLogDir retrieve and validate a user defined COPY_SCHEDULER_LOGS variable to be used
 // in related directory identification and creation. The lack of any corresponding value is
 // conveyed as a boolean and does not result in any error message.
-func SchedulerLogDir() (dir string, found bool, err error) {
-	return findDir(envkeys.UserEnvPrefix+envkeys.CopySchedulerLogs, ValidateDirectory)
+func SchedulerLogDir() (string, bool, error) {
+	return findDirEnv(envkeys.CopySchedulerLogs, "qualifiedDir")
 }
 
-// ValidateDirectory ensures that proposed directory path meets Unix criteria and absolute.
-// The existence of the directory is not required.
-func ValidateDirectory(dir string) (err error) {
-	params := struct {
-		Dir string `validate:"qualifiedDir"`
-	}{
-		Dir: dir,
-	}
-
-	if err = vv.Struct(&params); err != nil {
-		err = errors.New("invalid directory provided")
-	}
-
-	return err
-}
-
-func findDir(tarDir string, validateDir func(string) error) (dir string, found bool, err error) {
-	dir, found = os.LookupEnv(tarDir)
-	if !found {
-		return
-	}
-
-	if err = validateDir(dir); err != nil {
+func findDirEnv(key, tag string) (dir string, found bool, err error) {
+	dir, found, err = GetUserVar(key, tag)
+	if err != nil {
 		// Avoid returning a potentially malicious directory value.
-		return "", found, err
+		return "", true, errors.New(genericDirErrMsg)
 	}
 
 	return
 }
 
+// ValidateDirectory ensures that proposed directory path meets Unix criteria and absolute.
+// The existence of the directory is not required.
+func ValidateDirectory(dir string) (err error) {
+	if err = vv.Var(dir, "qualifiedDir"); err != nil {
+		return errors.New(genericDirErrMsg)
+	}
+
+	return err
+}
+
 // SchedulerSignal returns the name or number of the signal that should be sent to
 // the supported scheduler when a job is canceled. Any signal the is declared
 // but contains non-alphanumeric characters will result in an error.
-func SchedulerSignal() (string, bool, error) {
-	signal := os.Getenv(envkeys.SchedulerSignal)
-	if signal != "" {
-		params := struct {
-			Signal string `validate:"alphanum,max=24"`
-		}{
-			Signal: signal,
-		}
-
-		if err := vv.Struct(&params); err != nil {
-			return "", true, fmt.Errorf(
-				"invalid signal declared, verify %s key is correct (alphanumeric)",
-				envkeys.SchedulerSignal,
-			)
-		}
+func SchedulerSignal() (val string, found bool, err error) {
+	val, found, err = GetUserVar(envkeys.SchedulerSignal, "alphanum,max=24")
+	if err != nil {
+		err = fmt.Errorf(
+			"invalid signal declared, verify %s key is correct (alphanumeric)",
+			envkeys.SchedulerSignal,
+		)
 	}
 
-	return signal, signal != "", nil
+	return
 }
 
 // NoProfile identifies if the user has requested "JACAMAR_NO_BASH_PROFILE" option.

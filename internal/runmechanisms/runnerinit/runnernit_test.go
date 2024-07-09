@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
@@ -12,6 +13,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
 type runTests struct {
@@ -31,6 +33,12 @@ type runTests struct {
 }
 
 func TestInitializeUserRunner(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Stdout(gomock.Eq("Podman run command: %s"), gomock.Any()).AnyTimes()
+
 	tests := map[string]runTests{
 		"unknown mechanism": {
 			gen: configure.General{
@@ -103,6 +111,10 @@ func TestInitializeUserRunner(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			for k, v := range tt.targetEnv {
 				t.Setenv(k, v)
+			}
+
+			if tt.msg == nil {
+				tt.msg = msg
 			}
 
 			got, err := InitializeUserRunner(tt.cmdr, tt.env, tt.gen, tt.msg, tt.stage)

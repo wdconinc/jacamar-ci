@@ -11,31 +11,29 @@
     - make bom
     - sha256sum rpms/* bom/*
 
-centos7-std-x86_64:
+suse-std-x86_64:
   extends:
     - .package-stage
     - .package-jobs
-    - .go-builder
+    - .suse-builder
   script:
     - rpmlint ${CI_PROJECT_DIR}/build/package/rpm/standard-release/jacamar-ci.spec
     - make release
 
-centos7-caps-x86_64:
+suse-caps-x86_64:
   extends:
     - .package-stage
     - .package-jobs
-    - .go-builder
+    - .suse-builder
   script:
     - rpmlint ${CI_PROJECT_DIR}/build/package/rpm/runner-capabilities/jacamar-ci.spec
     - make release-caps
 
-centos7-bin-x86_64:
+suse-bin-x86_64:
   extends:
     - .package-stage
     - .package-jobs
-    - .go-builder
+    - .suse-builder
   script:
     - rpmlint ${CI_PROJECT_DIR}/build/package/rpm/binary-release/jacamar-ci.spec
     - make release-binaries
-
-

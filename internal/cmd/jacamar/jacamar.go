@@ -20,6 +20,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/slurm"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/flock"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/runnerinit"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/ulimit"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -116,6 +117,10 @@ func newExecutor(ae *abstracts.Executor) (executors.Executor, error) {
 }
 
 func mngExec(auth authuser.Authorized, prep preparations.Factory) {
+	if err := ulimit.UserManage(prep.AbsExec.Cfg.General()); err != nil {
+		preparations.StdError(prep.Args, err.Error(), prep.AbsExec.Msg, sysExit)
+	}
+
 	switch {
 	case prep.Args.Config != nil:
 		prep.ConfigExec(auth, sysExit)

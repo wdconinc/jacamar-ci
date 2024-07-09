@@ -203,11 +203,20 @@ type Batch struct {
 	// mechanism to ensure jobs are canceled; however, we need to ensure all currently supported
 	// deployed will not be affected by the change first with the new 'bsub' argument.
 	LSFJobCancellation bool `toml:"lsf_job_cancellation"`
+	// DefaultArgs provides an admin controlled mechanism to inject default/required arguments
+	// into job submission commands. These arguments are not checked again any disallowed arguments
+	// (e.g., those that attempt to modify log output) so care and test maybe required before using
+	// in production.
+	DefaultArgs []string `toml:"default_args"`
 
 	// FFSlurmSacct [Feature Flag] enables the secondary job verification via sacct upon completion
 	// of sbatch. This exists to verify edge cases do not result in pending/running jobs or CI job
 	// status from incorrectly account for canceled job.
 	FFSlurmSacct bool `toml:"ff_slurm_sacct"`
+	// FFUserArgs [Feature Flag] modifies how user argument (usually provided via the
+	// SCHEDULER_PARAMETERS variable) are handled. Introducing best effort shell quoting
+	// and attempting to improve reliability in generated scripts.
+	FFUserArgs bool `toml:"ff_user_args"`
 }
 
 // General represents configuration options that can apply throughout the job (from authorization
@@ -279,6 +288,11 @@ type General struct {
 	// ForceMechanism requires the defined mechanism is used for all jobs, ignoring user setting/behaviors
 	// that normally trigger its usage.
 	ForceMechanism bool `toml:"force_mechanism"`
+	// SetStackSize is an optional configuration that overrides behavior found in RHEL 8+
+	// (source: https://access.redhat.com/solutions/6454591) that reverts the stack size to 8m when
+	// capabilities are used. This will cause the user's environment to set the ulimit to match
+	// the available hard limit, normally configured through the runner's systemd file.
+	SetStackSize bool `toml:"set_stack_size"`
 
 	Podman Podman `toml:"podman"`
 
@@ -354,6 +368,10 @@ type Podman struct {
 	ArchiveFormat string `toml:"archive_format"`
 	// VolumeLabels uses the :z/:Z labels when mounting Jacamar CI identified volumes.
 	VolumeLabels bool `toml:"volume_labels"`
+	// DisableUserArgs prevents users from providing custom arguments via the
+	// JACAMAR_CI_PODMAN_ARGS environment that will be integrated into the resulting
+	// mechanism (these are only observed during user defined job steps).
+	DisableUserArgs bool `toml:"disable_user_args"`
 }
 
 // Options represent all defined aspects of a potential job that are

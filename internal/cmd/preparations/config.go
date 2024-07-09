@@ -82,6 +82,8 @@ func (f Factory) buildState(auth authuser.Authorized) (map[string]string, error)
 	state := auth.BuildState()
 	f.AbsExec.Env.JobResponse.ExpandState(&state)
 
+	state.PipelineID = auth.JobContext().PipelineID()
+
 	env := make(map[string]string)
 
 	t := reflect.TypeOf(&state).Elem()

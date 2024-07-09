@@ -5,48 +5,35 @@
 package mock_command
 
 import (
-	gomock "github.com/golang/mock/gomock"
 	reflect "reflect"
+
+	gomock "github.com/golang/mock/gomock"
 )
 
-// MockSignaler is a mock of Signaler interface
+// MockSignaler is a mock of Signaler interface.
 type MockSignaler struct {
 	ctrl     *gomock.Controller
 	recorder *MockSignalerMockRecorder
 }
 
-// MockSignalerMockRecorder is the mock recorder for MockSignaler
+// MockSignalerMockRecorder is the mock recorder for MockSignaler.
 type MockSignalerMockRecorder struct {
 	mock *MockSignaler
 }
 
-// NewMockSignaler creates a new mock instance
+// NewMockSignaler creates a new mock instance.
 func NewMockSignaler(ctrl *gomock.Controller) *MockSignaler {
 	mock := &MockSignaler{ctrl: ctrl}
 	mock.recorder = &MockSignalerMockRecorder{mock}
 	return mock
 }
 
-// EXPECT returns an object that allows the caller to indicate expected use
+// EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockSignaler) EXPECT() *MockSignalerMockRecorder {
 	return m.recorder
 }
 
-// SIGTERM mocks base method
-func (m *MockSignaler) SIGTERM(pid int) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SIGTERM", pid)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// SIGTERM indicates an expected call of SIGTERM
-func (mr *MockSignalerMockRecorder) SIGTERM(pid interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SIGTERM", reflect.TypeOf((*MockSignaler)(nil).SIGTERM), pid)
-}
-
-// SIGKILL mocks base method
+// SIGKILL mocks base method.
 func (m *MockSignaler) SIGKILL(pid int) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "SIGKILL", pid)
@@ -54,8 +41,22 @@ func (m *MockSignaler) SIGKILL(pid int) error {
 	return ret0
 }
 
-// SIGKILL indicates an expected call of SIGKILL
+// SIGKILL indicates an expected call of SIGKILL.
 func (mr *MockSignalerMockRecorder) SIGKILL(pid interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SIGKILL", reflect.TypeOf((*MockSignaler)(nil).SIGKILL), pid)
+}
+
+// SIGTERM mocks base method.
+func (m *MockSignaler) SIGTERM(pid int) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SIGTERM", pid)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SIGTERM indicates an expected call of SIGTERM.
+func (mr *MockSignalerMockRecorder) SIGTERM(pid interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SIGTERM", reflect.TypeOf((*MockSignaler)(nil).SIGTERM), pid)
 }

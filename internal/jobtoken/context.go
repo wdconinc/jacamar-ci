@@ -11,6 +11,8 @@ type EstablishedContext interface {
 	EnforceTokenScope() error
 	// Environment prepare key/value pairs to be appended to a command's environment variables.
 	Environment() []string
+	// ProjectID the unique identification number of the current CI pipeline.
+	PipelineID() string
 	// PipelineSource how the pipelines was triggered.
 	PipelineSource() string
 	// ProjectID the unique identification number of the current project.

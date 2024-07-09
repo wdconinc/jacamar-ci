@@ -383,7 +383,7 @@ func TestNewExecutor(t *testing.T) {
 				assert.Nil(t, e)
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
+				assert.ErrorContains(t, err, "illegal arguments must be addressed before continuing")
 			},
 		},
 		"illegal argument allowed": {
@@ -563,7 +563,7 @@ func Test_executor_constructStopArg(t *testing.T) {
 	}{
 		"default when invalid variable": {
 			targetEnv: map[string]string{
-				envkeys.SchedulerSignal: "!TEST",
+				envkeys.UserEnvPrefix + envkeys.SchedulerSignal: "!TEST",
 			},
 			fields: fields{
 				jobName: "test",
@@ -581,7 +581,7 @@ func Test_executor_constructStopArg(t *testing.T) {
 		},
 		"user-defined signal": {
 			targetEnv: map[string]string{
-				envkeys.SchedulerSignal: "USR1",
+				envkeys.UserEnvPrefix + envkeys.SchedulerSignal: "USR1",
 			},
 			fields: fields{
 				jobName: "test",

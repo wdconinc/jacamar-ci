@@ -258,13 +258,35 @@ func TestNewMechanism(t *testing.T) {
 			},
 			msg: func() logging.Messenger {
 				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Stdout(gomock.Eq("Podman run command: %s"), gomock.Any()).AnyTimes()
 				return m
 			}(),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "*podman.mechanism", reflect.TypeOf(r).String())
+			},
+		},
+		"step_script (build_script) only": {
+			stage: "build_script",
+			gen: configure.General{
+				Executor: "shell",
+				Podman: configure.Podman{
+					RunnerImage:    "registry.example.com/runner:version",
+					StepScriptOnly: true,
+				},
+			},
+			msg: func() logging.Messenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Stdout(gomock.Eq("Podman run command: %s"), gomock.Any()).AnyTimes()
+				return m
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
+				assert.Equal(t, "*podman.mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"after_script step only": {
@@ -436,6 +458,7 @@ func TestNewMechanism(t *testing.T) {
 		cmd.EXPECT().ModifyCmd("/bin/bash", []string{"--noprofile"}).Times(1)
 
 		msg := mock_logging.NewMockMessenger(ctrl)
+		msg.EXPECT().Stdout(gomock.Eq("Podman run command: %s"), gomock.Any()).AnyTimes()
 
 		got, err := NewMechanism(
 			cmd,
