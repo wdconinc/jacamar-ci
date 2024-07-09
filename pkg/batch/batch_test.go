@@ -242,7 +242,7 @@ func Test_NewBatchJob(t *testing.T) {
 				assert.ErrorContains(t, err, "illegal arguments must be addressed")
 			},
 		},
-		"quote": {
+		"invalid quote for user args": {
 			settings: Settings{
 				BatchCmd: "batch",
 			},
@@ -252,6 +252,31 @@ func Test_NewBatchJob(t *testing.T) {
 			arg: "--foo=bar -a --job-name='test",
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "expecting closing quote")
+			},
+		},
+		"invalid default args": {
+			batch: configure.Batch{
+				DefaultArgs: []string{"-one'"},
+				FFUserArgs:  true,
+			},
+			msg: emptyMsg,
+			arg: "--foo=bar -a",
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "expecting closing quote")
+			},
+		},
+		"valid quotes": {
+			batch: configure.Batch{
+				DefaultArgs: []string{"-one"},
+				FFUserArgs:  true,
+			},
+			msg: emptyMsg,
+			arg: "--foo=bar -a",
+			assertManager: func(t *testing.T, mng Manager) {
+				assert.Equal(t, "'-one' '--foo=bar' '-a'", mng.UserArgs())
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 		},
 	}
