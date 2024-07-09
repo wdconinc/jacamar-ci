@@ -194,12 +194,15 @@ func constructUserArgs(s Settings, opt configure.Batch, msg logging.Messenger) (
 		return "", err
 	}
 
-	proposedArgs = strings.Join(opt.DefaultArgs, " ") + proposedArgs
+	proposedArgs = fmt.Sprintf("%s %s", strings.Join(opt.DefaultArgs, " "), proposedArgs)
 	if opt.FFUserArgs {
-		return augmenter.ConstructUserArgs(proposedArgs)
+		proposedArgs, err = augmenter.ConstructUserArgs(proposedArgs)
+		if err != nil {
+			return "", err
+		}
 	}
 
-	return proposedArgs, nil
+	return strings.TrimSpace(proposedArgs), nil
 }
 
 // checkIllegalArgs compares the provided list of arguments against the scheduler system defined
