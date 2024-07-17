@@ -7,7 +7,6 @@ package rules
 
 import (
 	"path/filepath"
-	"reflect"
 	"regexp"
 	"strings"
 
@@ -18,151 +17,121 @@ const (
 	// Observe 8KB size maximum fallback for any check. Most can enforce
 	// lower values if identified (nginx.org/en/docs/http/ngx_http_core_module.html).
 	maxHeaderKB = 8192
+
+	authTokenRegexp          = `^[a-zA-Z0-9-_][a-zA-Z0-9-_.~]*$` // #nosec G101
+	directoryRegexp          = `^(/[\w\-.^ ]+)+/?$`
+	jwtRegexp                = `^[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+$`
+	projPathRegexp           = `^[a-zA-Z0-9][a-zA-Z0-9-_./]+$`
+	checkUnexpandedDirRegexp = `^(/?[\w\-.^${}]+)+/?$`
+	usernameRegexp           = `^([a-zA-Z0-9][a-zA-Z0-9._-]{0,254})$`
 )
 
-// CheckUsername optionally examines the provided username for validity based upon
-// the GitLab server requirements while observing potentially egregious unix
-// characters. Implements validator.Func for String types only.
-func CheckUsername(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
-	} else if v.Field().String() == "" {
-		return true
-	}
+// NewValidator generates a new validator with the following custom rules registered:
+//   - authToken (string): optionally ensures a valid generic authorization token has been
+//     supplied that contains no potentially malicious characters and generic maximum length.
+//   - directory (string): verifies the validity of an expected Unix path without checking for
+//     its existence on the system. Non-absolute paths are allowed.
+//   - gitlabToken (string): optionally ensures a potential GitLab job/personal/deploy token is present
+//     and potentially invalid web characters are not included.
+//   - jwt (string): provide basic check of characters found in a valid JSON Web Token.
+//   - projectPath (string): ensures the values adheres to expectations of group/project.
+//   - qualifiedDir (string): verifies the validity of an expected Unix path without checking
+//     for its existence on the system. Absolute and fully qualified (filepath.Clean should not
+//     be required by provided value) is required.
+//   - unexpandedDirectory (string): identify if a valid directory is found with potentially
+//     un-expanded keys allowed, without checking for its existence on the system or required
+//     it be fully qualified.
+//   - username (string): optionally examines the provided username for validity based upon
+//     the GitLab server requirements while observing potentially egregious unix characters.
+func NewValidator() *validator.Validate {
+	v := validator.New()
 
-	matched, _ := regexp.MatchString(
-		`^([a-zA-Z0-9][a-zA-Z0-9._-]{0,254})$`,
-		v.Field().String(),
-	)
-	return matched
+	_ = v.RegisterValidation("authToken", checkAuthToken)
+	_ = v.RegisterValidation("directory", checkDirectory)
+	_ = v.RegisterValidation("gitlabToken", checkGitLabToken)
+	_ = v.RegisterValidation("jwt", checkJWT)
+	_ = v.RegisterValidation("projectPath", checkProjectPath)
+	_ = v.RegisterValidation("qualifiedDir", checkQualifiedDirectory)
+	_ = v.RegisterValidation("unexpandedDirectory", checkUnexpandedDirectory)
+	_ = v.RegisterValidation("username", checkUsername)
+
+	return v
 }
 
-// CheckSHA256 ensures the string matches the structure of a SHA256 checksum,
-// implements validator.Func for string type.
-func CheckSHA256(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
+var checkAuthToken validator.Func = func(fl validator.FieldLevel) bool {
+	if s, ok := fl.Field().Interface().(string); ok {
+		if maximumHeader([]byte(s)) {
+			return false
+		} else if s == "" {
+			return true
+		}
+		return regexp.MustCompile(authTokenRegexp).MatchString(s)
 	}
 
-	matched, _ := regexp.MatchString(`^[A-Fa-f0-9]{64}$`, v.Field().String())
-
-	return matched
+	return false
 }
 
-// CheckProjectPath ensures the values adheres to expectations of a GitLab group/project.,
-// implements validator.Func. Path can contain only letters, digits, '_', '-' and '.'.
-// Cannot start with '-', end in '.git' or end in '.atom'.
-func CheckProjectPath(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
+var checkDirectory validator.Func = func(fl validator.FieldLevel) bool {
+	if s, ok := fl.Field().Interface().(string); ok {
+		if s == "" || len([]byte(s)) > 4096 {
+			return false
+		}
+		return regexp.MustCompile(directoryRegexp).MatchString(s)
 	}
 
-	str := v.Field().String()
-	if strings.HasPrefix(str, "-") ||
-		strings.HasSuffix(str, ".git") ||
-		strings.HasSuffix(str, ".atom") {
-		return false
-	} else if maximumHeader([]byte(str)) {
-		return false
-	}
-
-	matched, _ := regexp.MatchString(`^[a-zA-Z0-9][a-zA-Z0-9-_./]+$`, str)
-
-	return matched
+	return false
 }
 
-// CheckGitLabToken optionally ensures a potential GitLab job/personal/deploy token is present
-// and potentially invalid web characters are not included. The length of the token is not
-// guaranteed to correctly match all potentially token types.
-// Implements validator.Func for String types only.
-func CheckGitLabToken(v validator.FieldLevel) bool {
-	// Pass validation to generic auth token to avoid expectant modifications
-	// to a GitLab generated token for the time being.
-	return CheckAuthToken(v)
+var checkGitLabToken validator.Func = func(fl validator.FieldLevel) bool {
+	return checkAuthToken(fl)
 }
 
-// CheckAuthToken optionally ensures a valid generic authorization token has been
-// supplied that contains no potentially malicious characters and generic maximum
-// header length. Implements validator.Func for String types only.
-func CheckAuthToken(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
+var checkJWT validator.Func = func(fl validator.FieldLevel) bool {
+	if s, ok := fl.Field().Interface().(string); ok {
+		if maximumHeader([]byte(s)) {
+			return false
+		}
+		return regexp.MustCompile(jwtRegexp).MatchString(s)
 	}
 
-	if maximumHeader([]byte(v.Field().String())) {
-		return false
-	} else if v.Field().String() == "" {
-		return true
-	}
-
-	matched, _ := regexp.MatchString(
-		`^[a-zA-Z0-9-_][a-zA-Z0-9-_.~]*$`,
-		v.Field().String(),
-	)
-
-	return matched
+	return false
 }
 
-// CheckJWT provide basic check of characters found in a valid JSON Web Token,
-// implements validator.Func.
-func CheckJWT(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
+var checkProjectPath validator.Func = func(fl validator.FieldLevel) bool {
+	if s, ok := fl.Field().Interface().(string); ok {
+		if maximumHeader([]byte(s)) {
+			return false
+		}
+		return regexp.MustCompile(projPathRegexp).MatchString(s)
 	}
 
-	if maximumHeader([]byte(v.Field().String())) {
-		return false
-	}
-
-	matched, _ := regexp.MatchString(
-		`^[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+$`,
-		v.Field().String(),
-	)
-
-	return matched
+	return false
 }
 
-// CheckDirectory verifies the validity of an expected Unix path without checking for
-// its existence on the system. Non-absolute paths are allowed.
-// Implements validator.Func for String types only.
-func CheckDirectory(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
-	}
-
-	str := v.Field().String()
-	if len(str) == 0 || len([]byte(str)) > 4096 {
-		return false
-	}
-	matched, _ := regexp.MatchString(`^(/[\w\-.^ ]+)+/?$`, str)
-
-	return matched
+var checkQualifiedDirectory validator.Func = func(fl validator.FieldLevel) bool {
+	return checkDirectory(fl) && cleanPath(fl.Field().String())
 }
 
-// CheckQualifiedDirectory verifies the validity of an expected Unix path without checking
-// for its existence on the system. Absolute and fully qualified (filepath.Clean should not
-// be required by provided value) is required. Implements validator.Func for String types only.
-func CheckQualifiedDirectory(v validator.FieldLevel) bool {
-	matched := CheckDirectory(v)
+var checkUnexpandedDirectory validator.Func = func(fl validator.FieldLevel) bool {
+	if s, ok := fl.Field().Interface().(string); ok {
+		if s == "" || len([]byte(s)) > 4096 {
+			return false
+		}
+		return regexp.MustCompile(checkUnexpandedDirRegexp).MatchString(s)
+	}
 
-	return matched && cleanPath(v.Field().String())
+	return false
 }
 
-// CheckUnexpandedDirectory identify if a valid directory is found with potentially
-// un-expanded keys allowed, without checking for its existence on the system or required
-// it be fully qualified. Implements validator.Func for String types only.
-func CheckUnexpandedDirectory(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
+var checkUsername validator.Func = func(fl validator.FieldLevel) bool {
+	if s, ok := fl.Field().Interface().(string); ok {
+		if s == "" {
+			return true
+		}
+		return regexp.MustCompile(usernameRegexp).MatchString(s)
 	}
 
-	str := v.Field().String()
-	if len(str) == 0 || len([]byte(str)) > 4096 {
-		return false
-	}
-	matched, _ := regexp.MatchString(`^(/?[\w\-.^${}]+)+/?$`, str)
-
-	return matched
+	return false
 }
 
 func cleanPath(path string) bool {

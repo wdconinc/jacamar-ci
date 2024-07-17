@@ -384,12 +384,5 @@ func KeyVarMapping(i interface{}, env map[string]string) error {
 }
 
 func init() {
-	vv = validator.New()
-
-	_ = vv.RegisterValidation("directory", rules.CheckDirectory)
-	_ = vv.RegisterValidation("qualifiedDir", rules.CheckQualifiedDirectory)
-	_ = vv.RegisterValidation("unexpandedDirectory", rules.CheckUnexpandedDirectory)
-	_ = vv.RegisterValidation("gitlabToken", rules.CheckGitLabToken)
-	_ = vv.RegisterValidation("authToken", rules.CheckAuthToken)
-	_ = vv.RegisterValidation("jwt", rules.CheckJWT)
+	vv = rules.NewValidator()
 }
