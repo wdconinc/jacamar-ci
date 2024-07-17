@@ -129,8 +129,7 @@ func getRunAsUser(key string) (username string, err error) {
 		username = strings.TrimSpace(os.Getenv(key))
 	}
 
-	v := validator.New()
-	_ = v.RegisterValidation("username", rules.CheckUsername)
+	v := rules.NewValidator()
 	err = v.Var(username, "username")
 
 	return
@@ -179,13 +178,10 @@ func (rc runAsCfg) invokeRunAsScript(script string, initializer RunAsInit, sysLo
 
 // validator is used to ensure that all payload values confirm to Jacamar expectations.
 func (ro RunAsOverride) validator() error {
-	v := validator.New()
-	_ = v.RegisterValidation("username", rules.CheckUsername)
+	v := rules.NewValidator()
 
 	// We only need to validate if a DataDir override is proposed.
-	if ro.DataDir != "" {
-		_ = v.RegisterValidation("directory", rules.CheckDirectory)
-	} else {
+	if ro.DataDir == "" {
 		_ = v.RegisterValidation("directory", func(fl validator.FieldLevel) bool {
 			return true
 		})
