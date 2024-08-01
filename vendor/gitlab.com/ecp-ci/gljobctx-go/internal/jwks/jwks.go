@@ -12,8 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-playground/validator/v10"
-
 	"gitlab.com/ecp-ci/gljobctx-go/internal/rules"
 	"gitlab.com/ecp-ci/gljobctx-go/internal/web"
 )
@@ -90,10 +88,9 @@ func CheckHeader(encoded string) (Header, error) {
 		return h, err
 	}
 
-	v := validator.New()
-	_ = v.RegisterValidation("kid", rules.CheckKID)
+	v := rules.NewValidator()
 
-	err = v.Struct(h)
+	err = v.Var(h, "kid")
 
 	return h, err
 }

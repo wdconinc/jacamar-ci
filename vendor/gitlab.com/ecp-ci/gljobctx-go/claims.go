@@ -201,11 +201,5 @@ func (c Claims) GetAudience() (jwt.ClaimStrings, error) {
 }
 
 func init() {
-	v = validator.New()
-
-	_ = v.RegisterValidation("username", rules.CheckUsername)
-	_ = v.RegisterValidation("projectPath", rules.CheckProjectPath)
-	_ = v.RegisterValidation("pipelineSource", rules.CheckPipelineSource)
-	_ = v.RegisterValidation("ref", rules.CheckRef)
-	_ = v.RegisterValidation("potentialURL", rules.CheckURL)
+	v = rules.NewValidator()
 }
