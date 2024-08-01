@@ -10,9 +10,9 @@ require (
 	github.com/seccomp/libseccomp-golang v0.10.0
 	github.com/sirupsen/logrus v1.8.1
 	github.com/stretchr/testify v1.8.4
-	gitlab.com/ecp-ci/gljobctx-go v0.7.2
-	golang.org/x/sys v0.17.0
-	kernel.org/pub/linux/libs/security/libcap/cap v1.2.69
+	gitlab.com/ecp-ci/gljobctx-go v0.8.0
+	golang.org/x/sys v0.22.0
+	kernel.org/pub/linux/libs/security/libcap/cap v1.2.70
 )
 
 require (
@@ -27,5 +27,5 @@ require (
 	golang.org/x/net v0.21.0 // indirect
 	golang.org/x/text v0.14.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
-	kernel.org/pub/linux/libs/security/libcap/psx v1.2.69 // indirect
+	kernel.org/pub/linux/libs/security/libcap/psx v1.2.70 // indirect
 )

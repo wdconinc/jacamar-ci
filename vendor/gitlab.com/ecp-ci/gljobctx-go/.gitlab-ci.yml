@@ -6,9 +6,9 @@ default:
   interruptible: true
 
 variables:
-  GO_VERSION: "1.21"
-  GOLANGCI_VERSION: "1.55.2"
-  GOSEC_VERSION: "2.18.2"
+  GO_VERSION: "1.22"
+  GOLANGCI_VERSION: "1.59.1"
+  GOSEC_VERSION: "2.20.0"
 
 ###############################
 # Rules / Workflows / Anchors #
@@ -23,12 +23,8 @@ variables:
 .if-mr-main: &if-mr-main
   if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
 
-.if-code: &if-code
-  if: '$CI_SERVER_HOST == "code.ornl.gov"'
-
 .rules: &rules
   rules:
-    - <<: *if-code
     - <<: *if-main-branch
     - <<: *if-mr-main
     - <<: *if-mr-event
