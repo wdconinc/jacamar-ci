@@ -29,11 +29,8 @@ func TestJwtInterface(t *testing.T) {
 				ProjectPath:    "group/project",
 				UserLogin:      "username",
 			},
-			req:               envparser.RequiredEnv{},
-			enforceTokenScope: true,
+			req: envparser.RequiredEnv{},
 		}
-
-		assert.Error(t, j.EnforceTokenScope())
 
 		assert.Equal(t, "42", j.PipelineID())
 		assert.Equal(t, "123", j.ProjectID())

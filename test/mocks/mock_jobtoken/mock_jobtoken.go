@@ -48,20 +48,6 @@ func (mr *MockEstablishedContextMockRecorder) DebugMsg() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DebugMsg", reflect.TypeOf((*MockEstablishedContext)(nil).DebugMsg))
 }
 
-// EnforceTokenScope mocks base method.
-func (m *MockEstablishedContext) EnforceTokenScope() error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "EnforceTokenScope")
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// EnforceTokenScope indicates an expected call of EnforceTokenScope.
-func (mr *MockEstablishedContextMockRecorder) EnforceTokenScope() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EnforceTokenScope", reflect.TypeOf((*MockEstablishedContext)(nil).EnforceTokenScope))
-}
-
 // Environment mocks base method.
 func (m *MockEstablishedContext) Environment() []string {
 	m.ctrl.T.Helper()
