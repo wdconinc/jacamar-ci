@@ -40,10 +40,6 @@ func (f Factory) processFlow(job jobtoken.EstablishedContext) (authuser.UserCont
 		return *u, fmt.Errorf("unable to identify target directories: %w", err)
 	}
 
-	if err := job.EnforceTokenScope(); err != nil {
-		return *u, fmt.Errorf("failed to enforce ci_job_token_scope: %w", err)
-	}
-
 	return *u, nil
 }
 

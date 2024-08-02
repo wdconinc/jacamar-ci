@@ -7,16 +7,14 @@ import (
 
 	"gitlab.com/ecp-ci/gljobctx-go"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/gitwebapis"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 type JobJWT struct {
-	claims            gljobctx.Claims
-	req               envparser.RequiredEnv
-	enforceTokenScope bool
+	claims gljobctx.Claims
+	req    envparser.RequiredEnv
 }
 
 func establishJWT(
@@ -50,20 +48,9 @@ func establishJWT(
 	}
 
 	return &JobJWT{
-		claims:            claims,
-		req:               env.RequiredEnv,
-		enforceTokenScope: opt.Auth.TokenScopeEnforced,
+		claims: claims,
+		req:    env.RequiredEnv,
 	}, err
-}
-
-func (j *JobJWT) EnforceTokenScope() error {
-	if j.enforceTokenScope {
-		return j.checkTokenScope(
-			gitwebapis.DefaultClient(),
-			logging.NewMessenger(),
-		)
-	}
-	return nil
 }
 
 func (j *JobJWT) Environment() []string {
@@ -124,23 +111,4 @@ func identifyExpDelay(stage, expDelay, username string) (time.Duration, error) {
 
 	// Default to not allowing any delay.
 	return 0, nil
-}
-
-func (j *JobJWT) checkTokenScope(api gitwebapis.Client, msg logging.Messenger) error {
-	resp, err := getJob(api, j.req)
-	if err == nil && !resp.Project.JobTokenScopeEnabled {
-		// Warn the user directly, so they can make the required correction.
-		msg.Warn(fmt.Sprintf(
-			"Job Token access must be restricted to use runner. See: %s%s",
-			"https://docs.gitlab.com/",
-			"ee/ci/jobs/ci_job_token.html#limit-gitlab-cicd-job-token-access",
-		))
-		msg.Stdout(
-			"If using GitLab 17.0+ this check no longer functions due to deprecated features in " +
-				"the API and must be disabled by your runner administrator.",
-		)
-		err = errors.New("ci_job_token_scope_enabled not enabled for the project")
-	}
-
-	return err
 }

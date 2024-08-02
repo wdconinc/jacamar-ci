@@ -6,9 +6,6 @@ import (
 )
 
 type EstablishedContext interface {
-	// EnforceTokenScope returns an error if the project's token scope is not enabled, only
-	// when underlying Jacamar configuration (job_token_scope_enforced = true) requires it.
-	EnforceTokenScope() error
 	// Environment prepare key/value pairs to be appended to a command's environment variables.
 	Environment() []string
 	// ProjectID the unique identification number of the current CI pipeline.
