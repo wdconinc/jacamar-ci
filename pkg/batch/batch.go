@@ -1,16 +1,11 @@
 package batch
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"strings"
 	"time"
 
-	"github.com/google/shlex"
-
-	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -184,72 +179,6 @@ func PrefixSchedulerPath(app, path string) string {
 	}
 
 	return app
-}
-
-func constructUserArgs(s Settings, opt configure.Batch, msg logging.Messenger) (string, error) {
-	proposedArgs := identifyUserArgs(opt.ArgumentsVariable, msg)
-
-	err := checkIllegalArgs(msg, proposedArgs, s.IllegalArgs)
-	if err != nil && !opt.AllowIllegalArgs {
-		return "", err
-	}
-
-	proposedArgs = fmt.Sprintf("%s %s", strings.Join(opt.DefaultArgs, " "), proposedArgs)
-	if opt.FFUserArgs {
-		proposedArgs, err = augmenter.ConstructUserArgs(proposedArgs)
-		if err != nil {
-			return "", err
-		}
-	}
-
-	return strings.TrimSpace(proposedArgs), nil
-}
-
-// checkIllegalArgs compares the provided list of arguments against the scheduler system defined
-// list of illegal arguments. A warning message is returned.
-func checkIllegalArgs(msg logging.Messenger, proposed string, illegalArgs []string) (err error) {
-	split, err := shlex.Split(proposed)
-	if err != nil {
-		return err
-	}
-
-	var warnings string
-	for _, v := range split {
-		for _, k := range illegalArgs {
-			if strings.HasPrefix(v, k) {
-				warnings = warnings + " " + k
-			}
-		}
-	}
-
-	if warnings != "" {
-		msg.Warn("Illegal argument detected. Please remove:" + warnings)
-		err = errors.New("illegal arguments must be addressed before continuing")
-	}
-
-	return
-}
-
-// identifyUserArgs parses an environment provided by the custom executor. Will observer default
-// SCHEDULER_PARAMETER value and warn users if nothing is found.
-func identifyUserArgs(keys []string, msg logging.Messenger) string {
-	// Default to "SCHEDULER_PARAMETERS" always established.
-	keys = append(keys, "SCHEDULER_PARAMETERS")
-
-	for _, k := range keys {
-		// Lookup managed here as it is a guaranteed user process and not reasonable
-		// validation can be identified.
-		v, f := os.LookupEnv(envkeys.UserEnvPrefix + k)
-		if f {
-			return v
-		}
-	}
-
-	msg.Warn(
-		"No %s variable detected, please check your CI job if this is unexpected.",
-		keys[0],
-	)
-	return ""
 }
 
 // NewBatchJob uses the configuration and baseline Settings to establish an interface for

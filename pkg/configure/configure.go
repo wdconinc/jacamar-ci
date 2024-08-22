@@ -217,6 +217,10 @@ type Batch struct {
 	// SCHEDULER_PARAMETERS variable) are handled. Introducing best effort shell quoting
 	// and attempting to improve reliability in generated scripts.
 	FFUserArgs bool `toml:"ff_user_args"`
+	// FFDynamicArgScript [Feature Flag] allows users, via a script filed defined in the ArgumentVariable,
+	// to dynamically identified arguments to be used in their job. By running a user defined script
+	// (in userspace) and parsing the excepted JSON return.
+	FFDynamicArgScript bool `toml:"ff_dynamic_arg_script"`
 }
 
 // General represents configuration options that can apply throughout the job (from authorization

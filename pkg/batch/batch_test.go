@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
@@ -22,76 +23,9 @@ type batchTests struct {
 	arg      string
 	msg      *mock_logging.MockMessenger
 
-	prepFile func(t *testing.T, s string)
-
 	assertError   func(t *testing.T, err error)
 	assertTime    func(t *testing.T, dur time.Duration)
-	assertString  func(t *testing.T, s string)
 	assertManager func(t *testing.T, mng Manager)
-}
-
-func TestJob_checkIllegalArgs(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	tests := map[string]batchTests{
-		"empty illegal arguments and empty user arguments": {
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"arguments defined but not illegal argument detected": {
-			settings: Settings{
-				IllegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
-			},
-			arg: "-a test -b",
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"multiple illegal arguments found": {
-			settings: Settings{
-				IllegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
-			},
-			arg: "-o output -b --Time=1h",
-			msg: func() *mock_logging.MockMessenger {
-				m := mock_logging.NewMockMessenger(ctrl)
-				m.EXPECT().Warn(
-					gomock.Eq("Illegal argument detected. Please remove: -o --Time"),
-				)
-				return m
-			}(),
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
-			},
-		},
-		"single illegal argument found": {
-			settings: Settings{
-				IllegalArgs: []string{"-o", "-eo", "--Error", "--Time"},
-			},
-			arg: "-a test --Error=foo",
-			msg: func() *mock_logging.MockMessenger {
-				m := mock_logging.NewMockMessenger(ctrl)
-				m.EXPECT().Warn(
-					gomock.Eq(`Illegal argument detected. Please remove: --Error`),
-				)
-				return m
-			}(),
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "illegal arguments must be addressed before continuing")
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			err := checkIllegalArgs(tt.msg, tt.arg, tt.settings.IllegalArgs)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
 }
 
 func Test_NewBatchJob(t *testing.T) {
@@ -99,6 +33,11 @@ func Test_NewBatchJob(t *testing.T) {
 	defer ctrl.Finish()
 
 	emptyMsg := mock_logging.NewMockMessenger(ctrl)
+
+	scriptFile := t.TempDir() + "/script.bash"
+	_ = usertools.CreateScript(scriptFile, `#!/bin/bash
+exit 1
+`)
 
 	tests := map[string]batchTests{
 		"valid Manager created, no SchedulerBin or ArgumentsVariable defined": {
@@ -277,6 +216,16 @@ func Test_NewBatchJob(t *testing.T) {
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
+			},
+		},
+		"invalid dynamic script": {
+			batch: configure.Batch{
+				FFDynamicArgScript: true,
+			},
+			msg: emptyMsg,
+			arg: scriptFile,
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "dynamic arguments")
 			},
 		},
 	}
