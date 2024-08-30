@@ -2,12 +2,14 @@ package runmechanisms
 
 import (
 	"context"
+	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 const (
+	stepPrefix  = "step_"
 	stepScript  = "step_script"
 	buildScript = "build_script"
 	afterScript = "after_script"
@@ -53,12 +55,7 @@ type Runner interface {
 
 // UserRunStage identifies stages where a user defined image would be appropriate.
 func UserRunStage(stage string) bool {
-	is := map[string]bool{
-		stepScript:  true,
-		buildScript: true,
-		afterScript: true,
-	}
-	return is[stage]
+	return strings.HasPrefix(stage, stepPrefix) || stage == buildScript || stage == afterScript
 }
 
 // StepScriptStage identifies if the provides stage is the 'step_script' (e.g.,
