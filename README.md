@@ -136,6 +136,15 @@ triggering it.
 
 * The [ci_job_token_scope_enabled field in projects API](https://docs.gitlab.com/ee/update/deprecations.html#the-ci_job_token_scope_enabled-projects-api-attribute-is-deprecated) will be removed breaking the `auth.job_token_scope_enforced` configuration. There is no fix for this.
 
+## Release Keys
+
+GPG keys used to sign release versions:
+
+* [paulbry](https://gitlab.com/paulbry) - `gpg --keyserver hkps://keys.openpgp.org --recv-keys C60F5088FCB0E521BB805C7A784D75C4440A9360`
+
+Please see RedHat's documentation covering
+[How to verify Linux packages before installing them](https://www.redhat.com/sysadmin/rpm-gpg-verify-packages).
+
 ## Attributions
 
 * The logo was created by @admgc and is a remix of the
