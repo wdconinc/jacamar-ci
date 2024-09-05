@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.22.0 (September 6, 2024)
+
+### Admin Changes
+
+* Dynamic scheduler arguments user script feature flag
+  [!517](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/517)
+* Remove deprecated `EnforceTokenScope `
+  [!516](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/516)
+
+### Bug & Development Fixes
+
+* Expand RunMechanism to all user run stages 
+  [!521](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/521)
+* Go version *1.22.5*
+  [!514](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/514)
+* Update dependencies
+  [!515](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/515)
+* Minor refactor to use of validator package 
+  [!512](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/512)
+
+## v0.21.1 (August 13, 2024)
+
+### Bug & Development Fixes
+
+* Release with binaries for each build target.
+
 ## v0.21.0 (July 9, 2024)
 
 ### Admin Changes
