@@ -124,7 +124,7 @@ func TestUserContext_checkLists(t *testing.T) {
 
 	opt := buildMockFullOpt()
 
-	emptyJob := buildMockJWTCtx(ctrl, gljobctx.Claims{}, true)
+	emptyJob := buildMockJWTCtx(ctrl, gljobctx.Claims{})
 
 	t.Run("list error encountered", func(t *testing.T) {
 		u := &authuser.UserContext{
@@ -157,7 +157,7 @@ func TestUserContext_checkLists(t *testing.T) {
 		jwt := gljobctx.Claims{
 			PipelineSource: "unexpected",
 		}
-		job := buildMockJWTCtx(ctrl, jwt, true)
+		job := buildMockJWTCtx(ctrl, jwt)
 
 		u := &authuser.UserContext{
 			Username: currentUsr.Username,
@@ -273,7 +273,7 @@ func TestFactory_checkBotAccount(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			job := buildMockJWTCtx(ctrl, tt.jwt, true)
+			job := buildMockJWTCtx(ctrl, tt.jwt)
 			err := tt.factory.checkBotAccount(job)
 
 			if tt.assertError != nil {
@@ -285,7 +285,7 @@ func TestFactory_checkBotAccount(t *testing.T) {
 	t.Run("bot account error observed", func(t *testing.T) {
 		job := buildMockJWTCtx(ctrl, gljobctx.Claims{
 			UserLogin: "group_123_bot1",
-		}, false)
+		})
 
 		msg := mock_logging.NewMockMessenger(ctrl)
 		msg.EXPECT().Error(gomock.Any()).AnyTimes()
@@ -304,7 +304,7 @@ func TestFactory_preUserCheckList(t *testing.T) {
 
 	t.Run("user lookup error observed", func(t *testing.T) {
 		f := Factory{}
-		job := buildMockJWTCtx(ctrl, gljobctx.Claims{}, true)
+		job := buildMockJWTCtx(ctrl, gljobctx.Claims{})
 
 		err := f.preUserCheckList(&authuser.UserContext{Username: "notauser"}, job)
 		assert.Error(t, err)

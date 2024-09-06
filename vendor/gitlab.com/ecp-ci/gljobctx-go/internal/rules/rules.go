@@ -30,7 +30,6 @@
 package rules
 
 import (
-	"reflect"
 	"regexp"
 	"strings"
 
@@ -38,85 +37,84 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
+const (
+	usernameRegexp       = `^([a-zA-Z0-9][a-zA-Z0-9._-]{0,254})$`
+	projectPathRegexp    = `^[a-zA-Z0-9][a-zA-Z0-9-_./+]+$`
+	kidRegexp            = `^[a-zA-Z0-9\-_]+$`
+	pipelineSourceRegexp = `^[a-zA-Z_\-]*$`
+	urlRegexp            = `^[a-zA-Z0-9.\-+_:/@]*$`
+)
+
+func NewValidator() *validator.Validate {
+	v := validator.New()
+
+	_ = v.RegisterValidation("username", checkUsername)
+	_ = v.RegisterValidation("projectPath", checkProjectPath)
+	_ = v.RegisterValidation("kid", checkKID)
+	_ = v.RegisterValidation("pipelineSource", checkPipelineSource)
+	_ = v.RegisterValidation("ref", checkRef)
+	_ = v.RegisterValidation("url", checkURL)
+	_ = v.RegisterValidation("potentialURL", checkURL)
+
+	return v
+}
+
 // CheckUsername optionally examines the provided username for validity based upon
 // the GitLab server requirements while observing potentially egregious unix
 // characters. Implements validator.Func for String types only.
-func CheckUsername(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
+var checkUsername validator.Func = func(v validator.FieldLevel) bool {
+	if s, ok := v.Field().Interface().(string); ok {
+		return regexp.MustCompile(usernameRegexp).MatchString(s)
 	}
 
-	matched, _ := regexp.MatchString(
-		`^([a-zA-Z0-9][a-zA-Z0-9._-]{0,254})$`,
-		v.Field().String(),
-	)
-	return matched
+	return false
 }
 
 // CheckProjectPath ensures the values adheres to expectations of a GitLab group/project.,
 // implements validator.Func. Path can contain only letters, digits, '_', '-' and '.'.
 // Cannot start with '-', end in '.git' or end in '.atom'.
-func CheckProjectPath(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
+var checkProjectPath validator.Func = func(v validator.FieldLevel) bool {
+	if s, ok := v.Field().Interface().(string); ok {
+		return regexp.MustCompile(projectPathRegexp).MatchString(s)
 	}
 
-	str := v.Field().String()
-	if strings.HasPrefix(str, "-") ||
-		strings.HasSuffix(str, ".git") ||
-		strings.HasSuffix(str, ".atom") {
-		return false
-	}
-
-	matched, _ := regexp.MatchString(`^[a-zA-Z0-9][a-zA-Z0-9-_./+]+$`, str)
-
-	return matched
+	return false
 }
 
 // CheckKID ensures a valid Key ID in a JWT header, implement validator.Func for string type.
-func CheckKID(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
+var checkKID validator.Func = func(v validator.FieldLevel) bool {
+	if s, ok := v.Field().Interface().(string); ok {
+		return regexp.MustCompile(kidRegexp).MatchString(s)
 	}
 
-	matched, _ := regexp.MatchString(`^[a-zA-Z0-9\-_]+$`, v.Field().String())
-
-	return matched
+	return false
 }
 
 // CheckPipelineSource verifies the structure of a CI_PIPELINE_SOURCE string and no potentially
 // illegal characters. The string itself is not checked ot ensure it is recognized as a source.
 // Implements validator.Func for String types only.
-func CheckPipelineSource(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
+var checkPipelineSource validator.Func = func(v validator.FieldLevel) bool {
+	if s, ok := v.Field().Interface().(string); ok {
+		return regexp.MustCompile(pipelineSourceRegexp).MatchString(s)
 	}
 
-	matched, _ := regexp.MatchString(
-		`^[a-zA-Z_\-]*$`,
-		v.Field().String(),
-	)
-
-	return matched
+	return false
 }
 
 // CheckRef enforces very limited checks regarding an incoming ref/type/environment
 // for basic validity. This does not ensure that it is functional or accepted across
 // all potential sources. Implements validator.Func for String types only.
-func CheckRef(v validator.FieldLevel) bool {
-	if v.Field().Kind() != reflect.String {
-		return false
+var checkRef validator.Func = func(v validator.FieldLevel) bool {
+	if s, ok := v.Field().Interface().(string); ok {
+		matched := strings.Contains(s, `\`) ||
+			strings.Contains(s, `..`) ||
+			strings.Contains(s, `$`) ||
+			strings.Contains(s, `|`)
+
+		return !matched
 	}
 
-	str := v.Field().String()
-
-	// Golang does not support negative look around?
-	matched := strings.Contains(str, `\`) ||
-		strings.Contains(str, `..`) ||
-		strings.Contains(str, `$`) ||
-		strings.Contains(str, `|`)
-
-	return !matched
+	return false
 }
 
 // CheckURL validates a potential url with valid characters only for
@@ -124,13 +122,13 @@ func CheckRef(v validator.FieldLevel) bool {
 // required and the 'iss' may not align with the requirements of a valid
 // URL parse in Go. Implements validator.Func for String as []String
 // types as it's possible to have multiple audiences.
-func CheckURL(v validator.FieldLevel) bool {
+var checkURL validator.Func = func(v validator.FieldLevel) bool {
 	var urls []string
 
-	if v.Field().Kind() == reflect.String {
-		urls = []string{v.Field().String()}
-	} else if v.Field().Type() == reflect.TypeOf(jwt.ClaimStrings{}) {
-		urls = v.Field().Interface().(jwt.ClaimStrings)
+	if s, ok := v.Field().Interface().(string); ok {
+		urls = []string{s}
+	} else if cs, ok := v.Field().Interface().(jwt.ClaimStrings); ok {
+		urls = cs
 	} else {
 		return false
 	}
@@ -140,8 +138,7 @@ func CheckURL(v validator.FieldLevel) bool {
 		// We should not accept any delimiting characters that may be used
 		// outside the host or immediate path of a valid URL. In some older
 		// cases a http prefix might not be included.
-		r := regexp.MustCompile(`^[a-zA-Z0-9.\-+_:/@]*$`)
-		if !r.MatchString(val) {
+		if !regexp.MustCompile(urlRegexp).MatchString(val) {
 			return false
 		}
 	}

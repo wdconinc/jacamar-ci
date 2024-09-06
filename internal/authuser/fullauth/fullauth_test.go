@@ -75,7 +75,6 @@ func buildMockMinOpt() configure.Options {
 func buildMockJWTCtx(
 	ctrl *gomock.Controller,
 	claims gljobctx.Claims,
-	tokenScope bool,
 ) *mock_jobtoken.MockEstablishedContext {
 	m := mock_jobtoken.NewMockEstablishedContext(ctrl)
 
@@ -83,11 +82,6 @@ func buildMockJWTCtx(
 	m.EXPECT().DebugMsg().Return("{debug...}").AnyTimes()
 	m.EXPECT().PipelineSource().Return(claims.PipelineSource).AnyTimes()
 	m.EXPECT().ProjectPath().Return(claims.ProjectPath).AnyTimes()
-	if tokenScope {
-		m.EXPECT().EnforceTokenScope().Return(nil).AnyTimes()
-	} else {
-		m.EXPECT().EnforceTokenScope().Return(errors.New("invalid token scope")).AnyTimes()
-	}
 
 	return m
 }
@@ -105,7 +99,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 		UserLogin:      currentUsr.Username,
 		PipelineSource: "web",
 		ProjectPath:    "group/project",
-	}, true), nil).AnyTimes()
+	}), nil).AnyTimes()
 
 	jobFailed := mock_jobtoken.NewMockValidator(ctrl)
 	jobFailed.EXPECT().Run().Return(nil, errors.New("error message")).AnyTimes()
@@ -392,44 +386,6 @@ func TestFactory_EstablishUser(t *testing.T) {
 				assert.Equal(t, "/override/dir", ctx.DataDirOverride)
 			},
 		},
-		"processes from jwt, failed check token scope": {
-			factory: Factory{
-				Env: envparser.ExecutorEnv{
-					RequiredEnv: envparser.RequiredEnv{
-						CIJobJWT:  "jwt.success.example",
-						JobToken:  "T0k3n",
-						ServerURL: "success.example",
-					},
-				},
-				Opt: configure.Options{
-					Auth: configure.Auth{
-						TokenScopeEnforced: true,
-					},
-					General: configure.General{
-						DataDir: "/ci",
-					},
-				},
-				SysLog: sysLog,
-				Valid: authuser.Validators{
-					Job: func() *mock_jobtoken.MockValidator {
-						m := mock_jobtoken.NewMockValidator(ctrl)
-						m.EXPECT().Run().Return(buildMockJWTCtx(ctrl, gljobctx.Claims{
-							UserLogin:      currentUsr.Username,
-							PipelineSource: "web",
-							ProjectPath:    "group/project",
-						}, false), nil)
-
-						return m
-					}(),
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-				if err != nil {
-					assert.Contains(t, err.Error(), "failed to enforce ci_job_token_scope")
-				}
-			},
-		},
 		"processes from jwt, root prevented": {
 			factory: Factory{
 				Env: envparser.ExecutorEnv{
@@ -454,7 +410,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 							UserLogin:      "root",
 							PipelineSource: "web",
 							ProjectPath:    "group/project",
-						}, true), nil)
+						}), nil)
 						return m
 					}(),
 				},
@@ -494,7 +450,7 @@ func Test_Authorized_Interface(t *testing.T) {
 			CacheDir:  "/cache",
 			ScriptDir: "/script",
 		},
-		job: buildMockJWTCtx(ctrl, gljobctx.Claims{}, true),
+		job: buildMockJWTCtx(ctrl, gljobctx.Claims{}),
 	}
 
 	t.Run("verify basic interface functionality implemented", func(tt *testing.T) {

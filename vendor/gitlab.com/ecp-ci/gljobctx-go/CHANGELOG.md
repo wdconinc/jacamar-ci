@@ -1,5 +1,12 @@
 # Changelog #
 
+## v0.8.0 (July 17, 2024) ##
+
+* Update validator package + refactor validation rules and associated tests 
+  ([!53](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/53))
+* Update Go version to 1.22
+  ([!52](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/52))
+
 ## v0.7.2 (February 26, 2024) ##
 
 * Update dependencies

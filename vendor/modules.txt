@@ -48,8 +48,8 @@ github.com/sirupsen/logrus/hooks/writer
 # github.com/stretchr/testify v1.8.4
 ## explicit; go 1.20
 github.com/stretchr/testify/assert
-# gitlab.com/ecp-ci/gljobctx-go v0.7.2
-## explicit; go 1.21
+# gitlab.com/ecp-ci/gljobctx-go v0.8.0
+## explicit; go 1.22
 gitlab.com/ecp-ci/gljobctx-go
 gitlab.com/ecp-ci/gljobctx-go/internal/jwks
 gitlab.com/ecp-ci/gljobctx-go/internal/rules
@@ -61,7 +61,7 @@ golang.org/x/crypto/sha3
 ## explicit; go 1.18
 golang.org/x/net/html
 golang.org/x/net/html/atom
-# golang.org/x/sys v0.17.0
+# golang.org/x/sys v0.22.0
 ## explicit; go 1.18
 golang.org/x/sys/cpu
 golang.org/x/sys/unix
@@ -75,9 +75,9 @@ golang.org/x/text/language
 # gopkg.in/yaml.v3 v3.0.1
 ## explicit
 gopkg.in/yaml.v3
-# kernel.org/pub/linux/libs/security/libcap/cap v1.2.69
+# kernel.org/pub/linux/libs/security/libcap/cap v1.2.70
 ## explicit; go 1.11
 kernel.org/pub/linux/libs/security/libcap/cap
-# kernel.org/pub/linux/libs/security/libcap/psx v1.2.69
+# kernel.org/pub/linux/libs/security/libcap/psx v1.2.70
 ## explicit; go 1.11
 kernel.org/pub/linux/libs/security/libcap/psx

@@ -13,24 +13,20 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
 type rTests struct {
 	stage    string
 	filepath string
-	token    string
-	eval     []string
-
-	gen configure.General
-	env envparser.ExecutorEnv
-	msg logging.Messenger
+	gen      configure.General
+	env      envparser.ExecutorEnv
 
 	mockSomething func(*testing.T, string)
-	assertError   func(*testing.T, error)
-	assertString  func(*testing.T, string)
-	assertSlice   func(*testing.T, []string)
+
+	assertError  func(*testing.T, error)
+	assertString func(*testing.T, string)
+	assertSlice  func(*testing.T, []string)
 }
 
 func Test_constExpressions(t *testing.T) {
@@ -81,9 +77,6 @@ exit 0
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: "/builds/0/test",
 				},
-			},
-			gen: configure.General{
-				UnrestrictedCmdline: false,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -157,9 +150,6 @@ exit 0
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: "/builds/0/test",
 				},
-			},
-			gen: configure.General{
-				UnrestrictedCmdline: false,
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -318,9 +308,6 @@ exit 0
 					BuildsDir: "/builds/0/test",
 				},
 			},
-			gen: configure.General{
-				UnrestrictedCmdline: false,
-			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -343,9 +330,6 @@ exit 0
 					BuildsDir: "/builds/0/test",
 				},
 			},
-			gen: configure.General{
-				UnrestrictedCmdline: false,
-			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -355,6 +339,19 @@ exit 0
 				out, err := cmd.CombinedOutput()
 				assert.NoError(t, err, "functional script expected")
 				assert.Equal(t, "credential.helper\n", string(out))
+			},
+		},
+		"skip GIT_CONFIG_KEY variable for unrestricted": {
+			filepath: "../../test/testdata/job-scripts/git_config_test",
+			stage:    "step_script",
+			gen: configure.General{
+				UnrestrictedCmdline: true,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.NotContains(t, s, "GIT_CONFIG_COUNT")
 			},
 		},
 	}
