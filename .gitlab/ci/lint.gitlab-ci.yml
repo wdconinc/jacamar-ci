@@ -2,7 +2,7 @@ quality:
   extends:
     - .lint-stage
   variables:
-    GOLANGCI_VERSION: "1.57.2"
+    GOLANGCI_VERSION: "1.61.0"
   script:
     - curl -sfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v${GOLANGCI_VERSION}
     - make test-quality
@@ -11,7 +11,7 @@ security:
   extends:
     - .lint-stage
   variables:
-    GOSEC_VERSION: "2.18.2"
+    GOSEC_VERSION: "2.21.2"
   script:
     - | 
       curl -L -o "/tmp/v${GOSEC_VERSION}.tar.gz" "https://github.com/securego/gosec/archive/refs/tags/v${GOSEC_VERSION}.tar.gz"

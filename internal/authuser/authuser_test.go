@@ -67,7 +67,7 @@ func TestUserContext_ProcessFromState(t *testing.T) {
 				assert.NotNil(t, u)
 				assert.Equal(t, usr.Username, u.Username)
 				assert.Equal(t, "/base", u.BaseDir)
-				assert.Equal(t, usr.Gid, strconv.Itoa(u.GID))
+				assert.Equal(t, usr.Gid, strconv.Itoa(int(u.GID)))
 			},
 		},
 	}

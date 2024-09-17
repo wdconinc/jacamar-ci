@@ -33,8 +33,8 @@ type Authorized interface {
 type UserContext struct {
 	Username string
 	HomeDir  string
-	UID      int
-	GID      int
+	UID      uint32
+	GID      uint32
 	// Groups all supplementary unix groups assigned to the user.
 	Groups []uint32
 	// BaseDir directory for CI job and command interactions.
@@ -72,17 +72,18 @@ func ProcessFromState(usr *user.User, s envparser.StatefulEnv) (u UserContext, e
 
 // SetIntIDs converts the supplied uid & gid to integers and updates the UserContext.
 func SetIntIDs(uid, gid string, u *UserContext) error {
-	iUid, err := strconv.Atoi(uid)
+	iUid, err := strconv.ParseUint(uid, 10, 32)
 	if err != nil {
 		return fmt.Errorf("unable to convert valid user's UID (%s)", uid)
 	}
-	iGid, err := strconv.Atoi(gid)
+
+	iGid, err := strconv.ParseUint(gid, 10, 32)
 	if err != nil {
 		return fmt.Errorf("unable to convert valid user's GID (%s)", gid)
 	}
 
-	u.UID = iUid
-	u.GID = iGid
+	u.UID = uint32(iUid)
+	u.GID = uint32(iGid)
 
 	return nil
 }

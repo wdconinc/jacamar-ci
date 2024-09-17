@@ -268,10 +268,10 @@ func relinquishLock(file *os.File) {
 	}
 }
 
-func fcntlSyscall(fd uintptr, how, cmd int) error {
+func fcntlSyscall(fd uintptr, how int16, cmd int) error {
 	// https://man7.org/linux/man-pages/man2/fcntl.2.html
 	lk := syscall.Flock_t{
-		Type:   int16(how),
+		Type:   how,
 		Start:  0,
 		Len:    0,
 		Whence: io.SeekStart,

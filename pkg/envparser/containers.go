@@ -2,6 +2,7 @@ package envparser
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"os"
 	"regexp"
@@ -105,7 +106,7 @@ func ContainerVolumes(varPrefix string) ([]string, error) {
 
 	var err error
 	if len(errMsgs) > 0 {
-		err = fmt.Errorf(strings.Join(errMsgs, ", "))
+		err = errors.New(strings.Join(errMsgs, ", "))
 	}
 
 	return volumes, err
