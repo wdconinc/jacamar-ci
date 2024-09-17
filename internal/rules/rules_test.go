@@ -31,8 +31,11 @@ func Test_regexp(t *testing.T) {
 		"projPathRegexp": {
 			r: projPathRegexp,
 		},
-		"checkUnexpandedDirRegexp": {
-			r: checkUnexpandedDirRegexp,
+		"customUserKeyRegexp": {
+			r: customUserKeyRegexp,
+		},
+		"unexpandedDirRegexp": {
+			r: unexpandedDirRegexp,
 		},
 		"usernameRegexp": {
 			r: usernameRegexp,
@@ -259,6 +262,39 @@ func Test_checkProjectPath(t *testing.T) {
 			v := NewValidator()
 			if err := v.Var(tt.val, "projectPath"); (err != nil) != tt.wantErr {
 				t.Errorf("CheckProjectPath() return = %v, want %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func Test_checkCustomUserKey(t *testing.T) {
+	tests := map[string]struct {
+		val     interface{}
+		wantErr bool
+	}{
+		"empty": {
+			val:     "",
+			wantErr: true,
+		},
+		"env": {
+			val:     "ci-$CI_PIPELINE_ID",
+			wantErr: true,
+		},
+		"valid": {
+			val:     "ci-1234",
+			wantErr: false,
+		},
+		"integer": {
+			val:     123,
+			wantErr: true,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			v := NewValidator()
+			if err := v.Var(tt.val, "customUserKey"); (err != nil) != tt.wantErr {
+				t.Errorf("CheckAuthToken() return = %v, want %v", err, tt.wantErr)
 			}
 		})
 	}

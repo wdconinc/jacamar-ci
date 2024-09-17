@@ -18,12 +18,13 @@ const (
 	// lower values if identified (nginx.org/en/docs/http/ngx_http_core_module.html).
 	maxHeaderKB = 8192
 
-	authTokenRegexp          = `^[a-zA-Z0-9-_][a-zA-Z0-9-_.~]*$` // #nosec G101
-	directoryRegexp          = `^(/[\w\-.^ ]+)+/?$`
-	jwtRegexp                = `^[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+$`
-	projPathRegexp           = `^[a-zA-Z0-9][a-zA-Z0-9-_./]+$`
-	checkUnexpandedDirRegexp = `^(/?[\w\-.^${}]+)+/?$`
-	usernameRegexp           = `^([a-zA-Z0-9][a-zA-Z0-9._-]{0,254})$`
+	authTokenRegexp     = `^[a-zA-Z0-9-_][a-zA-Z0-9-_.~]*$` // #nosec G101
+	directoryRegexp     = `^(/[\w\-.^ ]+)+/?$`
+	jwtRegexp           = `^[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+$`
+	projPathRegexp      = `^[a-zA-Z0-9][a-zA-Z0-9-_./]+$`
+	customUserKeyRegexp = `^([a-zA-Z0-9-_]{4,128})$`
+	unexpandedDirRegexp = `^(/?[\w\-.^${}]+)+/?$`
+	usernameRegexp      = `^([a-zA-Z0-9][a-zA-Z0-9._-]{0,254})$`
 )
 
 // NewValidator generates a new validator with the following custom rules registered:
@@ -35,6 +36,8 @@ const (
 //     and potentially invalid web characters are not included.
 //   - jwt (string): provide basic check of characters found in a valid JSON Web Token.
 //   - projectPath (string): ensures the values adheres to expectations of group/project.
+//   - customUserKey (string): alphanumeric, underscore, and hyphen characters only, requires length between
+//     4 and 128. Intended for cases where a user define key/id/name is required.
 //   - qualifiedDir (string): verifies the validity of an expected Unix path without checking
 //     for its existence on the system. Absolute and fully qualified (filepath.Clean should not
 //     be required by provided value) is required.
@@ -51,6 +54,7 @@ func NewValidator() *validator.Validate {
 	_ = v.RegisterValidation("gitlabToken", checkGitLabToken)
 	_ = v.RegisterValidation("jwt", checkJWT)
 	_ = v.RegisterValidation("projectPath", checkProjectPath)
+	_ = v.RegisterValidation("customUserKey", checkCustomUserKey)
 	_ = v.RegisterValidation("qualifiedDir", checkQualifiedDirectory)
 	_ = v.RegisterValidation("unexpandedDirectory", checkUnexpandedDirectory)
 	_ = v.RegisterValidation("username", checkUsername)
@@ -108,6 +112,13 @@ var checkProjectPath validator.Func = func(fl validator.FieldLevel) bool {
 	return false
 }
 
+var checkCustomUserKey validator.Func = func(fl validator.FieldLevel) bool {
+	if s, ok := fl.Field().Interface().(string); ok {
+		return regexp.MustCompile(customUserKeyRegexp).MatchString(s)
+	}
+
+	return false
+}
 var checkQualifiedDirectory validator.Func = func(fl validator.FieldLevel) bool {
 	return checkDirectory(fl) && cleanPath(fl.Field().String())
 }
@@ -117,7 +128,7 @@ var checkUnexpandedDirectory validator.Func = func(fl validator.FieldLevel) bool
 		if s == "" || len([]byte(s)) > 4096 {
 			return false
 		}
-		return regexp.MustCompile(checkUnexpandedDirRegexp).MatchString(s)
+		return regexp.MustCompile(unexpandedDirRegexp).MatchString(s)
 	}
 
 	return false

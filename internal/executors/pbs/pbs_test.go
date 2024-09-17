@@ -120,7 +120,7 @@ exit 0
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "failed to updated PBS job script: unexpect script detected, only runner generated currently supported")
+				assert.EqualError(t, err, "failed to update PBS job script: unexpected script detected, only runner generated currently supported")
 			},
 		},
 		"functional step_script": {
