@@ -67,8 +67,8 @@ func estOptions() configure.Options {
 
 func estSeccomp(opt configure.Options) {
 	usr, _ := authuser.CurrentUser()
-	uid, _ := strconv.Atoi(usr.Uid)
-	gid, _ := strconv.Atoi(usr.Gid)
+	uid, _ := strconv.ParseUint(usr.Uid, 10, 32)
+	gid, _ := strconv.ParseUint(usr.Gid, 10, 32)
 
 	err := seccomp.Factory{
 		Stage: "testing",
@@ -76,8 +76,8 @@ func estSeccomp(opt configure.Options) {
 		Usr: authuser.UserContext{
 			Username: usr.Username,
 			HomeDir:  usr.HomeDir,
-			UID:      uid,
-			GID:      gid,
+			UID:      uint32(uid),
+			GID:      uint32(gid),
 		},
 	}.Establish()
 	if err != nil {

@@ -9,12 +9,6 @@
     DOCKER_TLS_CERTDIR: "/certs"
     DOCKER_CERT_PATH: "/certs/client"
 
-.debian-go:
-  image: golang:$GO_VERSION
-  before_script:
-    - apt-get update
-    - apt-get install -y glibc-source libseccomp-dev
-
 .go-builder:
   image: registry.gitlab.com/ecp-ci/jacamar-ci/suse-builder:$GO_VERSION
 
