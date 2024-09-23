@@ -283,14 +283,14 @@ func IsObfuscatedErr(err error, tarErr *ObfuscatedErr) bool {
 
 // AddMsg adds extra context to an error.
 func AddMsg(err error, msg string) []error {
-	errWithMsg := []error{err, fmt.Errorf(msg)}
+	errWithMsg := []error{err, errors.New(msg)}
 	return errWithMsg
 }
 
 // AppendMsg appends an additional extra context error to an existing slice containing
 // an error with extra context errors.
 func AppendMsg(errs []error, msg string) []error {
-	errsWithMsg := append(errs, fmt.Errorf(msg))
+	errsWithMsg := append(errs, errors.New(msg))
 	return errsWithMsg
 }
 
