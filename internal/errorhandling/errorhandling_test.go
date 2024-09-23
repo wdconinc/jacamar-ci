@@ -141,6 +141,71 @@ func TestMessageErr(t *testing.T) {
 			e:   NewAuthError(errors.New("not authorized")),
 			msg: mockStderr(ctrl, stderrPrefix, "not authorized"+cleanCtx),
 		},
+		"obfuscated error with optional message string run stage": {
+			c: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{},
+			},
+			e: JoinErrs(
+				AddMsg(
+					NewAuthError(errors.New("auth error")), "extra context",
+				),
+			),
+			msg: mockWarn(ctrl, stderrPrefix, usrAuthorization+usrPostfix+"\n\t* extra context"),
+		},
+		"obfuscated error with wrapped optional error messages run stage": {
+			c: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{},
+			},
+			e: JoinErrs(
+				AddMsg(
+					NewAuthError(errors.New("auth error")), fmt.Errorf("extra context: %s", fmt.Errorf("wrapped extra context").Error()).Error(),
+				),
+			),
+			msg: mockWarn(ctrl, stderrPrefix, usrAuthorization+usrPostfix+"\n\t* extra context: wrapped extra context"),
+		},
+		"new user error with optional message nested in obfuscated auth error config stage": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
+			},
+			e: JoinErrs(
+				AddMsg(
+					NewAuthError(fmt.Errorf("hidden error: %w", NewUserError(errors.New("user auth error")))), "extra context",
+				),
+			),
+			msg: mockStderr(ctrl, stderrPrefix, "user auth error\n\t* extra context"),
+		},
+		"obfuscated error with multiple optional message strings run stage": {
+			c: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{},
+			},
+			e: JoinErrs(
+				AppendMsg(
+					AppendMsg(
+						AddMsg(
+							NewAuthError(errors.New("auth error")), "first extra message",
+						), "second extra message",
+					), "third extra message",
+				),
+			),
+			msg: mockWarn(ctrl, stderrPrefix, usrAuthorization+usrPostfix+"\n\t* first extra message\n\t* second extra message\n\t* third extra message"),
+		},
+		"obfuscated error with an optional message string being unwrapped and rejoined with another optional message string run stage": {
+			c: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{},
+			},
+			e: JoinErrs(
+				AppendMsg(
+					UnwrapJoinErrs(
+						JoinErrs(
+							AddMsg(
+								NewAuthError(errors.New("auth error")), "first extra message",
+							),
+						),
+					), "second extra message",
+				),
+			),
+			msg: mockWarn(ctrl, stderrPrefix, usrAuthorization+usrPostfix+"\n\t* first extra message\n\t* second extra message"),
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
