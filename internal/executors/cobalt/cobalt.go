@@ -41,7 +41,7 @@ func (e *executor) Run() error {
 	step.LoginShell()
 	step.MessageExit(e.completeMsg)
 	if err := step.VerifyAndWrite(); err != nil {
-		return fmt.Errorf("failed to updated Cobalt job script: %w", err)
+		return fmt.Errorf("failed to update Cobalt job script: %w", err)
 	}
 
 	return e.runCobalt()

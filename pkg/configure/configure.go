@@ -208,6 +208,14 @@ type Batch struct {
 	// (e.g., those that attempt to modify log output) so care and test maybe required before using
 	// in production.
 	DefaultArgs []string `toml:"default_args"`
+	// SlurmSqueue uses 'squeue' rather than the default 'sacct' for actions that require identifying
+	// job state. This is not meant for production deployments as th ere are cases where 'squeue'
+	// results may not provide the necessary information but instead should help with testing
+	// new features/deployments on systems without accounting enabled.
+	SlurmSqueue bool `toml:"slurm_squeue"`
+	// SchedulerActions allows for users to define SCHEDULER_ACTION variables that will be observed
+	// to drive new workflow actions.
+	SchedulerActions bool `toml:"scheduler_actions"`
 
 	// FFSlurmSacct [Feature Flag] enables the secondary job verification via sacct upon completion
 	// of sbatch. This exists to verify edge cases do not result in pending/running jobs or CI job

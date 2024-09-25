@@ -29,7 +29,7 @@ func (e *executor) Run() error {
 	step := augmenter.OpenStepScript(e.absExec.ScriptPath)
 	step.LoginShell()
 	if err := step.VerifyAndWrite(); err != nil {
-		return fmt.Errorf("failed to updated PBS job script: %w", err)
+		return fmt.Errorf("failed to update PBS job script: %w", err)
 	}
 
 	return e.runPBS()
