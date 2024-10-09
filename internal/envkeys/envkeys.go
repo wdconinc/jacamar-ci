@@ -27,8 +27,11 @@ const (
 	JacamarShell = "JACAMAR_CI_SHELL"
 	// JacamarNoProfile key indicates the users wishes to have a minimum Bash shell.
 	JacamarNoProfile = "JACAMAR_NO_BASH_PROFILE"
-	CIRunnerVer      = "CI_RUNNER_VERSION"
-	GitTrace         = "GIT_TRACE"
+	// JacamarLimitedDir key indicates the user wants to leverage the optional limit_build_dir
+	// feature for their CI job.
+	JacamarLimitedDir = "JACAMAR_CI_LIMITED_DIR"
+	CIRunnerVer       = "CI_RUNNER_VERSION"
+	GitTrace          = "GIT_TRACE"
 
 	/*
 		Executor

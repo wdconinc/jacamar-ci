@@ -111,7 +111,7 @@ func (f Factory) updateDirs(p *proj, auth authuser.Authorized) (err error) {
 	p.Builds = auth.CIUser().BuildsDir
 	p.Cache = auth.CIUser().CacheDir
 
-	if f.AbsExec.Cfg.General().FFLimitBuildDir {
+	if flock.LimitedDirAllowed(f.AbsExec.Cfg.General()) {
 		var dir string
 		dir, err = f.identifyConcurrent(auth)
 		if err != nil {
