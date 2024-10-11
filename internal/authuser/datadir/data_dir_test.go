@@ -574,8 +574,8 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 			user: testContext,
 			cfg: configure.Options{
 				General: configure.General{
-					DataDir:         "/limited",
-					FFLimitBuildDir: true,
+					DataDir:       "/limited",
+					LimitBuildDir: true,
 				},
 			},
 			req:     testRedEnv(),
@@ -597,6 +597,42 @@ func TestUserContext_identifyDirectories(t *testing.T) {
 				assert.Equal(
 					t, "/limited/user/scripts/short/000/group/project/123", u.ScriptDir,
 					"UserContext - scriptDir",
+				)
+			},
+		},
+		"limited data_dir optional": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir:          "/limited",
+					LimitBuildDir:    true,
+					UserEnabledLimit: true,
+				},
+			},
+			req:     testRedEnv(),
+			job:     testRedClaims(ctrl),
+			mockMsg: noWarning,
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+				assert.Equal(
+					t, "/limited/user/builds/short/000", u.BuildsDir,
+					"UserContext - buildsDir",
+				)
+			},
+		},
+		"$USER defined on data_dir path": {
+			user: testContext,
+			cfg: configure.Options{
+				General: configure.General{
+					DataDir: "/dir/$USER/ci",
+				},
+			},
+			req:     testRedEnv(),
+			job:     testRedClaims(ctrl),
+			mockMsg: noWarning,
+			assertUserContext: func(t *testing.T, u *authuser.UserContext) {
+				assert.Equal(
+					t, "/dir/user/ci", u.BaseDir,
+					"UserContext - baseDir",
 				)
 			},
 		},

@@ -98,7 +98,7 @@ func TestConfigExec(t *testing.T) {
 				Cfg: func() *mock_configure.MockConfigurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().General().Return(configure.General{
-						FFLimitBuildDir: true,
+						LimitBuildDir: true,
 					}).AnyTimes()
 					m.EXPECT().Auth().Return(configure.Auth{
 						Downscope: "none",
@@ -132,7 +132,7 @@ func TestConfigExec(t *testing.T) {
 				Cfg: func() *mock_configure.MockConfigurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().General().Return(configure.General{
-						FFLimitBuildDir: true,
+						LimitBuildDir: true,
 					}).AnyTimes()
 					m.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
 					return m

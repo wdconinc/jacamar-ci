@@ -12,6 +12,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/flock"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -126,7 +127,7 @@ func buildDir(
 		return strings.Join([]string{base,
 			"/static/", zeroPadJobID(req),
 		}, "")
-	} else if opt.General.FFLimitBuildDir {
+	} else if flock.LimitedDirAllowed(opt.General) {
 		return strings.Join([]string{base,
 			"/builds/", projectName(job.ProjectPath()), "_", job.ProjectID(),
 		}, "")

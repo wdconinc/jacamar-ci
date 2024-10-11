@@ -10,6 +10,7 @@ import (
 	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -61,6 +62,16 @@ func generateReleaseDirs(t *testing.T, env envparser.ExecutorEnv, baseDir string
 	env.RequiredEnv.JobID = "3003"
 	env.StatefulEnv.BuildsDir = baseDir + "/002"
 	Release(env)
+}
+
+func Test_LimitedDirAllowed(t *testing.T) {
+	t.Run("user enabled", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.JacamarLimitedDir, "1")
+		assert.True(t, LimitedDirAllowed(configure.General{
+			LimitBuildDir:    true,
+			UserEnabledLimit: true,
+		}))
+	})
 }
 
 func Test_DirStructures(t *testing.T) {
@@ -379,8 +390,8 @@ func TestCleanup(t *testing.T) {
 		},
 		"cleanup folder (single released)": {
 			gen: configure.General{
-				FFLimitBuildDir: true,
-				MaxBuildDir:     1,
+				LimitBuildDir: true,
+				MaxBuildDir:   1,
 			},
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -404,7 +415,7 @@ func TestCleanup(t *testing.T) {
 		},
 		"cleanup folder (uncapped)": {
 			gen: configure.General{
-				FFLimitBuildDir:      true,
+				LimitBuildDir:        true,
 				MaxBuildDir:          1,
 				UncapBuildDirCleanup: true,
 			},
@@ -430,8 +441,8 @@ func TestCleanup(t *testing.T) {
 		},
 		"cleanup folder (default)": {
 			gen: configure.General{
-				FFLimitBuildDir: true,
-				MaxBuildDir:     1,
+				LimitBuildDir: true,
+				MaxBuildDir:   1,
 			},
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
@@ -451,6 +462,39 @@ func TestCleanup(t *testing.T) {
 			assertDirs: func(t *testing.T, env envparser.ExecutorEnv) {
 				subs, _ := currentSubDirs(env.StatefulEnv.BaseDir + "/project_3")
 				assert.Len(t, subs, 2)
+			},
+		},
+		"skip debug": {
+			gen: configure.General{
+				LimitBuildDir:        true,
+				MaxBuildDir:          1,
+				UncapBuildDirCleanup: true,
+			},
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "1001",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BaseDir:   testDir + "/release",
+					BuildsDir: testDir + "/release/project_100/000",
+				},
+			},
+			prepDirs: func(t *testing.T, env envparser.ExecutorEnv) {
+				generateReleaseDirs(t, env, env.StatefulEnv.BaseDir+"/project_100")
+				os.Mkdir(env.StatefulEnv.BaseDir+"/project_100/"+lockDebugFolder, 0700)
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertDirs: func(t *testing.T, env envparser.ExecutorEnv) {
+				subs, _ := currentSubDirs(env.StatefulEnv.BaseDir + "/project_100")
+				var found bool
+				for _, v := range subs {
+					if v.Name() == lockDebugFolder {
+						found = true
+					}
+				}
+				assert.True(t, found, lockDebugFolder+" removed")
 			},
 		},
 	}
