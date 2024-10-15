@@ -1,0 +1,16 @@
+# Spack environment for local development
+# https://spack.readthedocs.io/en/latest/
+spack:
+  view: true
+  concretizer:
+    unify: true
+
+  definitions:
+    - dev:
+        - go@1.22.6
+    - when: platform == 'linux'
+      dev:
+        - libseccomp@2.5.4
+
+  specs:
+    - $dev
