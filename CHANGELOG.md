@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.23.0 (October 16, 2024)
+
+### User Changes
+
+* Dynamic `SCHEDULER_PARAMETERS` via script
+  [!535](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/535)
+
+### Admin Changes
+
+* Improved support for `limit_build_dir` configuration
+  [!533](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/533)
+* Optional user driven `SCHEDULER_ACTIONS` for Slurm
+  [!513](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/513)
+
+### Bug & Development Fixes
+
+* Added functions for extra context messages in errors
+  [!527](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/527)
+* Go version *1.22.7*
+  [!530](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/530)
+* Flux image version *0.64*
+  [!529](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/529)
+* Expand ``runmechanisms.StepScriptStage`` usage
+  [!531](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/531)
+* Minor correction to fix quality errors
+  ([!528](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/528)
+  [!526](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/526))
+* Spack environment support for development
+  [!536](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/536)
+
 ## v0.22.0 (September 6, 2024)
 
 ### Admin Changes
