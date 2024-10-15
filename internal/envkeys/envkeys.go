@@ -32,6 +32,7 @@ const (
 	JacamarLimitedDir = "JACAMAR_CI_LIMITED_DIR"
 	CIRunnerVer       = "CI_RUNNER_VERSION"
 	GitTrace          = "GIT_TRACE"
+	CIProjectDir      = "CI_PROJECT_DIR"
 
 	/*
 		Executor
@@ -52,6 +53,8 @@ const (
 	// SchedulerOutputLocation will be optionally observed during select states to allow
 	// users to override defaults job output locations.
 	SchedulerOutputLocation = "SCHEDULER_OUTPUT_LOCATION"
+	// JacamarDisableDynamic key indicating dynamic argument should be skipped.
+	JacamarDisableDynamic = "JACAMAR_DISABLE_DYNAMIC"
 
 	/*
 		RunMechanism

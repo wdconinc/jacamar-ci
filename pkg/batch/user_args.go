@@ -17,6 +17,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
@@ -38,9 +39,7 @@ func constructUserArgs(s Settings, opt configure.Batch, msg logging.Messenger) (
 	var err error
 
 	proposedArgs := identifyUserArgs(opt.ArgumentsVariable, msg)
-	// Keep the use of the dynamic argument script behind a feature flag until more testing
-	// and feedback can be gathered.
-	if proposedArgs != "" && opt.FFDynamicArgScript {
+	if proposedArgs != "" && !opt.DisableDynamicArgs {
 		proposedArgs, err = checkDynamicArgs(proposedArgs, msg)
 		if err != nil {
 			return "", fmt.Errorf("error encountered with dynamic arguments: %w", err)
@@ -113,16 +112,36 @@ func identifyUserArgs(keys []string, msg logging.Messenger) string {
 // checkDynamicArgs identifies cases where a user has indicated they may wish to leverage
 // dynamic arguments features. The potentially updated args are returned.
 func checkDynamicArgs(proposedArgs string, msg logging.Messenger) (string, error) {
-	file := filepath.Clean(proposedArgs)
-	_, err := os.Stat(file)
+	proposedFile := proposedArgs
+	if !strings.HasPrefix(proposedFile, "/") {
+		// We assume that the file is located in the project directory
+		// if a full path hasn't been provided.
+		proposedFile = fmt.Sprintf(
+			"%s/%s",
+			os.Getenv(envkeys.UserEnvPrefix+envkeys.CIProjectDir),
+			proposedFile,
+		)
+	}
+
+	filename := filepath.Clean(proposedFile)
+	file, err := os.Stat(filename)
 	if err != nil {
 		// This is an acceptable case since dynamic argument is optional. Any such error
 		// should be considered a decision to provide arguments via the variable instead.
 		return proposedArgs, nil
 	}
 
+	if envparser.TrueEnvVar(envkeys.UserEnvPrefix + envkeys.JacamarDisableDynamic) {
+		return proposedArgs, nil
+	}
+
+	if file.Mode()&0111 == 0 {
+		/* #nosec */
+		_ = os.Chmod(filename, 0700)
+	}
+
 	var out []byte
-	out, err = runScript(file)
+	out, err = runScript(filename)
 	if err != nil {
 		return "", err
 	}

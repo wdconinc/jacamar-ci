@@ -216,6 +216,8 @@ type Batch struct {
 	// SchedulerActions allows for users to define SCHEDULER_ACTION variables that will be observed
 	// to drive new workflow actions.
 	SchedulerActions bool `toml:"scheduler_actions"`
+	// DisableDynamicArgs prevents a user defined script (via SCHEDULER_PARAMETERS) from being ran.
+	DisableDynamicArgs bool `toml:"disable_dynamic_args"`
 
 	// FFSlurmSacct [Feature Flag] enables the secondary job verification via sacct upon completion
 	// of sbatch. This exists to verify edge cases do not result in pending/running jobs or CI job
@@ -225,10 +227,6 @@ type Batch struct {
 	// SCHEDULER_PARAMETERS variable) are handled. Introducing best effort shell quoting
 	// and attempting to improve reliability in generated scripts.
 	FFUserArgs bool `toml:"ff_user_args"`
-	// FFDynamicArgScript [Feature Flag] allows users, via a script filed defined in the ArgumentVariable,
-	// to dynamically identified arguments to be used in their job. By running a user defined script
-	// (in userspace) and parsing the excepted JSON return.
-	FFDynamicArgScript bool `toml:"ff_dynamic_arg_script"`
 }
 
 // General represents configuration options that can apply throughout the job (from authorization

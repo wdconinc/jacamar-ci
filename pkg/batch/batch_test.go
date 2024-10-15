@@ -3,6 +3,7 @@ package batch
 import (
 	"context"
 	"errors"
+	"os"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
@@ -21,7 +23,7 @@ type batchTests struct {
 	settings Settings
 	batch    configure.Batch
 	arg      string
-	msg      *mock_logging.MockMessenger
+	msg      logging.Messenger
 
 	assertError   func(t *testing.T, err error)
 	assertTime    func(t *testing.T, dur time.Duration)
@@ -33,11 +35,6 @@ func Test_NewBatchJob(t *testing.T) {
 	defer ctrl.Finish()
 
 	emptyMsg := mock_logging.NewMockMessenger(ctrl)
-
-	scriptFile := t.TempDir() + "/script.bash"
-	_ = usertools.CreateScript(scriptFile, `#!/bin/bash
-exit 1
-`)
 
 	tests := map[string]batchTests{
 		"valid Manager created, no SchedulerBin or ArgumentsVariable defined": {
@@ -219,13 +216,56 @@ exit 1
 			},
 		},
 		"invalid dynamic script": {
-			batch: configure.Batch{
-				FFDynamicArgScript: true,
-			},
 			msg: emptyMsg,
-			arg: scriptFile,
+			arg: func() string {
+				scriptFile := t.TempDir() + "/script.bash"
+				_ = usertools.CreateScript(scriptFile, `#!/bin/bash
+						exit 1
+						`)
+				return scriptFile
+			}(),
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "dynamic arguments")
+			},
+		},
+		"disabled dynamic args": {
+			batch: configure.Batch{
+				DefaultArgs:        []string{"-one"},
+				DisableDynamicArgs: true,
+			},
+			msg: emptyMsg,
+			arg: func() string {
+				scriptFile := t.TempDir() + "/valid.bash"
+				_ = usertools.CreateScript(scriptFile, `#!/bin/bash
+echo "{\"args\":\"--example -A1\"}"
+`)
+				return scriptFile
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertManager: func(t *testing.T, mng Manager) {
+				assert.NotContains(t, "-A1", mng.UserArgs())
+			},
+		},
+		"valid non-executable dynamic script": {
+			batch: configure.Batch{
+				DefaultArgs: []string{"-one"},
+				FFUserArgs:  true,
+			},
+			msg: emptyMsg,
+			arg: func() string {
+				scriptFile := t.TempDir() + "/valid.bash"
+				_ = os.WriteFile(scriptFile, []byte(`#!/bin/bash
+echo "{\"args\":\"--example -A1\"}"
+`), 0600)
+				return scriptFile
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertManager: func(t *testing.T, mng Manager) {
+				assert.Equal(t, "'-one' '--example' '-A1'", mng.UserArgs())
 			},
 		},
 	}
