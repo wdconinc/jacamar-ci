@@ -29,10 +29,14 @@ const (
 	JacamarNoProfile = "JACAMAR_NO_BASH_PROFILE"
 	// JacamarLimitedDir key indicates the user wants to leverage the optional limit_build_dir
 	// feature for their CI job.
-	JacamarLimitedDir = "JACAMAR_CI_LIMITED_DIR"
-	CIRunnerVer       = "CI_RUNNER_VERSION"
-	GitTrace          = "GIT_TRACE"
-	CIProjectDir      = "CI_PROJECT_DIR"
+	JacamarLimitedDir = "JACAMAR_LIMITED_DIR"
+
+	/*
+		GitLab defined variables
+	*/
+	CIRunnerVer  = "CI_RUNNER_VERSION"
+	GitTrace     = "GIT_TRACE"
+	CIProjectDir = "CI_PROJECT_DIR"
 
 	/*
 		Executor
