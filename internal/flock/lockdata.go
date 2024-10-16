@@ -143,7 +143,7 @@ func lockFileName(concurrent, dirname string) string {
 }
 
 func convertPerms(dirPermissions string) os.FileMode {
-	i, err := strconv.ParseUint(dirPermissions, 10, 64)
+	i, err := strconv.ParseUint(dirPermissions, 10, 32)
 	if err != nil {
 		return os.FileMode(usertools.OwnerPermissions)
 	}

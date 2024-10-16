@@ -208,6 +208,16 @@ type Batch struct {
 	// (e.g., those that attempt to modify log output) so care and test maybe required before using
 	// in production.
 	DefaultArgs []string `toml:"default_args"`
+	// SlurmSqueue uses 'squeue' rather than the default 'sacct' for actions that require identifying
+	// job state. This is not meant for production deployments as th ere are cases where 'squeue'
+	// results may not provide the necessary information but instead should help with testing
+	// new features/deployments on systems without accounting enabled.
+	SlurmSqueue bool `toml:"slurm_squeue"`
+	// SchedulerActions allows for users to define SCHEDULER_ACTION variables that will be observed
+	// to drive new workflow actions.
+	SchedulerActions bool `toml:"scheduler_actions"`
+	// DisableDynamicArgs prevents a user defined script (via SCHEDULER_PARAMETERS) from being ran.
+	DisableDynamicArgs bool `toml:"disable_dynamic_args"`
 
 	// FFSlurmSacct [Feature Flag] enables the secondary job verification via sacct upon completion
 	// of sbatch. This exists to verify edge cases do not result in pending/running jobs or CI job
@@ -217,10 +227,6 @@ type Batch struct {
 	// SCHEDULER_PARAMETERS variable) are handled. Introducing best effort shell quoting
 	// and attempting to improve reliability in generated scripts.
 	FFUserArgs bool `toml:"ff_user_args"`
-	// FFDynamicArgScript [Feature Flag] allows users, via a script filed defined in the ArgumentVariable,
-	// to dynamically identified arguments to be used in their job. By running a user defined script
-	// (in userspace) and parsing the excepted JSON return.
-	FFDynamicArgScript bool `toml:"ff_dynamic_arg_script"`
 }
 
 // General represents configuration options that can apply throughout the job (from authorization
@@ -303,8 +309,9 @@ type General struct {
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`
 
-	// FFLimitBuildDir [Feature Flag] enforces a limited structure on the builds_dir by creating
+	// LimitBuildDir enforces a limited structure on the builds_dir by creating
 	// a user driven process to automatically obtain concurrent directories through file locking.
+	LimitBuildDir   bool `toml:"limit_build_dir"`
 	FFLimitBuildDir bool `toml:"ff_limit_build_dir"`
 	// MaxBuildDir indicates how many concurrent build directories can be left on the system. Only observed
 	// in conjunction with LimitBuildDir. (default: 0, only limited by cumulative runner concurrency).
@@ -323,6 +330,11 @@ type General struct {
 	// will be pursued. This currently has limited testing and should likely be used in conjunction
 	// with the FileLockDebug during initial deployment.
 	RevalidateLock bool `toml:"revalidate_lock"`
+	// UserEnabledLimit indicates that only a user (via the JACAMAR_CI_LIMITED_DIR variable) can utilize
+	// the LimitBuildDir feature. The ideal workflow would have this enabled in conjunction with
+	// the primary LimitBuildDir to allow select users to test this feature at scale with existing
+	// infrastructure.
+	UserEnabledLimit bool `toml:"user_enabled_limit"`
 }
 
 // Podman configurations are observed in cases where the 'run_mechanism = "podman"' is configured.

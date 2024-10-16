@@ -68,7 +68,7 @@ func (s *StepScript) VerifyAndWrite() error {
 	defer s.m.Unlock()
 
 	if s.error {
-		return errors.New("unexpect script detected, only runner generated currently supported")
+		return errors.New("unexpected script detected, only runner generated currently supported")
 	}
 
 	output := strings.Join(s.content, "\n")

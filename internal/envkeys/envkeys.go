@@ -21,23 +21,51 @@ const (
 	JobResponse = "JOB_RESPONSE_FILE"
 	// CustomBuildsDir key for user proposed build directory location.
 	CustomBuildsDir = "CUSTOM_CI_BUILDS_DIR"
-	// CopySchedulerLogs key for user proposed location to copy batch scheduling related logs.
-	CopySchedulerLogs = "COPY_SCHEDULER_LOGS"
 	// RunnerTimeout key for stateful runner timeout, string duration.
 	RunnerTimeout = StatefulEnvPrefix + "RUNNER_TIMEOUT"
 	// JacamarShell key to indicate to user profile Jacamar CI is in use.
 	JacamarShell = "JACAMAR_CI_SHELL"
 	// JacamarNoProfile key indicates the users wishes to have a minimum Bash shell.
 	JacamarNoProfile = "JACAMAR_NO_BASH_PROFILE"
+	// JacamarLimitedDir key indicates the user wants to leverage the optional limit_build_dir
+	// feature for their CI job.
+	JacamarLimitedDir = "JACAMAR_LIMITED_DIR"
+
+	/*
+		GitLab defined variables
+	*/
+	CIRunnerVer  = "CI_RUNNER_VERSION"
+	GitTrace     = "GIT_TRACE"
+	CIProjectDir = "CI_PROJECT_DIR"
+
+	/*
+		Executor
+	*/
+	// CopySchedulerLogs key for user proposed location to copy batch scheduling related logs.
+	CopySchedulerLogs = "COPY_SCHEDULER_LOGS"
+	// SchedulerAction key allows for more directly influence of a batch executor and how jobs
+	// are submitted to the underlying scheduling system. The exact behavior is unique to
+	// each executor type.
+	SchedulerAction = "SCHEDULER_ACTION"
+	// SchedulerJobKey allows for influence how jobs are named when they are submitted,
+	// managed, and closed when using a non-standard action. It highly advised users
+	// specify a unique key but there is no way to enforce this.
+	SchedulerJobKey = "SCHEDULER_JOB_KEY"
 	// SchedulerSignal optional key allowing users to declare custom signal (name
 	// or number) sent to the scheduler when a job is canceled.
 	SchedulerSignal = "SCHEDULER_CANCEL_SIGNAL"
+	// SchedulerOutputLocation will be optionally observed during select states to allow
+	// users to override defaults job output locations.
+	SchedulerOutputLocation = "SCHEDULER_OUTPUT_LOCATION"
+	// JacamarDisableDynamic key indicating dynamic argument should be skipped.
+	JacamarDisableDynamic = "JACAMAR_DISABLE_DYNAMIC"
+
+	/*
+		RunMechanism
+	*/
 	// JacamarNoMechanism key for a user defined variable requesting no non-standard
 	// run_mechanism is used.
 	JacamarNoMechanism = UserEnvPrefix + "JACAMAR_CI_NO_MECHANISM"
 	// JacamarHostname key defines a user defined hostname for a container run mechanism.
 	JacamarHostname = "JACAMAR_CI_HOSTNAME"
-
-	CIRunnerVer = "CI_RUNNER_VERSION"
-	GitTrace    = "GIT_TRACE"
 )

@@ -179,7 +179,7 @@ func TestStepScript_VerifyAndWrite(t *testing.T) {
 				}
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unexpect script detected, only runner generated currently supported")
+				assert.EqualError(t, err, "unexpected script detected, only runner generated currently supported")
 			},
 		},
 	}

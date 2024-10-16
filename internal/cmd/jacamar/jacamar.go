@@ -175,7 +175,7 @@ func cleanupExec(ae *abstracts.Executor, c arguments.ConcreteArgs) {
 
 	executors.Cleanup(ae)
 
-	if ae.Cfg.General().FFLimitBuildDir {
+	if flock.LimitedDirAllowed(ae.Cfg.General()) {
 		flock.Release(ae.Env)
 		err := flock.Cleanup(ae.Cfg.General(), ae.Env)
 		if err != nil {

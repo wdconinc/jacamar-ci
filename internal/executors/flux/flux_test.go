@@ -98,7 +98,7 @@ exit 0
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "failed to updated Flux job script: unexpect script detected, only runner generated currently supported")
+				assert.EqualError(t, err, "failed to update Flux job script: unexpected script detected, only runner generated currently supported")
 			},
 		},
 		"successfully run job": {

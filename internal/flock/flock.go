@@ -18,6 +18,7 @@ import (
 	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -38,9 +39,22 @@ const (
 
 	reValidTime = 5 * time.Second
 
-	rightDelimiter = "}}"
-	leftDelimiter  = "{{"
+	rightDelimiter  = "}}"
+	leftDelimiter   = "{{"
+	lockDebugFolder = "lock_debug"
 )
+
+// LimitedDirAllowed identifies if the limited_build_dir feature is enabled based upon a
+// combination of configuration bas optional user variables.
+func LimitedDirAllowed(gen configure.General) bool {
+	if gen.LimitBuildDir || gen.FFLimitBuildDir {
+		if gen.UserEnabledLimit {
+			return envparser.TrueEnvVar(envkeys.UserEnvPrefix + envkeys.JacamarLimitedDir)
+		}
+		return true
+	}
+	return false
+}
 
 // ProposedBuildsDir uses the current base directory to identify and generate a new
 // proposed location that can be used in locking workflow. Please note that no
@@ -129,6 +143,10 @@ func Cleanup(gen configure.General, env envparser.ExecutorEnv) error {
 
 	if len(subDirs) > gen.MaxBuildDir {
 		for i := gen.MaxBuildDir; i < len(subDirs); i++ {
+			if subDirs[i].Name() == lockDebugFolder {
+				continue
+			}
+
 			result := cleanupLock(targetDir, subDirs[i].Name())
 			if result && !gen.UncapBuildDirCleanup {
 				break
@@ -268,10 +286,10 @@ func relinquishLock(file *os.File) {
 	}
 }
 
-func fcntlSyscall(fd uintptr, how, cmd int) error {
+func fcntlSyscall(fd uintptr, how int16, cmd int) error {
 	// https://man7.org/linux/man-pages/man2/fcntl.2.html
 	lk := syscall.Flock_t{
-		Type:   int16(how),
+		Type:   how,
 		Start:  0,
 		Len:    0,
 		Whence: io.SeekStart,
@@ -285,7 +303,7 @@ func establishLogger(lCmd arguments.LockCmd) {
 	mngLogger.SetOutput(io.Discard)
 
 	if lCmd.Debug {
-		debugDir := fmt.Sprintf("%s/lock_debug", lCmd.ProposedDir)
+		debugDir := fmt.Sprintf("%s/%s", lCmd.ProposedDir, lockDebugFolder)
 		_ = os.MkdirAll(debugDir, convertPerms(lCmd.DirPermissions))
 
 		filePath := fmt.Sprintf("%s/%s.json", debugDir, lCmd.JobID)

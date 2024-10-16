@@ -388,7 +388,7 @@ func Test_mngExec(t *testing.T) {
 					).AnyTimes()
 					m.EXPECT().General().Return(
 						configure.General{},
-					)
+					).AnyTimes()
 					return m
 				}(),
 			},

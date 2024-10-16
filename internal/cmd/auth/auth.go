@@ -243,8 +243,8 @@ func rootDirManagement(auth authuser.Authorized) error {
 	// enforce permissions
 	return os.Chown(
 		usrCtx.BaseDir,
-		usrCtx.UID,
-		usrCtx.GID,
+		int(usrCtx.UID),
+		int(usrCtx.GID),
 	)
 }
 

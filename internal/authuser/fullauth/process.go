@@ -74,8 +74,8 @@ func groupIDs(usr *user.User) (groups []uint32, err error) {
 	}
 
 	for _, sGID := range groupids {
-		var iGID int
-		iGID, err = strconv.Atoi(sGID)
+		var iGID uint64
+		iGID, err = strconv.ParseUint(sGID, 10, 32)
 		if err != nil {
 			return
 		}

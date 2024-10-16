@@ -11,6 +11,7 @@ package errorhandling
 
 import (
 	"errors"
+	"fmt"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -234,7 +235,15 @@ func MessageError(
 	e error,
 ) {
 	var tmpErr ObfuscatedErr
+	var optMsgs []error
+
 	errPrinted := false
+
+	errs := UnwrapJoinErrs(e)
+	if errs != nil {
+		e = errs[0]
+		optMsgs = errs[1:]
+	}
 
 	if IsObfuscatedErr(e, &tmpErr) {
 		if requireObfuscation(c) {
@@ -243,7 +252,7 @@ func MessageError(
 			ok := errors.As(e, &usrErr)
 
 			if ok {
-				stdErr(c, usrErr.Error(), msg)
+				printMessageError(c, usrErr, optMsgs, msg)
 				errPrinted = true
 			}
 
@@ -254,7 +263,7 @@ func MessageError(
 	}
 
 	if !errPrinted {
-		stdErr(c, e.Error(), msg)
+		printMessageError(c, e, optMsgs, msg)
 	}
 }
 
@@ -270,4 +279,49 @@ func stdErr(c arguments.ConcreteArgs, s string, msg logging.Messenger) {
 func IsObfuscatedErr(err error, tarErr *ObfuscatedErr) bool {
 	ok := errors.As(err, tarErr)
 	return ok
+}
+
+// AddMsg adds extra context to an error.
+func AddMsg(err error, msg string) []error {
+	errWithMsg := []error{err, errors.New(msg)}
+	return errWithMsg
+}
+
+// AppendMsg appends an additional extra context error to an existing slice containing
+// an error with extra context errors.
+func AppendMsg(errs []error, msg string) []error {
+	errsWithMsg := append(errs, errors.New(msg))
+	return errsWithMsg
+}
+
+// JoinErrs joins all errors in an existing slice into a single error to be handled
+// when processing an error message to be surfaced.
+func JoinErrs(errs []error) error {
+	return errors.Join(errs...)
+}
+
+// UnwrapJoinErrs checks if err is an error consisting of two or more previously joined errors,
+// then unwraps it into a slice of constituent errors. Returns nil if err is not a joined error.
+func UnwrapJoinErrs(err error) []error {
+	if uw, ok := err.(interface{ Unwrap() []error }); ok {
+		return uw.Unwrap()
+	}
+
+	return nil
+}
+
+// printMessageError sends error message to stdErr either as a standalone error, or as
+// a combined error with an optional message established prior to MessageError.
+func printMessageError(c arguments.ConcreteArgs, err error, optMsgs []error, msg logging.Messenger) {
+	if optMsgs != nil {
+		printErr := fmt.Errorf("%s", err.Error())
+
+		for _, optMsg := range optMsgs {
+			printErr = fmt.Errorf("%s\n\t* %s", printErr, optMsg.Error())
+		}
+
+		stdErr(c, printErr.Error(), msg)
+	} else {
+		stdErr(c, err.Error(), msg)
+	}
 }

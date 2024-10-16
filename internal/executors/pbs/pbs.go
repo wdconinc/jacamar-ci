@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
@@ -21,7 +22,7 @@ type executor struct {
 }
 
 func (e *executor) Run() error {
-	if !(e.absExec.Stage == "step_script" || e.absExec.Stage == "build_script") {
+	if !(runmechanisms.StepScriptStage(e.absExec.Stage)) {
 		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
 	}
 
@@ -29,7 +30,7 @@ func (e *executor) Run() error {
 	step := augmenter.OpenStepScript(e.absExec.ScriptPath)
 	step.LoginShell()
 	if err := step.VerifyAndWrite(); err != nil {
-		return fmt.Errorf("failed to updated PBS job script: %w", err)
+		return fmt.Errorf("failed to update PBS job script: %w", err)
 	}
 
 	return e.runPBS()
@@ -107,7 +108,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		absExec: ae,
 	}
 
-	if e.absExec.Stage == "step_script" || ae.Stage == "build_script" {
+	if runmechanisms.StepScriptStage(e.absExec.Stage) {
 		set := batch.Settings{
 			BatchCmd:    "qsub",
 			StateCmd:    "qstat",

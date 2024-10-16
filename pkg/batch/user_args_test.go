@@ -1,10 +1,12 @@
 package batch
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -83,6 +85,7 @@ func Test_checkDynamicArgs(t *testing.T) {
 	tests := map[string]struct {
 		script       string
 		proposedArgs string
+		targetEnv    map[string]string
 		assertError  func(*testing.T, error)
 		assertString func(*testing.T, string)
 	}{
@@ -94,9 +97,9 @@ func Test_checkDynamicArgs(t *testing.T) {
 		},
 		"script error": {
 			script: `#!/bin/bash
-echo "Error!"
-exit 1
-`,
+			echo "Error!"
+			exit 1
+			`,
 			proposedArgs: t.TempDir() + "/invalid.sh",
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "Error!")
@@ -104,8 +107,8 @@ exit 1
 		},
 		"no json": {
 			script: `#!/bin/bash
-echo "json..."
-`,
+						echo "json..."
+						`,
 			proposedArgs: t.TempDir() + "/json.sh",
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "json...")
@@ -113,17 +116,17 @@ echo "json..."
 		},
 		"skip job": {
 			script: `#!/bin/bash
-echo "{\"skip\":true}"
-`,
-			proposedArgs: t.TempDir() + "/skip.sh",
+			echo "{\"skip\":true}"
+			`,
+			proposedArgs: "skip.sh",
 			assertString: func(t *testing.T, s string) {
 				assert.Empty(t, s)
 			},
 		},
 		"empty json": {
 			script: `#!/bin/bash
-echo "{}"
-`,
+				echo "{}"
+				`,
 			proposedArgs: t.TempDir() + "/empty.sh",
 			assertString: func(t *testing.T, s string) {
 				assert.Empty(t, s)
@@ -134,8 +137,8 @@ echo "{}"
 		},
 		"valid": {
 			script: `#!/bin/bash
-echo "{\"args\":\"--example -A1\"}"
-`,
+				echo "{\"args\":\"--example -A1\"}"
+				`,
 			proposedArgs: t.TempDir() + "/valid.sh",
 			assertString: func(t *testing.T, s string) {
 				assert.Equal(t, s, "--example -A1")
@@ -146,8 +149,8 @@ echo "{\"args\":\"--example -A1\"}"
 		},
 		"timeout": {
 			script: `#!/bin/bash
-sleep 15
-`,
+				sleep 15
+				`,
 			proposedArgs: t.TempDir() + "/timeout.sh",
 			assertString: func(t *testing.T, s string) {
 				assert.Empty(t, s)
@@ -156,12 +159,39 @@ sleep 15
 				assert.ErrorContains(t, err, "killed")
 			},
 		},
+		"skip": {
+			script: `#!/bin/bash
+				echo "{\"args\":\"--example -A1\"}"
+				`,
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarDisableDynamic: "1",
+			},
+			proposedArgs: t.TempDir() + "/valid.sh",
+			assertString: func(t *testing.T, s string) {
+				assert.Contains(t, s, "/valid.sh")
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			ciProjectDir := t.TempDir()
+			t.Setenv(envkeys.UserEnvPrefix+"CI_PROJECT_DIR", ciProjectDir)
+
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
+
 			if tt.script != "" {
-				err := usertools.CreateScript(tt.proposedArgs, tt.script)
+				var err error
+				if strings.HasPrefix(tt.proposedArgs, "/") {
+					err = usertools.CreateScript(tt.proposedArgs, tt.script)
+				} else {
+					err = usertools.CreateScript(ciProjectDir+"/"+tt.proposedArgs, tt.script)
+				}
 				assert.NoError(t, err, "failed to create test script")
 			}
 

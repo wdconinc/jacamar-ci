@@ -254,7 +254,7 @@ func Test_executor_Run(t *testing.T) {
 				},
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "failed to updated Cobalt job script: unexpect script detected, only runner generated currently supported")
+				assert.EqualError(t, err, "failed to update Cobalt job script: unexpected script detected, only runner generated currently supported")
 			},
 		},
 	}
