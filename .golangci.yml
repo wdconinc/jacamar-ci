@@ -51,6 +51,7 @@ issues:
   exclude-files:
     - ".*mock_.*.go$"
   exclude-dirs:
+    - .spack-env/
     - build/
     - test/
     - tools/

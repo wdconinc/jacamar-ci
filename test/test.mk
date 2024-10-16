@@ -19,7 +19,7 @@ test-quality: #T Go static linting (requires: https://github.com/golangci/golang
 .PHONY: test-security
 test-security: #T Go security check (requires: https://github.com/securego/gosec).
 	gosec --version
-	gosec -exclude-dir=tools -exclude-dir=test  -exclude-dir=build ./...
+	gosec -exclude-dir=.spack-env -exclude-dir=tools -exclude-dir=test  -exclude-dir=build ./...
 
 .PHONY: test-vuln
 test-vuln: #T Go vulnerability check (see for overview: https://go.dev/blog/vuln)

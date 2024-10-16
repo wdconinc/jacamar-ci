@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -174,12 +175,20 @@ func runScript(file string) ([]byte, error) {
 
 	cmd := exec.CommandContext(ctx, file)
 
-	out, err := cmd.CombinedOutput()
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	cmd.Stderr = &out
+
+	err := cmd.Run()
+
+	b := make([]byte, 500)
+	_, _ = io.ReadFull(&out, b)
+
 	if err != nil {
-		return []byte{}, fmt.Errorf("argument script failed (%w): %s", err, string(out))
+		return []byte{}, fmt.Errorf("argument script failed (%w): %s", err, string(b))
 	}
 
-	return cleanJsonOutput(out), nil
+	return cleanJsonOutput(b), nil
 }
 
 func cleanJsonOutput(b []byte) []byte {
