@@ -100,26 +100,29 @@ type ExecutorEnv struct {
 // ExitCodes returns both the SYSTEM_FAILURE_EXIT_CODE (default: 2) and BUILD_FAILURE_EXIT_CODE
 // (default: 1) if defined by the custom executor. Uses default values if none found.
 func ExitCodes() (sysExit, buildExit int) {
-	var buildErr, sysErr error
-	ce := os.Environ()
-	for _, e := range ce {
-		if strings.HasPrefix(e, envkeys.SysExitCode) {
-			se := strings.Join(strings.Split(e, "=")[1:], "=")
-			sysExit, sysErr = strconv.Atoi(se)
-		} else if strings.HasPrefix(e, envkeys.BuildExitCode) {
-			be := strings.Join(strings.Split(e, "=")[1:], "=")
-			buildExit, buildErr = strconv.Atoi(be)
-		}
+	return SystemFailureCode(), BuildFailureCode()
+}
+
+func SystemFailureCode() int {
+	return lookupCode(envkeys.SysExitCode, 2)
+}
+
+func BuildFailureCode() int {
+	return lookupCode(envkeys.BuildExitCode, 1)
+}
+
+func lookupCode(key string, fallback int) int {
+	val, found := os.LookupEnv(key)
+	if !found {
+		return fallback
 	}
 
-	if buildExit == 0 || buildErr != nil {
-		buildExit = 1
-	}
-	if sysExit == 0 || sysErr != nil {
-		sysExit = 2
+	code, err := strconv.Atoi(val)
+	if err != nil || code == 0 {
+		return fallback
 	}
 
-	return
+	return code
 }
 
 // SupportedPrefix ensures that the environment variable key provided has a supported prefix.
