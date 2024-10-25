@@ -7,7 +7,7 @@ spack:
 
   definitions:
     - dev:
-        - go@1.22.6
+        - go@1.22.7
     - when: platform == 'linux'
       dev:
         - libseccomp@2.5.4
