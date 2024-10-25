@@ -11,6 +11,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/cobalt"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/flux"
@@ -164,7 +165,8 @@ func runExec(
 	c arguments.ConcreteArgs,
 ) {
 	if err := executors.Run(ae, exec, auth); err != nil {
-		preparations.StdError(c, err.Error(), ae.Msg, buildExit)
+		exitCode, errMsg := execerr.IdentifyExit(ae.Env, err)
+		preparations.StdError(c, errMsg, ae.Msg, func() { os.Exit(exitCode) })
 	}
 }
 
