@@ -1,23 +1,35 @@
-## Integration Testing Using Pavilion2
+# Integration Testing Using Pavilion2
 
-Using [Pavilion2](https://github.com/hpc/pavilion2) coupled with simulated
-environments a range of integration testing is supported.
+The goal with these tests is to leverage [Pavilion2](https://github.com/hpc/pavilion2)
+along with targeted environments to realize integration testing
+a close to a real production environment as possible.
 
-### Getting Started
+## Getting Started
 
 The majority of test (e.g., `pav-container-*`) environments have been accounted
 for using either [Podman](https://podman.io/) or [Docker](https://www.docker.com/)
-allowing  tests to be run regardless of the environments. Though triggered
-locally via the host, underlying scripts manage the creation of targeted
-containers images and only within those are the tests ran.
+allowing tests to be run regardless of the environments.
 
-In cases where the test environment is not managed via a container image
-please see the [installation](https://pavilion2.readthedocs.io/en/latest/install.html)
-instructions and manually verify all Jacamar CI
-[requirements](https://ecp-ci.gitlab.io/docs/admin/jacamar/deployment.html#requirements)
-have been accounted for.
+## Local Install
 
-### Supported Tests
+Some tests (e.g., `pav-local-*`) are designed to run using resources
+found on the host system. You will need to install Python and Pavilion2
+before starting:
+
+```shell
+spack install python@3.9.19
+spack install py-pip ^python@3.9.19
+spack load python@3.9.19 py-pip ^python@3.9.19
+```
+
+Running `make pav-setup` will manage all `git` and `pip`
+operations required, providing the `pavilion2/bin/` directory
+with the version required for our existing test infrastructure.
+For additional details, please see the official
+[installation](https://pavilion2.readthedocs.io/en/latest/install.html)
+instructions.
+
+## Supported Tests
 
 | Make                         | Description                                                                          |
 |------------------------------|--------------------------------------------------------------------------------------|
@@ -28,17 +40,18 @@ have been accounted for.
 | `pav-container-jacamar`      | Test general `jacamar` workflows in userspace.                                       |
 | `pav-container-log`          | Verify system/files logging with `root` user.                                        |
 | `pav-container-slurm`        | Test Slurm specific `jacamar` workflows in userspace.                                |
-| `pav-container-seccomp`      | Test limitations in seccomp filters enforced from `jacamar-auth`                     | 
+| `pav-container-seccomp`      | Test limitations in seccomp filters enforced from `jacamar-auth`                     |
 | `pav-container-su`           | Test `su` specific downscoping workflows.                                            |
 | `pav-container-sudo`         | Test `sudo` specific downscoping workflows.                                          |
 | `pav-container-strace`       | Capture summary results of `strace` on shell focused `jacamar-auth` workflows.       |
+| `pav-local-slurm`            | Test Slurm executor locally, all tests run `jacamar` within userspace.               |
 
-### Plugins
+## Plugins
 
 To ease test creation/management a select number of
 [plugins](https://pavilion2.readthedocs.io/en/latest/plugins/index.html) have been added.
 
-#### JWT
+### JWT
 
 ```yaml
 env:
@@ -49,7 +62,7 @@ Create a signed JSON Web Token that can be validated against the local test JWKS
 (`pav mock-api`). A list can be passed (`key=value`) that will then be split and assigned
 to the payload.
 
-#### ConfigToBase64
+### ConfigToBase64
 
 ```yaml
 env:
@@ -60,7 +73,7 @@ The `JACAMAR_CI_CONFIG_STR` variables expects a Base64 encoded configuration fil
 This function will result in the supplied TOML file being corrected encoded using the
 `tools/config2base64` tool.
 
-#### Base64ToConfig
+### Base64ToConfig
 
 ```yaml
 cmds:

@@ -11,6 +11,9 @@ spack:
     - when: platform == 'linux'
       dev:
         - libseccomp@2.5.4
+        # Python required for local test infrastructure only.
+        - python@3.9.19
+        - py-pip^python@3.9.19
 
   specs:
     - $dev
