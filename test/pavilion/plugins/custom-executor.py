@@ -40,8 +40,8 @@ class ConfigToBase64(expression_functions.CoreFunctionPlugin):
             arg_specs=(str,))
 
 
-        self.app='config2base64'
-        if find_executable(self.app) is None:
+        self.app=find_executable('config2base64')
+        if self.app is None:
             self.app='/opt/jacamar/bin/config2base64'
 
     def config_base64(self, config_file):
@@ -64,7 +64,7 @@ class Base64ToConfig(expression_functions.CoreFunctionPlugin):
             self.app='/opt/jacamar/bin/config2base64'
 
     def base64_config(self, encoded_cfg):
-        name = subprocess.check_output([self.app, os.path.expandvars(config_file)])
+        name = subprocess.check_output([self.app, os.path.expandvars(encoded_cfg)])
         return name.strip().decode('UTF-8')
 
 ###################
