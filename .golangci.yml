@@ -87,9 +87,6 @@ issues:
     - path: internal/verifycaps/verifycaps_linux.go
       linters:
         - nilerr
-    - path: internal/arguments/resolve.go
-      linters:
-        - funlen
     - path: internal/command/downscope/downscope.go
       linters:
         - unparam
