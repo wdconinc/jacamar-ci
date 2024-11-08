@@ -62,6 +62,8 @@ func Resolve(auth bool) ConcreteArgs {
 	return a.parse()
 }
 
+//
+
 // initFlags generate all potential flags to be observed.
 func initFlags(a *argumenter) []fl {
 	f := []fl{
@@ -110,96 +112,26 @@ func (a argumenter) subCommands(c *ConcreteArgs) string {
 		return buildHelp(a.auth, a.name)
 	}
 
-	var cfgFile string
-
-	configCmd := flag.NewFlagSet("config", flag.ExitOnError)
-	configCmd.StringVar(&cfgFile, "configuration", "", "Target configuration file/variable.")
-
-	prepareCmd := flag.NewFlagSet("prepare", flag.ContinueOnError)
-	prepHelp := prepareCmd.Bool("help", false, hlpOptHelp)
-	prepareCmd.BoolVar(prepHelp, "h", false, "help")
-
-	runCmd := flag.NewFlagSet("run", flag.ContinueOnError)
-	runHelp := runCmd.Bool("help", false, hlpOptHelp)
-	runCmd.BoolVar(runHelp, "h", false, "help")
-
-	cleanupCmd := flag.NewFlagSet("cleanup", flag.ExitOnError)
-	cleanupCmd.StringVar(&cfgFile, "configuration", "", "Target configuration file/variable.")
-
-	signalCmd := flag.NewFlagSet("signal", flag.ExitOnError)
-	signalHelp := signalCmd.Bool("help", false, hlpOptHelp)
-	signalCmd.BoolVar(signalHelp, "h", false, "help")
-
-	lockCmd := flag.NewFlagSet("lock", flag.ExitOnError)
-	lockHelp := lockCmd.Bool("help", false, hlpOptHelp)
-	lockCmd.BoolVar(lockHelp, "h", false, "help")
-	lockDebug := lockCmd.Bool("debug", false, "Debug logging file generated in proposed directory.")
-	lockCmd.BoolVar(lockDebug, "d", false, "debug")
-	lockReValidate := lockCmd.Bool("revalidate", false, "Attempt process to revalidate lock file(s).")
-	lockCmd.BoolVar(lockReValidate, "r", false, "revalidate")
+	var msg string
 
 	switch a.nonFlagArgs[0] {
 	case "config":
-		_ = configCmd.Parse(a.nonFlagArgs[1:])
-		c.Config = &ConfigCmd{
-			Configuration: cfgFile,
-		}
+		a.configExec(c)
 	case "prepare":
-		_ = prepareCmd.Parse(a.nonFlagArgs[1:])
-		if *prepHelp {
-			return fmt.Sprintf("Usage: %s [options] prepare\n", a.name)
-		}
-		c.Prepare = &PrepareCmd{}
+		msg = a.prepareExec(c)
 	case "run":
-		_ = runCmd.Parse(a.nonFlagArgs[1:])
-		if runCmd.NArg() < 2 || *runHelp {
-			return fmt.Sprintf("Usage: %s [options] run SCRIPT STAGE\n", a.name)
-		}
-		c.Run = &RunCmd{
-			Script: runCmd.Arg(0),
-			Stage:  runCmd.Arg(1),
-		}
+		msg = a.runExec(c)
 	case "cleanup":
-		_ = cleanupCmd.Parse(a.nonFlagArgs[1:])
-		c.Cleanup = &CleanupCmd{
-			Configuration: cfgFile,
-		}
+		a.cleanupExec(c)
 	case "signal":
-		if a.auth {
-			return missingSub
-		}
-		_ = signalCmd.Parse(a.nonFlagArgs[1:])
-		if signalCmd.NArg() < 2 || *signalHelp {
-			return fmt.Sprintf("Usage: %s [options] signal SIGNAL PID\n", a.name)
-		}
-		c.Signal = &SignalCmd{
-			Signal: signalCmd.Arg(0),
-			PID:    signalCmd.Arg(1),
-		}
+		msg = a.signalCmd(c)
 	case "lock":
-		if a.auth {
-			return missingSub
-		}
-		_ = lockCmd.Parse(a.nonFlagArgs[1:])
-		if lockCmd.NArg() < 3 || *lockHelp {
-			return fmt.Sprintf(
-				"Usage: %s [options] lock [-debug] PROPOSED_DIR ID TIMEOUT DIR_PERMISSIONS\n",
-				a.name,
-			)
-		}
-		c.Lock = &LockCmd{
-			ProposedDir:    lockCmd.Arg(0),
-			JobID:          lockCmd.Arg(1),
-			JobTimeout:     lockCmd.Arg(2),
-			DirPermissions: lockCmd.Arg(3),
-			Debug:          *lockDebug,
-			Revalidate:     *lockReValidate,
-		}
+		msg = a.lockCmd(c)
 	default:
 		return missingSub
 	}
 
-	return ""
+	return msg
 }
 
 // buildHelp generates the general output to be used as a replacement for the
@@ -239,4 +171,112 @@ func programName(auth bool, args []string) (name string) {
 	}
 
 	return
+}
+
+//
+
+func (a argumenter) configExec(c *ConcreteArgs) {
+	var cfgFile string
+
+	configCmd := flag.NewFlagSet("config", flag.ExitOnError)
+	configCmd.StringVar(&cfgFile, "configuration", "", "Target configuration file/variable.")
+
+	_ = configCmd.Parse(a.nonFlagArgs[1:])
+	c.Config = &ConfigCmd{
+		Configuration: cfgFile,
+	}
+}
+
+func (a argumenter) prepareExec(c *ConcreteArgs) string {
+	prepareCmd := flag.NewFlagSet("prepare", flag.ContinueOnError)
+	prepHelp := prepareCmd.Bool("help", false, hlpOptHelp)
+	prepareCmd.BoolVar(prepHelp, "h", false, "help")
+
+	_ = prepareCmd.Parse(a.nonFlagArgs[1:])
+	if *prepHelp {
+		return fmt.Sprintf("Usage: %s [options] prepare\n", a.name)
+	}
+	c.Prepare = &PrepareCmd{}
+
+	return ""
+}
+
+func (a argumenter) runExec(c *ConcreteArgs) string {
+	runCmd := flag.NewFlagSet("run", flag.ContinueOnError)
+	runHelp := runCmd.Bool("help", false, hlpOptHelp)
+	runCmd.BoolVar(runHelp, "h", false, "help")
+
+	_ = runCmd.Parse(a.nonFlagArgs[1:])
+	if runCmd.NArg() < 2 || *runHelp {
+		return fmt.Sprintf("Usage: %s [options] run SCRIPT STAGE\n", a.name)
+	}
+	c.Run = &RunCmd{
+		Script: runCmd.Arg(0),
+		Stage:  runCmd.Arg(1),
+	}
+
+	return ""
+}
+
+func (a argumenter) cleanupExec(c *ConcreteArgs) {
+	var cfgFile string
+
+	cleanupCmd := flag.NewFlagSet("cleanup", flag.ExitOnError)
+	cleanupCmd.StringVar(&cfgFile, "configuration", "", "Target configuration file/variable.")
+
+	_ = cleanupCmd.Parse(a.nonFlagArgs[1:])
+	c.Cleanup = &CleanupCmd{
+		Configuration: cfgFile,
+	}
+}
+
+func (a argumenter) signalCmd(c *ConcreteArgs) string {
+	signalCmd := flag.NewFlagSet("signal", flag.ExitOnError)
+	signalHelp := signalCmd.Bool("help", false, hlpOptHelp)
+	signalCmd.BoolVar(signalHelp, "h", false, "help")
+
+	if a.auth {
+		return missingSub
+	}
+	_ = signalCmd.Parse(a.nonFlagArgs[1:])
+	if signalCmd.NArg() < 2 || *signalHelp {
+		return fmt.Sprintf("Usage: %s [options] signal SIGNAL PID\n", a.name)
+	}
+	c.Signal = &SignalCmd{
+		Signal: signalCmd.Arg(0),
+		PID:    signalCmd.Arg(1),
+	}
+
+	return ""
+}
+
+func (a argumenter) lockCmd(c *ConcreteArgs) string {
+	lockCmd := flag.NewFlagSet("lock", flag.ExitOnError)
+	lockHelp := lockCmd.Bool("help", false, hlpOptHelp)
+	lockCmd.BoolVar(lockHelp, "h", false, "help")
+	lockDebug := lockCmd.Bool("debug", false, "Debug logging file generated in proposed directory.")
+	lockCmd.BoolVar(lockDebug, "d", false, "debug")
+	lockReValidate := lockCmd.Bool("revalidate", false, "Attempt process to revalidate lock file(s).")
+	lockCmd.BoolVar(lockReValidate, "r", false, "revalidate")
+
+	if a.auth {
+		return missingSub
+	}
+	_ = lockCmd.Parse(a.nonFlagArgs[1:])
+	if lockCmd.NArg() < 3 || *lockHelp {
+		return fmt.Sprintf(
+			"Usage: %s [options] lock [-debug] PROPOSED_DIR ID TIMEOUT DIR_PERMISSIONS\n",
+			a.name,
+		)
+	}
+	c.Lock = &LockCmd{
+		ProposedDir:    lockCmd.Arg(0),
+		JobID:          lockCmd.Arg(1),
+		JobTimeout:     lockCmd.Arg(2),
+		DirPermissions: lockCmd.Arg(3),
+		Debug:          *lockDebug,
+		Revalidate:     *lockReValidate,
+	}
+
+	return ""
 }
