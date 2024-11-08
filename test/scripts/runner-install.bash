@@ -7,7 +7,7 @@ set +o noclobber
 
 echo "Create local user account..."
 
-useradd -ms /bin/bash ${NIGHTLY_TEST_BOT_USER}
+useradd -ms /bin/bash "${RUNAS_USERNAME}"
 mkdir /ecp
 chmod 777 /ecp
 
@@ -28,6 +28,10 @@ echo "Runner installed."
 echo "Checking runner version..."
 
 gitlab-runner --version
+
+echo "Set permissions to allow execution of username setting script..."
+chmod +x /runas-nightly-test-user.bash
+echo "Script permissions ok."
 
 echo "Starting runner..."
 echo "Press Ctrl+C to exit."
