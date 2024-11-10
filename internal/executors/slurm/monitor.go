@@ -3,11 +3,13 @@ package slurm
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
@@ -55,13 +57,15 @@ func (e *executor) constructStopArg() (stopArg string) {
 	return
 }
 
-// verifyJobState establish a secondary check using 'sacct' to ensure a jobs has "COMPLETED"
+// verifyJobState establish the primary check using 'sacct' to ensure a jobs has "COMPLETED"
 // successfully, else an error will be returned. Cases encountered where a job is still running
-// will result in 'scancel' being invoked.
+// will result in 'scancel' being invoked. This function will return the appropriate 'execerr'
+// type (build or system) based upon the results. Its important to note that we only consider
+// a "FAILED" job to be reasonable for
 func (e *executor) verifyJobState() error {
 	jsc, err := e.retrieveJobState()
 	if err != nil {
-		return err
+		return execerr.CustomSysError(err)
 	}
 
 	e.absExec.Msg.Notify("Slurm job %s state: %s", e.jobName, jsc.String())
@@ -69,11 +73,17 @@ func (e *executor) verifyJobState() error {
 	switch jsc {
 	case jobPending, jobRequeued, jobResizing, jobRunning:
 		command.NoOutputCmd(e.mng.StopCmd(), fmt.Sprintf("'--name=%s'", e.jobName))
-		return errors.New("job still in progress, attempting to stop")
+		return execerr.CustomSysError(
+			errors.New("job still in progress, attempting to stop"),
+		)
 	case jobCompleted:
 		return nil
+	case jobFailed:
+		return e.retrieveExitCode()
 	default:
-		return errors.New("job did not complete successfully")
+		return execerr.CustomSysError(
+			errors.New("job did not complete successfully"),
+		)
 	}
 }
 
@@ -159,6 +169,29 @@ func (e *executor) constructStateCommand() string {
 	)
 }
 
+// constructExitCodeCommand builds the appropriate command that can be used to retrieve
+// the exit code for a given job.
+func (e *executor) constructExitCodeCommand() string {
+	if e.sacct {
+		yesterday := time.Now().AddDate(0, 0, -1)
+		startDate := yesterday.Format("01/02/06")
+
+		return fmt.Sprintf(
+			"%s --noheader --name '%s' --format='ExitCode' -S '%s'",
+			e.mng.StateCmd(),
+			e.jobName,
+			startDate,
+		)
+	}
+
+	// Fallback to using squeue.
+	return fmt.Sprintf(
+		"%s --name=%s --Format='exit_code' --noheader",
+		e.mng.StateCmd(),
+		e.jobName,
+	)
+}
+
 // constructJobIDCommand builds sacct or squeue command for the current job to identify its id.
 func (e *executor) constructJobIDCommand() string {
 	if e.sacct {
@@ -187,6 +220,32 @@ func parseSacctState(out string) string {
 	}
 
 	return ""
+}
+
+func (e *executor) retrieveExitCode() error {
+	out, err := e.absExec.Runner.ReturnOutput(e.constructExitCodeCommand())
+	if err != nil {
+		return execerr.CustomSysError(
+			fmt.Errorf("unable to obtain output via sacct: %s", out),
+		)
+	}
+
+	// ExitCodes are organized as <exit code>:<signal>.
+	// In all cases we are only interested in identifying
+	// the exit code, not the potential signal leading to it.
+	b := numCharsOnly(strings.Split(out, ":")[0])
+	exitCode, err := strconv.Atoi(string(b))
+	if err != nil {
+		return execerr.CustomSysError(
+			errors.New("unable to parse exit code from sacct"),
+		)
+	}
+
+	return execerr.CustomBuildError(
+		exitCode,
+		fmt.Errorf("job failed with exit code: %d", exitCode),
+	)
+
 }
 
 func alphaCharsOnly(s string) (b []byte) {

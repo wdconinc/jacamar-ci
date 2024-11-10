@@ -69,6 +69,13 @@ func CustomBuildError(exitCode int, err error) error {
 	}
 }
 
+// CustomSysError generates a new SystemFailure.
+func CustomSysError(err error) error {
+	return &SystemFailure{
+		inner: err,
+	}
+}
+
 //
 
 // IdentifyExit determines the correct exit code and messages associated with the
