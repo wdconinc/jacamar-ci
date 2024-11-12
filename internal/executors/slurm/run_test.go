@@ -45,6 +45,7 @@ func Test_executor_runSlurm(t *testing.T) {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptOutput(gomock.Eq("/tmp/example.script"), gomock.Any())
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
+						m.EXPECT().ReturnOutput(gomock.Any()).Return("COMPLETED", nil)
 						return m
 					}(),
 					ScriptPath: "/tmp/example.script",
@@ -107,6 +108,7 @@ func Test_executor_runSlurm(t *testing.T) {
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().ReturnOutput(gomock.Any()).Return("Submitted batch job 1234", nil)
+						m.EXPECT().ReturnOutput(gomock.Any()).Return("COMPLETED", nil)
 						m.EXPECT().JobScriptOutput(gomock.Eq("/tmp/example.script"), gomock.Any())
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
 						return m
@@ -183,14 +185,12 @@ func Test_executor_runSlurm(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
-		"FFSlurmSacct": {
+		"slurm pending": {
 			fields: fields{
 				absExec: &abstracts.Executor{
 					Cfg: func() *mock_configure.MockConfigurer {
 						m := mock_configure.NewMockConfigurer(ctrl)
-						m.EXPECT().Batch().Return(configure.Batch{
-							FFSlurmSacct: true,
-						}).AnyTimes()
+						m.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()
 						return m
 					}(),
 					Msg: testMsg,
@@ -198,7 +198,7 @@ func Test_executor_runSlurm(t *testing.T) {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptOutput(gomock.Eq("/tmp/example.script"), gomock.Any())
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("COMPLETED", nil)
+						m.EXPECT().ReturnOutput(gomock.Any()).Return("PENDING", nil)
 						return m
 					}(),
 					ScriptPath: "/tmp/example.script",
@@ -207,7 +207,7 @@ func Test_executor_runSlurm(t *testing.T) {
 				outFile: t.TempDir() + "/test.out",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
+				assert.ErrorContains(t, err, "job still in progress")
 			},
 		},
 		"allocate": {

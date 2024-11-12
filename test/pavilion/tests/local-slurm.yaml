@@ -78,7 +78,7 @@ run-default-invalid-submission:
         regex: 'sbatch: unrecognized option'
         action: store_true
   result_evaluate:
-    result: 'sbatch_option and return_value == 1'
+    result: 'sbatch_option and return_value == 2'
 
 run-prevent-illegal-parameters:
   inherits_from: _job-dir-env
@@ -110,10 +110,28 @@ run-job-timeout:
   result_parse:
     regex:
       timeout:
-        regex: 'DUE TO TIME LIMIT'
+        regex: 'state: TIMEOUT'
         action: store_true
       sbatch_output:
         regex: 'Testing Job Timeout'
         action: store_false
   result_evaluate:
-    result: 'timeout and  sbatch_output and return_value == 1'
+    result: 'timeout and  sbatch_output and return_value == 2'
+
+run-exit-code:
+  inherits_from: _job-dir-env
+  summary: Verify non-zero exit code is captured.
+  run:
+    cmds:
+      - rm -rf "${JACAMAR_CI_SCRIPT_DIR}"
+      - mkdir "${JACAMAR_CI_SCRIPT_DIR}"
+      - export CUSTOM_ENV_SCHEDULER_PARAMETERS="-t 1 -N 1 ${SCHEDULER_PARAMETERS}"
+      - 'cp {{scripts}}/jobs/job-failure.bash {{data_dir}}/job-failure.bash'
+      - 'jacamar --no-auth run {{data_dir}}/job-failure.bash step_script'
+  result_parse:
+    regex:
+      output:
+        regex: 'job failed with exit code: 42'
+        action: store_true
+  result_evaluate:
+    result: 'output and return_value == 1'

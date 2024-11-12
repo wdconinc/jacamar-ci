@@ -38,6 +38,15 @@ func Test_IdentifyExit(t *testing.T) {
 				assert.Equal(t, s, "error message")
 			},
 		},
+		"CustomSysError": {
+			err: func() error {
+				return CustomSysError(errors.New("error message"))
+			}(),
+			assertGot: func(t *testing.T, i int, s string) {
+				assert.Equal(t, i, 2)
+				assert.Equal(t, s, "error message")
+			},
+		},
 		"nested system error": {
 			err: func() error {
 				return fmt.Errorf("nested: %w", ExecPotentialBuildError("get_sources", errors.New("system")))

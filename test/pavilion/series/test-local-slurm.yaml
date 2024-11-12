@@ -19,6 +19,7 @@ series:
       - local-slurm.run-default-invalid-submission
       - local-slurm.run-prevent-illegal-parameters
       - local-slurm.run-job-timeout
+      - local-slurm.run-exit-code
 
 ordered: True
 simultaneous: 1
