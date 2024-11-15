@@ -1,6 +1,6 @@
-GO_VERSION ?= 1.22.7
+GO_VERSION ?= 1.23.3
 GO_ARCH ?= amd64
-GO_SHA ?= fc5d49b7a5035f1f1b265c17aa86e9819e6dc9af8260ad61430ee7fbe27881bb
+GO_SHA ?= a0afb9744c00648bafb1b90b4aba5bdb86f424f02f9275399ce0c20b93a2c3a8
 GO_URL ?= https://go.dev/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 
 PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
