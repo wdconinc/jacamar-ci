@@ -160,25 +160,6 @@ podman-runmech() {
 }
 
 ###########################
-# Slurm testing functions #
-###########################
-
-slurm() {
-  echo "Testing Jacamar + Slurm (CLI) Executor..."
-  echo "Image: ${SLURM_IMG}"
-  ${CONTAINER_RUNTIME} run \
-    -h slurmctl \
-    --rm \
-    --cap-add=SYS_ADMIN \
-    -v "${root_dir}:${tmp_dir}:z" \
-    -v "${root_dir}/binaries:/usr/local/sbin" \
-    -e "CI_PROJECT_DIR=${ci_dir}" \
-    -e "PAV_TARGET=test-slurm" \
-    -t "${SLURM_IMG}" \
-    bash -c "${tmp_dir}/test/pavilion/run/slurm.bash"
-}
-
-###########################
 # Flux testing functions #
 ###########################
 

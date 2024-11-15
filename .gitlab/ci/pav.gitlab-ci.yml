@@ -27,17 +27,6 @@ pbs-tests:
   rules:
     - when: manual
 
-slurm-tests:
-  <<: *pavilion-tests
-  script:
-    - make pav-container-slurm
-  timeout: 30m
-  # Temporarily skip retry and allow failures due to updates
-  # on host test systems.
-  allow_failure: true
-  rules:
-    - when: manual
-
 su-tests:
   <<: *pavilion-tests
   script:
