@@ -39,7 +39,6 @@ instructions.
 | `pav-container-flux`         | Test Flux specific `jacamar` workflows in userspace.                                 |
 | `pav-container-jacamar`      | Test general `jacamar` workflows in userspace.                                       |
 | `pav-container-log`          | Verify system/files logging with `root` user.                                        |
-| `pav-container-slurm`        | Test Slurm specific `jacamar` workflows in userspace.                                |
 | `pav-container-seccomp`      | Test limitations in seccomp filters enforced from `jacamar-auth`                     |
 | `pav-container-su`           | Test `su` specific downscoping workflows.                                            |
 | `pav-container-sudo`         | Test `sudo` specific downscoping workflows.                                          |

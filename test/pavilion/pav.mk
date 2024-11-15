@@ -60,11 +60,6 @@ pav-container-podman: #T Testing Podman RunMechanism using Pavilion2 via a conta
 	$(MAKE) pav-clean
 	@bash ./test/pavilion/run/start.bash podman
 
-.PHONY: pav-container-slurm
-pav-container-slurm: #T Testing Slurm executor using Pavilion2 via a container.
-	$(MAKE) pav-clean
-	@bash ./test/pavilion/run/start.bash slurm
-
 .PHONY: pav-container-su
 pav-container-su: #T Test jacamar-auth with Linux su(1) using Pavilion2 via a container.
 	$(MAKE) pav-clean
