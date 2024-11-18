@@ -2,7 +2,6 @@ package slurm
 
 import (
 	"errors"
-	"os"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -41,19 +40,11 @@ func genericMsg(ctrl *gomock.Controller) *mock_logging.MockMessenger {
 	return m
 }
 
+//
+
 func Test_executor_Run(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
-
-	jobScript := `#!/usr/bin/env bash
-
-set -eo pipefail
-set +o noclobber
-: | eval $'echo "Running a test..."\n'
-exit 0
-`
-	tmpJobScript := t.TempDir() + "/job.bash"
-	_ = os.WriteFile(tmpJobScript, []byte(jobScript), 0700)
 
 	type fields struct {
 		absExec *abstracts.Executor

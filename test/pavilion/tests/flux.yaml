@@ -123,7 +123,7 @@ run-default-invalid-submission:
         regex: 'flux alloc: error: unrecognized arguments'
         action: store_true
   result_evaluate:
-    result: 'flux_option and return_value == 1'
+    result: 'flux_option and return_value == 2'
 
 run-valid-short-submission:
   inherits_from: _job-home-env
@@ -251,6 +251,26 @@ run-invalid-parameters:
         action: store_true
   result_evaluate:
     result: 'warn_output and error_output and return_value == 2'
+
+run-exit-code:
+  inherits_from: _job-home-env
+  summary: Invalid schedule parameters.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 2222
+      JACAMAR_CI_SCRIPT_DIR: /home/fluxuser/.jacamar-ci/scripts/group/project/2222
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/jobs/job-failure.bash /tmp/job-failure.bash'
+      - '{{jacamar}} --no-auth run /tmp/job-failure.bash step_script'
+  result_parse:
+    regex:
+      flux_option:
+        regex: 'failed with exit code: 42'
+        action: store_true
+  result_evaluate:
+    result: 'flux_option and return_value == 1'
 
 ###############################################################################
 # timeout tests
