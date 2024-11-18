@@ -3,14 +3,19 @@ package podman
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"os"
+	"os/user"
 	"reflect"
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -39,6 +44,15 @@ type podmanTests struct {
 	assertError  func(*testing.T, error)
 	assertRunner func(*testing.T, runmechanisms.Runner)
 	assertString func(*testing.T, string)
+}
+
+// testSysLog is an empty logger, syslog tested via Pavilion2 primarily.
+var testSysLog *logrus.Entry
+
+func init() {
+	ll := logrus.New()
+	ll.Out = io.Discard
+	testSysLog = logrus.NewEntry(ll)
 }
 
 func TestPrepSetup(t *testing.T) {
@@ -416,6 +430,45 @@ func TestNewMechanism(t *testing.T) {
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
 				assert.Equal(t, "*podman.mechanism", reflect.TypeOf(r).String())
+			},
+		},
+		"PrepScript inline": {
+			stage: "prepare_exec",
+			gen: configure.General{
+				Executor: "shell",
+				Podman: configure.Podman{
+					ApplicationPath: "/usr/bin/podman",
+					RunnerImage:     "registry.example.com/runner:version",
+					PrepScript: fmt.Sprintf(
+						"#!/bin/bash\ntouch %s\ndate",
+						t.TempDir()+"/test",
+					),
+				},
+			},
+			cmdr: func() command.Commander {
+				absCmdr := command.NewAbsCmdr(
+					context.TODO(),
+					configure.General{
+						KillTimeout: "5s",
+					},
+					logging.NewMessenger(),
+					envparser.ExecutorEnv{},
+					testSysLog,
+				)
+
+				cur, _ := user.Current()
+
+				return (bash.Factory{
+					AbsCmdr: absCmdr,
+					Cfg:     configure.Config{},
+				}).CreateBaseShell(cur.HomeDir)
+			}(),
+			msg: logging.NewMessenger(),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
+				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
 			},
 		},
 	}
