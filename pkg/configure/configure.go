@@ -218,6 +218,8 @@ type Batch struct {
 	SchedulerActions bool `toml:"scheduler_actions"`
 	// DisableDynamicArgs prevents a user defined script (via SCHEDULER_PARAMETERS) from being ran.
 	DisableDynamicArgs bool `toml:"disable_dynamic_args"`
+	// DisableNamePrefix prevents a user defined name prefix (via SCHEDULER_JOB_PREFIX).
+	DisableNamePrefix bool `toml:"disable_name_prefix"`
 
 	// FFUserArgs [Feature Flag] modifies how user argument (usually provided via the
 	// SCHEDULER_PARAMETERS variable) are handled. Introducing best effort shell quoting

@@ -130,6 +130,23 @@ func (t Type) OutFile(ae *abstracts.Executor, filePrefix string) string {
 
 func (t Type) JobName(ae *abstracts.Executor) string {
 	if t == DefaultAction {
+		if !ae.Cfg.Batch().DisableNamePrefix {
+			val, found, err := envparser.GetUserVar(envkeys.SchedulerJobPrefix, "customUserKey")
+			if err != nil {
+				ae.Msg.Warn(
+					"Alphanumeric, underscores, and hyphens only (%s) for %s, using default job name.",
+					"between 4 and 64 characters",
+					envkeys.SchedulerJobPrefix,
+				)
+			} else if found {
+				return fmt.Sprintf(
+					"%s_ci-%s",
+					val,
+					ae.Env.RequiredEnv.JobID,
+				)
+			}
+		}
+
 		return fmt.Sprintf(
 			"ci-%s_%d",
 			ae.Env.RequiredEnv.JobID,
@@ -141,7 +158,8 @@ func (t Type) JobName(ae *abstracts.Executor) string {
 	if err != nil {
 		val = fmt.Sprintf("ci-%s", ae.Env.StatefulEnv.PipelineID)
 		ae.Msg.Warn(
-			"alphanumeric, underscores, and hyphens only for %s, defaulting to %s",
+			"Alphanumeric, underscores, and hyphens only (%s) for %s, defaulting to %s.",
+			"between 4 and 64 characters",
 			envkeys.SchedulerJobKey,
 			val,
 		)
