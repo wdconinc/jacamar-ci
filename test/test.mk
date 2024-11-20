@@ -23,7 +23,7 @@ test-security: #T Go security check (requires: https://github.com/securego/gosec
 
 .PHONY: test-vuln
 test-vuln: #T Go vulnerability check (see for overview: https://go.dev/blog/vuln)
-	${GOCMD} install golang.org/x/vuln/cmd/govulncheck@v1.0.1
+	${GOCMD} install golang.org/x/vuln/cmd/govulncheck@v1.1.3 
 	govulncheck ./...
 
 
