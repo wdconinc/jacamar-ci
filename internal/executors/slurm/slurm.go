@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
@@ -27,7 +28,8 @@ type executor struct {
 func (e *executor) Run() error {
 	if !(runmechanisms.StepScriptStage(e.absExec.Stage)) {
 		// Simply run all other scripts via the local shell.
-		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
+		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
+		return execerr.ExecPotentialBuildError(e.absExec.Stage, err)
 	}
 
 	// Job scripts to be submitted via sbatch, needs to be updated.

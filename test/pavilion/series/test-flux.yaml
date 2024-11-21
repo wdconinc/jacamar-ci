@@ -22,6 +22,7 @@ series:
       - flux.run-failing-short-submission
       - flux.run-compute-login-env
       - flux.run-precreate-output
+      - flux.run-exit-code
 
   flux-run-timeout:
     depends_on: ['flux-run-exec']

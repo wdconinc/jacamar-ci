@@ -53,7 +53,6 @@ const (
 	SchedulerJobKey = "SCHEDULER_JOB_KEY"
 	// SchedulerJobPrefix key is a user defined prefix for name for a scheduled job.
 	SchedulerJobPrefix = "SCHEDULER_JOB_PREFIX"
-
 	// SchedulerSignal optional key allowing users to declare custom signal (name
 	// or number) sent to the scheduler when a job is canceled.
 	SchedulerSignal = "SCHEDULER_CANCEL_SIGNAL"

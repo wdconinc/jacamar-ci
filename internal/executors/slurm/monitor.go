@@ -61,7 +61,7 @@ func (e *executor) constructStopArg() (stopArg string) {
 // successfully, else an error will be returned. Cases encountered where a job is still running
 // will result in 'scancel' being invoked. This function will return the appropriate 'execerr'
 // type (build or system) based upon the results. Its important to note that we only consider
-// a "FAILED" job to be reasonable for
+// a "FAILED" job to be reasonable for build errors.
 func (e *executor) verifyJobState() error {
 	jsc, err := e.retrieveJobState()
 	if err != nil {
