@@ -49,6 +49,10 @@ func (e *executor) retrieveJobState() (jobStateCode, error) {
 	}
 
 	// https://slurm.schedmd.com/sacct.html#SECTION_JOB-STATE-CODES
+	return translateStateOutput(out)
+}
+
+func translateStateOutput(out string) (jobStateCode, error) {
 	switch parseSacctState(out) {
 	case "BOOT_FAIL", "BF":
 		return jobBootFail, nil
