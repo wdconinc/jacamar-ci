@@ -15,8 +15,8 @@ ARG PAV_TAG
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         curl \
-        gcc \
         g++ \
+        gcc \
         git \
         libcap2-bin \
         libseccomp-dev \
@@ -27,8 +27,8 @@ RUN apt-get update \
         rsyslog \
         strace \
         sudo \
-        wget \
         vim \
+        wget \
     && apt-get clean \
     && echo "sudo_user ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
     && touch /var/log/syslog \
@@ -42,7 +42,7 @@ RUN apt-get update \
         && mv RELEASE.txt /usr/local/ \
     && cd .. \
     && rm -rf pavilion2 \
-    && pip install pyyaml flask pyjwt[crypto]
+    && pip install flask pyjwt[crypto] pyyaml
 
 ARG GO_VERSION
 ARG GO_ARCH
