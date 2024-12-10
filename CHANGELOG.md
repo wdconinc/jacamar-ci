@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.24.0 (December 10, 2024)
+
+### User Changes
+
+* Support user defined `SCHEDULER_JOB_PREFIX`
+  [!546](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/546)
+
+### Bug & Development Fixes
+
+* Fix nightly integration testing
+  [!542](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/542)
+* Introduce `execerr` package to help identify build errors
+  [!539](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/539)
+* Improve exit code identification for Flux and Slurm
+  ([!532](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/532),
+  [!544](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/544))
+* Upgrade `govulncheck`
+  [!549](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/549)
+* Go version *1.23.3*
+  [!547](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/547)
+* Local Slurm integration testing `make pav-local-slurm`
+  [!541](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/541)
+
 ## v0.23.0 (October 16, 2024)
 
 ### User Changes
