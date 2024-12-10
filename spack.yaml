@@ -7,10 +7,13 @@ spack:
 
   definitions:
     - dev:
-        - go@1.22.6
+        - go@1.23.3
     - when: platform == 'linux'
       dev:
         - libseccomp@2.5.4
+        # Python required for local test infrastructure only.
+        - python@3.9.19
+        - py-pip^python@3.9.19
 
   specs:
     - $dev

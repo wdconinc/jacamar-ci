@@ -31,7 +31,7 @@ RUN dnf -y update \
     && pyenv update \
     && pyenv install ${PYENV_VERSION} \
     && pyenv global ${PYENV_VERSION} \
-    && pip install pyyaml flask pyjwt[crypto] \
+    && pip install flask pyjwt[crypto] pyyaml \
     && useradd -m user
 
 ARG PAV_TAG

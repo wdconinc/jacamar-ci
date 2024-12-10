@@ -175,7 +175,7 @@ func Test_config_applyRules(t *testing.T) {
 			c: config{
 				defaultAction: libseccomp.ActAllow,
 				rules: []rule{
-					rule{
+					{
 						callName: "mkdir",
 						action:   libseccomp.ActAllow,
 					},
@@ -189,11 +189,11 @@ func Test_config_applyRules(t *testing.T) {
 			c: config{
 				defaultAction: libseccomp.ActAllow,
 				rules: []rule{
-					rule{
+					{
 						callName: "setuid",
 						action:   defaultBlockAct,
 						conditions: []condition{
-							condition{
+							{
 								compare: libseccomp.CompareInvalid,
 								arg:     0,
 								val:     uint64(1),
@@ -211,15 +211,15 @@ func Test_config_applyRules(t *testing.T) {
 			c: config{
 				defaultAction: libseccomp.ActAllow,
 				rules: []rule{
-					rule{
+					{
 						callName: "mkdir",
 						action:   defaultBlockAct,
 					},
-					rule{
+					{
 						callName: "ioctl",
 						action:   defaultBlockAct,
 						conditions: []condition{
-							condition{
+							{
 								compare: libseccomp.CompareEqual,
 								arg:     1,
 								val:     syscall.TIOCSTI,

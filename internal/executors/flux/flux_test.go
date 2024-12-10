@@ -2,9 +2,8 @@ package flux
 
 import (
 	"errors"
-	"os"
+	"reflect"
 	"testing"
-	"time"
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
@@ -18,109 +17,97 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
-	tst "gitlab.com/ecp-ci/jacamar-ci/tools/jacamar-testing"
 )
+
+// We should mainly rely on Pavilion + Facility/Container to realize more comprehensive
+// testing against Flux. Use these tests to ensure we properly handle errors, goroutines,
+// and channel communications where possible.
+
+func genericBatchMng(ctrl *gomock.Controller) *mock_batch.MockManager {
+	m := mock_batch.NewMockManager(ctrl)
+	m.EXPECT().BatchCmd(gomock.Any()).Return("flux alloc").AnyTimes()
+	m.EXPECT().StateCmd().Return("flux jobs").AnyTimes()
+	m.EXPECT().StopCmd().Return("flux job kill").AnyTimes()
+	m.EXPECT().UserArgs().Return("args").AnyTimes()
+	m.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return().AnyTimes()
+	m.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	m.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).Return().AnyTimes()
+	return m
+}
+
+func genericMsg(ctrl *gomock.Controller) *mock_logging.MockMessenger {
+	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").AnyTimes()
+	return m
+}
+
+func genericCfg(ctrl *gomock.Controller) *mock_configure.MockConfigurer {
+	m := mock_configure.NewMockConfigurer(ctrl)
+	m.EXPECT().Batch().Return(configure.Batch{
+		NFSTimeout: "1s",
+	}).AnyTimes()
+	return m
+}
+
+//
 
 func Test_executor_Run(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	run := mock_runmechanisms.NewMockRunner(ctrl)
-	run.EXPECT().JobScriptOutput("/working/after_script.bash").Return(nil)
-	run.EXPECT().JobScriptOutput("/failing/get_sources.bash").Return(errors.New("error message"))
-
-	jobScript := `#!/usr/bin/env bash
-
-set -eo pipefail
-set +o noclobber
-: | eval $'echo "Running a test..."\n'
-exit 0
-`
-
-	tmpJobScript := t.TempDir() + "/job.bash"
-	_ = os.WriteFile(tmpJobScript, []byte(jobScript), 0700)
-
-	jobCfg := mock_configure.NewMockConfigurer(ctrl)
-	jobCfg.EXPECT().Batch().Return(configure.Batch{
-		NFSTimeout: "42s",
-	}).AnyTimes()
-
-	jobRun := mock_runmechanisms.NewMockRunner(ctrl)
-	jobRun.EXPECT().JobScriptOutput(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(script interface{}, stdin ...interface{}) error {
-			time.Sleep(1 * time.Second)
-			return nil
-		})
-	jobRun.EXPECT().RequestContext().Return(nil).AnyTimes()
-
-	jobMng := mock_batch.NewMockManager(ctrl)
-	jobMng.EXPECT().BatchCmd(gomock.Any()).Return("flux alloc")
-	jobMng.EXPECT().UserArgs().Return("args")
-	jobMng.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), "$(flux jobs --format {id} -n --name ci-test_job)", gomock.Any()).Return()
-	jobMng.EXPECT().NFSTimeout(gomock.Eq("42s"), gomock.Any()).AnyTimes()
-
-	jobMsg := mock_logging.NewMockMessenger(ctrl)
-	jobMsg.EXPECT().Notify("Flux job command: %s %s", "flux alloc", gomock.Any()).AnyTimes()
-
-	type fields struct {
-		absExec *abstracts.Executor
-		mng     batch.Manager
-	}
 	tests := map[string]struct {
-		fields      fields
+		absExec     *abstracts.Executor
+		mng         batch.Manager
 		assertError func(*testing.T, error)
 	}{
-		"working after_script launched locally": {
-			fields: fields{
-				absExec: &abstracts.Executor{
-					Runner:     run,
-					ScriptPath: "/working/after_script.bash",
-					Stage:      "after_script",
-				},
+		"get_sources error": {
+			absExec: &abstracts.Executor{
+				Runner: func() *mock_runmechanisms.MockRunner {
+					m := mock_runmechanisms.NewMockRunner(ctrl)
+					m.EXPECT().JobScriptOutput("/working/get_sources.bash").Return(errors.New("error msg"))
+					return m
+				}(),
+				ScriptPath: "/working/get_sources.bash",
+				Stage:      "get_sources",
 			},
-			assertError: tst.AssertNoError,
+			mng: genericBatchMng(ctrl),
+			assertError: func(t *testing.T, err error) {
+				assert.Equal(t, "*execerr.SystemFailure", reflect.TypeOf(err).String())
+			},
 		},
-		"failing get_sources launched locally": {
-			fields: fields{
-				absExec: &abstracts.Executor{
-					Runner:     run,
-					ScriptPath: "/failing/get_sources.bash",
-					Stage:      "get_sources",
-				},
+		"after_script locally": {
+			absExec: &abstracts.Executor{
+				Runner: func() *mock_runmechanisms.MockRunner {
+					m := mock_runmechanisms.NewMockRunner(ctrl)
+					m.EXPECT().JobScriptOutput("/working/after_script.bash").Return(nil)
+					return m
+				}(),
+				ScriptPath: "/working/after_script.bash",
+				Stage:      "after_script",
 			},
-			assertError: tst.AssertError,
+			mng: genericBatchMng(ctrl),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
 		},
 		"non-existent script path defined": {
-			fields: fields{
-				absExec: &abstracts.Executor{
-					ScriptPath: "/file/does/not/exist.bash",
-					Stage:      "step_script",
-				},
+			absExec: &abstracts.Executor{
+				Msg:        genericMsg(ctrl),
+				ScriptPath: t.TempDir() + "/missing.bash",
+				Stage:      "step_script",
 			},
+			mng: genericBatchMng(ctrl),
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "failed to update Flux job script: unexpected script detected, only runner generated currently supported")
+				assert.ErrorContains(t, err, "failed to update Flux job script")
 			},
-		},
-		"successfully run job": {
-			fields: fields{
-				absExec: &abstracts.Executor{
-					Cfg:        jobCfg,
-					Runner:     jobRun,
-					Msg:        jobMsg,
-					ScriptPath: tmpJobScript,
-					Stage:      "step_script",
-				},
-				mng: jobMng,
-			},
-			assertError: tst.AssertNoError,
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			e := &executor{
-				absExec: tt.fields.absExec,
-				mng:     tt.fields.mng,
+				absExec: tt.absExec,
+				mng:     tt.mng,
 				jobName: "ci-test_job",
 			}
 
@@ -137,29 +124,11 @@ func TestNewExecutor(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	tempDir := t.TempDir()
-
 	cfg := mock_configure.NewMockConfigurer(ctrl)
 	cfg.EXPECT().Batch().Return(configure.Batch{
 		NFSTimeout:       "5s",
 		AllowIllegalArgs: false,
 	}).AnyTimes()
-
-	binCfg := mock_configure.NewMockConfigurer(ctrl)
-	binCfg.EXPECT().Batch().Return(configure.Batch{
-		SchedulerBin:     "/ci/test/bin",
-		NFSTimeout:       "5s",
-		AllowIllegalArgs: false,
-	}).AnyTimes()
-
-	allowCfg := mock_configure.NewMockConfigurer(ctrl)
-	allowCfg.EXPECT().Batch().Return(configure.Batch{
-		NFSTimeout:       "5s",
-		AllowIllegalArgs: true,
-	}).AnyTimes()
-
-	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").Times(2)
 
 	illegalMsg := mock_logging.NewMockMessenger(ctrl)
 	illegalMsg.EXPECT().Notify("Flux job command: %s %s", "flux alloc", gomock.Any()).AnyTimes()
@@ -195,10 +164,10 @@ func TestNewExecutor(t *testing.T) {
 						JobID: "101",
 					},
 					StatefulEnv: envparser.StatefulEnv{
-						ScriptDir: tempDir,
+						ScriptDir: t.TempDir(),
 					},
 				},
-				Msg:   msg,
+				Msg:   genericMsg(ctrl),
 				Stage: "step_script",
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
@@ -212,16 +181,24 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"scheduler bin observed": {
 			ae: &abstracts.Executor{
-				Cfg: binCfg,
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Batch().Return(configure.Batch{
+						SchedulerBin:     "/ci/test/bin",
+						NFSTimeout:       "5s",
+						AllowIllegalArgs: false,
+					}).AnyTimes()
+					return m
+				}(),
 				Env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
 						JobID: "101",
 					},
 					StatefulEnv: envparser.StatefulEnv{
-						ScriptDir: tempDir,
+						ScriptDir: t.TempDir(),
 					},
 				},
-				Msg:   msg,
+				Msg:   genericMsg(ctrl),
 				Stage: "step_script",
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
@@ -240,7 +217,7 @@ func TestNewExecutor(t *testing.T) {
 						JobID: "101",
 					},
 					StatefulEnv: envparser.StatefulEnv{
-						ScriptDir: tempDir,
+						ScriptDir: t.TempDir(),
 					},
 				},
 				Msg:   illegalMsg,
@@ -258,13 +235,20 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"illegal argument allowed": {
 			ae: &abstracts.Executor{
-				Cfg: allowCfg,
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Batch().Return(configure.Batch{
+						NFSTimeout:       "5s",
+						AllowIllegalArgs: true,
+					}).AnyTimes()
+					return m
+				}(),
 				Env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
 						JobID: "101",
 					},
 					StatefulEnv: envparser.StatefulEnv{
-						ScriptDir: tempDir,
+						ScriptDir: t.TempDir(),
 					},
 				},
 				Msg:   illegalMsg,

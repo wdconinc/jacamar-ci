@@ -24,3 +24,10 @@ root-log-prepare:
     cmds:
       - 'mkdir -p /logging/tests && chmod -R 777 /logging'
       - 'rsyslogd || echo "not required"'
+
+ci-variables:
+  summary: Ensure that required CI variables are present.
+  run:
+    cmds:
+      - '[ -z "${CI_PROJECT_DIR+x}" ] && echo "Missing required CI_PROJECT_DIR variable" && exit 1'
+      - exit 0

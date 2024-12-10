@@ -1,0 +1,26 @@
+series:
+  slurm-basic-tests:
+    tests:
+      - shared.jacamar-version
+      - shared.ci-variables
+      - local-slurm.slurm-variables
+
+  slurm-test-prep:
+    depends_on: [ 'slurm-basic-tests' ]
+    depends_pass: False
+    tests:
+      - local-slurm.slurm-apps
+      - local-slurm.prepare-data-dir
+
+  slurm-test-run:
+    depends_on: [ 'slurm-test-prep' ]
+    depends_pass: False
+    tests:
+      - local-slurm.run-default-invalid-submission
+      - local-slurm.run-prevent-illegal-parameters
+      - local-slurm.run-job-timeout
+      - local-slurm.run-exit-code
+
+ordered: True
+simultaneous: 1
+restart: False

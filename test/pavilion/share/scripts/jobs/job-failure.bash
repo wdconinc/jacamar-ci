@@ -1,4 +1,4 @@
 #!/bin/bash
 
 echo "Test Job - Purposely Failing"
-exit 1
+exit 42

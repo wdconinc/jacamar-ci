@@ -149,6 +149,9 @@ func Test_IdentifyAction(t *testing.T) {
 }
 
 func Test_Type_JobName(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
 	defEnv := envparser.ExecutorEnv{
 		RequiredEnv: envparser.RequiredEnv{
 			JobID: "123",
@@ -158,6 +161,14 @@ func Test_Type_JobName(t *testing.T) {
 			PipelineID: "456",
 		},
 	}
+
+	defCfg := mock_configure.NewMockConfigurer(ctrl)
+	defCfg.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()
+
+	noPrefixCfg := mock_configure.NewMockConfigurer(ctrl)
+	noPrefixCfg.EXPECT().Batch().Return(configure.Batch{
+		DisableNamePrefix: true,
+	}).AnyTimes()
 
 	tests := map[string]struct {
 		at           Type
@@ -169,6 +180,7 @@ func Test_Type_JobName(t *testing.T) {
 			ae: &abstracts.Executor{
 				Env: defEnv,
 				Msg: tstMsg,
+				Cfg: defCfg,
 			},
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "ci-123")
@@ -182,6 +194,7 @@ func Test_Type_JobName(t *testing.T) {
 			ae: &abstracts.Executor{
 				Env: defEnv,
 				Msg: tstMsg,
+				Cfg: defCfg,
 			},
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "ci-456")
@@ -194,6 +207,7 @@ func Test_Type_JobName(t *testing.T) {
 			at: DetachAction,
 			ae: &abstracts.Executor{
 				Env: defEnv,
+				Cfg: defCfg,
 			},
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "job_789")
@@ -203,9 +217,52 @@ func Test_Type_JobName(t *testing.T) {
 			at: ReattachAction,
 			ae: &abstracts.Executor{
 				Env: defEnv,
+				Cfg: defCfg,
 			},
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "ci-456")
+			},
+		},
+		"invalid prefix": {
+			tarEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.SchedulerJobPrefix: "gpu$(test)",
+			},
+			at: DefaultAction,
+			ae: &abstracts.Executor{
+				Env: defEnv,
+				Msg: tstMsg,
+				Cfg: defCfg,
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.NotContains(t, s, "gpu$(test)")
+				assert.Contains(t, s, "ci-123_")
+			},
+		},
+		"valid prefix": {
+			tarEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.SchedulerJobPrefix: "gpu_test",
+			},
+			at: DefaultAction,
+			ae: &abstracts.Executor{
+				Env: defEnv,
+				Cfg: defCfg,
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, "gpu_test_ci-123", s)
+			},
+		},
+		"disable prefix": {
+			tarEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.SchedulerJobPrefix: "gpu_test",
+			},
+			at: DefaultAction,
+			ae: &abstracts.Executor{
+				Env: defEnv,
+				Cfg: noPrefixCfg,
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.NotEqual(t, "gpu_test_ci-123", s)
+				assert.Contains(t, s, "ci-123_")
 			},
 		},
 	}

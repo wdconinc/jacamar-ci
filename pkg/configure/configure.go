@@ -218,11 +218,9 @@ type Batch struct {
 	SchedulerActions bool `toml:"scheduler_actions"`
 	// DisableDynamicArgs prevents a user defined script (via SCHEDULER_PARAMETERS) from being ran.
 	DisableDynamicArgs bool `toml:"disable_dynamic_args"`
+	// DisableNamePrefix prevents a user defined name prefix (via SCHEDULER_JOB_PREFIX).
+	DisableNamePrefix bool `toml:"disable_name_prefix"`
 
-	// FFSlurmSacct [Feature Flag] enables the secondary job verification via sacct upon completion
-	// of sbatch. This exists to verify edge cases do not result in pending/running jobs or CI job
-	// status from incorrectly account for canceled job.
-	FFSlurmSacct bool `toml:"ff_slurm_sacct"`
 	// FFUserArgs [Feature Flag] modifies how user argument (usually provided via the
 	// SCHEDULER_PARAMETERS variable) are handled. Introducing best effort shell quoting
 	// and attempting to improve reliability in generated scripts.

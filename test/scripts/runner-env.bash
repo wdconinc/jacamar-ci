@@ -28,9 +28,10 @@ ${CONTAINER_RUNTIME} run \
   --name runner \
   -v "${CI_PROJECT_DIR}/srv:/etc/gitlab-runner" \
   -v "${CI_PROJECT_DIR}/test/scripts/runner-install.bash:/runner-install.bash" \
+  -v "${CI_PROJECT_DIR}/test/scripts/runas-nightly-test-user.bash:/runas-nightly-test-user.bash" \
   -v "${CI_PROJECT_DIR}/test/certs:/certs" \
   -v "${CI_PROJECT_DIR}/binaries:/opt/jacamar/bin" \
-  -e "NIGHTLY_TEST_BOT_USER=${NIGHTLY_TEST_BOT_USER}" \
+  -e "RUNAS_USERNAME=${RUNAS_USERNAME}" \
   -w "/etc/gitlab-runner" \
   -t "${SUSE_IMG}" \
   bash -c "/runner-install.bash"

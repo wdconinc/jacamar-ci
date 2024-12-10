@@ -8,3 +8,6 @@ arguments_variable = [
     "SLURM_CI_PARAMETERS",
 ]
 nfs_timeout = "5s"
+scheduler_actions = true
+command_delay = "5s"
+ff_user_args = true

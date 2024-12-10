@@ -6,9 +6,22 @@ export PAV_CONFIG_DIR=${CI_PROJECT_DIR}/test/pavilion
 pav-clean:
 	cd "${PAV_CONFIG_DIR}/working_dir" &&  ls | grep -v .gitignore | xargs rm -rf ||:
 
+.PHONY: pav-setup
+pav-setup:
+	@bash ./test/pavilion/run/setup.bash
+
 .PHONY: pav-container-build
 pav-container-build: #T Test build application for targeted Pavilion2 testing via a container.
 	@bash ./test/pavilion/run/start.bash build
+
+#
+# Local system testing
+.PHONY: pav-local-slurm
+pav-local-slurm: #T Test Slurm executor using Pavilion2 using local resources.
+	$(MAKE) pav-clean
+	@echo Testing Slurm Locally w/Jacamar in userspace...
+	@bash -c "${PAV_CONFIG_DIR}/run/local.bash test-local-slurm" 
+
 
 #
 # Integration test workflows
@@ -46,11 +59,6 @@ pav-container-pbs: #T Testing PBS executor using Pavilion2 via a container.
 pav-container-podman: #T Testing Podman RunMechanism using Pavilion2 via a container.
 	$(MAKE) pav-clean
 	@bash ./test/pavilion/run/start.bash podman
-
-.PHONY: pav-container-slurm
-pav-container-slurm: #T Testing Slurm executor using Pavilion2 via a container.
-	$(MAKE) pav-clean
-	@bash ./test/pavilion/run/start.bash slurm
 
 .PHONY: pav-container-su
 pav-container-su: #T Test jacamar-auth with Linux su(1) using Pavilion2 via a container.

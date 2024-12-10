@@ -22,7 +22,7 @@ const (
 	directoryRegexp     = `^(/[\w\-.^ ]+)+/?$`
 	jwtRegexp           = `^[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+$`
 	projPathRegexp      = `^[a-zA-Z0-9][a-zA-Z0-9-_./]+$`
-	customUserKeyRegexp = `^([a-zA-Z0-9-_]{4,128})$`
+	customUserKeyRegexp = `^([a-zA-Z0-9-_]{4,64})$`
 	unexpandedDirRegexp = `^(/?[\w\-.^${}]+)+/?$`
 	usernameRegexp      = `^([a-zA-Z0-9][a-zA-Z0-9._-]{0,254})$`
 )
@@ -37,7 +37,7 @@ const (
 //   - jwt (string): provide basic check of characters found in a valid JSON Web Token.
 //   - projectPath (string): ensures the values adheres to expectations of group/project.
 //   - customUserKey (string): alphanumeric, underscore, and hyphen characters only, requires length between
-//     4 and 128. Intended for cases where a user define key/id/name is required.
+//     4 and 64. Intended for cases where a user define key/id/name is required.
 //   - qualifiedDir (string): verifies the validity of an expected Unix path without checking
 //     for its existence on the system. Absolute and fully qualified (filepath.Clean should not
 //     be required by provided value) is required.

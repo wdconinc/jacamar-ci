@@ -15,6 +15,6 @@ RUN git clone https://github.com/hpc/pavilion2.git \
     && rm -rf pavilion2 \
     && chmod -R 755 /usr/local/bin \
     && chmod -R 755 /usr/local/lib \
-    && pip install pyyaml flask pyjwt[crypto]
+    && pip install flask pyjwt[crypto] pyyaml
 
 USER fluxuser

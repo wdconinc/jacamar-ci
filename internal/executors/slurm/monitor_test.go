@@ -205,6 +205,7 @@ func Test_executor_verifyJobState(t *testing.T) {
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().ReturnOutput(gomock.Any()).Return("FAILED", nil)
+						m.EXPECT().ReturnOutput(gomock.Any()).Return("  42:0  ", nil)
 						return m
 					}(),
 					Msg: func() *mock_logging.MockMessenger {
@@ -217,7 +218,51 @@ func Test_executor_verifyJobState(t *testing.T) {
 				jobName: "job-name",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.ErrorContains(t, err, "job did not complete successfully")
+				assert.ErrorContains(t, err, "job failed with exit code: 42")
+			},
+		},
+		"empty sacct return": {
+			fields: fields{
+				absExec: &abstracts.Executor{
+					Runner: func() *mock_runmechanisms.MockRunner {
+						m := mock_runmechanisms.NewMockRunner(ctrl)
+						m.EXPECT().ReturnOutput(gomock.Any()).Return("FAILED", nil)
+						m.EXPECT().ReturnOutput(gomock.Any()).Return("", nil)
+						return m
+					}(),
+					Msg: func() *mock_logging.MockMessenger {
+						m := mock_logging.NewMockMessenger(ctrl)
+						m.EXPECT().Notify(gomock.Any(), gomock.Eq("job-name"), gomock.Any())
+						return m
+					}(),
+				},
+				mng:     genericBatchMng(ctrl),
+				jobName: "job-name",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "unable to parse exit code")
+			},
+		},
+		"sacct error": {
+			fields: fields{
+				absExec: &abstracts.Executor{
+					Runner: func() *mock_runmechanisms.MockRunner {
+						m := mock_runmechanisms.NewMockRunner(ctrl)
+						m.EXPECT().ReturnOutput(gomock.Any()).Return("FAILED", nil)
+						m.EXPECT().ReturnOutput(gomock.Any()).Return("", errors.New("sacct error"))
+						return m
+					}(),
+					Msg: func() *mock_logging.MockMessenger {
+						m := mock_logging.NewMockMessenger(ctrl)
+						m.EXPECT().Notify(gomock.Any(), gomock.Eq("job-name"), gomock.Any())
+						return m
+					}(),
+				},
+				mng:     genericBatchMng(ctrl),
+				jobName: "job-name",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "unable to obtain output")
 			},
 		},
 		"job resizing": {
@@ -507,5 +552,30 @@ func Test_executor_constructStateCmd(t *testing.T) {
 			jobName: "test",
 		}
 		assert.Equal(t, e.constructStateCommand(), "squeue --name=test --format='%.2t' --noheader")
+	})
+}
+
+func Test_executor_constructExitCodeCommand(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_batch.NewMockManager(ctrl)
+	m.EXPECT().StateCmd().Return("test").AnyTimes()
+
+	t.Run("sacct", func(t *testing.T) {
+		e := &executor{
+			mng:     m,
+			jobName: "test",
+			sacct:   true,
+		}
+		assert.Contains(t, e.constructExitCodeCommand(), "--format='ExitCode'")
+	})
+
+	t.Run("verify squeue", func(t *testing.T) {
+		e := &executor{
+			mng:     m,
+			jobName: "test",
+		}
+		assert.Contains(t, e.constructExitCodeCommand(), "--Format='exit_code'")
 	})
 }

@@ -114,16 +114,12 @@ func (e *executor) submitAndMonitor(stdin string) error {
 		e.monitorJob(jobDone)
 	}()
 
-	err := <-cmdErr
+	<-cmdErr
 	jobDone <- struct{}{}
 
 	wg.Wait()
 
-	if e.absExec.Cfg.Batch().FFSlurmSacct && err == nil {
-		err = e.verifyJobState()
-	}
-
-	return err
+	return e.verifyJobState()
 }
 
 func (e *executor) constructSbatchCommand() (s string) {
