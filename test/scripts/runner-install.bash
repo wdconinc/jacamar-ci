@@ -22,7 +22,7 @@ echo "Installing runner version..."
 
 cd /etc/gitlab-runner
 
-rpm -i gitlab_runner.rpm
+rpm -i --nodeps gitlab_runner.rpm
 
 echo "Runner installed."
 echo "Checking runner version..."
