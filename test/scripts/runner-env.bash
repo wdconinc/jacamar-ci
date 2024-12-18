@@ -5,6 +5,8 @@
 set -eo pipefail -x
 set +o noclobber
 
+[ -z "${DEBUG_RUNNER_ENV+x}" ] && export run_arg="--detach"
+
 mkdir -p "${CI_PROJECT_DIR}/srv/"
 
 if [ -z "${RUNNER_VERSION}" ]; then
@@ -24,7 +26,7 @@ echo "Setting up container..."
 
 ${CONTAINER_RUNTIME} run \
   --rm \
-  --detach \
+  ${run_arg} \
   --name runner \
   -v "${CI_PROJECT_DIR}/srv:/etc/gitlab-runner" \
   -v "${CI_PROJECT_DIR}/test/scripts/runner-install.bash:/runner-install.bash" \
