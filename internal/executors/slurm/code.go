@@ -1,6 +1,8 @@
 package slurm
 
-import "fmt"
+import (
+	"fmt"
+)
 
 type jobStateCode int
 
@@ -43,7 +45,7 @@ func (j jobStateCode) String() string {
 }
 
 func (e *executor) retrieveJobState() (jobStateCode, error) {
-	out, err := e.absExec.Runner.ReturnOutput(e.constructStateCommand())
+	out, err := e.absExec.Runner.FileOutput(e.stateFile, e.constructStateCommand())
 	if err != nil {
 		return jobUnknown, fmt.Errorf("unable to obtained output via sacct: %s", out)
 	}

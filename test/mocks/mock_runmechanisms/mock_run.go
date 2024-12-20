@@ -48,6 +48,21 @@ func (mr *MockRunnerMockRecorder) CommandDir(dir interface{}) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CommandDir", reflect.TypeOf((*MockRunner)(nil).CommandDir), dir)
 }
 
+// FileOutput mocks base method.
+func (m *MockRunner) FileOutput(filename, stdin string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FileOutput", filename, stdin)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FileOutput indicates an expected call of FileOutput.
+func (mr *MockRunnerMockRecorder) FileOutput(filename, stdin interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FileOutput", reflect.TypeOf((*MockRunner)(nil).FileOutput), filename, stdin)
+}
+
 // JobScriptOutput mocks base method.
 func (m *MockRunner) JobScriptOutput(script string, stdin ...interface{}) error {
 	m.ctrl.T.Helper()

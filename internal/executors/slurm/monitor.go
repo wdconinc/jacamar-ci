@@ -132,7 +132,7 @@ func (e *executor) waitForRunning() error {
 }
 
 func (e *executor) retrieveJobID() (string, error) {
-	out, err := e.absExec.Runner.ReturnOutput(e.constructJobIDCommand())
+	out, err := e.absExec.Runner.FileOutput(e.jobIDFile, e.constructJobIDCommand())
 	if err != nil {
 		return "", fmt.Errorf("failed to identify job in queue: %s", err.Error())
 	}
@@ -223,7 +223,7 @@ func parseSacctState(out string) string {
 }
 
 func (e *executor) retrieveExitCode() error {
-	out, err := e.absExec.Runner.ReturnOutput(e.constructExitCodeCommand())
+	out, err := e.absExec.Runner.FileOutput(e.exitCodeFile, e.constructExitCodeCommand())
 	if err != nil {
 		return execerr.CustomSysError(
 			fmt.Errorf("unable to obtain output via sacct: %s", out),

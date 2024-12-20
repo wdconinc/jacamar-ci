@@ -7,6 +7,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
@@ -71,7 +72,7 @@ func Test_executor_runFlux(t *testing.T) {
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().JobScriptOutput(gomock.Any(), gomock.Eq("flux alloc")).Return(errors.New("error message"))
-					m.EXPECT().ReturnOutput(gomock.Any()).Return("", nil)
+					m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("", nil)
 					return m
 				}(),
 				Cfg:        genericCfg(ctrl),
@@ -89,7 +90,7 @@ func Test_executor_runFlux(t *testing.T) {
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().JobScriptOutput(gomock.Any(), gomock.Eq("flux alloc")).Return(nil)
-					m.EXPECT().ReturnOutput(gomock.Any()).Return(`{"jobs": [{"id":123,"result":"COMPLETED","returncode":0}]}`, nil)
+					m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"id":123,"result":"COMPLETED","returncode":0}]}`, nil)
 					return m
 				}(),
 				Cfg:        genericCfg(ctrl),
@@ -107,7 +108,7 @@ func Test_executor_runFlux(t *testing.T) {
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().JobScriptOutput(gomock.Any(), gomock.Eq("flux alloc")).Return(nil)
-					m.EXPECT().ReturnOutput(gomock.Any()).Return(`{"jobs": [{"id":123,"result":"FAILED","returncode":42}]}`, nil)
+					m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"id":123,"result":"FAILED","returncode":42}]}`, nil)
 					return m
 				}(),
 				Cfg:        genericCfg(ctrl),
@@ -125,7 +126,7 @@ func Test_executor_runFlux(t *testing.T) {
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().JobScriptOutput(gomock.Any(), gomock.Eq("flux alloc")).Return(nil)
-					m.EXPECT().ReturnOutput(gomock.Any()).Return(`{"jobs": [{"id":123,"result":"TIMEOUT","returncode":42}]}`, nil)
+					m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"id":123,"result":"TIMEOUT","returncode":42}]}`, nil)
 					return m
 				}(),
 				Cfg:        genericCfg(ctrl),
@@ -143,7 +144,7 @@ func Test_executor_runFlux(t *testing.T) {
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().JobScriptOutput(gomock.Any(), gomock.Eq("flux alloc")).Return(nil)
-					m.EXPECT().ReturnOutput(gomock.Any()).Return(`{"jobs": [{"id":123,"result":""}]}`, nil)
+					m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"id":123,"result":""}]}`, nil)
 					return m
 				}(),
 				Cfg:        genericCfg(ctrl),
@@ -165,6 +166,7 @@ func Test_executor_runFlux(t *testing.T) {
 				jobName:   "ci-test_job",
 				tarAction: tt.tarAction,
 				sleepTime: 1 * time.Millisecond,
+				stateFile: "state.out",
 			}
 
 			err := e.runFlux()

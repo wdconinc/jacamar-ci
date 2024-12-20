@@ -19,6 +19,8 @@ type executor struct {
 	jobName   string
 	tarAction actions.Type
 	sleepTime time.Duration
+
+	stateFile string
 }
 
 func (e *executor) Run() error {
@@ -47,6 +49,8 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		e.tarAction = actions.IdentifyAction(ae)
 		e.jobName = e.tarAction.JobName(ae)
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
+
+		e.stateFile = ae.Env.StatefulEnv.ScriptDir + "/state.out"
 
 		set := batch.Settings{
 			BatchCmd: batchCmd(e.tarAction),

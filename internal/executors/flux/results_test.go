@@ -6,6 +6,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
@@ -23,7 +24,7 @@ func Test_executor_retrieveJobDetails(t *testing.T) {
 		"failed command": {
 			runner: func() *mock_runmechanisms.MockRunner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().ReturnOutput(gomock.Any()).Return("", errors.New("error msg"))
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("", errors.New("error msg"))
 				return m
 			}(),
 			assertError: func(t *testing.T, err error) {
@@ -33,7 +34,7 @@ func Test_executor_retrieveJobDetails(t *testing.T) {
 		"empty output": {
 			runner: func() *mock_runmechanisms.MockRunner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().ReturnOutput(gomock.Any()).Return("", nil)
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("", nil)
 				return m
 			}(),
 			assertError: func(t *testing.T, err error) {
@@ -43,7 +44,7 @@ func Test_executor_retrieveJobDetails(t *testing.T) {
 		"multiple jobs": {
 			runner: func() *mock_runmechanisms.MockRunner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().ReturnOutput(gomock.Any()).Return(`{"jobs": [{"id":123}, {"id":456}]}`, nil)
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"id":123}, {"id":456}]}`, nil)
 				return m
 			}(),
 			assertError: func(t *testing.T, err error) {
@@ -53,7 +54,7 @@ func Test_executor_retrieveJobDetails(t *testing.T) {
 		"no job": {
 			runner: func() *mock_runmechanisms.MockRunner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().ReturnOutput(gomock.Any()).Return(`{"jobs": []}`, nil)
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": []}`, nil)
 				return m
 			}(),
 			assertError: func(t *testing.T, err error) {
@@ -63,7 +64,7 @@ func Test_executor_retrieveJobDetails(t *testing.T) {
 		"job timeout": {
 			runner: func() *mock_runmechanisms.MockRunner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().ReturnOutput(gomock.Any()).Return(`{"jobs": [{"id":123,"result":"TIMEOUT"}]}`, nil)
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"id":123,"result":"TIMEOUT"}]}`, nil)
 				return m
 			}(),
 			assertError: func(t *testing.T, err error) {
@@ -81,8 +82,9 @@ func Test_executor_retrieveJobDetails(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: tt.runner,
 				},
-				mng:     genericBatchMng(ctrl),
-				jobName: "ci-test_job",
+				mng:       genericBatchMng(ctrl),
+				jobName:   "ci-test_job",
+				stateFile: "state.out",
 			}
 
 			got, err := e.retrieveJobDetails()
