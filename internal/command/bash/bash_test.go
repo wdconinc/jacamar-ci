@@ -207,6 +207,28 @@ func TestFactory_CreateBaseShell(t *testing.T) {
 				assert.Contains(t, s.cmd.Args, envkeys.JacamarShell+"=1")
 			},
 		},
+		"custom bash env": {
+			absCmdr: command.NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, testSysLog),
+			cfg: func() configure.Configurer {
+				m := mock_configure.NewMockConfigurer(ctrl)
+				m.EXPECT().General().Return(configure.General{
+					Shell:       "/bin/bash",
+					KillTimeout: "5s",
+					UserBashEnv: []string{
+						"TEST=0",
+						"EXAMPLE=1",
+						"--test",
+					},
+				}).AnyTimes()
+				return m
+			}(),
+			assertShell: func(t *testing.T, s *shell) {
+				assert.NotNil(t, s.cmd)
+				assert.Contains(t, s.cmd.Args, "EXAMPLE=1")
+				assert.Contains(t, s.cmd.Args, "TEST=0")
+				assert.NotContains(t, s.cmd.Args, "--test")
+			},
+		},
 	}
 
 	for name, tt := range tests {

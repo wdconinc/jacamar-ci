@@ -301,6 +301,9 @@ type General struct {
 	// capabilities are used. This will cause the user's environment to set the ulimit to match
 	// the available hard limit, normally configured through the runner's systemd file.
 	SetStackSize bool `toml:"set_stack_size"`
+	// UserShellEnv can be used by an admin to define key=value pairs that will be injected into
+	// a user's shell (e.g., LMOD_ADMIN_FILE=none).
+	UserBashEnv []string `toml:"user_bash_env"`
 
 	Podman Podman `toml:"podman"`
 
