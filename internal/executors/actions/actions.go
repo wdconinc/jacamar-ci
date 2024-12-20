@@ -55,6 +55,10 @@ func IdentifyAction(ae *abstracts.Executor) Type {
 		return DefaultAction
 	}
 
+	if t != DefaultAction {
+		ae.Msg.Stdout("Scheduler action: %s", t.String())
+	}
+
 	return t
 }
 
