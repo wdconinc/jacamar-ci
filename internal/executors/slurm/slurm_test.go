@@ -150,11 +150,13 @@ func Test_NewExecutor(t *testing.T) {
 
 	msg := mock_logging.NewMockMessenger(ctrl)
 	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").AnyTimes()
+	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
 
 	illegalMsg := mock_logging.NewMockMessenger(ctrl)
 	illegalMsg.EXPECT().Warn(
 		gomock.Eq("Illegal argument detected. Please remove: -J"),
 	).Times(2)
+	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
 
 	tests := map[string]struct {
 		ae             *abstracts.Executor
@@ -335,6 +337,7 @@ func Test_NewExecutor(t *testing.T) {
 						ScriptDir: tempDir,
 					},
 				},
+				Msg:   msg,
 				Stage: "step_script",
 			},
 			prepare: func(t *testing.T) {
