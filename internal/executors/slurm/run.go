@@ -54,7 +54,7 @@ func (e *executor) cancelRun() error {
 	e.absExec.Msg.Notify("Canceling Slurm job %s...", e.jobName)
 	e.noScriptMsg()
 
-	out, err := e.absExec.Runner.ReturnOutput(fmt.Sprintf(
+	out, err := e.absExec.Runner.FileOutput(e.exitCodeFile, fmt.Sprintf(
 		"%s %s",
 		e.mng.StopCmd(),
 		e.constructStopArg(),

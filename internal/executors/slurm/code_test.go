@@ -23,7 +23,7 @@ func Test_executor_retrieveJobState(t *testing.T) {
 		"command error": {
 			mock: func() *mock_runmechanisms.MockRunner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().ReturnOutput(gomock.Any()).Return("", errors.New("error message"))
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("", errors.New("error message"))
 				return m
 			}(),
 			assertError: func(t *testing.T, err error) {
@@ -33,7 +33,7 @@ func Test_executor_retrieveJobState(t *testing.T) {
 		"empty response": {
 			mock: func() *mock_runmechanisms.MockRunner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().ReturnOutput(gomock.Any()).Return("", nil)
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("", nil)
 				return m
 			}(),
 			expected: "UNKNOWN",
@@ -44,7 +44,7 @@ func Test_executor_retrieveJobState(t *testing.T) {
 		"shared name": {
 			mock: func() *mock_runmechanisms.MockRunner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().ReturnOutput(gomock.Any()).Return("NODE_FAIL\nCOMPLETED\nCOMPLETED", nil)
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("NODE_FAIL\nCOMPLETED\nCOMPLETED", nil)
 				return m
 			}(),
 			expected: "NODE_FAIL",
@@ -52,7 +52,7 @@ func Test_executor_retrieveJobState(t *testing.T) {
 		"clean string": {
 			mock: func() *mock_runmechanisms.MockRunner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().ReturnOutput(gomock.Any()).Return("CANCELLED+", nil)
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("CANCELLED+", nil)
 				return m
 			}(),
 			expected: "CANCELLED",
@@ -60,7 +60,7 @@ func Test_executor_retrieveJobState(t *testing.T) {
 		"short oom": {
 			mock: func() *mock_runmechanisms.MockRunner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().ReturnOutput(gomock.Any()).Return("OOM", nil)
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("OOM", nil)
 				return m
 			}(),
 			expected: "OUT_OF_MEMORY",
@@ -68,7 +68,7 @@ func Test_executor_retrieveJobState(t *testing.T) {
 		"running logout": {
 			mock: func() *mock_runmechanisms.MockRunner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().ReturnOutput(gomock.Any()).Return("  DL\nlogout", nil)
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("  DL\nlogout", nil)
 				return m
 			}(),
 			expected: "DEADLINE",
@@ -76,7 +76,7 @@ func Test_executor_retrieveJobState(t *testing.T) {
 		"logout only": {
 			mock: func() *mock_runmechanisms.MockRunner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().ReturnOutput(gomock.Any()).Return("logout", nil)
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("logout", nil)
 				return m
 			}(),
 			expected: "UNKNOWN",
@@ -89,7 +89,8 @@ func Test_executor_retrieveJobState(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: tt.mock,
 				},
-				mng: genericBatchMng(ctrl),
+				mng:       genericBatchMng(ctrl),
+				stateFile: "state.out",
 			}
 
 			got, err := e.retrieveJobState()

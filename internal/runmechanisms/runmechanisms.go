@@ -1,18 +1,24 @@
 package runmechanisms
 
 import (
+	"bufio"
 	"context"
+	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 const (
-	stepPrefix  = "step_"
-	stepScript  = "step_script"
-	buildScript = "build_script"
-	afterScript = "after_script"
+	stepPrefix    = "step_"
+	stepScript    = "step_script"
+	buildScript   = "build_script"
+	afterScript   = "after_script"
+	maxFileOutput = 16384
 )
 
 // Runner implements a supported interface with a goal of allowing commands (provided
@@ -38,6 +44,10 @@ type Runner interface {
 	// a string. Bypasses any runner command and instead relies solely on the
 	// underlying base/environment layer.
 	ReturnOutput(stdin string) (string, error)
+	// FileOutput operates similar to ReturnOutput with the exception the output from the stdin
+	// is temporarily directed to the supplied filename. This is useful in cases where a mechanism
+	// will generate a clean login shell and potentially pollute output.
+	FileOutput(filename, stdin string) (string, error)
 	// CommandDir changes the directory where command will be executed.
 	CommandDir(dir string)
 	// SigtermReceived returns a boolean based upon if SIGTERM has been captured.
@@ -62,4 +72,30 @@ func UserRunStage(stage string) bool {
 // combination before_script + script).
 func StepScriptStage(stage string) bool {
 	return stage == stepScript || stage == buildScript
+}
+
+func FileOutput(filename, stdin string, cmdr command.Commander) (string, error) {
+	_, err := cmdr.ReturnOutput(stdin + fmt.Sprintf("&> '%s'", filename))
+
+	f, fileErr := os.Open(filepath.Clean(filename)) // #nosec G304
+	if fileErr != nil {
+		return "", err
+	}
+	defer f.Close()
+
+	var sb strings.Builder
+	reader := bufio.NewReader(f)
+	for {
+		r, size, err := reader.ReadRune()
+		if err != nil || size > maxFileOutput {
+			break
+		}
+		sb.WriteRune(r)
+	}
+
+	if sb.Len() == 0 {
+		return "", fmt.Errorf("file %s unexpectedly empty", filename)
+	}
+
+	return sb.String(), err
 }

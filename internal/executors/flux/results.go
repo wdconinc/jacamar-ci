@@ -20,7 +20,7 @@ type jobDetails struct {
 }
 
 func (e *executor) retrieveJobDetails() (jobDetails, error) {
-	out, err := e.absExec.Runner.ReturnOutput(e.constructJobCommand())
+	out, err := e.absExec.Runner.FileOutput(e.stateFile, e.constructJobCommand())
 	if err != nil {
 		return jobDetails{}, fmt.Errorf("unable to obtain job details: %s", out)
 	}
