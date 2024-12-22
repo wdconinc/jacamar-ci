@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.24.1 (December 22, 2024)
+
+### Admin Changes
+
+* Support feature for `user_bash_env` configuration
+  [!556](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/556)
+
+### Bug & Development Fixes
+
+* Capture scheduler interactions via file
+  [!554](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/554)
+* Log target scheduler action
+  [!555](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/555)
+* Fix runner integration testing
+  [!553](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/553)
+* Correct Slurm `allocate` action monitoring
+  [!558](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/558)
+
 ## v0.24.0 (December 10, 2024)
 
 ### User Changes
