@@ -93,9 +93,5 @@ func FileOutput(filename, stdin string, cmdr command.Commander) (string, error) 
 		sb.WriteRune(r)
 	}
 
-	if sb.Len() == 0 {
-		return "", fmt.Errorf("file %s unexpectedly empty", filename)
-	}
-
 	return sb.String(), err
 }
