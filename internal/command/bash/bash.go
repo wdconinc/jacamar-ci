@@ -128,12 +128,25 @@ func (f Factory) CreateBaseShell(auHome string) *shell {
 	// Override and enforce default behaviors.
 	s.abs.KillTimeout = 0 * time.Second
 
-	args := append([]string{
+	args := []string{
 		"-i",
 		fmt.Sprintf("HOME=%s", auHome),
 		fmt.Sprintf("%s=1", envkeys.JacamarShell),
-		command.IdentifyShell(f.Cfg.General()),
-	}, f.bashArgs()...)
+	}
+
+	for _, v := range f.Cfg.General().UserBashEnv {
+		// This is not a comprehensive check, since these values can
+		// only be admin defined we trust they don't aim break our
+		// shell creation process.
+		if len(strings.Split(v, "=")) < 2 {
+			continue
+		}
+
+		args = append(args, v)
+	}
+
+	args = append(args, command.IdentifyShell(f.Cfg.General()))
+	args = append(args, f.bashArgs()...)
 
 	s.build(
 		"/usr/bin/env",

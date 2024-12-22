@@ -45,7 +45,7 @@ func Test_executor_runSlurm(t *testing.T) {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptOutput(gomock.Eq("/tmp/example.script"), gomock.Any())
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("COMPLETED", nil)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("COMPLETED", nil)
 						return m
 					}(),
 					ScriptPath: "/tmp/example.script",
@@ -65,7 +65,7 @@ func Test_executor_runSlurm(t *testing.T) {
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptOutput(gomock.Eq("/tmp/example.script"), gomock.Any())
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("RUNNING", nil)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("RUNNING", nil)
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
 						return m
 					}(),
@@ -107,9 +107,8 @@ func Test_executor_runSlurm(t *testing.T) {
 					Msg: testMsg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("Submitted batch job 1234", nil)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("COMPLETED", nil)
 						m.EXPECT().JobScriptOutput(gomock.Eq("/tmp/example.script"), gomock.Any())
+						m.EXPECT().FileOutput(gomock.Eq("jobid.out"), gomock.Any()).Return("Submitted batch job 1234", nil)
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
 						return m
 					}(),
@@ -130,7 +129,7 @@ func Test_executor_runSlurm(t *testing.T) {
 					Msg: testMsg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("error output", errors.New("error message"))
+						m.EXPECT().FileOutput(gomock.Eq("jobid.out"), gomock.Any()).Return("error output", errors.New("error message"))
 						return m
 					}(),
 					ScriptPath: "/tmp/example.script",
@@ -150,7 +149,7 @@ func Test_executor_runSlurm(t *testing.T) {
 					Msg: testMsg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("error output", errors.New("error message"))
+						m.EXPECT().FileOutput(gomock.Eq("exit.out"), gomock.Any()).Return("error output", errors.New("error message"))
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
 						return m
 					}(),
@@ -171,7 +170,7 @@ func Test_executor_runSlurm(t *testing.T) {
 					Msg: testMsg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("canceled", nil)
+						m.EXPECT().FileOutput(gomock.Eq("exit.out"), gomock.Any()).Return("canceled", nil)
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
 						return m
 					}(),
@@ -198,7 +197,7 @@ func Test_executor_runSlurm(t *testing.T) {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptOutput(gomock.Eq("/tmp/example.script"), gomock.Any())
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("PENDING", nil)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("PENDING", nil)
 						return m
 					}(),
 					ScriptPath: "/tmp/example.script",
@@ -218,7 +217,7 @@ func Test_executor_runSlurm(t *testing.T) {
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().PipeOutput(gomock.Any()).Return(nil)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("RUNNING", nil)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("RUNNING", nil)
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
 						return m
 					}(),
@@ -257,12 +256,15 @@ func Test_executor_runSlurm(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			e := &executor{
-				absExec:   tt.fields.absExec,
-				mng:       tt.fields.mng,
-				jobName:   "ci-test",
-				outFile:   tt.fields.outFile,
-				tarAction: tt.fields.tarAction,
-				sleepTime: 1 * time.Second,
+				absExec:      tt.fields.absExec,
+				mng:          tt.fields.mng,
+				jobName:      "ci-test",
+				outFile:      tt.fields.outFile,
+				tarAction:    tt.fields.tarAction,
+				sleepTime:    1 * time.Second,
+				stateFile:    "state.out",
+				jobIDFile:    "jobid.out",
+				exitCodeFile: "exit.out",
 			}
 
 			err := e.runSlurm()

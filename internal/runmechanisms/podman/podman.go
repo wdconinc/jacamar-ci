@@ -217,6 +217,10 @@ func (m *mechanism) ReturnOutput(stdin string) (string, error) {
 	return m.cmdr.ReturnOutput(stdin)
 }
 
+func (m *mechanism) FileOutput(filename, stdin string) (string, error) {
+	return runmechanisms.FileOutput(filename, stdin, m.cmdr)
+}
+
 func (m *mechanism) CommandDir(dir string) {
 	m.cmdr.CommandDir(dir)
 }

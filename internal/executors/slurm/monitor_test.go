@@ -147,7 +147,7 @@ func Test_executor_verifyJobState(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("error output", errors.New("error message"))
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("error output", errors.New("error message"))
 						return m
 					}(),
 				},
@@ -162,7 +162,7 @@ func Test_executor_verifyJobState(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("PENDING", nil)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("PENDING", nil)
 						return m
 					}(),
 					Msg: func() *mock_logging.MockMessenger {
@@ -183,7 +183,7 @@ func Test_executor_verifyJobState(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("COMPLETED", nil)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("COMPLETED", nil)
 						return m
 					}(),
 					Msg: func() *mock_logging.MockMessenger {
@@ -204,8 +204,8 @@ func Test_executor_verifyJobState(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("FAILED", nil)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("  42:0  ", nil)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("FAILED", nil)
+						m.EXPECT().FileOutput(gomock.Eq("exit.out"), gomock.Any()).Return("  42:0  ", nil)
 						return m
 					}(),
 					Msg: func() *mock_logging.MockMessenger {
@@ -226,8 +226,8 @@ func Test_executor_verifyJobState(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("FAILED", nil)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("", nil)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("FAILED", nil)
+						m.EXPECT().FileOutput(gomock.Eq("exit.out"), gomock.Any()).Return("", nil)
 						return m
 					}(),
 					Msg: func() *mock_logging.MockMessenger {
@@ -248,8 +248,8 @@ func Test_executor_verifyJobState(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("FAILED", nil)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("", errors.New("sacct error"))
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("FAILED", nil)
+						m.EXPECT().FileOutput(gomock.Eq("exit.out"), gomock.Any()).Return("", errors.New("sacct error"))
 						return m
 					}(),
 					Msg: func() *mock_logging.MockMessenger {
@@ -270,7 +270,7 @@ func Test_executor_verifyJobState(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("RS", nil)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("RS", nil)
 						return m
 					}(),
 					Msg: func() *mock_logging.MockMessenger {
@@ -291,9 +291,11 @@ func Test_executor_verifyJobState(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			e := &executor{
-				absExec: tt.fields.absExec,
-				mng:     tt.fields.mng,
-				jobName: tt.fields.jobName,
+				absExec:      tt.fields.absExec,
+				mng:          tt.fields.mng,
+				jobName:      tt.fields.jobName,
+				stateFile:    "state.out",
+				exitCodeFile: "exit.out",
 			}
 			err := e.verifyJobState()
 
@@ -337,7 +339,7 @@ func Test_executor_waitForRunning(t *testing.T) {
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("error output", errors.New("error message")).Times(3)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("error output", errors.New("error message")).Times(3)
 						return m
 					}(),
 					Msg: func() *mock_logging.MockMessenger {
@@ -359,8 +361,8 @@ func Test_executor_waitForRunning(t *testing.T) {
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("RUNNING", nil).After(
-							m.EXPECT().ReturnOutput(gomock.Any()).Return("RESIZING", nil),
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("RUNNING", nil).After(
+							m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("RESIZING", nil),
 						)
 						return m
 					}(),
@@ -378,8 +380,8 @@ func Test_executor_waitForRunning(t *testing.T) {
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("COMPLETED", nil).After(
-							m.EXPECT().ReturnOutput(gomock.Any()).Return("REQUEUED", nil),
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("COMPLETED", nil).After(
+							m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("REQUEUED", nil),
 						)
 						return m
 					}(),
@@ -397,7 +399,7 @@ func Test_executor_waitForRunning(t *testing.T) {
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("SUSPENDED", nil)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("SUSPENDED", nil)
 						return m
 					}(),
 				},
@@ -417,6 +419,7 @@ func Test_executor_waitForRunning(t *testing.T) {
 				mng:       tt.fields.mng,
 				jobName:   tt.fields.jobName,
 				sleepTime: 0 * time.Second,
+				stateFile: "state.out",
 			}
 			err := e.waitForRunning()
 
@@ -446,7 +449,7 @@ func Test_executor_retrieveJobID(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("error output", errors.New("error message"))
+						m.EXPECT().FileOutput(gomock.Eq("jobid.out"), gomock.Any()).Return("error output", errors.New("error message"))
 						return m
 					}(),
 				},
@@ -462,7 +465,7 @@ func Test_executor_retrieveJobID(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("", nil)
+						m.EXPECT().FileOutput(gomock.Eq("jobid.out"), gomock.Any()).Return("", nil)
 						return m
 					}(),
 				},
@@ -478,7 +481,7 @@ func Test_executor_retrieveJobID(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("1234\n5678\n", nil)
+						m.EXPECT().FileOutput(gomock.Eq("jobid.out"), gomock.Any()).Return("1234\n5678\n", nil)
 						return m
 					}(),
 				},
@@ -495,7 +498,7 @@ func Test_executor_retrieveJobID(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("		 1234\n", nil)
+						m.EXPECT().FileOutput(gomock.Eq("jobid.out"), gomock.Any()).Return("		 1234\n", nil)
 						return m
 					}(),
 				},
@@ -512,9 +515,10 @@ func Test_executor_retrieveJobID(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			e := &executor{
-				absExec: tt.fields.absExec,
-				mng:     tt.fields.mng,
-				sacct:   tt.fields.sacct,
+				absExec:   tt.fields.absExec,
+				mng:       tt.fields.mng,
+				sacct:     tt.fields.sacct,
+				jobIDFile: "jobid.out",
 			}
 
 			got, err := e.retrieveJobID()

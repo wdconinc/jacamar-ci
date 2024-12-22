@@ -23,6 +23,10 @@ type executor struct {
 	sleepTime time.Duration
 	// sacct indicates that the related command is being used to identify job state.
 	sacct bool
+
+	exitCodeFile string
+	jobIDFile    string
+	stateFile    string
 }
 
 func (e *executor) Run() error {
@@ -54,6 +58,10 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		e.outFile = e.tarAction.OutFile(ae, "slurm-ci-")
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
 		e.sacct = !ae.Cfg.Batch().SlurmSqueue
+
+		e.exitCodeFile = ae.Env.StatefulEnv.ScriptDir + "/exitCode.out"
+		e.jobIDFile = ae.Env.StatefulEnv.ScriptDir + "/jobID.out"
+		e.stateFile = ae.Env.StatefulEnv.ScriptDir + "/state.out"
 
 		set := batch.Settings{
 			BatchCmd: batchCmd(e.tarAction),
