@@ -109,7 +109,6 @@ func Test_executor_runSlurm(t *testing.T) {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptOutput(gomock.Eq("/tmp/example.script"), gomock.Any())
 						m.EXPECT().FileOutput(gomock.Eq("jobid.out"), gomock.Any()).Return("Submitted batch job 1234", nil)
-						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("COMPLETED", nil)
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
 						return m
 					}(),

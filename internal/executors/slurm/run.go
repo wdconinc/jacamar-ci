@@ -31,7 +31,8 @@ func (e *executor) runSlurm() error {
 //
 
 func (e *executor) defaultRun() error {
-	return e.submitAndMonitor(e.constructSbatchCommand())
+	e.submitAndMonitor(e.constructSbatchCommand())
+	return e.verifyJobState()
 }
 
 func (e *executor) allocateRun() error {
@@ -90,12 +91,13 @@ func (e *executor) reattachRun() error {
 		return err
 	}
 
-	return e.submitAndMonitor(stdin)
+	e.submitAndMonitor(stdin)
+	return nil
 }
 
 //
 
-func (e *executor) submitAndMonitor(stdin string) error {
+func (e *executor) submitAndMonitor(stdin string) {
 	var wg sync.WaitGroup
 	wg.Add(2)
 
@@ -118,8 +120,6 @@ func (e *executor) submitAndMonitor(stdin string) error {
 	jobDone <- struct{}{}
 
 	wg.Wait()
-
-	return e.verifyJobState()
 }
 
 func (e *executor) constructSbatchCommand() (s string) {
@@ -155,9 +155,10 @@ func (e *executor) constructSrunCommand() (string, error) {
 	}
 
 	s := e.mng.BatchCmd(fmt.Sprintf(
-		"--wait=0 --jobid=%s --output=%s %s",
+		"--wait=0 --jobid=%s --output=%s --job-name='%s' %s",
 		jobID,
 		e.outFile,
+		e.jobName,
 		e.mng.UserArgs(),
 	))
 
