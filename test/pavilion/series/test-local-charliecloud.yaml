@@ -1,0 +1,23 @@
+series:
+  charliecloud-basic-tests:
+    tests:
+      - shared.jacamar-version
+      - shared.ci-variables
+      - charliecloud.verify-charliecloud
+      - charliecloud.prepare-data-dir
+
+  charliecloud-prepare-exec:
+    depends_on: ['charliecloud-basic-tests']
+    depends_pass: False
+    tests:
+      - charliecloud.user-image-pulled
+
+  charliecloud-run-exec:
+    depends_on: ['charliecloud-basic-tests']
+    depends_pass: False
+    tests:
+      - charliecloud.run-user-image
+
+ordered: True
+simultaneous: 1
+restart: False

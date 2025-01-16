@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 )
 
@@ -325,4 +324,15 @@ func TestValidateDirectory(t *testing.T) {
 			tt.assertError(t, err)
 		})
 	}
+}
+
+func Test_GetUserVar(t *testing.T) {
+
+	t.Run("optional tag", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+"HELLO", "world!")
+		got, found, err := GetUserVar("HELLO", "")
+		assert.True(t, found)
+		assert.Equal(t, "world!", got)
+		assert.NoError(t, err)
+	})
 }

@@ -1,0 +1,14 @@
+[general]
+executor = "shell"
+data_dir = "$HOME"
+custom_build_dir = true
+run_mechanism = "charliecloud"
+force_mechanism = false
+
+[charliecloud]
+default_image = "registry.access.redhat.com/ubi9/ubi-minimal:latest"
+
+[auth]
+downscope = "none"
+max_env_chars = 10000
+dev_mode = true

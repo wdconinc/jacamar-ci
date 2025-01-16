@@ -9,6 +9,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/charliecloud"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/podman"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -18,6 +19,7 @@ import (
 const (
 	defaultMech = ""
 	podmanMech  = "podman"
+	chMech      = "charliecloud"
 )
 
 // InitializeUserRunner correctly identifies the target run mechanism based upon configuration and user
@@ -33,6 +35,8 @@ func InitializeUserRunner(
 	switch rm {
 	case podmanMech:
 		runner, err = podman.NewMechanism(cmdr, env, gen, msg, stage)
+	case chMech:
+		runner, err = charliecloud.NewMechanism(cmdr, env, gen, msg, stage)
 	case defaultMech:
 		runner = basic.NewMechanism(cmdr)
 	default:
@@ -56,6 +60,8 @@ func PrepareRunner(
 	switch idUserMech(env, gen) {
 	case podmanMech:
 		err = podman.PrepSetup(env, gen, msg, run)
+	case chMech:
+		err = charliecloud.PrepSetup(env, gen, msg, run)
 	}
 
 	return
@@ -77,6 +83,10 @@ func idUserMech(env envparser.ExecutorEnv, gen configure.General) string {
 		if checkProposeMechanism(env) {
 			return podmanMech
 		}
+	case chMech:
+		if checkProposeMechanism(env) {
+			return chMech
+		}
 	}
 
 	return defaultMech
@@ -88,6 +98,5 @@ func checkProposeMechanism(env envparser.ExecutorEnv) bool {
 	if env.StatefulEnv.ImageName != "" {
 		return true
 	}
-
 	return env.JobResponse.Image.Name != ""
 }
