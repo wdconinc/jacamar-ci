@@ -74,10 +74,20 @@ func idUserMech(env envparser.ExecutorEnv, gen configure.General) string {
 	// will be used based upon the known known elements of the job context.
 	switch gen.RunMechanism {
 	case podmanMech:
-		if podman.CheckProposeMechanism(env) {
+		if checkProposeMechanism(env) {
 			return podmanMech
 		}
 	}
 
 	return defaultMech
+}
+
+// checkProposeMechanism identifies if the container option can be used as a
+// run_mechanism based upon the established environment.
+func checkProposeMechanism(env envparser.ExecutorEnv) bool {
+	if env.StatefulEnv.ImageName != "" {
+		return true
+	}
+
+	return env.JobResponse.Image.Name != ""
 }

@@ -62,7 +62,7 @@ func TestInitializeUserRunner(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"user override": {
@@ -77,7 +77,7 @@ func TestInitializeUserRunner(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"force run_mechanism": {
@@ -93,7 +93,7 @@ func TestInitializeUserRunner(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*podman.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "podman.mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"defaults no configs": {
@@ -102,7 +102,7 @@ func TestInitializeUserRunner(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 	}

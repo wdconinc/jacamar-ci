@@ -15,19 +15,19 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
-type mechanism struct {
+type Mechanism struct {
 	cmdr command.Commander
 }
 
 // NewMechanism generates a basic Runner interface that will insert
 // no influence over stdin/script provided.
-func NewMechanism(cmdr command.Commander) *mechanism {
-	return &mechanism{
+func NewMechanism(cmdr command.Commander) Mechanism {
+	return Mechanism{
 		cmdr: cmdr,
 	}
 }
 
-func (m *mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
+func (m Mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 	if m.cmdr.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
 		return nil
@@ -36,7 +36,7 @@ func (m *mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 	return m.PipeOutput(m.prepStdin(script, stdin...))
 }
 
-func (m *mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
+func (m Mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
 	if m.cmdr.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
 		return "", nil
@@ -45,7 +45,7 @@ func (m *mechanism) JobScriptReturn(script string, stdin ...interface{}) (string
 	return m.ReturnOutput(m.prepStdin(script, stdin...))
 }
 
-func (m *mechanism) prepStdin(script string, stdin ...interface{}) string {
+func (m Mechanism) prepStdin(script string, stdin ...interface{}) string {
 	var sb strings.Builder
 
 	r := reflect.ValueOf(stdin)
@@ -59,31 +59,31 @@ func (m *mechanism) prepStdin(script string, stdin ...interface{}) string {
 	return sb.String()
 }
 
-func (m *mechanism) PipeOutput(stdin string) error {
+func (m Mechanism) PipeOutput(stdin string) error {
 	return m.cmdr.PipeOutput(stdin)
 }
 
-func (m *mechanism) ReturnOutput(stdin string) (string, error) {
+func (m Mechanism) ReturnOutput(stdin string) (string, error) {
 	return m.cmdr.ReturnOutput(stdin)
 }
 
-func (m *mechanism) FileOutput(filename, stdin string) (string, error) {
+func (m Mechanism) FileOutput(filename, stdin string) (string, error) {
 	return runmechanisms.FileOutput(filename, stdin, m.cmdr)
 }
 
-func (m *mechanism) CommandDir(dir string) {
+func (m Mechanism) CommandDir(dir string) {
 	m.cmdr.CommandDir(dir)
 }
 
-func (m *mechanism) SigtermReceived() bool {
+func (m Mechanism) SigtermReceived() bool {
 	return m.cmdr.SigtermReceived()
 }
 
-func (m *mechanism) RequestContext() context.Context {
+func (m Mechanism) RequestContext() context.Context {
 	return m.cmdr.RequestContext()
 }
 
-func (m *mechanism) TransferScript(
+func (m Mechanism) TransferScript(
 	path string,
 	stage string,
 	env envparser.ExecutorEnv,
@@ -99,6 +99,6 @@ func (m *mechanism) TransferScript(
 	return nil
 }
 
-func (m *mechanism) ModifyCmd(name string, arg ...string) {
+func (m Mechanism) ModifyCmd(name string, arg ...string) {
 	m.cmdr.ModifyCmd(name, arg...)
 }

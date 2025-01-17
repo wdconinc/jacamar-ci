@@ -17,6 +17,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -239,7 +240,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"cleanup_exec basic mechanism": {
@@ -258,7 +259,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"step_script only": {
@@ -279,7 +280,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*podman.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "podman.mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"step_script (build_script) only": {
@@ -300,7 +301,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*podman.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "podman.mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"after_script step only": {
@@ -320,7 +321,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"sigterm received": {
@@ -409,7 +410,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"get_sources runner image": {
@@ -429,7 +430,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*podman.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "podman.mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"PrepScript inline": {
@@ -468,7 +469,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 	}
@@ -592,7 +593,10 @@ func Test_mechanism_TransferScript(t *testing.T) {
 			t.Setenv("TRUSTED_CI_JOB_TOKEN", "T0k3n")
 
 			m := mechanism{
-				cmdr: tt.cmdr,
+				internal{
+					cmdr: tt.cmdr,
+				},
+				basic.NewMechanism(tt.cmdr),
 			}
 			err := m.TransferScript(tt.src, tt.stage, tt.env, configure.Options{
 				Auth: tt.auth,

@@ -8,11 +8,8 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_command"
 )
 
@@ -22,17 +19,12 @@ import (
 type basicTests struct {
 	src  string
 	dest string
-	dir  string
 
-	auth    *mock_authuser.MockAuthorized
 	cfgAuth configure.Auth
 	cmdr    *mock_command.MockCommander
 	env     envparser.ExecutorEnv
-	msg     logging.Messenger
 
-	assertError  func(*testing.T, error)
-	assertRules  func(*testing.T, *augmenter.Rules)
-	assertString func(*testing.T, string)
+	assertError func(*testing.T, error)
 }
 
 func TestNewMechanism(t *testing.T) {
@@ -135,7 +127,7 @@ func Test_mechanism_TransferScript(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			m := mechanism{
+			m := Mechanism{
 				cmdr: tt.cmdr,
 			}
 			err := m.TransferScript(tt.src, tt.dest, tt.env, configure.Options{
