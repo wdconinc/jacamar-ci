@@ -2,7 +2,6 @@ package basic
 
 import (
 	"context"
-	"os"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -80,9 +79,6 @@ func TestNewMechanism(t *testing.T) {
 }
 
 func Test_mechanism_TransferScript(t *testing.T) {
-	_ = os.Setenv("TRUSTED_CI_JOB_TOKEN", "T0k3n")
-	defer func() { _ = os.Unsetenv("TRUSTED_CI_JOB_TOKEN") }()
-
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -127,6 +123,8 @@ func Test_mechanism_TransferScript(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			t.Setenv("TRUSTED_CI_JOB_TOKEN", "T0k3n")
+
 			m := Mechanism{
 				cmdr: tt.cmdr,
 			}

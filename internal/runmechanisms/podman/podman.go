@@ -17,7 +17,6 @@ import (
 )
 
 type internal struct {
-	cmdr command.Commander
 	// stage currently of the custom executor.
 	stage string
 	// shell that should be used to running scripts.
@@ -130,7 +129,6 @@ func NewMechanism(
 
 	return mechanism{
 		internal{
-			cmdr:      cmdr,
 			stage:     stage,
 			shell:     command.IdentifyShell(gen),
 			scriptDir: env.StatefulEnv.ScriptDir,
@@ -141,7 +139,7 @@ func NewMechanism(
 }
 
 func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
-	if m.cmdr.SigtermReceived() {
+	if m.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
 		return nil
 	}
@@ -155,7 +153,7 @@ func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 }
 
 func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
-	if m.cmdr.SigtermReceived() {
+	if m.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
 		return "", nil
 	}

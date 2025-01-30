@@ -45,20 +45,6 @@ func (m Mechanism) JobScriptReturn(script string, stdin ...interface{}) (string,
 	return m.ReturnOutput(m.prepStdin(script, stdin...))
 }
 
-func (m Mechanism) prepStdin(script string, stdin ...interface{}) string {
-	var sb strings.Builder
-
-	r := reflect.ValueOf(stdin)
-	if !r.IsZero() {
-		sb.WriteString(fmt.Sprint(stdin...))
-		sb.WriteString(" ")
-	}
-
-	sb.WriteString(script)
-
-	return sb.String()
-}
-
 func (m Mechanism) PipeOutput(stdin string) error {
 	return m.cmdr.PipeOutput(stdin)
 }
@@ -101,4 +87,20 @@ func (m Mechanism) TransferScript(
 
 func (m Mechanism) ModifyCmd(name string, arg ...string) {
 	m.cmdr.ModifyCmd(name, arg...)
+}
+
+//
+
+func (m Mechanism) prepStdin(script string, stdin ...interface{}) string {
+	var sb strings.Builder
+
+	r := reflect.ValueOf(stdin)
+	if !r.IsZero() {
+		sb.WriteString(fmt.Sprint(stdin...))
+		sb.WriteString(" ")
+	}
+
+	sb.WriteString(script)
+
+	return sb.String()
 }

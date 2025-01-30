@@ -305,7 +305,8 @@ type General struct {
 	// a user's shell (e.g., LMOD_ADMIN_FILE=none).
 	UserBashEnv []string `toml:"user_bash_env"`
 
-	Podman Podman `toml:"podman"`
+	Charliecloud Charliecloud `toml:"charliecloud"`
+	Podman       Podman       `toml:"podman"`
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`
@@ -389,6 +390,50 @@ type Podman struct {
 	// JACAMAR_CI_PODMAN_ARGS environment that will be integrated into the resulting
 	// mechanism (these are only observed during user defined job steps).
 	DisableUserArgs bool `toml:"disable_user_args"`
+}
+
+// Charliecloud configurations are observed in cases where 'run_mechanism = "charliecloud"'.
+type Charliecloud struct {
+	// ApplicationPath full path to the Charliecloud applications, used in constructing all commands.
+	ApplicationPath string `toml:"application_path"`
+	// RunnerImage helper image that are used by all jobs for all standard runner interactions.
+	RunnerImage string `toml:"runner_image"`
+	// RunnerOptions 'ch-run run ...' options that are used for runner defined job steps associated
+	// with the runner_image.
+	RunnerOptions []string `toml:"runner_options"`
+	// RunnerPullPolicy define policy (e.g., Always) observed by runner images.
+	// See: https://docs.gitlab.com/ee/ci/yaml/#imagepull_policy
+	RunnerPullPolicy string `toml:"runner_pull_policy"`
+	// DefaultImage used when no user defined 'Image' is present for the job. There is no default
+	// and jobs can fail if a user does not provide their own.
+	DefaultImage string `toml:"default_image"`
+	// CustomOptions any 'podman run ...' options that are used for user defined job steps.
+	CustomOptions []string `toml:"custom_options"`
+	// StepScriptOnly limits the use of containers to the step_script/build_script. This is
+	// useful in cases where a deployment may limit containers to compute environment
+	// (i.e., Slurm/LSF executors).
+	StepScriptOnly bool `toml:"step_script_only"`
+	// ImageAllowlist when defined only images that match this list of regular expressions will
+	// be observed. Errors in the provided expressions will result in failed jobs. Please note
+	// the check is enforced by the jacamar-auth application.
+	ImageAllowlist []string `toml:"image_allowlist"`
+	// UserVolumeVariable defines the prefix for a CI variable users can leverage to mount
+	// volumes. Leaving this undefined means no user defined volumes will be mounted.
+	UserVolumeVariable string `toml:"user_volume_variable"`
+	// PrepScript allows for an admin defined script to be run during the prepare_exec stage.
+	// This aims to allow for standard influence over a user's configurations/files to ensure
+	// Charliecloud to run correctly (i.e., set default configurations in a users home directory).
+	PrepScript string `toml:"prep_script"`
+	// DisableUserArgs prevents users from providing custom arguments via the
+	// JACAMAR_CI_CHARLIECLOUD_ARGS environment that will be integrated into the resulting
+	// mechanism (these are only observed during user defined job steps).
+	DisableUserArgs bool `toml:"disable_user_args"`
+	// ImageStorageDir establishes the directory for setting a CH_IMAGE_STORAGE variable. The directory
+	// supplied will automatically be post fixed by the equivalent of the $USER.ch folder used by
+	// Charliecloud for default behavior.
+	ImageStorageDir string `toml:"image_storage_dir"`
+	// DisableConvert prevents the use of ch-convert. Enabling this can break
+	DisableConvert bool `toml:"disable_convert"`
 }
 
 // Options represent all defined aspects of a potential job that are

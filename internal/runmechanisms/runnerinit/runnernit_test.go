@@ -197,6 +197,21 @@ func Test_idUserMech(t *testing.T) {
 				assert.Equal(t, podmanMech, s)
 			},
 		},
+		"charliecloud response image name": {
+			gen: configure.General{
+				RunMechanism: chMech,
+			},
+			env: envparser.ExecutorEnv{
+				JobResponse: envparser.JobResponse{
+					Image: envparser.Image{
+						Name: "example:latest",
+					},
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, chMech, s)
+			},
+		},
 	}
 
 	for name, tt := range tests {
