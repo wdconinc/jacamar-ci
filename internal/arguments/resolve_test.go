@@ -169,6 +169,26 @@ func Test_subCommands(t *testing.T) {
 				assert.Contains(t, s, "Usage: jacamar [options]")
 			},
 		},
+		"read valid": {
+			a: argumenter{
+				name:        "jacamar",
+				nonFlagArgs: []string{"read", "/example/dir/file"},
+			},
+			c: &ConcreteArgs{},
+			assertArgs: func(t *testing.T, args *ConcreteArgs) {
+				assert.NotNil(t, args.Read)
+				assert.Equal(t, args.Read.TarFile, "/example/dir/file")
+			},
+		},
+		"read help": {
+			a: argumenter{
+				name:        "jacamar",
+				nonFlagArgs: []string{"read", "--help"},
+			},
+			assertStr: func(t *testing.T, s string) {
+				assert.Contains(t, s, "Usage: jacamar [options]")
+			},
+		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

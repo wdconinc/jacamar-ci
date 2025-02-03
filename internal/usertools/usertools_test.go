@@ -1,10 +1,12 @@
 package usertools
 
 import (
+	"bytes"
 	"os"
 	"strings"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -187,6 +189,80 @@ func TestGitPassCreation(t *testing.T) {
 			}
 			if tt.assertFile != nil {
 				tt.assertFile(t, tt.path)
+			}
+		})
+	}
+}
+
+func Test_RestrictedRead(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	tests := map[string]struct {
+		filepath  string
+		prepFile  func(string)
+		assertErr func(*testing.T, error)
+		assertStr func(*testing.T, string)
+	}{
+		"read small file": {
+			filepath: t.TempDir() + "/exit_code",
+			prepFile: func(s string) {
+				_ = os.WriteFile(s, []byte("42"), 0700)
+			},
+			assertErr: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertStr: func(t *testing.T, s string) {
+				assert.Equal(t, "42", s)
+			},
+		},
+		"long file": {
+			filepath: t.TempDir() + "/long",
+			prepFile: func(s string) {
+				var b bytes.Buffer
+				for range defBufSize {
+					b.WriteString("a")
+				}
+				b.WriteString("testing....")
+				_ = os.WriteFile(s, b.Bytes(), 0700)
+			},
+			assertErr: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertStr: func(t *testing.T, s string) {
+				assert.NotContains(t, s, "testing...")
+			},
+		},
+		"empty file": {
+			filepath: t.TempDir() + "/empty",
+			prepFile: func(s string) {
+				_, _ = os.Create(s)
+			},
+			assertErr: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
+		},
+		"handle missing": {
+			filepath: t.TempDir() + "/miss",
+			assertErr: func(t *testing.T, err error) {
+				assert.Error(t, err)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if tt.prepFile != nil {
+				tt.prepFile(tt.filepath)
+			}
+
+			got, err := RestrictedRead(tt.filepath)
+
+			if tt.assertErr != nil {
+				tt.assertErr(t, err)
+			}
+			if tt.assertStr != nil {
+				tt.assertStr(t, got)
 			}
 		})
 	}

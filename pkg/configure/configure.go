@@ -304,6 +304,9 @@ type General struct {
 	// UserShellEnv can be used by an admin to define key=value pairs that will be injected into
 	// a user's shell (e.g., LMOD_ADMIN_FILE=none).
 	UserBashEnv []string `toml:"user_bash_env"`
+	// BypassExitFile indicates that the BUILD_FAILURE_EXIT_CODE should be ignored, causing run_exec to only
+	// generate build errors.
+	BypassExitFile bool `toml:"bypass_exit_file"`
 
 	Charliecloud Charliecloud `toml:"charliecloud"`
 	Podman       Podman       `toml:"podman"`
