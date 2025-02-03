@@ -3,40 +3,47 @@
 package envkeys
 
 const (
-	// UserEnvPrefix is the expected runner defined prefix for all environment variables
-	// provided to the custom executor driver.
-	UserEnvPrefix = "CUSTOM_ENV_"
-	// StatefulEnvPrefix is the required application defined prefix for stateful (e.g. job)
-	// environment variables.
-	StatefulEnvPrefix = "JACAMAR_CI_"
-	// ScriptContentsPrefix is the prefix for all environment variables set with encoded
-	// script contents.
-	ScriptContentsPrefix = "JACAMAR_SCRIPT_CONTENTS_"
-	// SysExitCode is the key for the preferred system failure exit status.
-	SysExitCode = "SYSTEM_FAILURE_EXIT_CODE"
-	// BuildExitCode is the key for the preferred build failure exit status.
-	BuildExitCode = "BUILD_FAILURE_EXIT_CODE"
-	// JobResponse location for the CI job response file with full payload contents. This
-	// is only accessible by the auth user.
-	JobResponse = "JOB_RESPONSE_FILE"
 	// CustomBuildsDir key for user proposed build directory location.
 	CustomBuildsDir = "CUSTOM_CI_BUILDS_DIR"
-	// RunnerTimeout key for stateful runner timeout, string duration.
-	RunnerTimeout = StatefulEnvPrefix + "RUNNER_TIMEOUT"
-	// JacamarShell key to indicate to user profile Jacamar CI is in use.
-	JacamarShell = "JACAMAR_CI_SHELL"
-	// JacamarNoProfile key indicates the users wishes to have a minimum Bash shell.
-	JacamarNoProfile = "JACAMAR_NO_BASH_PROFILE"
+
+	/*
+		Stateful Jacamar CI variables
+	*/
+	JacamarBuildsDir = StatefulEnvPrefix + "BUILDS_DIR"
 	// JacamarLimitedDir key indicates the user wants to leverage the optional limit_build_dir
 	// feature for their CI job.
 	JacamarLimitedDir = "JACAMAR_LIMITED_DIR"
+	// JacamarNoProfile key indicates the users wishes to have a minimum Bash shell.
+	JacamarNoProfile = "JACAMAR_NO_BASH_PROFILE"
+	// JacamarShell key to indicate to user profile Jacamar CI is in use.
+	JacamarShell = StatefulEnvPrefix + "SHELL"
+	// RunnerTimeout key for stateful runner timeout, string duration.
+	RunnerTimeout = StatefulEnvPrefix + "RUNNER_TIMEOUT"
+	// ScriptContentsPrefix is the prefix for all environment variables set with encoded
+	// script contents.
+	ScriptContentsPrefix = "JACAMAR_SCRIPT_CONTENTS_"
+	// StatefulEnvPrefix is the required application defined prefix for stateful (e.g. job)
+	// environment variables.
+	StatefulEnvPrefix = "JACAMAR_CI_"
 
 	/*
 		GitLab defined variables
 	*/
-	CIRunnerVer  = "CI_RUNNER_VERSION"
-	GitTrace     = "GIT_TRACE"
-	CIProjectDir = "CI_PROJECT_DIR"
+	// BuildExitCode is the key for the preferred build failure exit status.
+	BuildExitCode = "BUILD_FAILURE_EXIT_CODE"
+	// BuildExitFile key indicating where the file containing the exit code should be stored.
+	BuildExitFile = "BUILD_EXIT_CODE_FILE"
+	CIRunnerVer   = "CI_RUNNER_VERSION"
+	GitTrace      = "GIT_TRACE"
+	CIProjectDir  = "CI_PROJECT_DIR"
+	// UserEnvPrefix is the expected runner defined prefix for all environment variables
+	// provided to the custom executor driver.
+	UserEnvPrefix = "CUSTOM_ENV_"
+	// SysExitCode is the key for the preferred system failure exit status.
+	SysExitCode = "SYSTEM_FAILURE_EXIT_CODE"
+	// JobResponse location for the CI job response file with full payload contents. This
+	// is only accessible by the auth user.
+	JobResponse = "JOB_RESPONSE_FILE"
 
 	/*
 		Executor

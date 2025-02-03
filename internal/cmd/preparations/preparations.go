@@ -5,8 +5,6 @@
 package preparations
 
 import (
-	"context"
-	"errors"
 	"fmt"
 	"os"
 
@@ -16,9 +14,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/fullauth"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/noauth"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/command/downscope"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -38,12 +33,6 @@ func init() {
 	noLoginFiles = []string{"/etc/nologin", "/var/run/nologin"}
 }
 
-type Factory struct {
-	AbsExec *abstracts.Executor
-	SysLog  *logrus.Entry
-	Args    arguments.ConcreteArgs
-}
-
 // StdError output provided error message using mechanism appropriate to the current stage.
 func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, exit func()) {
 	prefix := "Error encountered during job: %s"
@@ -55,6 +44,9 @@ func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, e
 	exit()
 }
 
+// JobContext establishes initial structure for the executor (configuration and environment)
+// in addition to a system logger. These actions are driven through a combination of CLI
+// arguments and GitLab-Runner provided details (environment variables + job).
 func JobContext(
 	c arguments.ConcreteArgs,
 	exit func(),
@@ -87,33 +79,38 @@ func JobContext(
 	return ae, sysLog, err
 }
 
-// NewAuthorizedUser identifies required user context. It is required that the JobContext has already
-// been successfully ran.
-func (f Factory) NewAuthorizedUser() (auth authuser.Authorized, err error) {
-	valid, err := estValid(f.AbsExec.Stage, f.AbsExec.Cfg.Options(), f.AbsExec.Env)
+// NewAuthorizedUser identifies required user context.
+func NewAuthorizedUser(
+	absExec *abstracts.Executor,
+	args arguments.ConcreteArgs,
+	sysLog *logrus.Entry,
+) (auth authuser.Authorized, err error) {
+	valid, err := estValid(absExec.Stage, absExec.Cfg.Options(), absExec.Env)
 	if err != nil {
 		return
 	}
 
-	if f.Args.NoAuth {
+	if args.NoAuth {
 		auth, err = noauth.Factory{
-			Env:   f.AbsExec.Env,
-			Opt:   f.AbsExec.Cfg.Options(),
+			Env:   absExec.Env,
+			Opt:   absExec.Cfg.Options(),
 			Valid: valid,
-			Msg:   f.AbsExec.Msg,
+			Msg:   absExec.Msg,
 		}.EstablishUser()
 	} else {
 		auth, err = fullauth.Factory{
-			SysLog: f.SysLog,
-			Env:    f.AbsExec.Env,
-			Opt:    f.AbsExec.Cfg.Options(),
+			SysLog: sysLog,
+			Env:    absExec.Env,
+			Opt:    absExec.Cfg.Options(),
 			Valid:  valid,
-			Msg:    f.AbsExec.Msg,
+			Msg:    absExec.Msg,
 		}.EstablishUser()
 	}
 
 	return
 }
+
+//
 
 func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
 	if c.Config != nil {
@@ -182,94 +179,4 @@ func execOptions(ae *abstracts.Executor, c arguments.ConcreteArgs, exit func()) 
 	}
 	_ = os.Setenv(configure.EnvVariable, ec)
 	ae.ExecOptions = ec
-}
-
-func (f Factory) NewCommander(ctx context.Context, auth authuser.Authorized) (command.Commander, error) {
-	absCmdr := command.NewAbsCmdr(
-		ctx,
-		f.AbsExec.Cfg.General(),
-		f.AbsExec.Msg,
-		f.AbsExec.Env,
-		f.SysLog,
-	)
-
-	if f.Args.NoAuth {
-		return f.nonAuthLevel(absCmdr, auth), nil
-	}
-
-	// Before generating an auth level command interface or running any additional
-	// components check if the nologin file should be observed.
-	if err := enforceNoLogin(f.AbsExec.Cfg.Auth(), f.AbsExec.Msg); err != nil {
-		return nil, err
-	}
-
-	return f.authorizationLevel(absCmdr, auth)
-}
-
-func (f Factory) nonAuthLevel(absCmdr *command.AbstractCommander, auth authuser.Authorized) command.Commander {
-	factory := bash.Factory{
-		AbsCmdr: absCmdr,
-		Cfg:     f.AbsExec.Cfg,
-	}
-
-	return factory.CreateBaseShell(auth.CIUser().HomeDir)
-}
-
-func (f Factory) authorizationLevel(
-	absCmdr *command.AbstractCommander,
-	auth authuser.Authorized,
-) (command.Commander, error) {
-	absCmdr.EnableNotifyTerm()
-
-	var cmdr command.Commander
-	var err error
-
-	factory := downscope.Factory{
-		AbsCmdr:  absCmdr,
-		SysLog:   f.SysLog,
-		Cfg:      f.AbsExec.Cfg,
-		AuthUser: auth,
-		Concrete: f.Args,
-	}
-
-	target := f.AbsExec.Cfg.Auth().Downscope
-	switch target {
-	case "setuid":
-		if isTerminal() && !factory.Cfg.Auth().DevMode {
-			err = errors.New("setuid downscoping via active terminal (TTY) is not supported at this time")
-		} else {
-			cmdr = factory.CreateSetuidShell()
-		}
-	case "sudo":
-		cmdr = factory.CreateSudoShell()
-	case "su":
-		cmdr = factory.CreateSuShell()
-	case "none":
-		cmdr = factory.CreateStdShell()
-	default:
-		err = errors.New("invalid runner configuration, ensure supported downscope is defined")
-	}
-
-	return cmdr, err
-}
-
-// enforceNoLogin based upon the configuration will optionally check for the existence of
-// the "/etc/nologin" or "/var/run/nologin" files. If present, the user will be notified
-// (via stderr) of the contents of this file and an error returned.
-func enforceNoLogin(opts configure.Auth, msg logging.Messenger) error {
-	if !opts.EnforceNoLogin {
-		return nil
-	}
-
-	for _, v := range noLoginFiles {
-		b, err := os.ReadFile(v) // #nosec G304
-		if err == nil {
-			errMsg := fmt.Errorf("job prevented due to %s file", v)
-			msg.Error(errMsg.Error())
-			msg.Stderr(string(b))
-			return errMsg
-		}
-	}
-
-	return nil
 }
