@@ -19,7 +19,7 @@ include:
   - local: '/.gitlab/ci/pav.gitlab-ci.yml'
 
 variables:
-  GO_VERSION: "1.23.3"
+  GO_VERSION: "1.23.5"
   CONTAINER_RUNTIME: "docker"
   FF_ENABLE_JOB_CLEANUP: 1
 
