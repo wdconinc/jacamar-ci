@@ -581,7 +581,7 @@ run-sigterm:
         regex: 'failed to terminate process'
         action: store_false
       exited:
-        regex: 'Error executing run_exec'
+        regex: 'error executing run_exec'
         action: store_true
       ps:
         regex: 'sigtermlogs process is still running'

@@ -1,16 +1,16 @@
 package auth
 
 import (
+	"bytes"
 	"context"
-	"io"
+	"errors"
 	"os"
+	"os/exec"
 	"os/user"
 	"testing"
 
 	"github.com/golang/mock/gomock"
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
@@ -21,6 +21,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
 func Test_establishControls(t *testing.T) {
@@ -216,10 +217,6 @@ func Test_enforceRunStageAllowlist(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	ll := logrus.New()
-	ll.Out = io.Discard
-	sysLog := logrus.NewEntry(ll)
-
 	earlyExit = func() {}
 
 	tests := map[string]authTests{
@@ -273,9 +270,210 @@ func Test_enforceRunStageAllowlist(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			ctls := controls{
 				absExec: tt.ae,
-				sysLog:  sysLog,
+				sysLog:  testSysLog,
 			}
 			ctls.enforceRunStageAllowlist()
+		})
+	}
+}
+
+func Test_controls_runExec(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	buildExit = func() {}
+	sysExit = func() {}
+
+	cmd := exec.Command("/bin/bash")
+	cmd.Stdin = bytes.NewBufferString("exit 1")
+	_, execErr := cmd.CombinedOutput()
+
+	tests := map[string]struct {
+		absExec *abstracts.Executor
+		auth    authuser.Authorized
+		args    arguments.ConcreteArgs
+	}{
+		"exec.ExitError": {
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(configure.Auth{})
+					m.EXPECT().Options().Return(configure.Options{})
+					m.EXPECT().General().Return(configure.General{})
+					return m
+				}(),
+				Runner: func() *mock_runmechanisms.MockRunner {
+					m := mock_runmechanisms.NewMockRunner(ctrl)
+					m.EXPECT().TransferScript(
+						gomock.Eq("success_transfer"),
+						gomock.Eq("step_script"),
+						gomock.Any(),
+						gomock.Any(),
+					).Return(nil)
+					m.EXPECT().PipeOutput(gomock.Eq("")).Return(execErr)
+					return m
+				}(),
+				Env: envparser.ExecutorEnv{},
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					return m
+				}(),
+				Stage: "step_script",
+			},
+			args: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{
+					Script: "success_transfer",
+				},
+			},
+		},
+		"functional step_script": {
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(configure.Auth{
+						RunStageAllowlist: []string{"step_script", "get_sources"},
+					})
+					m.EXPECT().Options().Return(configure.Options{})
+					return m
+				}(),
+				Runner: func() *mock_runmechanisms.MockRunner {
+					m := mock_runmechanisms.NewMockRunner(ctrl)
+					m.EXPECT().TransferScript(
+						gomock.Eq("functional_step_script"),
+						gomock.Eq("step_script"),
+						gomock.Any(),
+						gomock.Any(),
+					).Return(nil)
+					m.EXPECT().PipeOutput(gomock.Eq("")).Return(nil)
+					return m
+				}(),
+				Env: envparser.ExecutorEnv{},
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					return m
+				}(),
+				Stage: "step_script",
+			},
+			args: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{
+					Script: "functional_step_script",
+				},
+			},
+		},
+		"failed transfer": {
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(configure.Auth{})
+					m.EXPECT().Options().Return(configure.Options{})
+					return m
+				}(),
+				Runner: func() *mock_runmechanisms.MockRunner {
+					m := mock_runmechanisms.NewMockRunner(ctrl)
+					m.EXPECT().TransferScript(
+						gomock.Eq("failed_transfer"),
+						gomock.Eq("step_script"),
+						gomock.Any(),
+						gomock.Any(),
+					).Return(errors.New("transfer error"))
+					return m
+				}(),
+				Env: envparser.ExecutorEnv{},
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Warn(gomock.Any(), gomock.Eq("failed to transfer job script (step_script): transfer error"))
+					return m
+				}(),
+				Stage: "step_script",
+			},
+			args: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{
+					Script: "failed_transfer",
+				},
+			},
+		},
+		"bypass exit file check": {
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(configure.Auth{})
+					m.EXPECT().Options().Return(configure.Options{})
+					m.EXPECT().General().Return(configure.General{
+						BypassExitFile: true,
+					})
+					return m
+				}(),
+				Runner: func() *mock_runmechanisms.MockRunner {
+					m := mock_runmechanisms.NewMockRunner(ctrl)
+					m.EXPECT().TransferScript(
+						gomock.Eq("success_transfer"),
+						gomock.Eq("step_script"),
+						gomock.Any(),
+						gomock.Any(),
+					).Return(nil)
+					m.EXPECT().PipeOutput(gomock.Eq("")).Return(errors.New("failed run"))
+					return m
+				}(),
+				Env: envparser.ExecutorEnv{},
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Warn(gomock.Any(), gomock.Eq("error executing run_exec: failed run"))
+					return m
+				}(),
+				Stage: "step_script",
+			},
+			args: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{
+					Script: "success_transfer",
+				},
+			},
+		},
+		"non exec.ExitError": {
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(configure.Auth{})
+					m.EXPECT().Options().Return(configure.Options{})
+					m.EXPECT().General().Return(configure.General{})
+					return m
+				}(),
+				Runner: func() *mock_runmechanisms.MockRunner {
+					m := mock_runmechanisms.NewMockRunner(ctrl)
+					m.EXPECT().TransferScript(
+						gomock.Eq("success_transfer"),
+						gomock.Eq("step_script"),
+						gomock.Any(),
+						gomock.Any(),
+					).Return(nil)
+					m.EXPECT().PipeOutput(gomock.Eq("")).Return(errors.New("failed run"))
+					return m
+				}(),
+				Env: envparser.ExecutorEnv{},
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Warn(gomock.Any(), gomock.Eq("error executing run_exec: failed run"))
+					return m
+				}(),
+				Stage: "step_script",
+			},
+			args: arguments.ConcreteArgs{
+				Run: &arguments.RunCmd{
+					Script: "success_transfer",
+				},
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			c := controls{
+				absExec: tt.absExec,
+				auth:    tt.auth,
+				args:    tt.args,
+				sysLog:  testSysLog,
+			}
+
+			c.runExec()
 		})
 	}
 }

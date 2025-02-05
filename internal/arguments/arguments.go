@@ -49,6 +49,12 @@ type LockCmd struct {
 	Revalidate bool
 }
 
+// ReadCmd defines arguments for a userspace file to be read and
+// returned to the parent process via stdout.
+type ReadCmd struct {
+	TarFile string
+}
+
 // ConcreteArgs organizes all supported subcommands.
 type ConcreteArgs struct {
 	Config  *ConfigCmd
@@ -57,6 +63,7 @@ type ConcreteArgs struct {
 	Cleanup *CleanupCmd
 	Signal  *SignalCmd
 	Lock    *LockCmd
+	Read    *ReadCmd
 	// UnobfuscatedError removes the default obfuscation from all errors.
 	UnobfuscatedError bool
 	// NoAuth skip all authorization level functionality.

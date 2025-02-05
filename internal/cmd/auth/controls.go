@@ -2,8 +2,10 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"strings"
 
 	"github.com/sirupsen/logrus"
@@ -12,6 +14,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/seccomp"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
@@ -131,25 +134,22 @@ func (c controls) runExec() {
 
 	err := c.absExec.Runner.TransferScript(
 		c.args.Run.Script,
-		c.args.Run.Stage,
+		c.absExec.Stage,
 		c.absExec.Env,
 		c.absExec.Cfg.Options(),
 	)
 	if err != nil {
 		errMsg := fmt.Sprintf(
-			"Failed to transfer job script (%s): %s",
-			c.args.Run.Stage,
+			"failed to transfer job script (%s): %s",
+			c.absExec.Stage,
 			err.Error(),
 		)
-		c.sysLog.Warning(errMsg)
 		preparations.StdError(c.args, errMsg, c.absExec.Msg, sysExit)
+		return
 	}
 
 	if err = c.absExec.Runner.PipeOutput(""); err != nil {
-		errMsg := fmt.Sprintf("Error executing run_exec: %s", err.Error())
-		c.sysLog.Error(errMsg)
-		preparations.StdError(c.args, errMsg, c.absExec.Msg, buildExit)
-
+		c.mngRunExit(err)
 	}
 }
 
@@ -210,5 +210,23 @@ func (c controls) enforceRunStageAllowlist() {
 		c.sysLog.Warning(warnMsg)
 		c.absExec.Msg.Warn(warnMsg)
 		earlyExit()
+	}
+}
+
+func (c controls) mngRunExit(err error) {
+	errMsg := fmt.Sprintf("error executing run_exec: %s", err.Error())
+	c.sysLog.Error(errMsg)
+
+	if c.absExec.Cfg.General().BypassExitFile {
+		preparations.StdError(c.args, errMsg, c.absExec.Msg, buildExit)
+		return
+	}
+
+	var eErr *exec.ExitError
+	if errors.As(err, &eErr) && eErr.ExitCode() == buildCode {
+		execerr.ReportRunExit(c.absExec, c.auth, c.sysLog)
+		buildExit()
+	} else {
+		preparations.StdError(c.args, errMsg, c.absExec.Msg, sysExit)
 	}
 }

@@ -55,6 +55,9 @@ func Start(c arguments.ConcreteArgs) {
 		return
 	case c.Cleanup != nil:
 		sysExit = exitZero
+	case c.Read != nil:
+		readCmd(c.Read, msg)
+		return
 	}
 
 	ctls := establishControls(ctx, c, msg)
@@ -111,6 +114,15 @@ func staticDirCleanup(gen configure.General, baseDir string, now time.Time) {
 				}
 			}
 		}
+	}
+}
+
+func readCmd(c *arguments.ReadCmd, msg logging.Messenger) {
+	out, err := usertools.RestrictedRead(c.TarFile)
+	if err != nil {
+		sysExit()
+	} else {
+		msg.Stdout(out)
 	}
 }
 

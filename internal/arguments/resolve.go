@@ -127,6 +127,8 @@ func (a argumenter) subCommands(c *ConcreteArgs) string {
 		msg = a.signalCmd(c)
 	case "lock":
 		msg = a.lockCmd(c)
+	case "read":
+		msg = a.readCmd(c)
 	default:
 		return missingSub
 	}
@@ -154,6 +156,7 @@ func buildHelp(auth bool, name string) string {
 	if !auth {
 		sb.WriteString("  signal   Wrapper to send signal to target process\n")
 		sb.WriteString("  lock     Manage locking files to limited build directories\n")
+		sb.WriteString("  read     Programmatically ingest target file and output to stdout.\n")
 	}
 
 	return sb.String()
@@ -276,6 +279,28 @@ func (a argumenter) lockCmd(c *ConcreteArgs) string {
 		DirPermissions: lockCmd.Arg(3),
 		Debug:          *lockDebug,
 		Revalidate:     *lockReValidate,
+	}
+
+	return ""
+}
+
+func (a argumenter) readCmd(c *ConcreteArgs) string {
+	readCmd := flag.NewFlagSet("read", flag.ExitOnError)
+	readHelp := readCmd.Bool("help", false, hlpOptHelp)
+	readCmd.BoolVar(readHelp, "h", false, "help")
+
+	if a.auth {
+		return missingSub
+	}
+	_ = readCmd.Parse(a.nonFlagArgs[1:])
+	if readCmd.NArg() < 1 || *readHelp {
+		return fmt.Sprintf(
+			"Usage: %s [options] read TARGET_FILE\n",
+			a.name,
+		)
+	}
+	c.Read = &ReadCmd{
+		TarFile: readCmd.Arg(0),
 	}
 
 	return ""

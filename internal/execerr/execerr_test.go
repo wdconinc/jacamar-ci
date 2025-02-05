@@ -3,11 +3,24 @@ package execerr
 import (
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"os/exec"
 	"testing"
 
+	"github.com/golang/mock/gomock"
+	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
 func Test_ExecPotentialBuildError(t *testing.T) {
@@ -30,6 +43,11 @@ func Test_IdentifyExit(t *testing.T) {
 			},
 		},
 		"CustomBuildError": {
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir: t.TempDir(),
+				},
+			},
 			err: func() error {
 				return CustomBuildError(42, errors.New("error message"))
 			}(),
@@ -71,8 +89,6 @@ func Test_IdentifyExit(t *testing.T) {
 				return ExecPotentialBuildError("step_script", err)
 			}(),
 			assertGot: func(t *testing.T, i int, s string) {
-				// This error will need modified in the future to support
-				// filed based error code handling.
 				assert.Equal(t, i, 1)
 			},
 		},
@@ -84,6 +100,174 @@ func Test_IdentifyExit(t *testing.T) {
 
 			if tt.assertGot != nil {
 				tt.assertGot(t, code, msg)
+			}
+		})
+	}
+}
+
+func Test_ReportRunExit(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	ll := logrus.New()
+	ll.Out = io.Discard
+	sysLog := logrus.NewEntry(ll)
+
+	auth := mock_authuser.NewMockAuthorized(ctrl)
+	auth.EXPECT().CIUser().Return(authuser.UserContext{
+		Username:  "user",
+		HomeDir:   "/home/user",
+		BuildsDir: "/home/user/builds",
+		CacheDir:  "/home/user/cache",
+		UID:       1000,
+		GID:       2000,
+		Groups:    []uint32{1000},
+	}).AnyTimes()
+
+	tests := map[string]struct {
+		absExec    *abstracts.Executor
+		auth       authuser.Authorized
+		path       string
+		assertFile func(*testing.T, string)
+	}{
+		"older runners": {},
+		"failed read file": {
+			path: t.TempDir() + "/invalid",
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(
+						configure.Auth{
+							Downscope: "none",
+							JacamarPath: func() string {
+								s := t.TempDir() + "/jacamar"
+								usertools.CreateScript(s, "#!/bin/bash\nexit 1")
+								return s
+							}(),
+						},
+					).AnyTimes()
+					m.EXPECT().General().Return(configure.General{
+						KillTimeout: "5s",
+					})
+					return m
+				}(),
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Stderr(gomock.Any())
+					return m
+				}(),
+			},
+			assertFile: func(t *testing.T, s string) {
+				_, err := os.ReadFile(s)
+				assert.Error(t, err, "reading exit file")
+			},
+		},
+		"valid exit code": {
+			path: t.TempDir() + "/invalid",
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(
+						configure.Auth{
+							Downscope: "none",
+							JacamarPath: func() string {
+								s := t.TempDir() + "/jacamar"
+								usertools.CreateScript(s, "#!/bin/bash\necho '{{{101}}}'")
+								return s
+							}(),
+						},
+					).AnyTimes()
+					m.EXPECT().General().Return(configure.General{
+						KillTimeout: "5s",
+					})
+					return m
+				}(),
+			},
+			assertFile: func(t *testing.T, s string) {
+				b, err := os.ReadFile(s)
+				assert.NoError(t, err, "reading exit file")
+				assert.Equal(t, "101", string(b))
+			},
+		},
+		"invalid string": {
+			path: t.TempDir() + "/invalid",
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(
+						configure.Auth{
+							Downscope: "none",
+							JacamarPath: func() string {
+								s := t.TempDir() + "/jacamar"
+								usertools.CreateScript(s, "#!/bin/bash\necho '$Test'")
+								return s
+							}(),
+						},
+					).AnyTimes()
+					m.EXPECT().General().Return(configure.General{
+						KillTimeout: "5s",
+					})
+					return m
+				}(),
+			},
+			assertFile: func(t *testing.T, s string) {
+				_, err := os.ReadFile(s)
+				assert.Error(t, err, "reading exit file")
+			},
+		},
+		"empty file": {
+			path: t.TempDir() + "/empty",
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(
+						configure.Auth{
+							Downscope: "none",
+							JacamarPath: func() string {
+								s := t.TempDir() + "/jacamar"
+								usertools.CreateScript(s, "#!/bin/bash\necho ''\nexit 0")
+								return s
+							}(),
+						},
+					).AnyTimes()
+					m.EXPECT().General().Return(configure.General{
+						KillTimeout: "5s",
+					})
+					return m
+				}(),
+			},
+			assertFile: func(t *testing.T, s string) {
+				_, err := os.ReadFile(s)
+				assert.Error(t, err, "reading exit file")
+			},
+		},
+		"cmdr error": {
+			path: t.TempDir() + "/cmdr",
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(
+						configure.Auth{},
+					).AnyTimes()
+					m.EXPECT().General().Return(configure.General{
+						KillTimeout: "5s",
+					})
+					return m
+				}(),
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if tt.path != "" {
+				t.Setenv(envkeys.BuildExitFile, tt.path)
+			}
+
+			ReportRunExit(tt.absExec, auth, sysLog)
+
+			if tt.assertFile != nil {
+				tt.assertFile(t, tt.path)
 			}
 		})
 	}

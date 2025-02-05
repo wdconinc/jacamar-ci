@@ -39,6 +39,7 @@ case "$1" in
     builtin echo '%s'
     ;;
 esac`
+	defBufSize = 1024
 )
 
 // PreCleanupVerification is targeted to support ensuring the minimum possible user
@@ -91,6 +92,21 @@ func CreateScript(path, contents string) error {
 func CreateFile(path, contents string) error {
 	return generateFile(filepath.Clean(path), contents, rwPermissions)
 }
+
+// RestrictedRead reads a maximum of 1kb from the target file.
+func RestrictedRead(filepath string) (string, error) {
+	f, err := os.Open(filepath)
+	if err != nil {
+		return "", err
+	}
+
+	buf := make([]byte, defBufSize)
+	n, err := f.Read(buf)
+
+	return string(buf[:n]), err
+}
+
+//
 
 func generateFile(filepath, contents string, perm os.FileMode) error {
 	file, err := os.OpenFile(filepath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, perm)
