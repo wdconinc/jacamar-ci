@@ -236,7 +236,7 @@ run-seccomp-setuid:
         regex: 'Bad system call.*mkdir'
         action: store_true
   result_evaluate:
-    result: 'username and error_msg and return_value == 1'
+    result: 'username and error_msg and return_value == 2'
 
 run-seccomp-su:
   inherits_from: _user-seccomp-su
@@ -257,7 +257,7 @@ run-seccomp-su:
         regex: 'Bad system call.*mkdir'
         action: store_true
   result_evaluate:
-    result: 'username and error_msg and return_value == 1'
+    result: 'username and error_msg and return_value == 2'
 
 run-mkdir-plugin:
   inherits_from: _plugin-mkdir-setuid
