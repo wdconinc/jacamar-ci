@@ -134,6 +134,23 @@ func Test_IdentifyAction(t *testing.T) {
 			},
 			want: defaultStr,
 		},
+		"allocate not allowed in cfg": {
+			tarEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.SchedulerAction: "allocate",
+			},
+			ae: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Batch().Return(configure.Batch{
+						SchedulerActions: true,
+						AllowedActions:   []string{"detach"},
+					}).AnyTimes()
+					return m
+				}(),
+				Msg: tstMsg,
+			},
+			want: defaultStr,
+		},
 	}
 
 	for name, tt := range tests {

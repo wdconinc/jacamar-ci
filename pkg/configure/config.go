@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 )
 
 const (
@@ -99,6 +100,16 @@ func (c Config) PrepareNotification(scriptDir string) string {
 			sb.WriteString("optionally ")
 		}
 		sb.WriteString("enabled\n")
+	}
+
+	if c.opt.Batch.SchedulerActions {
+		sb.WriteString("Scheduler actions can be set with " + envkeys.SchedulerAction + " variable")
+		if len(c.opt.Batch.AllowedActions) > 0 {
+			sb.WriteString(" (limited to: ")
+			sb.WriteString(strings.Join(c.opt.Batch.AllowedActions, ", "))
+			sb.WriteString(")")
+		}
+		sb.WriteString("\n")
 	}
 
 	return sb.String()
