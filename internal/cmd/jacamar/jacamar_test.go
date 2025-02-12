@@ -195,6 +195,7 @@ func Test_newExecutor(t *testing.T) {
 			Executor: "slurm",
 		},
 	).Times(1)
+	slurm.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()
 
 	lsf := mock_configure.NewMockConfigurer(ctrl)
 	lsf.EXPECT().General().Return(

@@ -19,7 +19,7 @@ func Test_executor_retrieveJobDetails(t *testing.T) {
 	tests := map[string]struct {
 		runner        runmechanisms.Runner
 		assertError   func(*testing.T, error)
-		assertDetails func(*testing.T, jobDetails)
+		assertDetails func(*testing.T, JobDetails)
 	}{
 		"failed command": {
 			runner: func() *mock_runmechanisms.MockRunner {
@@ -70,24 +70,22 @@ func Test_executor_retrieveJobDetails(t *testing.T) {
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
-			assertDetails: func(t *testing.T, jd jobDetails) {
-				assert.Equal(t, resultTimeout.String(), jd.Result)
+			assertDetails: func(t *testing.T, jd JobDetails) {
+				assert.Equal(t, ResultTimeout.String(), jd.Result)
 			},
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			e := &executor{
-				absExec: &abstracts.Executor{
+			got, err := RetrieveJobDetails(
+				&abstracts.Executor{
 					Runner: tt.runner,
 				},
-				mng:       genericBatchMng(ctrl),
-				jobName:   "ci-test_job",
-				stateFile: "state.out",
-			}
-
-			got, err := e.retrieveJobDetails()
+				"ci-test_job",
+				"flux jobs",
+				"state.out",
+			)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

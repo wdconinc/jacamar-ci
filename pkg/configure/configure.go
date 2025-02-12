@@ -220,6 +220,9 @@ type Batch struct {
 	DisableDynamicArgs bool `toml:"disable_dynamic_args"`
 	// DisableNamePrefix prevents a user defined name prefix (via SCHEDULER_JOB_PREFIX).
 	DisableNamePrefix bool `toml:"disable_name_prefix"`
+	// FluxSacctReplacement utilizes 'flux jobs' as a replacement for 'sacct' when attempting to identify
+	// the status and exit_code for job in the Slurm executor.
+	FluxSacctReplacement bool `toml:"flux_sacct_replacement"`
 
 	// FFUserArgs [Feature Flag] modifies how user argument (usually provided via the
 	// SCHEDULER_PARAMETERS variable) are handled. Introducing best effort shell quoting
