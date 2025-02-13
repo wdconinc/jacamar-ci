@@ -1,12 +1,14 @@
 package slurm
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/flux"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
@@ -24,9 +26,10 @@ type executor struct {
 	// sacct indicates that the related command is being used to identify job state.
 	sacct bool
 
-	exitCodeFile string
-	jobIDFile    string
-	stateFile    string
+	exitCodeFile   string
+	jobIDFile      string
+	stateFile      string
+	fluxReturnCode int
 }
 
 func (e *executor) Run() error {
@@ -50,6 +53,13 @@ func (e *executor) Run() error {
 func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 	e := &executor{
 		absExec: ae,
+	}
+
+	if ae.Cfg.Batch().FluxSacctReplacement && ae.Cfg.Batch().SchedulerActions {
+		return nil, errors.New(
+			"defined scheduler actions cannot be supported when " +
+				"flux_sacct_replacement has been enabled",
+		)
 	}
 
 	if runmechanisms.StepScriptStage(e.absExec.Stage) {
@@ -99,6 +109,10 @@ func batchCmd(state actions.Type) string {
 }
 
 func stateCmd(cfg configure.Batch) string {
+	if cfg.FluxSacctReplacement {
+		return flux.DefaultState
+	}
+
 	if cfg.SlurmSqueue {
 		return "squeue"
 	}

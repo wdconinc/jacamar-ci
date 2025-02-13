@@ -4,13 +4,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
-type allJobs struct {
-	Jobs []jobDetails `json:"jobs"`
+type AllJobs struct {
+	Jobs []JobDetails `json:"jobs"`
 }
 
-type jobDetails struct {
+type JobDetails struct {
 	ID         int    `json:"id"`
 	Name       string `json:"name"`
 	Result     string `json:"result"`
@@ -19,10 +22,17 @@ type jobDetails struct {
 	ReturnCode int    `json:"returncode"`
 }
 
-func (e *executor) retrieveJobDetails() (jobDetails, error) {
-	out, err := e.absExec.Runner.FileOutput(e.stateFile, e.constructJobCommand())
+// RetrieveJobDetails attempts to retrieve the details regarding a given job. Any errors encountered
+// only indicate that there was a failure when attempting to retrieve this information, not that the
+// target job has failed.
+func RetrieveJobDetails(
+	absExec *abstracts.Executor,
+	jobName, stateCmd, stateFile string,
+) (JobDetails, error) {
+	cmdStr := constructJobCommand(jobName, stateCmd, absExec.Env)
+	out, err := absExec.Runner.FileOutput(stateFile, cmdStr)
 	if err != nil {
-		return jobDetails{}, fmt.Errorf("unable to obtain job details: %s", out)
+		return JobDetails{}, fmt.Errorf("unable to obtain job details: %s", out)
 	}
 
 	// Attempt to cleanup output to prevent cases where unexpected login/logout
@@ -35,43 +45,46 @@ func (e *executor) retrieveJobDetails() (jobDetails, error) {
 		return r != '}'
 	})
 
-	jobs := allJobs{}
+	jobs := AllJobs{}
 
 	if err = json.Unmarshal([]byte(cleanOut), &jobs); err != nil {
-		return jobDetails{}, fmt.Errorf("unable to parse jobs output: %s", out)
+		return JobDetails{}, fmt.Errorf("unable to parse jobs output: %s", out)
 	}
 
 	if len(jobs.Jobs) == 0 {
-		return jobDetails{}, fmt.Errorf("no job found for %s", e.jobName)
+		return JobDetails{}, fmt.Errorf("no job found for %s", jobName)
 	} else if len(jobs.Jobs) > 1 {
-		return jobDetails{}, fmt.Errorf("multiple jobs found with identical names %s", e.jobName)
+		return JobDetails{}, fmt.Errorf("multiple jobs found with identical names %s", jobName)
 	}
 
 	return jobs.Jobs[0], nil
 }
 
-func (e *executor) constructJobCommand() string {
+func constructJobCommand(
+	jobName, stateCmd string,
+	env envparser.ExecutorEnv,
+) string {
 	return fmt.Sprintf(
 		"%s --user=%s --name=%s -a --json",
-		e.mng.StateCmd(),
-		e.absExec.Env.Username,
-		e.jobName,
+		stateCmd,
+		env.Username,
+		jobName,
 	)
 }
 
 //
 
-type jobResultCode int
+type JobResultCode int
 
 const (
-	resultCompleted jobResultCode = iota
-	resultFailed
-	resultCanceled
-	resultTimeout
-	resultNone
+	ResultCompleted JobResultCode = iota
+	ResultFailed
+	ResultCanceled
+	ResultTimeout
+	ResultNone
 )
 
-func (j jobResultCode) String() string {
+func (j JobResultCode) String() string {
 	return []string{
 		"COMPLETED",
 		"FAILED",
@@ -81,18 +94,18 @@ func (j jobResultCode) String() string {
 	}[j]
 }
 
-func (j jobDetails) parseResult() jobResultCode {
+func (j JobDetails) ParseResult() JobResultCode {
 	// https://flux-framework.readthedocs.io/projects/flux-core/en/latest/man1/flux-jobs.html#job-status
 	switch j.Result {
 	case "COMPLETED", "CD":
-		return resultCompleted
+		return ResultCompleted
 	case "FAILED", "F":
-		return resultFailed
+		return ResultFailed
 	case "CANCELED", "CA":
-		return resultCanceled
+		return ResultCanceled
 	case "TIMEOUT", "TO":
-		return resultTimeout
+		return ResultTimeout
 	default:
-		return resultNone
+		return ResultNone
 	}
 }

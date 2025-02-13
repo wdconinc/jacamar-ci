@@ -2,6 +2,8 @@ package slurm
 
 import (
 	"fmt"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/flux"
 )
 
 type jobStateCode int
@@ -86,5 +88,20 @@ func translateStateOutput(out string) (jobStateCode, error) {
 		return jobTimeout, nil
 	default:
 		return jobUnknown, nil
+	}
+}
+
+func translateFluxResult(r flux.JobResultCode) jobStateCode {
+	switch r {
+	case flux.ResultCanceled:
+		return jobCancelled
+	case flux.ResultCompleted:
+		return jobCompleted
+	case flux.ResultFailed:
+		return jobFailed
+	case flux.ResultTimeout:
+		return jobTimeout
+	default:
+		return jobUnknown
 	}
 }

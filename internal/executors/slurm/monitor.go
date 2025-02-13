@@ -10,6 +10,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/flux"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
@@ -63,7 +64,15 @@ func (e *executor) constructStopArg() (stopArg string) {
 // type (build or system) based upon the results. Its important to note that we only consider
 // a "FAILED" job to be reasonable for build errors.
 func (e *executor) verifyJobState() error {
-	jsc, err := e.retrieveJobState()
+	var jsc jobStateCode
+	var err error
+
+	if e.absExec.Cfg.Batch().FluxSacctReplacement {
+		jsc, err = e.fluxJobState()
+	} else {
+		jsc, err = e.retrieveJobState()
+	}
+
 	if err != nil {
 		return execerr.CustomSysError(err)
 	}
@@ -223,29 +232,50 @@ func parseSacctState(out string) string {
 }
 
 func (e *executor) retrieveExitCode() error {
-	out, err := e.absExec.Runner.FileOutput(e.exitCodeFile, e.constructExitCodeCommand())
-	if err != nil {
-		return execerr.CustomSysError(
-			fmt.Errorf("unable to obtain output via sacct: %s", out),
-		)
-	}
+	var exitCode int
 
-	// ExitCodes are organized as <exit code>:<signal>.
-	// In all cases we are only interested in identifying
-	// the exit code, not the potential signal leading to it.
-	b := numCharsOnly(strings.Split(out, ":")[0])
-	exitCode, err := strconv.Atoi(string(b))
-	if err != nil {
-		return execerr.CustomSysError(
-			errors.New("unable to parse exit code from sacct"),
-		)
+	if e.absExec.Cfg.Batch().FluxSacctReplacement {
+		exitCode = e.fluxReturnCode
+	} else {
+		out, err := e.absExec.Runner.FileOutput(e.exitCodeFile, e.constructExitCodeCommand())
+		if err != nil {
+			return execerr.CustomSysError(
+				fmt.Errorf("unable to obtain output via sacct: %s", out),
+			)
+		}
+
+		// ExitCodes are organized as <exit code>:<signal>.
+		// In all cases we are only interested in identifying
+		// the exit code, not the potential signal leading to it.
+		b := numCharsOnly(strings.Split(out, ":")[0])
+		exitCode, err = strconv.Atoi(string(b))
+		if err != nil {
+			return execerr.CustomSysError(
+				errors.New("unable to parse exit code from sacct"),
+			)
+		}
+
 	}
 
 	return execerr.CustomBuildError(
 		exitCode,
 		fmt.Errorf("job failed with exit code: %d", exitCode),
 	)
+}
 
+// fluxJobState utilizes a 'flux jobs' command in order to retrieve the status for the job.
+func (e *executor) fluxJobState() (jobStateCode, error) {
+	jd, err := flux.RetrieveJobDetails(e.absExec, e.jobName, e.mng.StateCmd(), e.stateFile)
+	if err != nil {
+		return jobUnknown, fmt.Errorf("flux job state: %w", err)
+	}
+
+	result := jd.ParseResult()
+	e.fluxReturnCode = jd.ReturnCode
+
+	e.absExec.Msg.Stdout("Job status verified with Flux: %s", result.String())
+
+	return translateFluxResult(result), nil
 }
 
 func alphaCharsOnly(s string) (b []byte) {

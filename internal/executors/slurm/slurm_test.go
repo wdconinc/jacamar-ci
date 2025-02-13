@@ -168,6 +168,7 @@ func Test_NewExecutor(t *testing.T) {
 		// rely on that the data provided has already been parsed.
 		"basic Slurm executor created for non step_script stage": {
 			ae: &abstracts.Executor{
+				Cfg:   cfg,
 				Stage: "after_script",
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
@@ -349,6 +350,22 @@ func Test_NewExecutor(t *testing.T) {
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
+			},
+		},
+		"prevent flux and actions": {
+			ae: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Batch().Return(configure.Batch{
+						FluxSacctReplacement: true,
+						SchedulerActions:     true,
+					}).AnyTimes()
+					return m
+				}(),
+				Stage: "get_sources",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "scheduler actions cannot be supported")
 			},
 		},
 	}
