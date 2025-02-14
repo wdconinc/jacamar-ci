@@ -216,6 +216,9 @@ type Batch struct {
 	// SchedulerActions allows for users to define SCHEDULER_ACTION variables that will be observed
 	// to drive new workflow actions.
 	SchedulerActions bool `toml:"scheduler_actions"`
+	// AllowedActions provides an allowlist for actions that will be available to users if scheduler_actions
+	// has been enabled. This override default behaviors if allowed.
+	AllowedActions []string `toml:"allowed_actions"`
 	// DisableDynamicArgs prevents a user defined script (via SCHEDULER_PARAMETERS) from being ran.
 	DisableDynamicArgs bool `toml:"disable_dynamic_args"`
 	// DisableNamePrefix prevents a user defined name prefix (via SCHEDULER_JOB_PREFIX).
