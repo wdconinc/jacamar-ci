@@ -130,7 +130,30 @@ func Test_ReportRunExit(t *testing.T) {
 		path       string
 		assertFile func(*testing.T, string)
 	}{
-		"older runners": {},
+		"older runners": {
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(
+						configure.Auth{},
+					).AnyTimes()
+					return m
+				}(),
+			},
+		},
+		"cfg skip": {
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(
+						configure.Auth{
+							SkipExitCodeFile: true,
+						},
+					).AnyTimes()
+					return m
+				}(),
+			},
+		},
 		"failed read file": {
 			path: t.TempDir() + "/invalid",
 			absExec: &abstracts.Executor{

@@ -164,6 +164,9 @@ type Auth struct {
 	// file (/etc/nologin or /var/run/nologin) is encountered. The contents of this file will
 	// be presented to the user in their job log.
 	EnforceNoLogin bool `toml:"enforce_nologin"`
+	// SkipExitCodeFile prevent jacamar-auth from attempting to retrieve the real exit_code file
+	// from userspace.
+	SkipExitCodeFile bool `toml:"skip_exit_code_file"`
 
 	// TokenScopeEnforced (deprecated in server version 17+) ensures all incoming jobs have the
 	// 'ci_job_token_scoped_enabled' at time of job authorization, obtained via the /jobs endpoint

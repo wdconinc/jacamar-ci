@@ -313,7 +313,7 @@ prepare-setuid-invalid:
         regex: 'fork/exec .*: operation not permitted'
         action: store_true
   result_evaluate:
-    result: 'output and return_value == 1'
+    result: 'output and return_value == 2'
 
 prepare-valid-symlink:
   inherits_from: _job-dir-env
