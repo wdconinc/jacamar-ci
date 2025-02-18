@@ -3,6 +3,7 @@
 package abstracts
 
 import (
+	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -21,5 +22,6 @@ type Executor struct {
 	// ScriptPath to the generated script during run_exec.
 	ScriptPath string
 	// Stage name during run_exec currently being executed.
-	Stage string
+	Stage      string
+	TargetExec exectype.Type
 }

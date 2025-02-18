@@ -14,6 +14,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -277,6 +278,18 @@ func Test_ReportRunExit(t *testing.T) {
 					})
 					return m
 				}(),
+			},
+		},
+		"unsupported executor": {
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Auth().Return(
+						configure.Auth{},
+					).AnyTimes()
+					return m
+				}(),
+				TargetExec: exectype.CobaltType,
 			},
 		},
 	}

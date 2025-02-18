@@ -1,6 +1,6 @@
 [general]
 name = "Complete config"
-executor = "batch"
+executor = "flux"
 retain_logs = true
 data_dir = "/ecp"
 tls-ca-file = "/some/file.crt"

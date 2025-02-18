@@ -14,6 +14,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/fullauth"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/noauth"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -61,9 +62,15 @@ func JobContext(
 		return nil, nil, fmt.Errorf("unable to identify ExecutorEnv: %w", err)
 	}
 
+	tarExec, err := exectype.IdentifyExecutor(cfg.Options())
+	if err != nil {
+		return nil, nil, err
+	}
+
 	ae := &abstracts.Executor{
-		Cfg: cfg,
-		Env: env,
+		Cfg:        cfg,
+		Env:        env,
+		TargetExec: tarExec,
 	}
 
 	stageConfig(ae, c)

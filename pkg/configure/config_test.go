@@ -116,8 +116,7 @@ func TestConfig_PrepareNotification(t *testing.T) {
 					Executor: "shell",
 				},
 			},
-			want: `Targeting shell executor
-`,
+			want: ``,
 		},
 		"all cases for config encountered": {
 			opt: Options{
@@ -141,8 +140,7 @@ func TestConfig_PrepareNotification(t *testing.T) {
 				},
 			},
 			scriptDir: "/data/dir/user/scripts",
-			want: `Targeting slurm executor
-Custom builds directory enabled (set with CUSTOM_CI_BUILDS_DIR variable)
+			want: `Custom builds directory enabled (set with CUSTOM_CI_BUILDS_DIR variable)
 Job and scheduler logs retained automatically (/data/dir/user/scripts)
 RunAs service account process enabled (propose with EXAMPLE_RUN_AS variable)
 Static builds directory in use, all jobs results kept. Please be aware of large disk space requirements when using this runner (minimum days: 7)
@@ -168,7 +166,7 @@ func init() {
 	fullOptions = Options{
 		General: General{
 			Name:               "Complete config",
-			Executor:           "batch",
+			Executor:           "flux",
 			RetainLogs:         true,
 			DataDir:            "/ecp",
 			KillTimeout:        "120s",

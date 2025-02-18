@@ -20,8 +20,10 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
@@ -127,7 +129,7 @@ func ReportRunExit(
 	auth authuser.Authorized,
 	sysLog *logrus.Entry,
 ) {
-	if absExec.Cfg.Auth().SkipExitCodeFile {
+	if skipRunExit(absExec.Cfg.Auth(), absExec.TargetExec) {
 		return
 	}
 
@@ -210,4 +212,20 @@ func unwrapExitCode(s string) (string, error) {
 	}
 
 	return out, nil
+}
+
+func skipRunExit(cfg configure.Auth, t exectype.Type) bool {
+	if cfg.SkipExitCodeFile {
+		return true
+	}
+
+	// We aim to eventually support all executors; however, in cases where
+	// this is not possible we should skip exit_code identification.
+	unsupported := map[exectype.Type]bool{
+		exectype.PBSType:    true,
+		exectype.LSFType:    true,
+		exectype.CobaltType: true,
+	}
+
+	return unsupported[t]
 }

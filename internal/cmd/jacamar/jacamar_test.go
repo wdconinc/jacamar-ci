@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -14,6 +15,8 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
@@ -25,11 +28,9 @@ type jacamarTests struct {
 	s         string
 	targetEnv map[string]string
 
-	cfg *mock_configure.MockConfigurer
 	msg *mock_logging.MockMessenger
 
 	assertAbstract func(*testing.T, *abstracts.Executor)
-	assertError    func(*testing.T, error)
 	assertGeneric  func(*testing.T)
 }
 
@@ -181,103 +182,101 @@ func Test_newExecutor(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	// reinforce the expectations configurations equate to the runner requirements.
-	none := mock_configure.NewMockConfigurer(ctrl)
-	none.EXPECT().General().Return(
-		configure.General{
-			Executor: "",
-		},
-	).Times(1)
-
-	slurm := mock_configure.NewMockConfigurer(ctrl)
-	slurm.EXPECT().General().Return(
-		configure.General{
-			Executor: "slurm",
-		},
-	).Times(1)
-	slurm.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()
-
-	lsf := mock_configure.NewMockConfigurer(ctrl)
-	lsf.EXPECT().General().Return(
-		configure.General{
-			Executor: "lsf",
-		},
-	).Times(1)
-
-	cobalt := mock_configure.NewMockConfigurer(ctrl)
-	cobalt.EXPECT().General().Return(
-		configure.General{
-			Executor: "cobalt",
-		},
-	).Times(1)
-
-	shell := mock_configure.NewMockConfigurer(ctrl)
-	shell.EXPECT().General().Return(
-		configure.General{
-			Executor: "shell",
-		},
-	).Times(1)
-
-	pbs := mock_configure.NewMockConfigurer(ctrl)
-	pbs.EXPECT().General().Return(
-		configure.General{
-			Executor: "pbs",
-		},
-	).Times(1)
-
-	tests := map[string]jacamarTests{
+	tests := map[string]struct {
+		absExec     *abstracts.Executor
+		assertExec  func(*testing.T, executors.Executor)
+		assertError func(*testing.T, error)
+	}{
 		"no executor defined": {
-			cfg: none,
+			absExec: &abstracts.Executor{
+				TargetExec: -1,
+			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t,
-					err,
-					"unrecognized executor type defined in configuration",
-				)
+				assert.ErrorContains(t, err, "unrecognized executor")
 			},
 		},
 		"slurm executor defined": {
-			cfg: slurm,
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Batch().Return(configure.Batch{})
+					return m
+				}(),
+				TargetExec: exectype.SlurmType,
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
+			},
+			assertExec: func(t *testing.T, e executors.Executor) {
+				assert.Equal(t, "*slurm.executor", reflect.TypeOf(e).String())
 			},
 		},
 		"lsf executor defined": {
-			cfg: lsf,
+			absExec: &abstracts.Executor{
+				TargetExec: exectype.LSFType,
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
+			},
+			assertExec: func(t *testing.T, e executors.Executor) {
+				assert.Equal(t, "*lsf.executor", reflect.TypeOf(e).String())
 			},
 		},
 		"cobalt executor defined": {
-			cfg: cobalt,
+			absExec: &abstracts.Executor{
+				TargetExec: exectype.CobaltType,
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
+			},
+			assertExec: func(t *testing.T, e executors.Executor) {
+				assert.Equal(t, "*cobalt.executor", reflect.TypeOf(e).String())
 			},
 		},
 		"shell executor defined": {
-			cfg: shell,
+			absExec: &abstracts.Executor{
+				TargetExec: exectype.ShellType,
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
+			assertExec: func(t *testing.T, e executors.Executor) {
+				assert.Equal(t, "*shell.executor", reflect.TypeOf(e).String())
+			},
 		},
 		"pbs executor defined": {
-			cfg: pbs,
+			absExec: &abstracts.Executor{
+				TargetExec: exectype.PBSType,
+			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
+			},
+			assertExec: func(t *testing.T, e executors.Executor) {
+				assert.Equal(t, "*pbs.executor", reflect.TypeOf(e).String())
+			},
+		},
+		"flux executor defined": {
+			absExec: &abstracts.Executor{
+				TargetExec: exectype.FluxType,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertExec: func(t *testing.T, e executors.Executor) {
+				assert.Equal(t, "*flux.executor", reflect.TypeOf(e).String())
 			},
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			ae := &abstracts.Executor{
-				Cfg: tt.cfg,
-			}
-
-			_, err := newExecutor(ae)
+			got, err := newExecutor(tt.absExec)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
+			}
+			if tt.assertExec != nil {
+				tt.assertExec(t, got)
 			}
 		})
 	}
