@@ -11,6 +11,7 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
@@ -297,7 +298,7 @@ func Test_controls_runExec(t *testing.T) {
 			absExec: &abstracts.Executor{
 				Cfg: func() *mock_configure.MockConfigurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
-					m.EXPECT().Auth().Return(configure.Auth{})
+					m.EXPECT().Auth().Return(configure.Auth{}).AnyTimes()
 					m.EXPECT().Options().Return(configure.Options{})
 					m.EXPECT().General().Return(configure.General{})
 					return m
@@ -332,7 +333,7 @@ func Test_controls_runExec(t *testing.T) {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().Auth().Return(configure.Auth{
 						RunStageAllowlist: []string{"step_script", "get_sources"},
-					})
+					}).AnyTimes()
 					m.EXPECT().Options().Return(configure.Options{})
 					return m
 				}(),

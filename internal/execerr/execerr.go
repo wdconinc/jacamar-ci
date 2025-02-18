@@ -127,6 +127,10 @@ func ReportRunExit(
 	auth authuser.Authorized,
 	sysLog *logrus.Entry,
 ) {
+	if absExec.Cfg.Auth().SkipExitCodeFile {
+		return
+	}
+
 	path, pathFound := os.LookupEnv(envkeys.BuildExitFile)
 	if !pathFound {
 		// The presence of the BUILD_EXIT_CODE_FILE variable is not a
