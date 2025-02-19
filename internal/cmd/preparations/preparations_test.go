@@ -208,6 +208,17 @@ func Test_JobContext(t *testing.T) {
 				}
 			},
 		},
+		"config_exec - invalid": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{
+					Configuration: "../../../test/testdata/configs/invalid_auth.toml",
+				},
+			},
+			targetEnv: workingContext,
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "unrecognized executor 'batch'")
+			},
+		},
 	}
 
 	for name, tt := range tests {

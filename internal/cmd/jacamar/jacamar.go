@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strings"
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/cobalt"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/flux"
@@ -67,22 +67,21 @@ func Start(c arguments.ConcreteArgs) {
 //
 
 func newExecutor(ae *abstracts.Executor) (executors.Executor, error) {
-	tar := (ae.Cfg.General()).Executor
-	switch strings.TrimSpace(strings.ToLower(tar)) {
-	case "shell":
+	switch ae.TargetExec {
+	case exectype.ShellType:
 		return shell.NewExecutor(ae), nil
-	case "cobalt", "qsub":
-		return cobalt.NewExecutor(ae)
-	case "lsf", "bsub":
-		return lsf.NewExecutor(ae)
-	case "pbs":
-		return pbs.NewExecutor(ae)
-	case "slurm", "sbatch":
-		return slurm.NewExecutor(ae)
-	case "flux":
+	case exectype.FluxType:
 		return flux.NewExecutor(ae)
+	case exectype.SlurmType:
+		return slurm.NewExecutor(ae)
+	case exectype.PBSType:
+		return pbs.NewExecutor(ae)
+	case exectype.LSFType:
+		return lsf.NewExecutor(ae)
+	case exectype.CobaltType:
+		return cobalt.NewExecutor(ae)
 	default:
-		return nil, errors.New("unrecognized executor type defined in configuration")
+		return nil, errors.New("unrecognized executor type defined")
 	}
 }
 
