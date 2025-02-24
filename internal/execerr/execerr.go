@@ -222,7 +222,6 @@ func skipRunExit(cfg configure.Auth, t exectype.Type) bool {
 	// We aim to eventually support all executors; however, in cases where
 	// this is not possible we should skip exit_code identification.
 	unsupported := map[exectype.Type]bool{
-		exectype.LSFType:    true,
 		exectype.CobaltType: true,
 	}
 
