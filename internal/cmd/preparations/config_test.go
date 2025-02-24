@@ -8,6 +8,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -55,7 +56,9 @@ func missingAuth(ctrl *gomock.Controller) *mock_authuser.MockAuthorized {
 	return m
 }
 
-func TestConfigExec(t *testing.T) {
+//
+
+func Test_Factory_ConfigExec(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -163,20 +166,16 @@ func TestConfigExec(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			f := Factory{
-				AbsExec: tt.ae,
-				Args: arguments.ConcreteArgs{
-					Config: &arguments.ConfigCmd{},
-				},
-				SysLog: testSysLog,
+			args := arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{},
 			}
 
-			f.ConfigExec(tt.auth, func() {})
+			ConfigExec(tt.ae, tt.auth, args, func() {}, testSysLog)
 		})
 	}
 }
 
-func Test_buildState(t *testing.T) {
+func Test_Factory_buildState(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -202,7 +201,7 @@ func Test_buildState(t *testing.T) {
 				req := map[string]string{
 					"JACAMAR_CI_AUTH_USERNAME":  "user",
 					"JACAMAR_CI_BASE_DIR":       "/base",
-					"JACAMAR_CI_BUILDS_DIR":     "/builds",
+					envkeys.JacamarBuildsDir:    "/builds",
 					"JACAMAR_CI_CACHE_DIR":      "/cache",
 					"JACAMAR_CI_SCRIPT_DIR":     "/script",
 					"JACAMAR_CI_PROJECT_PATH":   "group/project",
@@ -219,13 +218,7 @@ func Test_buildState(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			f := Factory{
-				AbsExec: tt.ae,
-				Args:    tt.c,
-				SysLog:  testSysLog,
-			}
-
-			got, err := f.buildState(tt.auth)
+			got, err := buildState(tt.ae, tt.auth)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

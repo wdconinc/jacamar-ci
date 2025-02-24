@@ -1,10 +1,10 @@
 package jacamar
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"os/user"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -14,28 +14,23 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
 type jacamarTests struct {
 	c         arguments.ConcreteArgs
-	opt       configure.Auth
 	s         string
 	targetEnv map[string]string
 
-	cfg *mock_configure.MockConfigurer
 	msg *mock_logging.MockMessenger
 
 	assertAbstract func(*testing.T, *abstracts.Executor)
-	assertError    func(*testing.T, error)
 	assertGeneric  func(*testing.T)
 }
 
@@ -59,228 +54,6 @@ func init() {
 		envkeys.UserEnvPrefix + "CI_JOB_JWT": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJoZWxsbyI6IndvbHJkIn0.sm0r7FOR-HZe3FhWcTnYq-ZiMMNRXY03fKH8w298WeE",
 		"TRUSTED_CI_SERVER_URL":              "gitlab.url",
 	}
-}
-
-func Test_establishAbstract(t *testing.T) {
-	ctx := context.Background()
-	cancelCtx, cancelFun := context.WithCancel(ctx)
-	defer cancelFun()
-
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	m := mock_logging.NewMockMessenger(ctrl)
-	m.EXPECT().Stderr(gomock.Any(), gomock.Any()).AnyTimes()
-
-	tests := map[string]jacamarTests{
-		"config_exec - failed to establish job context": {
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{
-					Configuration: "/missing/file/config.toml",
-				},
-			},
-			msg: m,
-		},
-		"config_exec - failed to authorize user": {
-			c: arguments.ConcreteArgs{
-				Config: &arguments.ConfigCmd{
-					Configuration: "../../../test/testdata/auth_test_config.toml",
-				},
-			},
-			msg:       m,
-			targetEnv: workingCfgEnv,
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			for k, v := range tt.targetEnv {
-				t.Setenv(k, v)
-			}
-
-			prep, _ := establishAbstract(cancelCtx, tt.c, tt.msg)
-
-			if tt.assertAbstract != nil {
-				tt.assertAbstract(t, prep.AbsExec)
-			}
-		})
-	}
-}
-
-func Test_newExecutor(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	// reinforce the expectations configurations equate to the runner requirements.
-	none := mock_configure.NewMockConfigurer(ctrl)
-	none.EXPECT().General().Return(
-		configure.General{
-			Executor: "",
-		},
-	).Times(1)
-
-	slurm := mock_configure.NewMockConfigurer(ctrl)
-	slurm.EXPECT().General().Return(
-		configure.General{
-			Executor: "slurm",
-		},
-	).Times(1)
-
-	lsf := mock_configure.NewMockConfigurer(ctrl)
-	lsf.EXPECT().General().Return(
-		configure.General{
-			Executor: "lsf",
-		},
-	).Times(1)
-
-	cobalt := mock_configure.NewMockConfigurer(ctrl)
-	cobalt.EXPECT().General().Return(
-		configure.General{
-			Executor: "cobalt",
-		},
-	).Times(1)
-
-	shell := mock_configure.NewMockConfigurer(ctrl)
-	shell.EXPECT().General().Return(
-		configure.General{
-			Executor: "shell",
-		},
-	).Times(1)
-
-	pbs := mock_configure.NewMockConfigurer(ctrl)
-	pbs.EXPECT().General().Return(
-		configure.General{
-			Executor: "pbs",
-		},
-	).Times(1)
-
-	tests := map[string]jacamarTests{
-		"no executor defined": {
-			cfg: none,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t,
-					err,
-					"unrecognized executor type defined in configuration",
-				)
-			},
-		},
-		"slurm executor defined": {
-			cfg: slurm,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"lsf executor defined": {
-			cfg: lsf,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"cobalt executor defined": {
-			cfg: cobalt,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"shell executor defined": {
-			cfg: shell,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"pbs executor defined": {
-			cfg: pbs,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			ae := &abstracts.Executor{
-				Cfg: tt.cfg,
-			}
-
-			_, err := newExecutor(ae)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
-}
-
-func Test_prepareExec(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	jobMsg := mock_logging.NewMockMessenger(ctrl)
-	jobMsg.EXPECT().Notify("This is a job message!")
-
-	jobCfg := mock_configure.NewMockConfigurer(ctrl)
-	jobCfg.EXPECT().General().Return(configure.General{
-		JobMessage: "This is a job message!",
-	}).AnyTimes()
-
-	sysExit = func() { return }
-
-	tests := map[string]struct {
-		ae *abstracts.Executor
-		c  arguments.ConcreteArgs
-	}{
-		"job message configured": {
-			ae: &abstracts.Executor{
-				Cfg: jobCfg,
-				Env: envparser.ExecutorEnv{
-					StatefulEnv: envparser.StatefulEnv{
-						BaseDir:   t.TempDir() + "/base",
-						BuildsDir: t.TempDir() + "/builds",
-						CacheDir:  t.TempDir() + "/cache",
-						ScriptDir: t.TempDir() + "/script",
-					},
-				},
-				Msg: jobMsg,
-			},
-			c: arguments.ConcreteArgs{
-				Prepare: &arguments.PrepareCmd{},
-			},
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			prepareExec(tt.ae, tt.c)
-		})
-	}
-}
-
-func Test_mngExec(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	buildExit = func() {}
-	sysExit = func() {}
-
-	t.Run("unsupported concrete arguments", func(t *testing.T) {
-		prep := preparations.Factory{
-			Args: arguments.ConcreteArgs{},
-			AbsExec: &abstracts.Executor{
-				Cfg: func() *mock_configure.MockConfigurer {
-					m := mock_configure.NewMockConfigurer(ctrl)
-					m.EXPECT().General().Return(configure.General{}).AnyTimes()
-					return m
-				}(),
-				Msg: func() *mock_logging.MockMessenger {
-					m := mock_logging.NewMockMessenger(ctrl)
-					m.EXPECT().Stderr(gomock.Any(), gomock.Eq("Invalid subcommand - See $ jacamar --help")).Times(1)
-					return m
-				}(),
-			},
-		}
-
-		mngExec(nil, prep)
-	})
 }
 
 func TestStart(t *testing.T) {
@@ -325,7 +98,7 @@ func TestStart(t *testing.T) {
 	targetEnv := map[string]string{
 		"JACAMAR_CI_CONFIG_STR":     string(b),
 		"JACAMAR_CI_BASE_DIR":       "/tmp/" + usr.Username,
-		"JACAMAR_CI_BUILDS_DIR":     "/tmp/" + usr.Username + "/builds",
+		envkeys.JacamarBuildsDir:    "/tmp/" + usr.Username + "/builds",
 		"JACAMAR_CI_CACHE_DIR":      "/tmp/" + usr.Username + "/cache",
 		"JACAMAR_CI_SCRIPT_DIR":     "/tmp/" + usr.Username + "/script",
 		"JACAMAR_CI_AUTH_USERNAME":  usr.Username,
@@ -405,106 +178,105 @@ func TestStart(t *testing.T) {
 	}
 }
 
-func Test_cleanupExec(t *testing.T) {
+func Test_newExecutor(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	sysExit = func() {}
-
 	tests := map[string]struct {
-		ae            *abstracts.Executor
-		c             arguments.ConcreteArgs
-		prepareDirs   func(*testing.T, *abstracts.Executor)
-		assertAbsExec func(*testing.T, *abstracts.Executor)
+		absExec     *abstracts.Executor
+		assertExec  func(*testing.T, executors.Executor)
+		assertError func(*testing.T, error)
 	}{
-		"standard cleanup directories": {
-			c: arguments.ConcreteArgs{
-				Cleanup: &arguments.CleanupCmd{},
+		"no executor defined": {
+			absExec: &abstracts.Executor{
+				TargetExec: -1,
 			},
-			ae: &abstracts.Executor{
-				Cfg: func() configure.Configurer {
-					m := mock_configure.NewMockConfigurer(ctrl)
-					m.EXPECT().General().Return(configure.General{}).AnyTimes()
-					return m
-				}(),
-				Env: envparser.ExecutorEnv{
-					StatefulEnv: envparser.StatefulEnv{
-						BaseDir:   t.TempDir() + "/standard",
-						BuildsDir: t.TempDir() + "/standard/builds",
-						CacheDir:  t.TempDir() + "/standard/cache",
-						ScriptDir: t.TempDir() + "/standard/script",
-					},
-				},
-			},
-			prepareDirs: func(t *testing.T, ae *abstracts.Executor) {
-				_ = usertools.CreateDirectories(ae.Env.StatefulEnv, ae.Cfg.General())
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "unrecognized executor")
 			},
 		},
-		"invalid cleanup directories": {
-			c: arguments.ConcreteArgs{
-				Cleanup: &arguments.CleanupCmd{},
-			},
-			ae: &abstracts.Executor{
-				Cfg: func() configure.Configurer {
+		"slurm executor defined": {
+			absExec: &abstracts.Executor{
+				Cfg: func() *mock_configure.MockConfigurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
-					m.EXPECT().General().Return(configure.General{}).AnyTimes()
+					m.EXPECT().Batch().Return(configure.Batch{})
 					return m
 				}(),
-				Env: envparser.ExecutorEnv{
-					StatefulEnv: envparser.StatefulEnv{
-						BaseDir: t.TempDir(),
-					},
-				},
-				Msg: func() logging.Messenger {
-					m := mock_logging.NewMockMessenger(ctrl)
-					m.EXPECT().Stderr(gomock.Any(), gomock.Any())
-					return m
-				}(),
+				TargetExec: exectype.SlurmType,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertExec: func(t *testing.T, e executors.Executor) {
+				assert.Equal(t, "*slurm.executor", reflect.TypeOf(e).String())
 			},
 		},
-		"static builds cleanup directories": {
-			c: arguments.ConcreteArgs{
-				Cleanup: &arguments.CleanupCmd{},
+		"lsf executor defined": {
+			absExec: &abstracts.Executor{
+				TargetExec: exectype.LSFType,
 			},
-			ae: &abstracts.Executor{
-				Cfg: func() configure.Configurer {
-					m := mock_configure.NewMockConfigurer(ctrl)
-					m.EXPECT().General().Return(configure.General{
-						StaticBuildsDir: true,
-						StaticMinDays:   -1,
-					}).AnyTimes()
-					return m
-				}(),
-				Env: envparser.ExecutorEnv{
-					StatefulEnv: envparser.StatefulEnv{
-						BaseDir:   t.TempDir() + "/builds",
-						BuildsDir: t.TempDir() + "/builds/static",
-						CacheDir:  t.TempDir() + "/builds/cache",
-						ScriptDir: t.TempDir() + "/builds/script",
-					},
-				},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
-			prepareDirs: func(t *testing.T, ae *abstracts.Executor) {
-				_ = usertools.CreateDirectories(ae.Env.StatefulEnv, ae.Cfg.General())
-				_ = os.Mkdir(ae.Env.StatefulEnv.BuildsDir+"/123", 0700)
+			assertExec: func(t *testing.T, e executors.Executor) {
+				assert.Equal(t, "*lsf.executor", reflect.TypeOf(e).String())
 			},
-			assertAbsExec: func(t *testing.T, ae *abstracts.Executor) {
-				_, err := os.ReadDir(ae.Env.BuildsDir + "/1234")
-				assert.Error(t, err)
+		},
+		"cobalt executor defined": {
+			absExec: &abstracts.Executor{
+				TargetExec: exectype.CobaltType,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertExec: func(t *testing.T, e executors.Executor) {
+				assert.Equal(t, "*cobalt.executor", reflect.TypeOf(e).String())
+			},
+		},
+		"shell executor defined": {
+			absExec: &abstracts.Executor{
+				TargetExec: exectype.ShellType,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertExec: func(t *testing.T, e executors.Executor) {
+				assert.Equal(t, "*shell.executor", reflect.TypeOf(e).String())
+			},
+		},
+		"pbs executor defined": {
+			absExec: &abstracts.Executor{
+				TargetExec: exectype.PBSType,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertExec: func(t *testing.T, e executors.Executor) {
+				assert.Equal(t, "*pbs.executor", reflect.TypeOf(e).String())
+			},
+		},
+		"flux executor defined": {
+			absExec: &abstracts.Executor{
+				TargetExec: exectype.FluxType,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertExec: func(t *testing.T, e executors.Executor) {
+				assert.Equal(t, "*flux.executor", reflect.TypeOf(e).String())
 			},
 		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			if tt.prepareDirs != nil {
-				tt.prepareDirs(t, tt.ae)
+			got, err := newExecutor(tt.absExec)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
 			}
-
-			cleanupExec(tt.ae, tt.c)
-
-			if tt.assertAbsExec != nil {
-				tt.assertAbsExec(t, tt.ae)
+			if tt.assertExec != nil {
+				tt.assertExec(t, got)
 			}
 		})
 	}

@@ -90,12 +90,13 @@ func Test_executor_exitStatus(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("no job?", errors.New("error message"))
+						m.EXPECT().FileOutput(gomock.Eq("file.out"), gomock.Any()).Return("no job?", errors.New("error message"))
 						return m
 					}(),
 				},
-				mng:   mng,
-				jobID: "1000.hostname",
+				mng:          mng,
+				jobID:        "1000.hostname",
+				exitCodeFile: "file.out",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "failed qstat: no job?")
@@ -106,12 +107,13 @@ func Test_executor_exitStatus(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return(qstatExitZero, nil)
+						m.EXPECT().FileOutput(gomock.Eq("file.out"), gomock.Any()).Return(qstatExitZero, nil)
 						return m
 					}(),
 				},
-				mng:   mng,
-				jobID: "0.hostname",
+				mng:          mng,
+				jobID:        "0.hostname",
+				exitCodeFile: "file.out",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -122,15 +124,16 @@ func Test_executor_exitStatus(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return(qstatExitOne, nil)
+						m.EXPECT().FileOutput(gomock.Eq("file.out"), gomock.Any()).Return(qstatExitOne, nil)
 						return m
 					}(),
 				},
-				mng:   mng,
-				jobID: "2.hostname",
+				mng:          mng,
+				jobID:        "2.hostname",
+				exitCodeFile: "file.out",
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "non-zero exit status encountered in 2.hostname")
+				assert.EqualError(t, err, "job 2.hostname failed with exit code 1")
 			},
 		},
 		"no valid qstat output": {
@@ -138,12 +141,13 @@ func Test_executor_exitStatus(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().ReturnOutput(gomock.Any()).Return("", nil)
+						m.EXPECT().FileOutput(gomock.Eq("file.out"), gomock.Any()).Return("", nil)
 						return m
 					}(),
 				},
-				mng:   mng,
-				jobID: "2000.hostname",
+				mng:          mng,
+				jobID:        "2000.hostname",
+				exitCodeFile: "file.out",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)

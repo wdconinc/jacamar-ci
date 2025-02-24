@@ -1,10 +1,8 @@
 package preparations
 
 import (
-	"context"
 	"errors"
 	"io"
-	"os"
 	"path/filepath"
 	"testing"
 
@@ -35,8 +33,7 @@ type prepTests struct {
 	c    arguments.ConcreteArgs
 	msg  logging.Messenger
 
-	mockEnvCmdr func(*testing.T)
-	mockTerm    func() bool
+	mockTerm func() bool
 
 	assertAbstract  func(*testing.T, *abstracts.Executor)
 	assertAuth      func(*testing.T, authuser.Authorized)
@@ -54,7 +51,9 @@ func init() {
 	testSysLog = logrus.NewEntry(ll)
 }
 
-func TestStdError(t *testing.T) {
+//
+
+func Test_StdError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -102,7 +101,7 @@ func TestStdError(t *testing.T) {
 	}
 }
 
-func TestJobContext(t *testing.T) {
+func Test_JobContext(t *testing.T) {
 	respFile := filepath.Clean("../../../test/testdata/valid_job_response.json")
 
 	workingContext := map[string]string{
@@ -209,6 +208,17 @@ func TestJobContext(t *testing.T) {
 				}
 			},
 		},
+		"config_exec - invalid": {
+			c: arguments.ConcreteArgs{
+				Config: &arguments.ConfigCmd{
+					Configuration: "../../../test/testdata/configs/invalid_auth.toml",
+				},
+			},
+			targetEnv: workingContext,
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "unrecognized executor 'batch'")
+			},
+		},
 	}
 
 	for name, tt := range tests {
@@ -225,7 +235,7 @@ func TestJobContext(t *testing.T) {
 	}
 }
 
-func TestNewAuthorizedUser(t *testing.T) {
+func Test_Factory_NewAuthorizedUser(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -233,19 +243,6 @@ func TestNewAuthorizedUser(t *testing.T) {
 
 	cfg := mock_configure.NewMockConfigurer(ctrl)
 	cfg.EXPECT().Options().Return(configure.Options{}).AnyTimes()
-
-	invalidRunAs := mock_configure.NewMockConfigurer(ctrl)
-	invalidRunAs.EXPECT().Options().Return(configure.Options{
-		Auth: configure.Auth{
-			RunAs: configure.RunAs{
-				ValidationScript: "/some/file.bash",
-				RunAsVariable:    "RUNAS",
-			},
-		},
-	})
-
-	_ = os.Setenv("CUSTOM_ENV_RUNAS", "$(bad)")
-	defer func() { _ = os.Unsetenv("CUSTOM_ENV_RUNAS") }()
 
 	tests := map[string]prepTests{
 		"process authorized user from available state": {
@@ -282,8 +279,22 @@ func TestNewAuthorizedUser(t *testing.T) {
 			},
 		},
 		"failed to establish validator": {
+			targetEnv: map[string]string{
+				"CUSTOM_ENV_RUNAS": "$(bad)",
+			},
 			ae: &abstracts.Executor{
-				Cfg: invalidRunAs,
+				Cfg: func() configure.Configurer {
+					m := mock_configure.NewMockConfigurer(ctrl)
+					m.EXPECT().Options().Return(configure.Options{
+						Auth: configure.Auth{
+							RunAs: configure.RunAs{
+								ValidationScript: "/some/file.bash",
+								RunAsVariable:    "RUNAS",
+							},
+						},
+					})
+					return m
+				}(),
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
@@ -294,14 +305,12 @@ func TestNewAuthorizedUser(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			f := Factory{
-				AbsExec: tt.ae,
-				Args:    tt.c,
-				SysLog:  testSysLog,
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
 			}
 
 			// Only state is analyzed at this time, static 'false'
-			auth, err := f.NewAuthorizedUser()
+			auth, err := NewAuthorizedUser(tt.ae, tt.c, testSysLog)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -314,9 +323,6 @@ func TestNewAuthorizedUser(t *testing.T) {
 }
 
 func Test_stateReq(t *testing.T) {
-	// Maintaining the state of an authorized user as well as job specific configurations
-	// is vita. We need enforce the mechanisms used to determine if state is required.
-
 	tests := map[string]prepTests{
 		"config_exec stage": {
 			c: arguments.ConcreteArgs{
@@ -394,6 +400,7 @@ func Test_stageConfig(t *testing.T) {
 			},
 		},
 	}
+
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			ae := &abstracts.Executor{}
@@ -401,226 +408,6 @@ func Test_stageConfig(t *testing.T) {
 
 			if tt.assertAbstract != nil {
 				tt.assertAbstract(t, ae)
-			}
-		})
-	}
-}
-
-func Test_NewCommander(t *testing.T) {
-	ctx := context.Background()
-	cancelCtx, cancelFun := context.WithCancel(ctx)
-	defer cancelFun()
-
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	// Mock messaging
-	msg := mock_logging.NewMockMessenger(ctrl)
-
-	//  Mock configurations
-	missing := mock_configure.NewMockConfigurer(ctrl)
-	missing.EXPECT().Auth().Return(
-		configure.Auth{},
-	).AnyTimes()
-	missing.EXPECT().General().Return(configure.General{
-		KillTimeout: "5s",
-	}).AnyTimes()
-
-	none := mock_configure.NewMockConfigurer(ctrl)
-	none.EXPECT().Auth().Return(
-		configure.Auth{
-			Downscope:   "none",
-			JacamarPath: "/opt/jacamar/bin/jacamar",
-		},
-	).AnyTimes()
-	none.EXPECT().General().Return(configure.General{
-		KillTimeout: "5s",
-	}).AnyTimes()
-
-	su := mock_configure.NewMockConfigurer(ctrl)
-	su.EXPECT().Auth().Return(
-		configure.Auth{
-			Downscope: "su",
-		},
-	).AnyTimes()
-	su.EXPECT().General().Return(configure.General{
-		KillTimeout: "5s",
-	}).AnyTimes()
-
-	sudo := mock_configure.NewMockConfigurer(ctrl)
-	sudo.EXPECT().Auth().Return(
-		configure.Auth{
-			Downscope: "sudo",
-		},
-	).AnyTimes()
-	sudo.EXPECT().General().Return(configure.General{
-		KillTimeout: "5s",
-	}).AnyTimes()
-
-	setgid := mock_configure.NewMockConfigurer(ctrl)
-	setgid.EXPECT().Auth().Return(
-		configure.Auth{
-			Downscope: "setgid",
-		},
-	).AnyTimes()
-	setgid.EXPECT().General().Return(configure.General{
-		KillTimeout: "5s",
-	}).AnyTimes()
-
-	setuid := mock_configure.NewMockConfigurer(ctrl)
-	setuid.EXPECT().Auth().Return(
-		configure.Auth{
-			Downscope:   "setuid",
-			JacamarPath: "/bin",
-		},
-	).AnyTimes()
-	setuid.EXPECT().General().Return(configure.General{
-		KillTimeout: "5s",
-	}).AnyTimes()
-
-	// Mock authorizations
-	pass := mock_authuser.NewMockAuthorized(ctrl)
-	pass.EXPECT().CIUser().Return(authuser.UserContext{
-		Username:  "user",
-		HomeDir:   "/home/user",
-		BuildsDir: "/home/user/builds",
-		CacheDir:  "/home/user/cache",
-		UID:       1000,
-		GID:       2000,
-		Groups:    []uint32{1000},
-	}).AnyTimes()
-
-	// Mock concrete arguments
-	authPrepare := arguments.ConcreteArgs{
-		Prepare: &arguments.PrepareCmd{},
-	}
-	noAuthPrepare := arguments.ConcreteArgs{
-		Prepare: &arguments.PrepareCmd{},
-		NoAuth:  true,
-	}
-
-	noTerm := func() bool { return false }
-	yesTerm := func() bool { return true }
-
-	tests := map[string]prepTests{
-		"no configuration during authorization": {
-			ae: &abstracts.Executor{
-				Cfg: missing,
-				Msg: msg,
-			},
-			c: authPrepare,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
-			},
-		},
-		"no configuration during no-auth start": {
-			ae: &abstracts.Executor{
-				Cfg: missing,
-				Msg: msg,
-			},
-			c:    noAuthPrepare,
-			auth: pass,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertCommander: func(t *testing.T, cmd command.Commander) {
-				assert.Equal(t, "/usr/bin/env", cmd.CopiedCmd().Path)
-			},
-		},
-		"none downscope mechanism defined": {
-			ae: &abstracts.Executor{
-				Cfg: none,
-			},
-			c:    authPrepare,
-			auth: pass,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertCommander: func(t *testing.T, cmd command.Commander) {
-				assert.Equal(t, command.DefaultJacamarBin+"/jacamar", cmd.CopiedCmd().Path)
-			},
-		},
-		"su downscope mechanism defined": {
-			ae: &abstracts.Executor{
-				Cfg: su,
-			},
-			c:    authPrepare,
-			auth: pass,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertCommander: func(t *testing.T, cmd command.Commander) {
-				assert.Contains(t, cmd.CopiedCmd().Path, "/bin/su")
-			},
-		},
-		"sudo downscope mechanism defined": {
-			ae: &abstracts.Executor{
-				Cfg: sudo,
-			},
-			c:    authPrepare,
-			auth: pass,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertCommander: func(t *testing.T, cmd command.Commander) {
-				assert.Contains(t, cmd.CopiedCmd().Path, "sudo")
-			},
-		},
-		"misspelled downscope in configuration with authorization": {
-			ae: &abstracts.Executor{
-				Cfg: setgid,
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid runner configuration, ensure supported downscope is defined")
-			},
-		},
-		"configuration, setuid run mechanism": {
-			ae: &abstracts.Executor{
-				Cfg: setuid,
-			},
-			c:    authPrepare,
-			auth: pass,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertCommander: func(t *testing.T, cmd command.Commander) {
-				assert.Equal(t, "/bin/jacamar", cmd.CopiedCmd().Path)
-			},
-		},
-		"active terminal, setuid run mechanism": {
-			ae: &abstracts.Executor{
-				Cfg: setuid,
-			},
-			auth:     pass,
-			c:        authPrepare,
-			mockTerm: yesTerm,
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "setuid downscoping via active terminal (TTY) is not supported at this time")
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			f := Factory{
-				AbsExec: tt.ae,
-				Args:    tt.c,
-				SysLog:  testSysLog,
-			}
-
-			if tt.mockTerm != nil {
-				isTerminal = tt.mockTerm
-			} else {
-				isTerminal = noTerm
-			}
-
-			cmd, err := f.NewCommander(cancelCtx, tt.auth)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-			if tt.assertCommander != nil {
-				tt.assertCommander(t, cmd)
 			}
 		})
 	}
@@ -649,73 +436,10 @@ func Test_execOptions(t *testing.T) {
 			},
 		},
 	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			execOptions(tt.ae, tt.c, func() { return })
-		})
-	}
-}
-
-func Test_enforceNoLogin(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	tests := map[string]struct {
-		opts        configure.Auth
-		msg         logging.Messenger
-		mockFiles   func(*testing.T) []string
-		assertError func(*testing.T, error)
-	}{
-		"file encountered": {
-			opts: configure.Auth{
-				EnforceNoLogin: true,
-			},
-			msg: func() *mock_logging.MockMessenger {
-				m := mock_logging.NewMockMessenger(ctrl)
-				m.EXPECT().Error(gomock.Any())
-				m.EXPECT().Stderr("login disabled")
-				return m
-			}(),
-			mockFiles: func(t *testing.T) []string {
-				filename := t.TempDir() + "/nologin"
-				os.WriteFile(filename, []byte("login disabled"), 0644)
-				return []string{filename}
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
-		"not enforced": {
-			mockFiles: func(t *testing.T) []string {
-				filename := t.TempDir() + "/nologin"
-				os.WriteFile(filename, []byte("login disabled"), 0644)
-				return []string{filename}
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-		"no file encountered": {
-			opts: configure.Auth{
-				EnforceNoLogin: true,
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			if tt.mockFiles != nil {
-				noLoginFiles = tt.mockFiles(t)
-			}
-
-			err := enforceNoLogin(tt.opts, tt.msg)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
+			execOptions(tt.ae, tt.c, func() {})
 		})
 	}
 }

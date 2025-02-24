@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"os/user"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
@@ -50,7 +52,18 @@ func IdentifyAction(ae *abstracts.Executor) Type {
 	t, err := StringToType(val)
 	if err != nil {
 		ae.Msg.Warn(
-			fmt.Sprintf("unknown action declared in %s variable, using default", envkeys.SchedulerAction),
+			"unknown action declared in %s variable, using %s",
+			envkeys.SchedulerAction,
+			defaultStr,
+		)
+		return DefaultAction
+	}
+
+	if !t.checkAllowed(ae.Cfg.Batch()) {
+		ae.Msg.Warn(
+			"proposed action %s not allowed by configuration, using %s",
+			t.String(),
+			defaultStr,
 		)
 		return DefaultAction
 	}
@@ -172,4 +185,14 @@ func (t Type) JobName(ae *abstracts.Executor) string {
 	}
 
 	return val
+}
+
+//
+
+func (t Type) checkAllowed(cfg configure.Batch) bool {
+	if len(cfg.AllowedActions) == 0 {
+		return true
+	}
+
+	return slices.Contains(cfg.AllowedActions, t.String())
 }

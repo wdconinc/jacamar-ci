@@ -52,25 +52,25 @@ func (e *executor) submitAndMonitor(stdin string) error {
 // type (build or system) based upon the results. Its important to note that we only consider
 // a "FAILED" job to be reasonable for build errors.
 func (e *executor) verifyJobResults() error {
-	jd, err := e.retrieveJobDetails()
+	jd, err := RetrieveJobDetails(e.absExec, e.jobName, e.mng.StateCmd(), e.stateFile)
 	if err != nil {
 		return execerr.CustomSysError(err)
 	}
 
-	code := jd.parseResult()
+	code := jd.ParseResult()
 	e.absExec.Msg.Notify("Flux job %s result: %s", e.jobName, code.String())
 
 	switch code {
-	case resultNone:
+	case ResultNone:
 		// We will likely be unable to handle output or any errors at this point
 		// in the job so we make a best attempt to job the job if it is still running.
 		command.NoOutputCmd(e.mng.StopCmd(), strconv.Itoa(jd.ID))
 		return execerr.CustomSysError(
 			errors.New("job still in progress, attempting to stop"),
 		)
-	case resultCompleted:
+	case ResultCompleted:
 		return nil
-	case resultFailed:
+	case ResultFailed:
 		return execerr.CustomBuildError(
 			jd.ReturnCode,
 			fmt.Errorf("failed with exit code: %d", jd.ReturnCode),

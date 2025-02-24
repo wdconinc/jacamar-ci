@@ -76,6 +76,7 @@ func Cleanup(a *abstracts.Executor) {
 func printPrepareMessage(a *abstracts.Executor, auth authuser.Authorized) {
 	var sb strings.Builder
 
+	sb.WriteString("Targeting " + a.TargetExec.String() + " executor\n")
 	sb.WriteString(a.Cfg.PrepareNotification(a.Env.StatefulEnv.ScriptDir))
 	sb.WriteString(auth.PrepareNotification())
 

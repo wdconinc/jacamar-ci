@@ -1,0 +1,101 @@
+_cfg-env:
+  variables:
+    configs: $CI_PROJECT_DIR/test/pavilion/share/configs
+    scripts: $CI_PROJECT_DIR/test/pavilion/share/scripts
+    plugins: $CI_PROJECT_DIR/test/pavilion/share/go-plugins
+    responses: $CI_PROJECT_DIR/test/pavilion/share/responses
+    data_dir: $CI_PROJECT_DIR/test/pavilion/working_dir/data_dir
+  run:
+    timeout: 60
+    env:
+      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_JOB_ID: 123
+      CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
+      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
+      CUSTOM_ENV_CI_SERVER_URL: http://127.0.0.1:5000
+      CUSTOM_ENV_CI_JOB_JWT: 'placeholder.not.required'
+      CUSTOM_ENV_CI_RUNNER_VERSION: '17.0.0'
+      SYSTEM_FAILURE_EXIT_CODE: 2
+      BUILD_FAILURE_EXIT_CODE: 1
+      JOB_RESPONSE_FILE: '{{responses}}/valid_default.json'
+      JACAMAR_CI_RUNNER_TIMEOUT: '0h3m0s'
+      JACAMAR_CI_PIPELINE_ID: 456
+
+_job-dir-env:
+  inherits_from: _cfg-env
+  run:
+    env:
+      JACAMAR_CI_BASE_DIR: '{{data_dir}}/user'
+      JACAMAR_CI_BUILDS_DIR: '{{data_dir}}/user/builds'
+      JACAMAR_CI_CACHE_DIR: '{{data_dir}}/user/cache'
+      JACAMAR_CI_SCRIPT_DIR: '{{data_dir}}/user/scripts/group/project/123'
+      JACAMAR_CI_AUTH_USERNAME: user
+      JACAMAR_CI_PROJECT_PATH: group/project
+      JACAMAR_CI_CONFIG_STR: '{{config_base64("$CI_PROJECT_DIR/test/pavilion/share/configs/charliecloud/home_optional.toml")}}'
+      JACAMAR_CI_IMAGE_NAME: registry.access.redhat.com/ubi9/ubi-minimal:latest
+
+###############################################################################
+# prep/basic tests
+###############################################################################
+
+verify-charliecloud:
+  inherits_from: _cfg-env
+  summary: Verify Charliecloud applications.
+  run:
+    cmds:
+      - 'ch-run --version'
+      - 'ch-image --version'
+  result_evaluate:
+    result: 'return_value == 0'
+
+prepare-data-dir:
+  inherits_from: _job-dir-env
+  summary: Admin defined data directory prepared for job.
+  run:
+    cmds:
+      - 'jacamar --no-auth prepare'
+
+###############################################################################
+# prepare_script (pull) tests
+###############################################################################
+
+user-image-pulled:
+  inherits_from: _job-dir-env
+  summary: User image pulled.
+  run:
+    env:
+      JACAMAR_CI_IMAGE_NAME: registry.access.redhat.com/ubi9/ubi:latest
+    cmds:
+      - 'jacamar --no-auth prepare'
+      - 'ch-image list'
+  result_parse:
+    regex:
+      pull:
+        regex: 'pulling image.*registry.access.redhat.com/ubi9/ubi:latest'
+        action: store_true
+  result_evaluate:
+    result: 'pull and return_value == 0'
+
+###############################################################################
+# run_exec tests
+###############################################################################
+
+run-user-image:
+  inherits_from: _job-dir-env
+  summary: User image pulled.
+  run:
+    env:
+      JACAMAR_CI_IMAGE_NAME: registry.access.redhat.com/ubi9/ubi:latest
+    cmds:
+      - 'cp {{scripts}}/jobs/job-os.bash {{data_dir}}/jobs-os.bash'
+      - 'jacamar --no-auth run {{data_dir}}/jobs-os.bash step_script'
+  result_parse:
+    regex:
+      notification:
+        regex: 'Charliecloud run command'
+        action: store_true
+      operating_system:
+        regex: 'ID\=\"rhel\"'
+        action: store_true
+  result_evaluate:
+    result: 'notification and operating_system and return_value == 0'

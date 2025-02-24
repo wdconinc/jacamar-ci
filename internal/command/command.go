@@ -207,6 +207,8 @@ func JacamarCmd(auth configure.Auth, c arguments.ConcreteArgs) (string, []string
 		}
 
 		args = append(args, []string{c.Lock.ProposedDir, c.Lock.JobID, c.Lock.JobTimeout}...)
+	case c.Read != nil:
+		args = []string{noAuth, "read", filepath.Clean(c.Read.TarFile)}
 	}
 
 	return cmd.String(), args

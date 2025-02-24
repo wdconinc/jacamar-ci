@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.25.0 (February 24, 2025)
+
+### Admin Changes
+
+* Introduced [Charliecloud](https://gitlab.com/charliecloud/main)
+  run mechanism
+  [!518](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/518)
+* New capability to report build exit code
+  [!562](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/562)
+* Optional `skip_exit_code_file` configuration
+  [!569](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/569)
+* Added new `batch.allowed_actions` configuration to limit potential
+  scheduler actions
+  [!567](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/567)
+
+### Bug & Development Fixes
+
+* Correctly capture PBS exit code
+  [!565](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/565)
+* Refactor `runmechanism` to limit duplications
+  [!560](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/560)
+* Go version *1.23.5*
+  [!563](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/563)
+* New internal package to organize executor types
+  [!570](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/570)
+
+## v0.24.2 (February 13, 2025)
+
+### Admin Changes
+
+* Offer Flux `sacct` replacement
+  [!566](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/566)
+
 ## v0.24.1 (December 22, 2024)
 
 ### Admin Changes

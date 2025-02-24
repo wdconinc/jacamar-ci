@@ -15,6 +15,7 @@ pushd "${PAV_CONFIG_DIR}" > /dev/null || exit
     printf "\n\n"
     pav status -s
 
+    result=1
     pav status --limit 1000 | grep -q "FAIL" || result=0
     if [ "${result}" -eq "0" ]; then
         pav status --limit 1000 | grep -q "RUN_TIMEOUT" && result=1

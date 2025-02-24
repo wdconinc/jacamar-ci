@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 )
 
 const (
@@ -60,8 +61,6 @@ func (c Config) PrepareState(scope bool) (string, error) {
 func (c Config) PrepareNotification(scriptDir string) string {
 	var sb strings.Builder
 
-	sb.WriteString("Targeting " + c.opt.General.Executor + " executor\n")
-
 	if c.opt.General.CustomBuildDir {
 		sb.WriteString("Custom builds directory enabled (set with CUSTOM_CI_BUILDS_DIR variable)\n")
 	}
@@ -99,6 +98,16 @@ func (c Config) PrepareNotification(scriptDir string) string {
 			sb.WriteString("optionally ")
 		}
 		sb.WriteString("enabled\n")
+	}
+
+	if c.opt.Batch.SchedulerActions {
+		sb.WriteString("Scheduler actions can be set with " + envkeys.SchedulerAction + " variable")
+		if len(c.opt.Batch.AllowedActions) > 0 {
+			sb.WriteString(" (limited to: ")
+			sb.WriteString(strings.Join(c.opt.Batch.AllowedActions, ", "))
+			sb.WriteString(")")
+		}
+		sb.WriteString("\n")
 	}
 
 	return sb.String()

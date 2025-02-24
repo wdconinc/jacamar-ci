@@ -239,7 +239,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"cleanup_exec basic mechanism": {
@@ -258,7 +258,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"step_script only": {
@@ -279,7 +279,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*podman.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "podman.mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"step_script (build_script) only": {
@@ -300,7 +300,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*podman.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "podman.mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"after_script step only": {
@@ -320,7 +320,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"sigterm received": {
@@ -409,7 +409,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"get_sources runner image": {
@@ -429,7 +429,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*podman.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "podman.mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"PrepScript inline": {
@@ -468,7 +468,7 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 	}
@@ -500,15 +500,9 @@ func TestNewMechanism(t *testing.T) {
 	}
 
 	t.Run("verify interface functions", func(t *testing.T) {
-		ctx := context.TODO()
-
 		cmd := mock_command.NewMockCommander(ctrl)
 		cmd.EXPECT().SigtermReceived().Return(false).AnyTimes()
-		cmd.EXPECT().PipeOutput(gomock.Any()).Return(nil).Times(2)
-		cmd.EXPECT().ReturnOutput(gomock.Any()).Return("/test/job/script", nil).Times(2)
-		cmd.EXPECT().RequestContext().Return(ctx).Times(1)
-		cmd.EXPECT().CommandDir("/cmd/dir").Times(1)
-		cmd.EXPECT().ModifyCmd("/bin/bash", []string{"--noprofile"}).Times(1)
+		cmd.EXPECT().ReturnOutput(gomock.Any()).Return("/test/job/script", nil)
 
 		msg := mock_logging.NewMockMessenger(ctrl)
 		msg.EXPECT().Stdout(gomock.Eq("Podman run command: %s"), gomock.Any()).AnyTimes()
@@ -525,82 +519,10 @@ func TestNewMechanism(t *testing.T) {
 			msg,
 			"step_script",
 		)
-
 		assert.NoError(t, err, "creating NewMechanism")
-		assert.NoError(t, got.JobScriptOutput("script"), "JobScriptOutput")
-		assert.NoError(t, got.PipeOutput("script"), "PipeOutput")
-		assert.False(t, got.SigtermReceived(), "SigtermReceived")
-		assert.Equal(t, ctx, got.RequestContext(), "RequestContext")
-
-		got.CommandDir("/cmd/dir")
-		got.ModifyCmd("/bin/bash", "--noprofile")
 
 		s, err := got.JobScriptReturn("script", []string{"standard", "in"})
 		assert.NoError(t, err, "JobScriptReturn")
 		assert.Equal(t, "/test/job/script", s)
-
-		_, err = got.ReturnOutput("script")
-		assert.NoError(t, err, "ReturnOutput")
 	})
-}
-
-func Test_mechanism_TransferScript(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	m := mock_command.NewMockCommander(ctrl)
-	m.EXPECT().AppendEnv([]string{
-		"JACAMAR_SCRIPT_CONTENTS_0=IyEvdXNyL2Jpbi9lbnYgYmFzaAoKc2V0IC1lbyBwaXBlZmFpbApzZXQgK28gbm9jbG9iYmVyCjogfCBldmFsICQnZWNobyAiUnVubmluZyBqb2Igc2NyaXB0Li4uIlxuJwpleGl0IDAK",
-	}).Times(1)
-
-	tests := map[string]podmanTests{
-		"bad file path (src) provided": {
-			src:   "/not/a/valid/file.bash",
-			stage: t.TempDir() + "/prepare_script",
-			env: envparser.ExecutorEnv{
-				StatefulEnv: envparser.StatefulEnv{
-					BuildsDir: "/var/tmp",
-				},
-			},
-			auth: configure.Auth{
-				MaxEnvChars: 1000,
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "open /not/a/valid/file.bash: no such file or directory")
-			},
-		},
-		"basic prepare_script provided and transferred to environment": {
-			src:   "../../../test/testdata/jobscript.bash",
-			stage: t.TempDir() + "/prepare_script",
-			env: envparser.ExecutorEnv{
-				StatefulEnv: envparser.StatefulEnv{
-					BuildsDir: "/var/tmp",
-				},
-			},
-			auth: configure.Auth{
-				MaxEnvChars: 1000,
-			},
-			cmdr: m,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Setenv("TRUSTED_CI_JOB_TOKEN", "T0k3n")
-
-			m := mechanism{
-				cmdr: tt.cmdr,
-			}
-			err := m.TransferScript(tt.src, tt.stage, tt.env, configure.Options{
-				Auth: tt.auth,
-			})
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-		})
-	}
 }

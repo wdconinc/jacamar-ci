@@ -1,14 +1,12 @@
 package podman
 
 import (
-	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
@@ -39,27 +37,14 @@ type authFileCredentials struct {
 // script directory within the properly protected data_dir. Cleanup of this
 // file is handled through existing Jacamar CI mechanism for the script directory.
 func generateAuthFile(env envparser.ExecutorEnv) error {
-	if env.StatefulEnv.RegistryCredentials == "" {
+	afc, err := runmechanisms.ParseRegistryCredentials(env)
+	if err != nil {
+		return err
+	} else if len(afc.Credentials) == 0 {
 		return nil
 	}
 
-	credentials := strings.Split(env.StatefulEnv.RegistryCredentials, ",")
-	contents := authFileContents{
-		Credentials: make(map[string]authFileCredentials, len(credentials)),
-	}
-
-	for _, cred := range credentials {
-		tmp := strings.Split(cred, ":")
-		if len(tmp) != 2 {
-			return errors.New("invalid registry credentials in stateful environment")
-		}
-		bURL, _ := base64.RawURLEncoding.DecodeString(tmp[0])
-		contents.Credentials[string(bURL)] = authFileCredentials{
-			Auth: tmp[1],
-		}
-	}
-
-	b, err := json.Marshal(&contents)
+	b, err := json.Marshal(&afc)
 	if err != nil {
 		return err
 	}

@@ -20,11 +20,23 @@ pav-container-build: #T Test build application for targeted Pavilion2 testing vi
 pav-local-slurm: #T Test Slurm executor using Pavilion2 using local resources.
 	$(MAKE) pav-clean
 	@echo Testing Slurm Locally w/Jacamar in userspace...
-	@bash -c "${PAV_CONFIG_DIR}/run/local.bash test-local-slurm" 
+	@bash -c "${PAV_CONFIG_DIR}/run/local.bash test-local-slurm"
 
+.PHONY: pav-local-charliecloud
+pav-local-charliecloud: #T Test Charliecloud run mechanism using Pavilion2 using local resources.
+	$(MAKE) pav-clean
+	@echo Testing Charliecloud Locally w/Jacamar in userspace...
+	@bash -c "${PAV_CONFIG_DIR}/run/local.bash test-local-charliecloud" 
 
 #
 # Integration test workflows
+.PHONY: pav-charliecloud
+pav-charliecloud: #T Testing Slurm executor using Pavilion2 via a container.
+	$(MAKE) pav-clean
+	@bash ./test/pavilion/run/start.bash charliecloud
+
+#
+# Integration test workflows (containers)
 .PHONY: pav-container-auth
 pav-container-auth: #T Test jacamar-auth functionality using Pavilion2 via a container.
 	$(MAKE) pav-clean

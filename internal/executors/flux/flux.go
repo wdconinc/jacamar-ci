@@ -12,6 +12,12 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
 
+const (
+	DefaultAlloc  = "flux alloc"
+	DefaultCancel = "flux cancel"
+	DefaultState  = "flux jobs"
+)
+
 type executor struct {
 	absExec *abstracts.Executor
 
@@ -54,8 +60,8 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 
 		set := batch.Settings{
 			BatchCmd: batchCmd(e.tarAction),
-			StopCmd:  "flux cancel",
-			StateCmd: "flux jobs",
+			StopCmd:  DefaultCancel,
+			StateCmd: DefaultState,
 			IllegalArgs: []string{
 				"--bg",
 				"--job-name",
@@ -77,5 +83,5 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 //
 
 func batchCmd(_ actions.Type) string {
-	return "flux alloc"
+	return DefaultAlloc
 }

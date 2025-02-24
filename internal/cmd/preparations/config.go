@@ -8,11 +8,13 @@ import (
 	"reflect"
 	"strconv"
 
+	"github.com/sirupsen/logrus"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/flock"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/version"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
@@ -27,23 +29,34 @@ type proj struct {
 	Driver   map[string]string `json:"driver"`
 }
 
-// ConfigExec realizes the config_exec custom executor stage. It will run without leveraging
-// any authorized user, instead valid JSON payload is created for the upstream runner to ingest.
+// ConfigExec realizes the config_exec custom executor stage by generating a valid JSON payload created for the upstream runner to ingest.
 // No previously established configuration or system settings will be modified.
-func (f Factory) ConfigExec(auth authuser.Authorized, exit func()) {
-	js, err := f.configJSON(auth)
+func ConfigExec(
+	absExec *abstracts.Executor,
+	auth authuser.Authorized,
+	args arguments.ConcreteArgs,
+	exit func(),
+	sysLog *logrus.Entry,
+) {
+	js, err := configJSON(absExec, auth, sysLog)
 	if err != nil {
 		errMsg := fmt.Sprintf("unable to construct job configuration payload: %s", err.Error())
-		StdError(f.Args, errMsg, f.AbsExec.Msg, exit)
+		StdError(args, errMsg, absExec.Msg, exit)
 		return
 	}
 
-	f.AbsExec.Msg.Stdout(js) // Print configuration.
-	f.SysLog.Debugf("configuration payload established'%s'", js)
+	absExec.Msg.Stdout(js) // Print configuration.
+	sysLog.Debugf("configuration payload established'%s'", js)
 }
 
+//
+
 // configJSON encodes the included proj struct as json and returns it as a string for stdout.
-func (f Factory) configJSON(auth authuser.Authorized) (string, error) {
+func configJSON(
+	absExec *abstracts.Executor,
+	auth authuser.Authorized,
+	sysLog *logrus.Entry,
+) (string, error) {
 	// Failure to retrieve hostname (resulting in empty string)
 	// does not present any risk.
 	host, _ := os.Hostname()
@@ -57,18 +70,18 @@ func (f Factory) configJSON(auth authuser.Authorized) (string, error) {
 		},
 	}
 
-	if err := f.updateDirs(&p, auth); err != nil {
+	if err := updateDirs(absExec, auth, &p, sysLog); err != nil {
 		return "", err
 	}
 
-	state, err := f.buildState(auth)
+	state, err := buildState(absExec, auth)
 	if err != nil {
 		return "", err
 	}
 
 	// Configuration (managed outside StatefulEnv structure) and potential
 	// directory overrides.
-	state[configure.EnvVariable] = f.AbsExec.ExecOptions
+	state[configure.EnvVariable] = absExec.ExecOptions
 	state["JACAMAR_CI_BUILDS_DIR"] = p.Builds
 	p.State = state
 
@@ -77,10 +90,36 @@ func (f Factory) configJSON(auth authuser.Authorized) (string, error) {
 	return string(data), err
 }
 
+func updateDirs(
+	absExec *abstracts.Executor,
+	auth authuser.Authorized,
+	p *proj,
+	sysLog *logrus.Entry,
+) (err error) {
+	p.Builds = auth.CIUser().BuildsDir
+	p.Cache = auth.CIUser().CacheDir
+
+	if flock.LimitedDirAllowed(absExec.Cfg.General()) {
+		var dir string
+		dir, err = identifyConcurrent(absExec, auth, sysLog)
+		if err != nil {
+			return
+		}
+
+		sysLog.Debugf("concurrent directory identified via flock: %s", dir)
+		p.Builds = p.Builds + "/" + dir
+	}
+
+	return
+}
+
 // buildState generates a mapping of values to StatefulEnv keys.
-func (f Factory) buildState(auth authuser.Authorized) (map[string]string, error) {
+func buildState(
+	absExec *abstracts.Executor,
+	auth authuser.Authorized,
+) (map[string]string, error) {
 	state := auth.BuildState()
-	f.AbsExec.Env.JobResponse.ExpandState(&state)
+	absExec.Env.JobResponse.ExpandState(&state)
 
 	state.PipelineID = auth.JobContext().PipelineID()
 
@@ -107,42 +146,27 @@ func (f Factory) buildState(auth authuser.Authorized) (map[string]string, error)
 	return env, nil
 }
 
-func (f Factory) updateDirs(p *proj, auth authuser.Authorized) (err error) {
-	p.Builds = auth.CIUser().BuildsDir
-	p.Cache = auth.CIUser().CacheDir
-
-	if flock.LimitedDirAllowed(f.AbsExec.Cfg.General()) {
-		var dir string
-		dir, err = f.identifyConcurrent(auth)
-		if err != nil {
-			return
-		}
-
-		f.SysLog.Debugf("concurrent directory identified via flock: %s", dir)
-		p.Builds = p.Builds + "/" + dir
-	}
-
-	return
-}
-
-func (f Factory) identifyConcurrent(auth authuser.Authorized) (string, error) {
+func identifyConcurrent(
+	absExec *abstracts.Executor,
+	auth authuser.Authorized,
+	sysLog *logrus.Entry,
+) (string, error) {
 	ctx := context.Background()
 	defer ctx.Done()
 
-	f.Args = arguments.ConcreteArgs{
+	args := arguments.ConcreteArgs{
 		Lock: &arguments.LockCmd{
 			ProposedDir:    auth.CIUser().BuildsDir,
-			JobID:          f.AbsExec.Env.JobID,
-			JobTimeout:     strconv.Itoa(f.AbsExec.Env.JobResponse.RunnerInfo.Timeout),
-			DirPermissions: prepPermissions(f.AbsExec.Cfg.General()),
-			Debug:          f.AbsExec.Cfg.General().FileLockDebug,
+			JobID:          absExec.Env.JobID,
+			JobTimeout:     strconv.Itoa(absExec.Env.JobResponse.RunnerInfo.Timeout),
+			DirPermissions: prepPermissions(absExec.Cfg.General()),
+			Debug:          absExec.Cfg.General().FileLockDebug,
 		},
 	}
 
 	// Build and use a new commander interface to ensure that any configured
-	// underlying downscope methods are observed. Our new ConcreteArgs will
-	// be utilized when constructing the command.
-	cmdr, err := f.NewCommander(ctx, auth)
+	// underlying downscope methods are observed.
+	cmdr, err := NewCommander(ctx, absExec, args, auth, sysLog)
 	if err != nil {
 		return "", err
 	}
@@ -156,7 +180,7 @@ func (f Factory) identifyConcurrent(auth authuser.Authorized) (string, error) {
 		// Inform the user of the error message associated with locking, in some
 		// cases this could be caused by their profile/settings. The downscope library
 		// enforces a maximum length of any related output.
-		f.SysLog.Errorf("%s: '%s'", err.Error(), out)
+		sysLog.Errorf("%s: '%s'", err.Error(), out)
 	}
 
 	return concurrent, err

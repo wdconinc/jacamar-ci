@@ -62,7 +62,7 @@ func TestInitializeUserRunner(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"user override": {
@@ -77,7 +77,7 @@ func TestInitializeUserRunner(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"force run_mechanism": {
@@ -93,7 +93,7 @@ func TestInitializeUserRunner(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*podman.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "podman.mechanism", reflect.TypeOf(r).String())
 			},
 		},
 		"defaults no configs": {
@@ -102,7 +102,7 @@ func TestInitializeUserRunner(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				assert.Equal(t, "*basic.mechanism", reflect.TypeOf(r).String())
+				assert.Equal(t, "basic.Mechanism", reflect.TypeOf(r).String())
 			},
 		},
 	}
@@ -195,6 +195,21 @@ func Test_idUserMech(t *testing.T) {
 			},
 			assertString: func(t *testing.T, s string) {
 				assert.Equal(t, podmanMech, s)
+			},
+		},
+		"charliecloud response image name": {
+			gen: configure.General{
+				RunMechanism: chMech,
+			},
+			env: envparser.ExecutorEnv{
+				JobResponse: envparser.JobResponse{
+					Image: envparser.Image{
+						Name: "example:latest",
+					},
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, chMech, s)
 			},
 		},
 	}

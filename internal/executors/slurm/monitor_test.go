@@ -133,6 +133,14 @@ func Test_executor_verifyJobState(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
+	cfg := mock_configure.NewMockConfigurer(ctrl)
+	cfg.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()
+
+	fluxCfg := mock_configure.NewMockConfigurer(ctrl)
+	fluxCfg.EXPECT().Batch().Return(configure.Batch{
+		FluxSacctReplacement: true,
+	}).AnyTimes()
+
 	type fields struct {
 		absExec *abstracts.Executor
 		mng     batch.Manager
@@ -145,6 +153,7 @@ func Test_executor_verifyJobState(t *testing.T) {
 		"unable to retrieve state": {
 			fields: fields{
 				absExec: &abstracts.Executor{
+					Cfg: cfg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("error output", errors.New("error message"))
@@ -160,6 +169,7 @@ func Test_executor_verifyJobState(t *testing.T) {
 		"job pending": {
 			fields: fields{
 				absExec: &abstracts.Executor{
+					Cfg: cfg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("PENDING", nil)
@@ -181,6 +191,7 @@ func Test_executor_verifyJobState(t *testing.T) {
 		"job completed": {
 			fields: fields{
 				absExec: &abstracts.Executor{
+					Cfg: cfg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("COMPLETED", nil)
@@ -202,6 +213,7 @@ func Test_executor_verifyJobState(t *testing.T) {
 		"job failed": {
 			fields: fields{
 				absExec: &abstracts.Executor{
+					Cfg: cfg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("FAILED", nil)
@@ -224,6 +236,7 @@ func Test_executor_verifyJobState(t *testing.T) {
 		"empty sacct return": {
 			fields: fields{
 				absExec: &abstracts.Executor{
+					Cfg: cfg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("FAILED", nil)
@@ -246,6 +259,7 @@ func Test_executor_verifyJobState(t *testing.T) {
 		"sacct error": {
 			fields: fields{
 				absExec: &abstracts.Executor{
+					Cfg: cfg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("FAILED", nil)
@@ -268,6 +282,7 @@ func Test_executor_verifyJobState(t *testing.T) {
 		"job resizing": {
 			fields: fields{
 				absExec: &abstracts.Executor{
+					Cfg: cfg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("RS", nil)
@@ -296,6 +311,128 @@ func Test_executor_verifyJobState(t *testing.T) {
 				jobName:      tt.fields.jobName,
 				stateFile:    "state.out",
 				exitCodeFile: "exit.out",
+			}
+			err := e.verifyJobState()
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+		})
+	}
+}
+
+func Test_executor_verifyJobState_flux(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	cfg := mock_configure.NewMockConfigurer(ctrl)
+	cfg.EXPECT().Batch().Return(configure.Batch{
+		FluxSacctReplacement: true,
+	}).AnyTimes()
+
+	type fields struct {
+		absExec *abstracts.Executor
+		mng     batch.Manager
+		jobName string
+	}
+	tests := map[string]struct {
+		fields      fields
+		assertError func(*testing.T, error)
+	}{
+		"unable to retrieve state": {
+			fields: fields{
+				absExec: &abstracts.Executor{
+					Cfg: cfg,
+					Runner: func() *mock_runmechanisms.MockRunner {
+						m := mock_runmechanisms.NewMockRunner(ctrl)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("error output", errors.New("error message"))
+						return m
+					}(),
+				},
+				mng: genericBatchMng(ctrl),
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "error output")
+			},
+		},
+		"job completed": {
+			fields: fields{
+				absExec: &abstracts.Executor{
+					Cfg: cfg,
+					Runner: func() *mock_runmechanisms.MockRunner {
+						m := mock_runmechanisms.NewMockRunner(ctrl)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"id":123,"returncode":0,"result":"COMPLETED"}]}`, nil)
+						return m
+					}(),
+					Msg: func() *mock_logging.MockMessenger {
+						m := mock_logging.NewMockMessenger(ctrl)
+						m.EXPECT().Stdout(gomock.Any(), "COMPLETED")
+						m.EXPECT().Notify(gomock.Any(), gomock.Eq("job-name"), gomock.Any())
+						return m
+					}(),
+				},
+				mng:     genericBatchMng(ctrl),
+				jobName: "job-name",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"job failed": {
+			fields: fields{
+				absExec: &abstracts.Executor{
+					Cfg: cfg,
+					Runner: func() *mock_runmechanisms.MockRunner {
+						m := mock_runmechanisms.NewMockRunner(ctrl)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"id":123,"returncode":3,"result":"FAILED"}]}`, nil)
+						return m
+					}(),
+					Msg: func() *mock_logging.MockMessenger {
+						m := mock_logging.NewMockMessenger(ctrl)
+						m.EXPECT().Stdout(gomock.Any(), "FAILED")
+						m.EXPECT().Notify(gomock.Any(), gomock.Eq("job-name"), gomock.Any())
+						return m
+					}(),
+				},
+				mng:     genericBatchMng(ctrl),
+				jobName: "job-name",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "job failed with exit code: 3")
+			},
+		},
+		"unknown status": {
+			fields: fields{
+				absExec: &abstracts.Executor{
+					Cfg: cfg,
+					Runner: func() *mock_runmechanisms.MockRunner {
+						m := mock_runmechanisms.NewMockRunner(ctrl)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"id":123,"returncode":0,"result":"unknown"}]}`, nil)
+						return m
+					}(),
+					Msg: func() *mock_logging.MockMessenger {
+						m := mock_logging.NewMockMessenger(ctrl)
+						m.EXPECT().Stdout(gomock.Any(), "NONE")
+						m.EXPECT().Notify(gomock.Any(), gomock.Eq("job-name"), gomock.Any())
+						return m
+					}(),
+				},
+				mng:     genericBatchMng(ctrl),
+				jobName: "job-name",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "job did not complete successfully")
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			e := &executor{
+				absExec:   tt.fields.absExec,
+				mng:       tt.fields.mng,
+				jobName:   tt.fields.jobName,
+				stateFile: "state.out",
 			}
 			err := e.verifyJobState()
 

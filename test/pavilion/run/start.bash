@@ -138,7 +138,7 @@ strace() {
 
     pushd "${root_dir}" > /dev/null
         mkdir -p "strace-results"
-        for i in `find "test/pavilion/working_dir" -name "*.strace" -type f`; do
+        for i in $(find "test/pavilion/working_dir" -name "*.strace" -type f); do
           echo "$i"
           cp "$i" "strace-results/"
         done

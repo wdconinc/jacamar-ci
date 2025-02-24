@@ -134,7 +134,7 @@ exit 0
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptReturn(gomock.Any(), gomock.Eq("qsub --args")).Return("0.hostname", nil)
 						m.EXPECT().ReturnOutput("qstat 0.hostname").Return("", errors.New("job completed"))
-						m.EXPECT().ReturnOutput("qstat -x -f -F json 0.hostname").Return(qstatExitZero, nil)
+						m.EXPECT().FileOutput(gomock.Any(), "qstat -x -f -F json 0.hostname").Return(qstatExitZero, nil)
 						m.EXPECT().RequestContext().Return(ctx).AnyTimes()
 						return m
 					}(),

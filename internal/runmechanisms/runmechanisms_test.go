@@ -6,7 +6,9 @@ import (
 	"testing"
 
 	"github.com/golang/mock/gomock"
+	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_command"
 )
 
@@ -74,4 +76,48 @@ func Test_FileOutput(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_Stage(t *testing.T) {
+	t.Run("UserRuneStage step_*", func(t *testing.T) {
+		assert.True(t, UserRunStage("step_example"))
+	})
+
+	t.Run("StepScriptStage step_*", func(t *testing.T) {
+		assert.False(t, StepScriptStage("step_example"))
+	})
+}
+
+func Test_ParseRegistryCredentials(t *testing.T) {
+	t.Run("missing credentials", func(t *testing.T) {
+		_, err := ParseRegistryCredentials(envparser.ExecutorEnv{})
+		assert.NoError(t, err)
+	})
+
+	t.Run("valid credentials", func(t *testing.T) {
+		_, err := ParseRegistryCredentials(envparser.ExecutorEnv{
+			StatefulEnv: envparser.StatefulEnv{
+				RegistryCredentials: "ZXhhbXBsZS5jb20:dXNlcjpwYXNz,cmVnLmV4YW1wbGUuY29t:dGVzdDpwYXNz",
+			},
+		})
+		assert.NoError(t, err)
+	})
+
+	t.Run("invalid pass", func(t *testing.T) {
+		_, err := ParseRegistryCredentials(envparser.ExecutorEnv{
+			StatefulEnv: envparser.StatefulEnv{
+				RegistryCredentials: "ZXhhbXBsZS5jb20:pass",
+			},
+		})
+		assert.Error(t, err)
+	})
+
+	t.Run("missing segment", func(t *testing.T) {
+		_, err := ParseRegistryCredentials(envparser.ExecutorEnv{
+			StatefulEnv: envparser.StatefulEnv{
+				RegistryCredentials: "ZXhhbXBsZS5jb20:",
+			},
+		})
+		assert.Error(t, err)
+	})
 }

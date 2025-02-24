@@ -25,8 +25,8 @@ import (
 
 func genericBatchMng(ctrl *gomock.Controller) *mock_batch.MockManager {
 	m := mock_batch.NewMockManager(ctrl)
-	m.EXPECT().BatchCmd(gomock.Any()).Return("flux alloc").AnyTimes()
-	m.EXPECT().StateCmd().Return("flux jobs").AnyTimes()
+	m.EXPECT().BatchCmd(gomock.Any()).Return(DefaultAlloc).AnyTimes()
+	m.EXPECT().StateCmd().Return(DefaultState).AnyTimes()
 	m.EXPECT().StopCmd().Return("flux job kill").AnyTimes()
 	m.EXPECT().UserArgs().Return("args").AnyTimes()
 	m.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return().AnyTimes()
