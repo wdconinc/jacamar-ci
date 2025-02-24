@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
@@ -21,7 +22,8 @@ type executor struct {
 
 func (e *executor) Run() error {
 	if !(runmechanisms.StepScriptStage(e.absExec.Stage)) {
-		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
+		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
+		return execerr.ExecPotentialBuildError(e.absExec.Stage, err)
 	}
 
 	return e.runLSF()
@@ -75,7 +77,7 @@ func (e *executor) submitJob(cmdErr chan error) {
 	e.absExec.Msg.Notify("LSF job command: %s %s", bsubStdin, e.absExec.ScriptPath)
 
 	err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, bsubStdin)
-	cmdErr <- err
+	cmdErr <- execerr.ExecPotentialBuildError(e.absExec.Stage, err)
 }
 
 func (e *executor) monitorJob(jobDone chan struct{}) {
