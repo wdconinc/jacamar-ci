@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 )
 
 type qstatJob struct {
@@ -43,7 +45,7 @@ func (e *executor) completed() {
 // or unable to successfully retrieve.
 func (e *executor) exitStatus() error {
 	qstat := fmt.Sprintf("%s -x -f -F json %s", e.mng.StateCmd(), e.jobID)
-	out, err := e.absExec.Runner.ReturnOutput(qstat)
+	out, err := e.absExec.Runner.FileOutput(e.exitCodeFile, qstat)
 	if err != nil {
 		return fmt.Errorf("failed qstat: %s", out)
 	}
@@ -57,7 +59,10 @@ func (e *executor) exitStatus() error {
 
 	for k, v := range res.Jobs {
 		if v.ExitStatus != 0 {
-			return fmt.Errorf("non-zero exit status encountered in %s", k)
+			return execerr.CustomBuildError(
+				v.ExitStatus,
+				fmt.Errorf("job %s failed with exit code %d", k, v.ExitStatus),
+			)
 		}
 	}
 

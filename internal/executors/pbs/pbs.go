@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
@@ -19,11 +20,14 @@ type executor struct {
 	outFile   string
 	jobID     string
 	sleepTime time.Duration // Sleep between scheduler integrations.
+
+	exitCodeFile string
 }
 
 func (e *executor) Run() error {
 	if !(runmechanisms.StepScriptStage(e.absExec.Stage)) {
-		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
+		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
+		return execerr.ExecPotentialBuildError(e.absExec.Stage, err)
 	}
 
 	// Job scripts to be submitted via sbatch, needs to be updated.
@@ -128,6 +132,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		))
 
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
+		e.exitCodeFile = ae.Env.StatefulEnv.ScriptDir + "/exitCode.out"
 	}
 
 	return e, nil
