@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 )
 
@@ -92,7 +93,12 @@ func (c Config) PrepareNotification(scriptDir string) string {
 		sb.WriteString(" come at the cost of your compute time but may slightly delay subsequent jobs.\n")
 	}
 
-	if c.opt.General.RunMechanism != "" {
+	if len(c.opt.General.RunMechanisms) > 0 {
+		sb.WriteString(fmt.Sprintf(
+			"Allowed run mechanisms: %s\n",
+			strings.Join(c.opt.General.RunMechanisms, ", "),
+		))
+	} else if c.opt.General.RunMechanism != "" {
 		sb.WriteString(fmt.Sprintf("Run mechanism %s ", c.opt.General.RunMechanism))
 		if !c.opt.General.ForceMechanism {
 			sb.WriteString("optionally ")

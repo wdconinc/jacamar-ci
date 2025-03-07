@@ -14,6 +14,8 @@ import (
 )
 
 const (
+	PrepareExec = "prepare_exec"
+
 	stepPrefix    = "step_"
 	stepScript    = "step_script"
 	buildScript   = "build_script"
@@ -72,6 +74,10 @@ func UserRunStage(stage string) bool {
 // combination before_script + script).
 func StepScriptStage(stage string) bool {
 	return stage == stepScript || stage == buildScript
+}
+
+func PrepareExecStage(stage string) bool {
+	return PrepareExec == stage
 }
 
 func FileOutput(filename, stdin string, cmdr command.Commander) (string, error) {
