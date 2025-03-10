@@ -75,6 +75,8 @@ const (
 	// JacamarNoMechanism key for a user defined variable requesting no non-standard
 	// run_mechanism is used.
 	JacamarNoMechanism = UserEnvPrefix + "JACAMAR_CI_NO_MECHANISM"
-	// JacamarHostname key defines a user defined hostname for a container run mechanism.
+	// JacamarHostname key defines a user defined hostname for a container run_mechanism.
 	JacamarHostname = "JACAMAR_CI_HOSTNAME"
+	// JacamarRunMechanism key indicates the target for a user proposed run_mechanism.
+	JacamarRunMechanism = "JACAMAR_RUN_MECHANISM"
 )

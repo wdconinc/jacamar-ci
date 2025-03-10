@@ -153,7 +153,7 @@ func TestPrepareRunner(t *testing.T) {
 				t.Setenv(k, v)
 			}
 
-			err := PrepareRunner(tt.env, tt.gen, tt.msg, tt.run)
+			err := PrepareRunner(tt.env, tt.gen, tt.msg, tt.run, runmechanisms.PrepareExec)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -212,11 +212,86 @@ func Test_idUserMech(t *testing.T) {
 				assert.Equal(t, chMech, s)
 			},
 		},
+		"multiple mechanisms user value": {
+			gen: configure.General{
+				RunMechanisms: []string{podmanMech, chMech},
+			},
+			env: envparser.ExecutorEnv{
+				JobResponse: envparser.JobResponse{
+					Image: envparser.Image{
+						Name: "example:latest",
+					},
+				},
+			},
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarRunMechanism: "Charliecloud",
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, chMech, s)
+			},
+		},
+		"multiple mechanisms no override": {
+			gen: configure.General{
+				RunMechanisms: []string{podmanMech, chMech},
+			},
+			env: envparser.ExecutorEnv{
+				JobResponse: envparser.JobResponse{
+					Image: envparser.Image{
+						Name: "example:latest",
+					},
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, podmanMech, s)
+			},
+		},
+		"invalid user value": {
+			gen: configure.General{
+				RunMechanisms: []string{podmanMech, chMech},
+			},
+			env: envparser.ExecutorEnv{
+				JobResponse: envparser.JobResponse{
+					Image: envparser.Image{
+						Name: "example:latest",
+					},
+				},
+			},
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarRunMechanism: "sh3ll",
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, podmanMech, s)
+			},
+			stage: runmechanisms.PrepareExec,
+		},
+		"unsupported user value": {
+			gen: configure.General{
+				RunMechanisms: []string{podmanMech, chMech},
+			},
+			env: envparser.ExecutorEnv{
+				JobResponse: envparser.JobResponse{
+					Image: envparser.Image{
+						Name: "example:latest",
+					},
+				},
+			},
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarRunMechanism: "docker",
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, podmanMech, s)
+			},
+			stage: runmechanisms.PrepareExec,
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got := idUserMech(tt.env, tt.gen)
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
+
+			got := idUserMech(tt.env, tt.gen, tt.stage, logging.NewMessenger())
 
 			if tt.assertString != nil {
 				tt.assertString(t, got)

@@ -4,6 +4,8 @@ package runnerinit
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
@@ -31,7 +33,7 @@ func InitializeUserRunner(
 	msg logging.Messenger,
 	stage string,
 ) (runner runmechanisms.Runner, err error) {
-	rm := idUserMech(env, gen)
+	rm := idUserMech(env, gen, stage, msg)
 	switch rm {
 	case podmanMech:
 		runner, err = podman.NewMechanism(cmdr, env, gen, msg, stage)
@@ -56,8 +58,9 @@ func PrepareRunner(
 	gen configure.General,
 	msg logging.Messenger,
 	run runmechanisms.Runner,
+	stage string,
 ) (err error) {
-	switch idUserMech(env, gen) {
+	switch idUserMech(env, gen, stage, msg) {
 	case podmanMech:
 		err = podman.PrepSetup(env, gen, msg, run)
 	case chMech:
@@ -67,18 +70,42 @@ func PrepareRunner(
 	return
 }
 
-func idUserMech(env envparser.ExecutorEnv, gen configure.General) string {
+func idUserMech(
+	env envparser.ExecutorEnv,
+	gen configure.General,
+	stage string,
+	msg logging.Messenger,
+) string {
+	allowedMechs := gen.RunMechanisms
+	if len(allowedMechs) == 0 {
+		allowedMechs = []string{gen.RunMechanism}
+	}
+
 	if gen.ForceMechanism {
-		return gen.RunMechanism
-	} else if gen.RunMechanism == defaultMech {
+		return allowedMechs[0]
+	} else if allowedMechs[0] == defaultMech {
 		return defaultMech
 	} else if envparser.TrueEnvVar(envkeys.JacamarNoMechanism) {
 		return defaultMech
 	}
 
+	tarMech := allowedMechs[0]
+
+	val, found, err := envparser.GetUserVar(envkeys.JacamarRunMechanism, "alpha")
+	if err != nil && runmechanisms.PrepareExecStage(stage) {
+		msg.Warn(fmt.Sprintf("Invalid value detected for %s", envkeys.JacamarRunMechanism))
+	} else if found {
+		val = strings.ToLower(val)
+		if !slices.Contains(allowedMechs, val) {
+			msg.Warn(fmt.Sprintf("Unsupported %s mechanism proposed", val))
+		} else {
+			tarMech = val
+		}
+	}
+
 	// Defer to underlying implementations to identify if the proposed mechanism
 	// will be used based upon the known known elements of the job context.
-	switch gen.RunMechanism {
+	switch tarMech {
 	case podmanMech:
 		if checkProposeMechanism(env) {
 			return podmanMech

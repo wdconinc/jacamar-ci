@@ -35,7 +35,7 @@ func Prepare(a *abstracts.Executor) error {
 		return err
 	}
 
-	return runnerinit.PrepareRunner(a.Env, a.Cfg.General(), a.Msg, a.Runner)
+	return runnerinit.PrepareRunner(a.Env, a.Cfg.General(), a.Msg, a.Runner, a.Stage)
 }
 
 // Run realizes generic aspects of the run_exec custom executor stage prior to calling the

@@ -300,11 +300,6 @@ type General struct {
 	// can (and in the case of some executors) break job in unexpected ways. Its highly advised you only
 	// enable this is proper documentation/support is available to users and ideally only for shell executors.
 	OptionalLoginShell bool `toml:"optional_login_shell"`
-	// RunMechanism defines a proposed run_mechanism to executor user/runner scripts (default: undefined).
-	RunMechanism string `toml:"run_mechanism"`
-	// ForceMechanism requires the defined mechanism is used for all jobs, ignoring user setting/behaviors
-	// that normally trigger its usage.
-	ForceMechanism bool `toml:"force_mechanism"`
 	// SetStackSize is an optional configuration that overrides behavior found in RHEL 8+
 	// (source: https://access.redhat.com/solutions/6454591) that reverts the stack size to 8m when
 	// capabilities are used. This will cause the user's environment to set the ulimit to match
@@ -317,8 +312,14 @@ type General struct {
 	// generate build errors.
 	BypassExitFile bool `toml:"bypass_exit_file"`
 
-	Charliecloud Charliecloud `toml:"charliecloud"`
-	Podman       Podman       `toml:"podman"`
+	// RunMechanism defines a proposed run_mechanism to executor user/runner scripts (default: undefined).
+	RunMechanism  string   `toml:"run_mechanism"`
+	RunMechanisms []string `toml:"run_mechanisms"`
+	// ForceMechanism requires the defined mechanism is used for all jobs, ignoring user setting/behaviors
+	// that normally trigger its usage.
+	ForceMechanism bool         `toml:"force_mechanism"`
+	Charliecloud   Charliecloud `toml:"charliecloud"`
+	Podman         Podman       `toml:"podman"`
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`
