@@ -86,6 +86,14 @@ func Test_Stage(t *testing.T) {
 	t.Run("StepScriptStage step_*", func(t *testing.T) {
 		assert.False(t, StepScriptStage("step_example"))
 	})
+
+	t.Run("artifacts", func(t *testing.T) {
+		assert.True(t, ArtifactsStage("upload_artifacts_on_success"))
+	})
+
+	t.Run("get_sources", func(t *testing.T) {
+		assert.True(t, PotentialGitStage("get_sources"))
+	})
 }
 
 func Test_ParseRegistryCredentials(t *testing.T) {

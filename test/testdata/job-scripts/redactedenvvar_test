@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-
-set -eo pipefail
-set +o noclobber
-: | eval $'export TEST=$\'pass\'\nexport FOO=$\'hello\'\nexport BAR=$\'world\'\necho "${TEST} ${FOO} ${BAR}"\n'
-exit 0
