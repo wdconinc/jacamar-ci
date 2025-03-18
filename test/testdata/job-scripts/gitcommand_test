@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-
-set -eo pipefail
-set +o noclobber
-: | eval $'export FOO=$\'BAR\'\nif $\'git\' "remote" "add" "origin" "https://gitlab-ci-token:ciJobToken@gitlab.example.com/user/scratch-space.git" >/dev/null 2>/dev/null; then\necho $\'\\x1b[32;1mCreated fresh repository.\\x1b[0;m\'\nelse\n$\'git\' "remote" "set-url" "origin" "https://gitlab-ci-token:ciJobToken@gitlab.example.com/user/scratch-space.git"\nfi\n\'git\' "fetch" "origin" "--prune"\n'
-exit 0

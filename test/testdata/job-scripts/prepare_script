@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-set -eo pipefail
+trap exit 1 TERM
+
+if set -o | grep pipefail > /dev/null; then set -o pipefail; fi; set -o errexit
 set +o noclobber
 : | eval $'echo "Running on $(hostname)..."\n'
 exit 0

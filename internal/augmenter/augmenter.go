@@ -9,25 +9,27 @@ import (
 	"regexp"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
-// Rules defines strict regulations for any actions that will be directed towards a
-// provided script. No values are required and default actions are defined in all cases.
-type Rules struct {
-	Gen configure.General
-}
-
 const (
-	gitCIUser      = `gitlab-ci-token`
-	artifactsExp   = `gitlab-runner.{1,24}?artifacts\-`
-	gitURLExp      = `http[s]{0,1}?://gitlab-ci-token`
-	evalExp        = `^[\:\|\s\(\$]{0,8}eval`
-	configCountExp = `GIT_CONFIG_COUNT`
-	askVar         = `GIT_ASKPASS`
+	artifactsExp = `gitlab-runner.{1,24}?artifacts\-`
+	gitURLExp    = `http[s]{0,1}?://gitlab-ci-token`
+	evalExp      = `^[\:\|\s\(\$]{0,8}eval`
+
+	askVar    = `GIT_ASKPASS`
+	gitCIUser = `gitlab-ci-token`
+
+	// Minimum functional runner version required to ensure the the FF_GIT_URLS_WITHOUT_TOKENS
+	// is enabled by default. Please note that any related check should remain support by Jacamar
+	// until at the very least the 19.0 version has released.
+	gitWithoutTokensMajor = 18
+	gitWithoutTokensMinor = 0
 )
 
 // JobScript accepts the filepath of a CI job script, the associated sub-stage
@@ -36,8 +38,7 @@ const (
 // established by the configuration to ingest the script and restructure it accordingly.
 // The finalized script is returned in its completion as an un-encoded string.
 func JobScript(
-	filepath,
-	stage string,
+	filepath, stage string,
 	env envparser.ExecutorEnv,
 	gen configure.General,
 ) (string, error) {
@@ -46,22 +47,19 @@ func JobScript(
 		return "", err
 	}
 
-	var newContents []string
-	msg := logging.NewMessenger()
-
 	// Changes are not required for the prepare_script or in cases where the
 	// UnrestrictedCmdline configuration has been enabled.
 	if gen.UnrestrictedCmdline || stage == "prepare_script" {
 		return strings.Join(oldContents, "\n"), nil
 	}
 
+	var newContents []string
 	for _, line := range oldContents {
 		re := regexp.MustCompile(evalExp)
 		if len(re.FindStringSubmatch(line)) > 0 {
-			if potentialGitStage(stage) {
-				newContents = appendGitVariables(newContents, line, env, msg)
+			if runmechanisms.PotentialGitStage(stage) {
+				newContents = appendGitVariables(newContents, env, stage)
 			}
-
 			eval := restrictCmdLine(stage, strings.Split(line, `\n`))
 			newContents = append(newContents, strings.Join(eval, `\n`))
 		} else {
@@ -72,64 +70,93 @@ func JobScript(
 	return strings.Join(newContents, "\n"), nil
 }
 
-func restrictCmdLine(stage string, eval []string) []string {
-	if stage == "get_sources" {
-		eval = containsAction(eval, gitURLExp, gitRemoveToken)
+// CreateGitAskpass safely generates a script for handling Git credentials
+// (see https://git-scm.com/docs/gitcredentials) that will provide the token
+// back to any git command so long as the GIT_ASKPASS environment variable
+// is set.
+func CreateGitAskpass(
+	env envparser.ExecutorEnv,
+	msg logging.Messenger,
+	gen configure.General,
+) (err error) {
+	if !gen.UnrestrictedCmdline {
+		file := gitAskpassFile(env)
+		err = usertools.GitPassCreation(gen, file, env.RequiredEnv.JobToken)
+		if err == nil && envparser.GitTrace() {
+			msg.Stdout("%s script created created: %s", askVar, file)
+		}
 	}
 
-	if strings.Contains(stage, "artifacts") {
-		eval = containsAction(eval, artifactsExp, artifactsExportToken)
-	}
-
-	return eval
+	return err
 }
 
-// potentialGitStage identifies if the stage has the potential for Git command.
-func potentialGitStage(stage string) bool {
-	if stage == "get_sources" || stage == "after_script" || stage == "build_script" {
-		return true
+// CleanupGitAskpass removes the previously creates GIT_ASKPASS related script. Any error
+// encountered in the process will be ignored.
+func CleanupGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger, gen configure.General) {
+	if env.StatefulEnv.BuildsDir != "" || !gen.UnrestrictedCmdline {
+		file := gitAskpassFile(env)
+		err := os.Remove(file)
+		if err == nil && envparser.GitTrace() {
+			msg.Stdout("%s script removed: %s", askVar, file)
+		}
 	}
+}
 
-	// We are currently unclear on the functionality of all potential step_* scripts,
-	// as such it is safest to treat them all as we had a build_script.
-	return strings.HasPrefix(stage, "step_")
+//
+
+func openScript(path string) (s []string, err error) {
+	b, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		return
+	}
+	s = strings.Split(string(b), "\n")
+	return
 }
 
 // appendGitVariables is designed to be call for cases (see potentialGitStage) where a script
 // or user action may interact with Git. All modifications are focused on adding Git observed
-// environment variables in the least disruptive way possible. In all cases we defer to user
-// defined variables even if it means potentially breaking a job script.
+// environment variables and configuration in the least disruptive way possible while conforming
+// to the GitLab generated scripts.
 func appendGitVariables(
 	newContents []string,
-	evalLine string,
 	env envparser.ExecutorEnv,
-	msg logging.Messenger,
+	stage string,
 ) []string {
-	newContents = append(newContents, fmt.Sprintf(
-		"export %s='%s'",
-		askVar,
-		gitAskpassFile(env),
-	))
+	// Due to changes to GitLab script handling we need to attempt to ensure that the
+	// 'credential.helper' is enforced or else subsequent Git command may fail. However, because
+	// it is not required to function (user would have had to enable global credential store)
+	// it will remain optional.
+	tmpDir, found, err := envparser.GetUserVar(envkeys.TempProjectDir, "qualifiedDir")
+	if found && err == nil {
+		newContents = append(newContents, []string{
+			fmt.Sprintf("mkdir -p '%s/git-template' || true", tmpDir),
+			fmt.Sprintf("git config -f '%s/git-template/config' credential.helper '' || true", tmpDir),
+		}...)
+	}
 
-	re := regexp.MustCompile(configCountExp)
-	if len(re.FindStringSubmatch(evalLine)) > 0 {
-		// We cannot handle a case where the user has set their own variables as it would lead
-		// back to having to directly modify large potions of the eval line. Instead, we skip
-		// the changes and simply notify the user. More information can be found in the user
-		// documentation.
-		msg.Stdout(
-			"Please set GIT_CONFIG_* variables if you have configured a global credential.helper",
-		)
-	} else {
-		// These variables only work with Git version 2.31+; however, since they are not
-		// strictly required for the job to function it should remain optional. Using
-		// these removes the risk of failed jobs due to a globally configured credential.helper
-		newContents = append(newContents, "export GIT_CONFIG_COUNT='1'")
-		newContents = append(newContents, "export GIT_CONFIG_KEY_0='credential.helper'")
-		newContents = append(newContents, "export GIT_CONFIG_VALUE_0=''")
+	if !runmechanisms.GetSourcesStage(stage) || !gitWithoutTokensEnabled() {
+		// To preserve backwards compatibility we continue to support the addition
+		// of the GIT_ASKPASS variable/file in all other cases.
+		newContents = append(newContents, fmt.Sprintf(
+			"export %s='%s'",
+			askVar,
+			gitAskpassFile(env),
+		))
 	}
 
 	return newContents
+}
+
+func restrictCmdLine(stage string, eval []string) []string {
+	if runmechanisms.GetSourcesStage(stage) && !gitWithoutTokensEnabled() {
+		eval = containsAction(eval, gitURLExp, gitRemoveToken)
+	}
+
+	if runmechanisms.ArtifactsStage(stage) {
+		eval = containsAction(eval, artifactsExp, artifactsExportToken)
+	}
+
+	return eval
 }
 
 func containsAction(eval []string, expStr string, action func(string) string) []string {
@@ -162,17 +189,6 @@ func gitRemoveToken(s string) string {
 	return s
 }
 
-func openScript(path string) (s []string, err error) {
-	/* #nosec */
-	// variable file path required
-	b, err := os.ReadFile(filepath.Clean(path))
-	if err != nil {
-		return
-	}
-	s = strings.Split(string(b), "\n")
-	return
-}
-
 // artifactsExportToken removes the use of --token to provide a token to the
 // artifact uploader/downloader and instead relies on export (Bash).
 func artifactsExportToken(s string) string {
@@ -196,40 +212,6 @@ func artifactsExportToken(s string) string {
 	return strings.Join(newCmd, " ")
 }
 
-// CreateGitAskpass safely generates a script for handling Git credentials
-// (see https://git-scm.com/docs/gitcredentials) that will provide the token
-// back to any git command so long as the GIT_ASKPASS environment variable
-// is set. Invoking this function is required to realize the AllowUserCredentials
-// rule but remain distinct to support distinct workflows that come with
-// executing CI on a behalf of a user.
-func CreateGitAskpass(
-	env envparser.ExecutorEnv,
-	msg logging.Messenger,
-	gen configure.General,
-) (err error) {
-	if !gen.UnrestrictedCmdline {
-		file := gitAskpassFile(env)
-		err = usertools.GitPassCreation(gen, file, env.RequiredEnv.JobToken)
-		if err == nil && envparser.GitTrace() {
-			msg.Stdout("GIT_ASKPASS script created created: %s", file)
-		}
-	}
-
-	return err
-}
-
-// CleanupGitAskpass removes the previously creates GIT_ASKPASS related script. Any error
-// encountered in the process will be ignored.
-func CleanupGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger, gen configure.General) {
-	if env.StatefulEnv.BuildsDir != "" || !gen.UnrestrictedCmdline {
-		file := gitAskpassFile(env)
-		err := os.Remove(file)
-		if err == nil && envparser.GitTrace() {
-			msg.Stdout("GIT_ASKPASS script removed: %s", file)
-		}
-	}
-}
-
 // gitAskpassFile returns the full path to any credentials script created for the job.
 func gitAskpassFile(env envparser.ExecutorEnv) string {
 	var sb strings.Builder
@@ -242,4 +224,11 @@ func gitAskpassFile(env envparser.ExecutorEnv) string {
 	sb.WriteString("pass")
 
 	return filepath.Clean(sb.String())
+}
+
+func gitWithoutTokensEnabled() bool {
+	// In testing I've found that these variables only reflect when a user has supplied the feature flag
+	// variable and not when defined by an admin (config.toml).
+	return envparser.ValidRunnerVersion(gitWithoutTokensMajor, gitWithoutTokensMinor) ||
+		envparser.TrueEnvVar(envkeys.UserEnvPrefix+envkeys.FFGitUrlsWithoutTokens)
 }

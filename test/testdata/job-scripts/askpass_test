@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-set -eo pipefail
+trap exit 1 TERM
+
+if set -o | grep pipefail > /dev/null; then set -o pipefail; fi; set -o errexit
 set +o noclobber
-: | eval $'export TEST=$\'pass\'\nexport FOO=$\'hello\'\nexport BAR=$\'world\'\necho "${GIT_ASKPASS}"\n'
+: | eval $'export TEST=pass\nexport FOO=hello\nexport BAR=world\necho "${GIT_ASKPASS}"\n'
 exit 0

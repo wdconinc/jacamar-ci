@@ -32,10 +32,11 @@ const (
 	// BuildExitCode is the key for the preferred build failure exit status.
 	BuildExitCode = "BUILD_FAILURE_EXIT_CODE"
 	// BuildExitFile key indicating where the file containing the exit code should be stored.
-	BuildExitFile = "BUILD_EXIT_CODE_FILE"
-	CIRunnerVer   = "CI_RUNNER_VERSION"
-	GitTrace      = "GIT_TRACE"
-	CIProjectDir  = "CI_PROJECT_DIR"
+	BuildExitFile  = "BUILD_EXIT_CODE_FILE"
+	CIRunnerVer    = "CI_RUNNER_VERSION"
+	GitTrace       = "GIT_TRACE"
+	CIProjectDir   = "CI_PROJECT_DIR"
+	TempProjectDir = "RUNNER_TEMP_PROJECT_DIR"
 	// UserEnvPrefix is the expected runner defined prefix for all environment variables
 	// provided to the custom executor driver.
 	UserEnvPrefix = "CUSTOM_ENV_"
@@ -43,7 +44,8 @@ const (
 	SysExitCode = "SYSTEM_FAILURE_EXIT_CODE"
 	// JobResponse location for the CI job response file with full payload contents. This
 	// is only accessible by the auth user.
-	JobResponse = "JOB_RESPONSE_FILE"
+	JobResponse            = "JOB_RESPONSE_FILE"
+	FFGitUrlsWithoutTokens = "FF_GIT_URLS_WITHOUT_TOKENS" // #nosec: G101
 
 	/*
 		Executor
