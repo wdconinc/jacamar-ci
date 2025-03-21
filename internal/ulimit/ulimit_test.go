@@ -5,7 +5,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 func Test_UserManage(t *testing.T) {
@@ -14,12 +16,12 @@ func Test_UserManage(t *testing.T) {
 		assertLimits func(t *testing.T)
 	}{
 		"no changes": {
-			gen: configure.General{},
+			gen: configure.General{
+				DisableLimitMods: true,
+			},
 		},
 		"stack size": {
-			gen: configure.General{
-				SetStackSize: true,
-			},
+			gen: configure.General{},
 			assertLimits: func(t *testing.T) {
 				rl := syscall.Rlimit{}
 				err := syscall.Getrlimit(syscall.RLIMIT_STACK, &rl)
@@ -31,7 +33,7 @@ func Test_UserManage(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			UserManage(tt.gen)
+			UserManage(tt.gen, logging.NewMessenger())
 
 			if tt.assertLimits != nil {
 				tt.assertLimits(t)
