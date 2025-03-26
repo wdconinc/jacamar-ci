@@ -16,6 +16,7 @@
 package gljobctx
 
 import (
+	"crypto/rsa"
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
@@ -46,12 +47,13 @@ type Options struct {
 	// Claims structure that can end up in a shell environment ('env' structure tag). This occurs
 	// in addition to any server communication and checks for potentially invalid characters
 	// enforced upstream. It is import to note that this does not guarantee any such value
-	// is correct and that stricter rules maybe necessary (based upon your systems underlying
-	// requirements).
+	// is correct (stricter rules maybe necessary based upon your system requirements).
 	ClaimsEnvValidation bool
 	// RequiredAudience when defined enforces that the 'aud' matches
 	// (https://tools.ietf.org/html/rfc7519#section-4.1).
 	RequiredAudience string
+	// PublicKey is used instead of making a call to the JWKS endpoint.
+	PublicKey *rsa.PublicKey
 
 	caCertPool *x509.CertPool
 }
@@ -59,18 +61,15 @@ type Options struct {
 // Validater defines a shared set of procedures that observe a requesters'
 // configuration to validate and establish trusted CI job context.
 type Validater interface {
-	ValidateJWT(string, string) (Claims, error)
+	ValidateJWT(encoded, serverURL string) (Claims, error)
 }
 
 type job struct {
-	encoded            string
-	jobID              string
-	jwksURL            string
-	requiredAud        string
-	expDelay           time.Duration
-	claimEnvValidation bool
+	encoded string
+	jwksURL string
 
 	client web.Client
+	opts   Options
 }
 
 func (o Options) ValidateJWT(encoded, serverURL string) (Claims, error) {
@@ -93,18 +92,12 @@ func (o Options) ValidateJWT(encoded, serverURL string) (Claims, error) {
 	return o.build(encoded, serverURL).processJWT()
 }
 
-func (j job) processJWT() (Claims, error) {
-	header, err := jwks.CheckHeader(j.encoded)
-	if err != nil {
-		return Claims{}, fmt.Errorf("unable to validate JWT header: %w", err)
-	}
+// RetrievePublicKey identifies and retrieves the public key used to sign the
+// JWT without validating it.
+func RetrievePublicKey(encoded, serverURL string) (*rsa.PublicKey, error) {
+	j := Options{}.build(encoded, serverURL)
 
-	key, err := jwks.FetchKey(j.client, j.jwksURL, header.Kid, header.Alg)
-	if err != nil {
-		return Claims{}, newErrorJWKS(err)
-	}
-
-	return j.parseClaims(key)
+	return j.fetchKey()
 }
 
 func (o Options) build(encoded, serverURL string) job {
@@ -114,13 +107,10 @@ func (o Options) build(encoded, serverURL string) job {
 	}) + "/oauth/discovery/keys"
 
 	return job{
-		encoded:            encoded,
-		jobID:              o.JobID,
-		jwksURL:            u.String(),
-		requiredAud:        o.RequiredAudience,
-		client:             o.web(),
-		expDelay:           o.ExpDelay,
-		claimEnvValidation: o.ClaimsEnvValidation,
+		encoded: encoded,
+		jwksURL: u.String(),
+		client:  o.web(),
+		opts:    o,
 	}
 }
 
@@ -137,4 +127,31 @@ func (o Options) web() web.Client {
 	}
 
 	return web.DefaultClient()
+}
+
+func (j job) processJWT() (Claims, error) {
+	key, err := j.fetchKey()
+	if err != nil {
+		return Claims{}, err
+	}
+
+	return j.parseClaims(key)
+}
+
+func (j job) fetchKey() (*rsa.PublicKey, error) {
+	header, err := jwks.CheckHeader(j.encoded)
+	if err != nil {
+		return nil, fmt.Errorf("unable to validate JWT header: %w", err)
+	}
+
+	if j.opts.PublicKey == nil {
+		key, err := jwks.FetchKey(j.client, j.jwksURL, header.Kid, header.Alg)
+		if err != nil {
+			err = newErrorJWKS(err)
+		}
+
+		return key, err
+	}
+
+	return j.opts.PublicKey, nil
 }

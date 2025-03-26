@@ -1,14 +1,15 @@
 stages:
   - lint
   - test
+  - release
 
 default:
   interruptible: true
 
 variables:
-  GO_VERSION: "1.22"
-  GOLANGCI_VERSION: "1.59.1"
-  GOSEC_VERSION: "2.20.0"
+  GO_VERSION: "1.23"
+  GOLANGCI_VERSION: "2.0.2"
+  GOSEC_VERSION: "2.22.2"
 
 ###############################
 # Rules / Workflows / Anchors #
@@ -95,3 +96,19 @@ gotest:
       coverage_report:
         coverage_format: cobertura
         path: cover.xml
+
+#################
+# Release stage #
+#################
+
+release-job:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+.\d+.\d+/
+  script:
+    - echo "running release_job"
+  release:
+    name: 'Release $CI_COMMIT_TAG'
+    tag_name: '$CI_COMMIT_TAG'
+    description: '$CI_COMMIT_TAG'

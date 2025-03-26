@@ -9,15 +9,17 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
-	"strings"
 	"time"
+
+	"github.com/golang-jwt/jwt/v5"
 
 	"gitlab.com/ecp-ci/gljobctx-go/internal/rules"
 	"gitlab.com/ecp-ci/gljobctx-go/internal/web"
 )
 
 const (
-	maxRetry = 1
+	maxRetry  = 1
+	waitRetry = 5 * time.Second
 )
 
 type Header struct {
@@ -38,24 +40,16 @@ type WebKeySet struct {
 	Keys []WebKey `json:"keys"`
 }
 
-func decodeHeader(encoded string) ([]byte, error) {
-	return decodeBase64(strings.Split(encoded, ".")[0])
-}
-
-func decodeBase64(encoded string) ([]byte, error) {
-	return base64.RawURLEncoding.DecodeString(encoded)
-}
-
-func FetchKey(client web.Client, url, kid, alg string) (interface{}, error) {
+func FetchKey(client web.Client, url, kid, alg string) (*rsa.PublicKey, error) {
 	jwks := WebKeySet{}
 	var err error
 
-	for i := 0; i < maxRetry; i++ {
+	for range maxRetry {
 		err = client.GetJSON(url, map[string]string{}, &jwks)
 		if err == nil {
 			break
 		}
-		time.Sleep(5 * time.Second)
+		time.Sleep(waitRetry)
 	}
 	if err != nil {
 		return nil, err
@@ -78,21 +72,24 @@ func FetchKey(client web.Client, url, kid, alg string) (interface{}, error) {
 }
 
 func CheckHeader(encoded string) (Header, error) {
-	h := Header{}
-	seg, err := decodeHeader(encoded)
-	if err != nil {
-		return h, err
+	type noClaims struct {
+		jwt.RegisteredClaims
 	}
 
-	if err = json.Unmarshal(seg, &h); err != nil {
-		return h, err
+	tkn, _, err := jwt.NewParser().ParseUnverified(encoded, &noClaims{})
+	if err != nil {
+		return Header{}, err
+	}
+
+	h := Header{
+		Alg: safeStrInterface(tkn.Header["alg"]),
+		Kid: safeStrInterface(tkn.Header["kid"]),
+		Typ: safeStrInterface(tkn.Header["typ"]),
 	}
 
 	v := rules.NewValidator()
 
-	err = v.Var(h, "kid")
-
-	return h, err
+	return h, v.Struct(h)
 }
 
 func (wks WebKeySet) findFirstKey(kid string) WebKey {
@@ -101,6 +98,7 @@ func (wks WebKeySet) findFirstKey(kid string) WebKey {
 			return k
 		}
 	}
+
 	return WebKey{}
 }
 
@@ -152,4 +150,18 @@ func (wk WebKey) establishRSA() (*rsa.PublicKey, error) {
 		N: wk.N.data,
 		E: wk.E.data,
 	}, nil
+}
+
+//
+
+func safeStrInterface(i interface{}) string {
+	if s, ok := i.(string); ok {
+		return s
+	}
+
+	return ""
+}
+
+func decodeBase64(encoded string) ([]byte, error) {
+	return base64.RawURLEncoding.DecodeString(encoded)
 }

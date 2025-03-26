@@ -1,5 +1,7 @@
 .idea/
 .vscode/
+.spack-env/
+spack.lock
 
 cover.out
 cover.xml
