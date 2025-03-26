@@ -54,6 +54,7 @@ func (c Config) PrepareState(scope bool) (string, error) {
 			Batch:   c.opt.Batch,
 		}
 	}
+
 	return encode(c.opt)
 }
 
@@ -206,5 +207,6 @@ func loadContents(contents string) (Options, error) {
 func encode(opt Options) (string, error) {
 	buf := new(bytes.Buffer)
 	err := toml.NewEncoder(buf).Encode(opt)
+
 	return base64.StdEncoding.EncodeToString(buf.Bytes()), err
 }

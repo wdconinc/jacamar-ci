@@ -69,6 +69,7 @@ var checkAuthToken validator.Func = func(fl validator.FieldLevel) bool {
 		} else if s == "" {
 			return true
 		}
+
 		return regexp.MustCompile(authTokenRegexp).MatchString(s)
 	}
 
@@ -80,6 +81,7 @@ var checkDirectory validator.Func = func(fl validator.FieldLevel) bool {
 		if s == "" || len([]byte(s)) > 4096 {
 			return false
 		}
+
 		return regexp.MustCompile(directoryRegexp).MatchString(s)
 	}
 
@@ -95,6 +97,7 @@ var checkJWT validator.Func = func(fl validator.FieldLevel) bool {
 		if maximumHeader([]byte(s)) {
 			return false
 		}
+
 		return regexp.MustCompile(jwtRegexp).MatchString(s)
 	}
 
@@ -106,6 +109,7 @@ var checkProjectPath validator.Func = func(fl validator.FieldLevel) bool {
 		if maximumHeader([]byte(s)) {
 			return false
 		}
+
 		return regexp.MustCompile(projPathRegexp).MatchString(s)
 	}
 
@@ -128,6 +132,7 @@ var checkUnexpandedDirectory validator.Func = func(fl validator.FieldLevel) bool
 		if s == "" || len([]byte(s)) > 4096 {
 			return false
 		}
+
 		return regexp.MustCompile(unexpandedDirRegexp).MatchString(s)
 	}
 
@@ -139,6 +144,7 @@ var checkUsername validator.Func = func(fl validator.FieldLevel) bool {
 		if s == "" {
 			return true
 		}
+
 		return regexp.MustCompile(usernameRegexp).MatchString(s)
 	}
 

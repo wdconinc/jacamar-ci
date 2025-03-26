@@ -51,8 +51,10 @@ func LimitedDirAllowed(gen configure.General) bool {
 		if gen.UserEnabledLimit {
 			return envparser.TrueEnvVar(envkeys.UserEnvPrefix + envkeys.JacamarLimitedDir)
 		}
+
 		return true
 	}
+
 	return false
 }
 
@@ -173,9 +175,11 @@ func generate(lCmd arguments.LockCmd) (string, error) {
 				concurrent,
 				err.Error(),
 			)
+
 			continue
 		} else if obtained {
 			mngLogger.Infof("identified concurrent target: %s", tmpCon)
+
 			return tmpCon, nil
 		}
 	}
@@ -201,6 +205,7 @@ func generateLock(lCmd arguments.LockCmd, concurrent int) (bool, string, error) 
 	ld := read(file)
 	if !ld.expired() {
 		mngLogger.Infof("lock file %s has not expired", targetLock)
+
 		return false, "", nil
 	}
 	err = ld.claim(lCmd)

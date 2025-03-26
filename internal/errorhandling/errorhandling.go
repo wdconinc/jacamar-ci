@@ -34,7 +34,7 @@ const (
 type ObfuscatedErr interface {
 	error
 	obfuscate()
-	cleanupContext(arguments.ConcreteArgs)
+	cleanupContext(c arguments.ConcreteArgs)
 	Unwrap() error
 }
 
@@ -277,21 +277,18 @@ func stdErr(c arguments.ConcreteArgs, s string, msg logging.Messenger) {
 
 // IsObfuscatedErr identifies if the target errors is obfuscated.
 func IsObfuscatedErr(err error, tarErr *ObfuscatedErr) bool {
-	ok := errors.As(err, tarErr)
-	return ok
+	return errors.As(err, tarErr)
 }
 
 // AddMsg adds extra context to an error.
 func AddMsg(err error, msg string) []error {
-	errWithMsg := []error{err, errors.New(msg)}
-	return errWithMsg
+	return []error{err, errors.New(msg)}
 }
 
 // AppendMsg appends an additional extra context error to an existing slice containing
 // an error with extra context errors.
 func AppendMsg(errs []error, msg string) []error {
-	errsWithMsg := append(errs, errors.New(msg))
-	return errsWithMsg
+	return append(errs, errors.New(msg))
 }
 
 // JoinErrs joins all errors in an existing slice into a single error to be handled
@@ -314,13 +311,11 @@ func UnwrapJoinErrs(err error) []error {
 // a combined error with an optional message established prior to MessageError.
 func printMessageError(c arguments.ConcreteArgs, err error, optMsgs []error, msg logging.Messenger) {
 	if optMsgs != nil {
-		printErr := fmt.Errorf("%s", err.Error())
-
 		for _, optMsg := range optMsgs {
-			printErr = fmt.Errorf("%s\n\t* %s", printErr, optMsg.Error())
+			err = fmt.Errorf("%w\n\t* %s", err, optMsg.Error())
 		}
 
-		stdErr(c, printErr.Error(), msg)
+		stdErr(c, err.Error(), msg)
 	} else {
 		stdErr(c, err.Error(), msg)
 	}

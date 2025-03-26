@@ -39,6 +39,7 @@ func read(file *os.File) *lockedData {
 			if err == io.EOF {
 				_ = json.Unmarshal(data, &ld)
 			}
+
 			break
 		}
 	}
@@ -67,7 +68,6 @@ func (l *lockedData) claim(lCmd arguments.LockCmd) error {
 
 func (l *lockedData) release() error {
 	l.Expiration = ""
-
 	return l.update()
 }
 
@@ -119,7 +119,6 @@ func currentSubDirs(dirname string) (dirs []os.DirEntry, err error) {
 
 func statefulBaseName(state envparser.StatefulEnv) string {
 	i := strings.LastIndex(state.BuildsDir, "/")
-
 	return state.BuildsDir[0:i]
 }
 

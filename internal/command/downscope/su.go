@@ -55,5 +55,6 @@ func suArguments(gen configure.General, username string) []string {
 		argumentList = append(argumentList, "--pty")
 	}
 	argumentList = append(argumentList, "-c")
+
 	return argumentList
 }

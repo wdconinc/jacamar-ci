@@ -11,14 +11,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
-type authFileContents struct {
-	Credentials map[string]authFileCredentials `json:"auths"`
-}
-
-type authFileCredentials struct {
-	Auth string `json:"auth"`
-}
-
 // generateAuthFile creates a default Podman credentials file using the stateful
 // registry credentials provided in the GitLab job payload. This is optional,
 // no file is created in cases where credentials are missing/undefined.
@@ -57,7 +49,7 @@ func generateAuthFile(env envparser.ExecutorEnv) error {
 // as auth will be handled different with runner images, as user can optionally provide
 // their own authfile via CI/CD variables.
 func authFileOpt(env envparser.ExecutorEnv, stage string, userImage bool) string {
-	if env.StatefulEnv.RegistryCredentials == "" {
+	if env.RegistryCredentials == "" {
 		return ""
 	}
 
@@ -75,7 +67,7 @@ func authFileOpt(env envparser.ExecutorEnv, stage string, userImage bool) string
 			// There are cases in GitLab where the file will not be created
 			// and we will need to generate it first.
 			err = usertools.CreateFile(filename, contents)
-			if err != nil && stage == "prepare_exec" {
+			if err != nil && stage == runmechanisms.PrepareExec {
 				fmt.Printf(
 					"Error encountered generating authfile (%s), this may impact Podman actions\n",
 					filename,
@@ -92,9 +84,9 @@ func authFileOpt(env envparser.ExecutorEnv, stage string, userImage bool) string
 }
 
 func authFileName(env envparser.ExecutorEnv) string {
-	return env.StatefulEnv.ScriptDir + "/auth.json"
+	return env.ScriptDir + "/auth.json"
 }
 
 func userAuthFileName(env envparser.ExecutorEnv) string {
-	return env.StatefulEnv.ScriptDir + "/user-auth.json"
+	return env.ScriptDir + "/user-auth.json"
 }

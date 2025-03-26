@@ -82,7 +82,7 @@ version: #M Display current version and Git details.
 	@echo Built: ${BUILDDATE}
 
 .PHONY: mocks
-mocks: #M Rebuild all mock interfaces (requires: https://github.com/golang/mock).
+mocks: #M Rebuild all mock interfaces (requires: https://github.com/uber-go/mock).
 	bash ./test/scripts/mocks.bash
 
 .PHONY: help

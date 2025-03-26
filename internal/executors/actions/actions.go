@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"errors"
 	"fmt"
 	"os/user"
 	"path/filepath"
@@ -56,6 +57,7 @@ func IdentifyAction(ae *abstracts.Executor) Type {
 			envkeys.SchedulerAction,
 			defaultStr,
 		)
+
 		return DefaultAction
 	}
 
@@ -65,6 +67,7 @@ func IdentifyAction(ae *abstracts.Executor) Type {
 			t.String(),
 			defaultStr,
 		)
+
 		return DefaultAction
 	}
 
@@ -88,7 +91,7 @@ func StringToType(s string) (Type, error) {
 	case reattachStr:
 		return ReattachAction, nil
 	default:
-		return -1, fmt.Errorf("no matching action type")
+		return -1, errors.New("no matching action type")
 	}
 }
 
@@ -105,7 +108,7 @@ func (t Type) String() string {
 // OutFile generates a single output file for a job's stdout/stderr based upon a combination
 // of Type and configuration. A executor specific prefix (e.g., slurm-ci-) can be provided.
 func (t Type) OutFile(ae *abstracts.Executor, filePrefix string) string {
-	directory := ae.Env.StatefulEnv.ScriptDir
+	directory := ae.Env.ScriptDir
 
 	if t == DetachAction {
 		userDir, found, err := envparser.GetUserVar(envkeys.SchedulerOutputLocation, "qualifiedDir")
@@ -141,7 +144,7 @@ func (t Type) OutFile(ae *abstracts.Executor, filePrefix string) string {
 		"%s/%s%s.out",
 		directory,
 		filePrefix,
-		ae.Env.RequiredEnv.JobID,
+		ae.Env.JobID,
 	))
 }
 
@@ -159,21 +162,21 @@ func (t Type) JobName(ae *abstracts.Executor) string {
 				return fmt.Sprintf(
 					"%s_ci-%s",
 					val,
-					ae.Env.RequiredEnv.JobID,
+					ae.Env.JobID,
 				)
 			}
 		}
 
 		return fmt.Sprintf(
 			"ci-%s_%d",
-			ae.Env.RequiredEnv.JobID,
+			ae.Env.JobID,
 			time.Now().Unix(),
 		)
 	}
 
 	val, found, err := envparser.GetUserVar(envkeys.SchedulerJobKey, "customUserKey")
 	if err != nil {
-		val = fmt.Sprintf("ci-%s", ae.Env.StatefulEnv.PipelineID)
+		val = fmt.Sprintf("ci-%s", ae.Env.PipelineID)
 		ae.Msg.Warn(
 			"Alphanumeric, underscores, and hyphens only (%s) for %s, defaulting to %s.",
 			"between 4 and 64 characters",
@@ -181,7 +184,7 @@ func (t Type) JobName(ae *abstracts.Executor) string {
 			val,
 		)
 	} else if !found {
-		val = fmt.Sprintf("ci-%s", ae.Env.StatefulEnv.PipelineID)
+		val = fmt.Sprintf("ci-%s", ae.Env.PipelineID)
 	}
 
 	return val

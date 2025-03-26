@@ -53,41 +53,41 @@ func (e *executor) retrieveJobState() (jobStateCode, error) {
 	}
 
 	// https://slurm.schedmd.com/sacct.html#SECTION_JOB-STATE-CODES
-	return translateStateOutput(out)
+	return translateStateOutput(out), nil
 }
 
-func translateStateOutput(out string) (jobStateCode, error) {
+func translateStateOutput(out string) jobStateCode {
 	switch parseSacctState(out) {
 	case "BOOT_FAIL", "BF":
-		return jobBootFail, nil
+		return jobBootFail
 	case "CANCELLED", "CA":
-		return jobCancelled, nil
+		return jobCancelled
 	case "COMPLETED", "CD":
-		return jobCompleted, nil
+		return jobCompleted
 	case "DEADLINE", "DL":
-		return jobDeadline, nil
+		return jobDeadline
 	case "FAILED", "F":
-		return jobFailed, nil
+		return jobFailed
 	case "NODEFAIL", "NF":
-		return jobNodeFail, nil
+		return jobNodeFail
 	case "OUTOFMEMORY", "OOM":
-		return jobOOM, nil
+		return jobOOM
 	case "PENDING", "PD":
-		return jobPending, nil
+		return jobPending
 	case "RUNNING", "R":
-		return jobRunning, nil
+		return jobRunning
 	case "REQUEUED", "RQ":
-		return jobRequeued, nil
+		return jobRequeued
 	case "RESIZING", "RS":
-		return jobResizing, nil
+		return jobResizing
 	case "REVOKED", "RV":
-		return jobRevoked, nil
+		return jobRevoked
 	case "SUSPENDED", "S":
-		return jobSuspended, nil
+		return jobSuspended
 	case "TIMEOUT", "TO":
-		return jobTimeout, nil
+		return jobTimeout
 	default:
-		return jobUnknown, nil
+		return jobUnknown
 	}
 }
 

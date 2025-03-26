@@ -21,7 +21,7 @@ const (
 // supported batch executor.
 type Manager interface {
 	// BatchCmd returns the command for submitting to the scheduler.
-	BatchCmd(string) string
+	BatchCmd(args string) string
 	// StateCmd returns the command to obtaining a job's status from the scheduler.
 	StateCmd() string
 	// StopCmd returns the command used to stop a currently scheduled job.
@@ -31,16 +31,25 @@ type Manager interface {
 	// NFSTimeout checks the validity of the duration string supplied and pauses the current
 	// routine for  that period of time. Please note this is a measure to account for the
 	// differences presented by site network file systems.
-	NFSTimeout(string, logging.Messenger)
+	NFSTimeout(duration string, msg logging.Messenger)
 	// TailFiles monitors all files supplied until either an end of file is reached, error
 	// encountered,  or channel done sent. Expected maximum time is the configured
 	// nfs_timeout (time duration string) and potential the maximum wait that could be
 	// required for the files to be available for tailing. Output from these files is
 	// piped exclusively to stdout.
-	TailFiles([]string, chan struct{}, time.Duration, logging.Messenger) error
+	TailFiles(
+		filenames []string,
+		done chan struct{},
+		maxWait time.Duration,
+		msg logging.Messenger,
+	) error
 	// MonitorTermination checks the job context until either closed a empty struct
 	// signals completion. If context is done, scheduler job is canceled.
-	MonitorTermination(runmechanisms.Runner, chan struct{}, string, string)
+	MonitorTermination(
+		runner runmechanisms.Runner,
+		jobsDone chan struct{},
+		stopArg, scriptDir string,
+	)
 }
 
 // Settings represents generic details that can apply to all job's that are planned
@@ -134,17 +143,20 @@ func (j Job) MonitorTermination(
 				_ = f.Close()
 			}()
 
-			_, _ = f.WriteString(fmt.Sprintf(
+			_, _ = fmt.Fprintf(
+				f,
 				"Signal captured, attempting to cancel job (%s %s)\n",
 				j.stopCmd,
 				stopArg,
-			))
+			)
 		}
 
 		out, err := runner.ReturnOutput(fmt.Sprintf("%s %s", j.stopCmd, stopArg))
 		if fileErr == nil {
-			_, _ = f.WriteString(fmt.Sprintf("command error: %v\n", err))
-			_, _ = f.WriteString(fmt.Sprintf("command output: %s\n", out))
+			if err != nil {
+				_, _ = fmt.Fprintf(f, "command error: %s\n", err.Error())
+			}
+			_, _ = fmt.Fprintf(f, "command output: %s\n", out)
 		}
 
 		return

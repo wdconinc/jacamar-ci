@@ -138,5 +138,5 @@ func (c controls) cleanupExec() {
 			c.absExec.Msg.Stderr("file lock cleanup error: %s", err.Error())
 		}
 	}
-	staticDirCleanup(c.absExec.Cfg.General(), c.absExec.Env.StatefulEnv.BaseDir, time.Now())
+	staticDirCleanup(c.absExec.Cfg.General(), c.absExec.Env.BaseDir, time.Now())
 }

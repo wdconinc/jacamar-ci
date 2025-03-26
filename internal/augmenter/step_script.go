@@ -37,6 +37,7 @@ func (s *StepScript) LoginShell() {
 	// Basic check, don't cause a panic.
 	if len(s.content) < 1 || !strings.Contains(s.content[0], "bash") {
 		s.error = true
+
 		return
 	}
 	s.content[0] = `#!/bin/bash --login`

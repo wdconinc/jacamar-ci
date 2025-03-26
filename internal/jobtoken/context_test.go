@@ -16,7 +16,6 @@ type jwtCtxTests struct {
 	env   envparser.ExecutorEnv
 
 	assertValidator func(*testing.T, Validator)
-	assertJob       func(*testing.T, *JobJWT)
 }
 
 func TestJwtInterface(t *testing.T) {

@@ -57,8 +57,7 @@ func archiveFormat(gen configure.General) string {
 		return gen.Podman.ArchiveFormat
 	}
 
-	switch strings.TrimSpace(strings.ToLower(gen.Executor)) {
-	case "shell":
+	if strings.TrimSpace(strings.ToLower(gen.Executor)) == "shell" {
 		return formatNone
 	}
 
@@ -67,7 +66,7 @@ func archiveFormat(gen configure.General) string {
 
 // archivePath returns the full path to the image archive.
 func archivePath(env envparser.ExecutorEnv) string {
-	return fmt.Sprintf("%s/image", env.StatefulEnv.ScriptDir)
+	return fmt.Sprintf("%s/image", env.ScriptDir)
 }
 
 // archiveImage returns an image name with proper transport defined.

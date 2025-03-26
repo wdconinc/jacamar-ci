@@ -65,15 +65,17 @@ func (f Factory) EstablishUser() (authuser.Authorized, error) {
 	job, err := f.Valid.Job.Run()
 	if err != nil {
 		f.SysLog.Error(err)
+
 		return targetCtx{}, err
 	}
 	f.SysLog.Info(fmt.Sprintf("job context verified (GitLab login: %s)", job.UserLogin()))
 
-	if f.Env.StatefulEnv.Username != "" {
+	if f.Env.Username != "" {
 		u, err = f.processFromState()
 		if err != nil {
-			err = fmt.Errorf("failed to process state for %s: %w", f.Env.StatefulEnv.Username, err)
+			err = fmt.Errorf("failed to process state for %s: %w", f.Env.Username, err)
 			f.SysLog.Error(err.Error())
+
 			return nil, err
 		}
 		f.SysLog.Info(fmt.Sprintf("local account (%s) processed from job state", u.Username))
@@ -84,6 +86,7 @@ func (f Factory) EstablishUser() (authuser.Authorized, error) {
 		if err != nil {
 			err = fmt.Errorf("failed to authorize user for CI job: %w", err)
 			f.SysLog.Error(err.Error())
+
 			return nil, err
 		}
 		f.SysLog.Info(fmt.Sprintf("local account (%s) authorized for CI job execution", u.Username))

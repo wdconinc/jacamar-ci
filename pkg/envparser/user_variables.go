@@ -15,8 +15,8 @@ const (
 	genericDirErrMsg = "invalid directory provided"
 )
 
-// GetUserVar finds and optionally validates the given key set by the user. Note that an
-// empty value is not considered found (unlike with os.LookupEnv), this is due to how
+// GetUserVar finds and optionally validates the given key set by the user. Note that
+// an empty value is not considered found (unlike with os.LookupEnv), this is due to how
 // GitLab variables are set, meaning overriding a CI variable at the job the level
 func GetUserVar(key, tag string) (string, bool, error) {
 	val := os.Getenv(envkeys.UserEnvPrefix + key)

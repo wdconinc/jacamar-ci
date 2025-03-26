@@ -81,7 +81,7 @@ func (e *executor) submitJob() error {
 	e.jobID = jobID
 	fmt.Printf("Submitted batch job %s\n", e.jobID)
 
-	scriptDir := e.absExec.Env.StatefulEnv.ScriptDir
+	scriptDir := e.absExec.Env.ScriptDir
 	e.outLog = fmt.Sprintf("%s/%s.output", scriptDir, e.jobID)
 	e.errLog = fmt.Sprintf("%s/%s.error", scriptDir, e.jobID)
 	e.logFile = fmt.Sprintf("%s/%s.cobaltlog", scriptDir, e.jobID)
@@ -112,7 +112,7 @@ func (e *executor) monitorJob() error {
 
 	go func() {
 		defer wg.Done()
-		e.mng.MonitorTermination(e.absExec.Runner, jobDone, e.jobID, e.absExec.Env.StatefulEnv.ScriptDir)
+		e.mng.MonitorTermination(e.absExec.Runner, jobDone, e.jobID, e.absExec.Env.ScriptDir)
 	}()
 
 	qstatCmd := fmt.Sprintf("%s %s", e.mng.StateCmd(), e.jobID)
@@ -159,7 +159,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 			return nil, err
 		}
 
-		e.completeMsg = fmt.Sprintf("Cobalt CI Job %s completed.", ae.Env.RequiredEnv.JobID)
+		e.completeMsg = fmt.Sprintf("Cobalt CI Job %s completed.", ae.Env.JobID)
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
 	}
 

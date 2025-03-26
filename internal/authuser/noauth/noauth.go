@@ -68,8 +68,9 @@ func (f Factory) EstablishUser() (authuser.Authorized, error) {
 	}
 	f.usr = usr
 
-	if f.Env.StatefulEnv.Username != "" {
+	if f.Env.Username != "" {
 		u, err := authuser.ProcessFromState(usr, f.Env.StatefulEnv)
+
 		return targetCtx{
 			usrCtx: u,
 		}, err

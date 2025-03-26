@@ -24,9 +24,6 @@ github.com/go-playground/validator/v10
 # github.com/golang-jwt/jwt/v5 v5.2.2
 ## explicit; go 1.18
 github.com/golang-jwt/jwt/v5
-# github.com/golang/mock v1.6.0
-## explicit; go 1.11
-github.com/golang/mock/gomock
 # github.com/google/shlex v0.0.0-20191202100458-e7afc7fbc510
 ## explicit; go 1.13
 github.com/google/shlex
@@ -55,6 +52,9 @@ gitlab.com/ecp-ci/gljobctx-go
 gitlab.com/ecp-ci/gljobctx-go/internal/jwks
 gitlab.com/ecp-ci/gljobctx-go/internal/rules
 gitlab.com/ecp-ci/gljobctx-go/internal/web
+# go.uber.org/mock v0.5.0
+## explicit; go 1.22
+go.uber.org/mock/gomock
 # golang.org/x/crypto v0.32.0
 ## explicit; go 1.20
 golang.org/x/crypto/sha3

@@ -26,15 +26,14 @@ import (
 
 var (
 	// Function to facilitate associated process exit.
-	sysExit, buildExit, exitZero func()
+	sysExit, exitZero func()
 )
 
 func init() {
 	// Initialize exit status in order to facilitate potential failures at any stage.
-	sys, build := envparser.ExitCodes()
+	sys, _ := envparser.ExitCodes()
 
 	sysExit = func() { os.Exit(sys) }
-	buildExit = func() { os.Exit(build) }
 	exitZero = func() { os.Exit(0) }
 }
 

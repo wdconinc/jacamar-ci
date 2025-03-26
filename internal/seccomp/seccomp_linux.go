@@ -146,7 +146,7 @@ func (c config) applyRules(filter *libseccomp.ScmpFilter) error {
 }
 
 func establishConditions(conditions []condition) ([]libseccomp.ScmpCondition, error) {
-	var scmpCond []libseccomp.ScmpCondition
+	scmpCond := make([]libseccomp.ScmpCondition, 0)
 
 	for _, cond := range conditions {
 		sc, err := libseccomp.MakeCondition(cond.arg, cond.compare, cond.val)

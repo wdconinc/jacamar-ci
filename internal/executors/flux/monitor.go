@@ -30,7 +30,7 @@ func (e *executor) submitAndMonitor(stdin string) error {
 			e.absExec.Runner,
 			jobDone,
 			e.constructStopArg(),
-			e.absExec.Env.StatefulEnv.ScriptDir,
+			e.absExec.Env.ScriptDir,
 		)
 	}()
 

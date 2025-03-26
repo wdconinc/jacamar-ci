@@ -48,7 +48,7 @@ func PrepSetup(
 		return errors.New("missing Charliecloud runner_image configuration")
 	}
 
-	if env.StatefulEnv.ImageName == "" && gen.Charliecloud.DefaultImage == "" {
+	if env.ImageName == "" && gen.Charliecloud.DefaultImage == "" {
 		msg.Error("Please define an image for your CI job to continue.")
 		return errors.New("missing user image with no default defined")
 	}
@@ -64,7 +64,7 @@ func PrepSetup(
 			return err
 		}
 
-		if r.MatchString(env.StatefulEnv.ImageName) {
+		if r.MatchString(env.ImageName) {
 			imageAllowed = true
 			break
 		}
@@ -128,7 +128,7 @@ func NewMechanism(
 			cmdr:      cmdr,
 			stage:     stage,
 			shell:     command.IdentifyShell(gen),
-			scriptDir: env.StatefulEnv.ScriptDir,
+			scriptDir: env.ScriptDir,
 			chRun:     runCmd,
 			defEnv:    defaultEnv(env, gen),
 		},

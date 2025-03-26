@@ -358,7 +358,7 @@ run-sigterm-logging:
         regex: 'Signal captured, attempting to cancel job'
         action: store_true
       error_msg:
-        regex: 'error\: <nil>'
-        action: store_true
+        regex: 'error\:'
+        action: store_false
   result_evaluate:
     result: 'output and error_msg'

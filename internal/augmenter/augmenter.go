@@ -25,7 +25,7 @@ const (
 	askVar    = `GIT_ASKPASS`
 	gitCIUser = `gitlab-ci-token`
 
-	// Minimum functional runner version required to ensure the the FF_GIT_URLS_WITHOUT_TOKENS
+	// Minimum functional runner version required to ensure the FF_GIT_URLS_WITHOUT_TOKENS
 	// is enabled by default. Please note that any related check should remain support by Jacamar
 	// until at the very least the 19.0 version has released.
 	gitWithoutTokensMajor = 18
@@ -53,7 +53,7 @@ func JobScript(
 		return strings.Join(oldContents, "\n"), nil
 	}
 
-	var newContents []string
+	newContents := make([]string, 0)
 	for _, line := range oldContents {
 		re := regexp.MustCompile(evalExp)
 		if len(re.FindStringSubmatch(line)) > 0 {
@@ -81,7 +81,7 @@ func CreateGitAskpass(
 ) (err error) {
 	if !gen.UnrestrictedCmdline {
 		file := gitAskpassFile(env)
-		err = usertools.GitPassCreation(gen, file, env.RequiredEnv.JobToken)
+		err = usertools.GitPassCreation(gen, file, env.JobToken)
 		if err == nil && envparser.GitTrace() {
 			msg.Stdout("%s script created created: %s", askVar, file)
 		}
@@ -93,7 +93,7 @@ func CreateGitAskpass(
 // CleanupGitAskpass removes the previously creates GIT_ASKPASS related script. Any error
 // encountered in the process will be ignored.
 func CleanupGitAskpass(env envparser.ExecutorEnv, msg logging.Messenger, gen configure.General) {
-	if env.StatefulEnv.BuildsDir != "" || !gen.UnrestrictedCmdline {
+	if env.BuildsDir != "" || !gen.UnrestrictedCmdline {
 		file := gitAskpassFile(env)
 		err := os.Remove(file)
 		if err == nil && envparser.GitTrace() {
@@ -110,6 +110,7 @@ func openScript(path string) (s []string, err error) {
 		return
 	}
 	s = strings.Split(string(b), "\n")
+
 	return
 }
 
@@ -186,6 +187,7 @@ func gitRemoveToken(s string) string {
 		post := (s[i:])[j+1:]
 		s = pre + post
 	}
+
 	return s
 }
 
@@ -195,7 +197,7 @@ func artifactsExportToken(s string) string {
 	split := strings.Split(s, " ")
 
 	var jobToken string
-	var newCmd []string
+	newCmd := make([]string, 0)
 
 	for k, v := range split {
 		if strings.Contains(v, "--token") {
@@ -215,10 +217,10 @@ func artifactsExportToken(s string) string {
 // gitAskpassFile returns the full path to any credentials script created for the job.
 func gitAskpassFile(env envparser.ExecutorEnv) string {
 	var sb strings.Builder
-	sb.WriteString(env.StatefulEnv.BuildsDir)
+	sb.WriteString(env.BuildsDir)
 	sb.WriteString("/.credentials/")
-	if env.StatefulEnv.ProjectPath != "" {
-		sb.WriteString(env.StatefulEnv.ProjectPath)
+	if env.ProjectPath != "" {
+		sb.WriteString(env.ProjectPath)
 		sb.WriteString("/")
 	}
 	sb.WriteString("pass")
