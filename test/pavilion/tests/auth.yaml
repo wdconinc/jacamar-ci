@@ -878,10 +878,10 @@ run-verify-egid-noseccomp:
 
 run-failed-jwt:
   inherits_from: _user-authorized-setuid
-  summary: Failed to validated (no subject) jwt during run.
+  summary: Failed to validated (no user_id) jwt during run.
   run:
     env:
-      CUSTOM_ENV_CI_JOB_JWT: '{{jwt(["sub="])}}'
+      CUSTOM_ENV_CI_JOB_JWT: '{{jwt(["user_id="])}}'
     cmds:
       - 'jacamar-auth -u run /tmp/test.bash prepare_script'
   result_parse:

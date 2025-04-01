@@ -1,89 +1,56 @@
+version: "2"
 run:
-  timeout: 1m
   issues-exit-code: 1
   tests: false
-  skip-dirs:
-    - build/
-    - test/
-    - vendor/
-  skip-dirs-use-default: true
-  skip-files:
-    - ".*mock_.*.go$"
-
-
-linters-settings:
-  dogsled:
-    # checks assignments with too many blank identifiers; default is 2
-    max-blank-identifiers: 2
-  dupl:
-    # tokens count to trigger issue, 150 by default
-    threshold: 100
-  funlen:
-    # long functions
-    lines: 60
-    statements: 40
-  gocognit:
-    min-complexity: 15
-  goconst:
-    # repeated strings
-    min-len: 3
-    min-occurrences: 4
-  gofmt:
-    simplify: true
-  goimports:
-    local-prefixes: gitlab.com/ecp-ci/jacamar-ci
-  govet:
-    check-shadowing: true
-  lll:
-    line-length: 120
-    tab-width: 1
-  misspell:
-    locale: US
-  nakedret:
-    max-func-lines: 30
-  unparam:
-    check-exported: true
-  unused:
-    check-exported: false
-
 
 linters:
-  disable-all: true
-  enable:
-    - bodyclose
-    - dogsled
-    - dupl
-    - errcheck
-    - exportloopref
-    - funlen
-    - gocognit
-    - goconst
-    - godot
-    - godox
-    - gofmt
-    - govet
-    - lll
-    - misspell
-    - nakedret
-    - unparam
-    - whitespace
-  presets:
-    - bugs
-    - unused
-  fast: false
+  default: all
+  disable:
+    - depguard
+    - err113
+    - errname
+    - exhaustruct
+    - forcetypeassert
+    - gochecknoglobals
+    - gochecknoinits
+    - gosec
+    - ireturn
+    - nonamedreturns
+    - revive
+    - tagalign
+    - tagliatelle
+    - varnamelen
+    - wrapcheck
+    - wsl
+  settings:
+    dogsled:
+      max-blank-identifiers: 2
+    dupl:
+      threshold: 100
+    funlen:
+      lines: 60
+      statements: 40
+    gocognit:
+      min-complexity: 15
+    goconst:
+      min-len: 3
+      min-occurrences: 4
+    lll:
+      line-length: 120
+      tab-width: 1
+    misspell:
+      locale: US
+    nakedret:
+      max-func-lines: 30
 
-
-issues:
-  exclude-rules:
-    - path: _test\.go
-      linters:
-        - gocyclo
-        - errcheck
-        - dupl
-    # We only need to account for known types.
-    - source: "switch vf.Kind()"
-      path: claims.go
-      linters:
-        - exhaustive
-  max-issues-per-linter: 0
-  max-same-issues: 0
+  exclusions:
+    generated: lax
+    rules:
+      - linters:
+          - exhaustive
+        path: claims.go
+        source: switch vf.Kind()
+    paths:
+      - .spack-env/
+      - test/
+      - vendor/

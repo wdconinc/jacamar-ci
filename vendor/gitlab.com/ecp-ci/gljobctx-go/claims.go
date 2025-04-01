@@ -24,24 +24,34 @@ const (
 )
 
 // Claims details CI job level information established based upon a verified CI_JOB_JWT.
-// Source: https://docs.gitlab.com/ee/ci/examples/authenticating-with-hashicorp-vault/
+// Source: https://docs.gitlab.com/ci/secrets/id_token_authentication
 type Claims struct {
-	NamespaceID   string `json:"namespace_id" validate:"required,max=10,number" env:"JWT_NAMESPACE_ID"`
-	NamespacePath string `json:"namespace_path" validate:"required,max=500,projectPath" env:"JWT_NAMESPACE_PATH"`
-	ProjectID     string `json:"project_id" validate:"required,max=10,number" env:"JWT_PROJECT_ID"`
-	ProjectPath   string `json:"project_path" validate:"max=500,projectPath" env:"JWT_PROJECT_PATH"`
-	UserID        string `json:"user_id" validate:"required,max=10,number" env:"JWT_USER_ID"`
+	NamespaceID    string `json:"namespace_id" validate:"required,max=10,number" env:"JWT_NAMESPACE_ID"`
+	NamespacePath  string `json:"namespace_path" validate:"projectPath" env:"JWT_NAMESPACE_PATH"`
+	ProjectID      string `json:"project_id" validate:"required,max=10,number" env:"JWT_PROJECT_ID"`
+	ProjectPath    string `json:"project_path" validate:"projectPath" env:"JWT_PROJECT_PATH"`
+	UserID         string `json:"user_id" validate:"required,max=10,number" env:"JWT_USER_ID"`
+	UserLogin      string `json:"user_login" validate:"required,max=250,username" env:"JWT_USER_LOGIN"`
+	UserEmail      string `json:"user_email" validate:"max=250,email" env:"JWT_USER_EMAIL"`
+	PipelineID     string `json:"pipeline_id" validate:"required,max=10,number" env:"JWT_PIPELINE_ID"`
+	PipelineSource string `json:"pipeline_source" validate:"max=100,pipelineSource" env:"JWT_PIPELINE_SOURCE"`
+	JobID          string `json:"job_id" validate:"required,max=12,number" env:"JWT_JOB_ID"`
+
 	// UserIdentities is the list of externally connected accounts for job trigger user.
 	// It is a dictionary of provider/id:  {provider: "github", "extern_uid": "#######"}
 	UserIdentities []map[string]string `json:"user_identities"`
-	UserLogin      string              `json:"user_login" validate:"required,max=250,username" env:"JWT_USER_LOGIN"`
-	UserEmail      string              `json:"user_email" validate:"max=250,email" env:"JWT_USER_EMAIL"`
-	PipelineID     string              `json:"pipeline_id" validate:"required,max=10,number" env:"JWT_PIPELINE_ID"`
-	PipelineSource string              `json:"pipeline_source" validate:"max=100,pipelineSource" env:"JWT_PIPELINE_SOURCE"`
-	JobID          string              `json:"job_id" validate:"required,max=10,number" env:"JWT_JOB_ID"`
-	Ref            string              `json:"ref" validate:"required,max=250,ref" env:"JWT_REF"`
-	RefType        string              `json:"ref_type" validate:"required,max=50,ref" env:"JWT_REF_TYPE"`
-	RefProtected   string              `json:"ref_protected" validate:"required,boolean" env:"JWT_REF_PROTECTED"`
+
+	UserAccessLevel   string `json:"user_access_level"`
+	Ref               string `json:"ref"`
+	RefType           string `json:"ref_type"`
+	RefPath           string `json:"ref_path"`
+	RefProtected      string `json:"ref_protected"`
+	RunnerID          int    `json:"runner_id"`
+	RunnerEnvironment string `json:"runner_environment"`
+	SHA               string `json:"sha"`
+	ProjectVisibility string `json:"project_visibility"`
+	ConfigRefURI      string `json:"ci_config_ref_uri"`
+	ConfigSha         string `json:"ci_config_sha"`
 
 	// OverrideClaims https://tools.ietf.org/html/rfc7519#section-4.1
 	OverrideClaims
@@ -53,7 +63,7 @@ type OverrideClaims struct {
 	// Audience (aud) https://tools.ietf.org/html/rfc7519#section-4.1
 	Audience jwt.ClaimStrings `json:"aud,omitempty" validate:"max=125,potentialURL"`
 	// Subject (sub) https://tools.ietf.org/html/rfc7519#section-4.1
-	Subject string `json:"sub,omitempty" validate:"required,max=500,ref" env:"JWT_SUB"`
+	Subject string `json:"sub,omitempty"`
 	// ExpiresAt (exp) https://tools.ietf.org/html/rfc7519#section-4.1
 	ExpiresAt *jwt.NumericDate `json:"exp,omitempty"`
 	// NotBefore (nbf) https://tools.ietf.org/html/rfc7519#section-4.1
@@ -61,7 +71,7 @@ type OverrideClaims struct {
 	// IssuedAt (iat) https://tools.ietf.org/html/rfc7519#section-4.1
 	IssuedAt *jwt.NumericDate `json:"iat,omitempty"`
 	// JwtId (jti) https://tools.ietf.org/html/rfc7519#section-4.1
-	JwtId string `json:"jti,omitempty" validate:"required,max=125" env:"JWT_ID"`
+	JwtId string `json:"jti,omitempty"`
 }
 
 func (c Claims) verifyJobID(trustedID string) (err error) {
@@ -80,6 +90,7 @@ func (j job) parseClaims(key interface{}) (jc Claims, err error) {
 			// We've previously validated the 'alg' in the Header structure.
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
+
 		return key, nil
 	}, j.generateParsers()...)
 
@@ -91,10 +102,10 @@ func (j job) parseClaims(key interface{}) (jc Claims, err error) {
 }
 
 func (j job) generateParsers() (parsers []jwt.ParserOption) {
-	parsers = append(parsers, jwt.WithLeeway(defLeeway+j.expDelay))
+	parsers = append(parsers, jwt.WithLeeway(defLeeway+j.opts.ExpDelay))
 
-	if j.requiredAud != "" {
-		parsers = append(parsers, jwt.WithAudience(j.requiredAud))
+	if j.opts.RequiredAudience != "" {
+		parsers = append(parsers, jwt.WithAudience(j.opts.RequiredAudience))
 	}
 
 	return parsers
@@ -103,11 +114,11 @@ func (j job) generateParsers() (parsers []jwt.ParserOption) {
 // verifications enforces all CI_JOB_JWT specific verification steps, not handled
 // by the 'golang-jwt/jwt' package.
 func (j job) verifications(jc Claims) (err error) {
-	if err = jc.verifyJobID(j.jobID); err != nil {
+	if err = jc.verifyJobID(j.opts.JobID); err != nil {
 		return
 	}
 
-	if j.claimEnvValidation {
+	if j.opts.ClaimsEnvValidation {
 		err = v.Struct(jc)
 	}
 
@@ -136,7 +147,7 @@ func (c Claims) Environment() []string {
 }
 
 func cmdEnv(t reflect.Type, v reflect.Value) (env []string) {
-	for i := 0; i < t.NumField(); i++ {
+	for i := range t.NumField() {
 		vf := v.Field(i)
 		tf := t.Field(i)
 
