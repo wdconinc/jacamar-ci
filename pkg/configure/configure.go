@@ -300,11 +300,10 @@ type General struct {
 	// can (and in the case of some executors) break job in unexpected ways. Its highly advised you only
 	// enable this is proper documentation/support is available to users and ideally only for shell executors.
 	OptionalLoginShell bool `toml:"optional_login_shell"`
-	// SetStackSize is an optional configuration that overrides behavior found in RHEL 8+
-	// (source: https://access.redhat.com/solutions/6454591) that reverts the stack size to 8m when
-	// capabilities are used. This will cause the user's environment to set the ulimit to match
-	// the available hard limit, normally configured through the runner's systemd file.
-	SetStackSize bool `toml:"set_stack_size"`
+	// DisableLimitMods prevents userspace overrides to ulimit placed upon Jacamar that are not enforced
+	// at a system level (https://access.redhat.com/solutions/6454591). Any limits placed on the user
+	// by the admin (e.g., through the runner's systemd file) will be enforced regardless of this configuration.
+	DisableLimitMods bool `toml:"disable_limit_mods"`
 	// UserShellEnv can be used by an admin to define key=value pairs that will be injected into
 	// a user's shell (e.g., LMOD_ADMIN_FILE=none).
 	UserBashEnv []string `toml:"user_bash_env"`
