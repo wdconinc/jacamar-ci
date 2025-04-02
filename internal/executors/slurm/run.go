@@ -92,6 +92,7 @@ func (e *executor) reattachRun() error {
 	}
 
 	e.submitAndMonitor(stdin)
+
 	return nil
 }
 

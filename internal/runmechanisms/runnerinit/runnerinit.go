@@ -97,14 +97,14 @@ func idUserMech(
 	} else if found {
 		val = strings.ToLower(val)
 		if !slices.Contains(allowedMechs, val) {
-			msg.Warn(fmt.Sprintf("Unsupported %s mechanism proposed", val))
+			msg.Warn("Unsupported %s mechanism proposed", val)
 		} else {
 			tarMech = val
 		}
 	}
 
 	// Defer to underlying implementations to identify if the proposed mechanism
-	// will be used based upon the known known elements of the job context.
+	// will be used based upon the known elements of the job context.
 	switch tarMech {
 	case podmanMech:
 		if checkProposeMechanism(env) {
@@ -122,8 +122,9 @@ func idUserMech(
 // checkProposeMechanism identifies if the container option can be used as a
 // run_mechanism based upon the established environment.
 func checkProposeMechanism(env envparser.ExecutorEnv) bool {
-	if env.StatefulEnv.ImageName != "" {
+	if env.ImageName != "" {
 		return true
 	}
-	return env.JobResponse.Image.Name != ""
+
+	return env.Image.Name != ""
 }

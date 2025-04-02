@@ -34,7 +34,7 @@ func (e *executor) monitorJob(jobDone chan struct{}) {
 		}
 	}()
 
-	e.mng.MonitorTermination(e.absExec.Runner, jobDone, stopArg, e.absExec.Env.StatefulEnv.ScriptDir)
+	e.mng.MonitorTermination(e.absExec.Runner, jobDone, stopArg, e.absExec.Env.ScriptDir)
 	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
 
 	stopTail <- struct{}{}
@@ -82,6 +82,7 @@ func (e *executor) verifyJobState() error {
 	switch jsc {
 	case jobPending, jobRequeued, jobResizing, jobRunning:
 		command.NoOutputCmd(e.mng.StopCmd(), fmt.Sprintf("'--name=%s'", e.jobName))
+
 		return execerr.CustomSysError(
 			errors.New("job still in progress, attempting to stop"),
 		)
@@ -120,6 +121,7 @@ func (e *executor) waitForRunning() error {
 					"Failed to monitor job %s, refer to job/system logs for details",
 					e.jobName,
 				)
+
 				return err
 			}
 		} else {
@@ -254,7 +256,6 @@ func (e *executor) retrieveExitCode() error {
 				errors.New("unable to parse exit code from sacct"),
 			)
 		}
-
 	}
 
 	return execerr.CustomBuildError(
@@ -285,6 +286,7 @@ func alphaCharsOnly(s string) (b []byte) {
 			b = append(b, v)
 		}
 	}
+
 	return
 }
 
@@ -294,5 +296,6 @@ func numCharsOnly(s string) (b []byte) {
 			b = append(b, v)
 		}
 	}
+
 	return
 }

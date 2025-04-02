@@ -4,12 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
+	"go.uber.org/mock/gomock"
 )
 
 func Test_checkIllegalArgs(t *testing.T) {
@@ -207,7 +207,7 @@ func Test_checkDynamicArgs(t *testing.T) {
 	}
 }
 
-func Test_cleanJsonOutput(t *testing.T) {
+func Test_cleanJSONOutput(t *testing.T) {
 	tests := map[string]struct {
 		b      []byte
 		result []byte
@@ -228,7 +228,7 @@ func Test_cleanJsonOutput(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got := cleanJsonOutput(tt.b)
+			got := cleanJSONOutput(tt.b)
 
 			assert.Equal(t, tt.result, got)
 		})

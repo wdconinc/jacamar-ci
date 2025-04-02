@@ -188,6 +188,7 @@ func retrieveExitFile(
 			"Error encountered identifying specific build exit code " +
 				"(this will affect allow_failure job configurations).",
 		)
+
 		return "", false
 	}
 

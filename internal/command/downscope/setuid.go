@@ -44,8 +44,8 @@ func (f Factory) CreateSetuidShell() *shell {
 
 func (s *shell) targetValidUser(usrCtx authuser.UserContext) {
 	s.cmd.SysProcAttr.Credential = &syscall.Credential{
-		Uid:         uint32(usrCtx.UID),
-		Gid:         uint32(usrCtx.GID),
+		Uid:         usrCtx.UID,
+		Gid:         usrCtx.GID,
 		Groups:      usrCtx.Groups,
 		NoSetGroups: false,
 	}

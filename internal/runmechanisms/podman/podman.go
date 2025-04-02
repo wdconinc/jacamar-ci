@@ -47,7 +47,7 @@ func PrepSetup(
 		return errors.New("missing Podman runner_image configuration")
 	}
 
-	if env.StatefulEnv.ImageName == "" && gen.Podman.DefaultImage == "" {
+	if env.ImageName == "" && gen.Podman.DefaultImage == "" {
 		msg.Error("Please define an image for your CI job to continue.")
 		return errors.New("missing user image with no default defined")
 	}
@@ -63,14 +63,16 @@ func PrepSetup(
 			return err
 		}
 
-		if r.MatchString(env.StatefulEnv.ImageName) {
+		if r.MatchString(env.ImageName) {
 			imageAllowed = true
+
 			break
 		}
 	}
 
 	if !imageAllowed {
 		msg.Error("Image defined is not allowed due to runner configuration.")
+
 		return errors.New("user defined image not allowed")
 	}
 
@@ -131,7 +133,7 @@ func NewMechanism(
 		internal{
 			stage:     stage,
 			shell:     command.IdentifyShell(gen),
-			scriptDir: env.StatefulEnv.ScriptDir,
+			scriptDir: env.ScriptDir,
 			podmanRun: runCmd,
 		},
 		basic.NewMechanism(cmdr),

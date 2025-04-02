@@ -61,7 +61,7 @@ func (e *executor) monitorJob() error {
 	jobDone := make(chan struct{})
 	go func() {
 		defer wg.Done()
-		e.mng.MonitorTermination(e.absExec.Runner, jobDone, e.jobID, e.absExec.Env.StatefulEnv.ScriptDir)
+		e.mng.MonitorTermination(e.absExec.Runner, jobDone, e.jobID, e.absExec.Env.ScriptDir)
 	}()
 
 	go func() {
@@ -127,12 +127,12 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 
 		e.outFile = filepath.Clean(fmt.Sprintf(
 			"%s/pbs-ci-%s.out",
-			ae.Env.StatefulEnv.ScriptDir,
-			ae.Env.RequiredEnv.JobID,
+			ae.Env.ScriptDir,
+			ae.Env.JobID,
 		))
 
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
-		e.exitCodeFile = ae.Env.StatefulEnv.ScriptDir + "/exitCode.out"
+		e.exitCodeFile = ae.Env.ScriptDir + "/exitCode.out"
 	}
 
 	return e, nil

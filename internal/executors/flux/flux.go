@@ -56,7 +56,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		e.jobName = e.tarAction.JobName(ae)
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
 
-		e.stateFile = ae.Env.StatefulEnv.ScriptDir + "/state.out"
+		e.stateFile = ae.Env.ScriptDir + "/state.out"
 
 		set := batch.Settings{
 			BatchCmd: batchCmd(e.tarAction),

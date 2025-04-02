@@ -37,15 +37,15 @@ const (
 // increase visibility to the user.
 type Messenger interface {
 	// Stdout prints a formatted message (no color) to stdout.
-	Stdout(string, ...interface{})
+	Stdout(msg string, a ...interface{})
 	// Stderr prints a formatted message (no color) to stderr.
-	Stderr(string, ...interface{})
+	Stderr(msg string, a ...interface{})
 	// Warn prints a formatted message (yellow text) to stdout.
-	Warn(string, ...interface{})
+	Warn(msg string, a ...interface{})
 	// Notify prints a formatted message (bold green text) to stdout.
-	Notify(string, ...interface{})
+	Notify(msg string, a ...interface{})
 	// Error prints a formatted message (bold red text) to stderr.
-	Error(string, ...interface{})
+	Error(msg string, a ...interface{})
 }
 
 type jobLog struct{}
@@ -90,6 +90,7 @@ func format(msg string, a ...interface{}) string {
 	if a == nil {
 		return msg
 	}
+
 	return fmt.Sprintf(msg, a...)
 }
 
@@ -125,6 +126,7 @@ func EstablishLogger(
 	if !opts.Auth.Logging.Enabled {
 		logger := logrus.New()
 		logger.Out = io.Discard
+
 		return logrus.NewEntry(logger), nil
 	}
 

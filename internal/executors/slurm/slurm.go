@@ -69,9 +69,9 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
 		e.sacct = !ae.Cfg.Batch().SlurmSqueue
 
-		e.exitCodeFile = ae.Env.StatefulEnv.ScriptDir + "/exitCode.out"
-		e.jobIDFile = ae.Env.StatefulEnv.ScriptDir + "/jobID.out"
-		e.stateFile = ae.Env.StatefulEnv.ScriptDir + "/state.out"
+		e.exitCodeFile = ae.Env.ScriptDir + "/exitCode.out"
+		e.jobIDFile = ae.Env.ScriptDir + "/jobID.out"
+		e.stateFile = ae.Env.ScriptDir + "/state.out"
 
 		set := batch.Settings{
 			BatchCmd: batchCmd(e.tarAction),

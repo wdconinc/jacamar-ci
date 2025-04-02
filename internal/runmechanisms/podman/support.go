@@ -100,10 +100,10 @@ func execPull(
 }
 
 func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (img string) {
-	if env.StatefulEnv.ImageName == "" {
+	if env.ImageName == "" {
 		img = gen.Podman.DefaultImage
 	} else {
-		img = env.StatefulEnv.ImageName
+		img = env.ImageName
 	}
 
 	if archiveDisabled(gen) {
@@ -151,8 +151,8 @@ func buildOptions(
 		options = strings.Join(gen.Podman.CustomOptions, " ")
 		if len(gen.Podman.CustomEntryPoint) > 0 {
 			sharedOptions = identifyEntrypoint(gen.Podman.CustomEntryPoint)
-		} else if env.StatefulEnv.ImageEntryPoint != "" {
-			sharedOptions = identifyEntrypoint(strings.Split(env.StatefulEnv.ImageEntryPoint, ","))
+		} else if env.ImageEntryPoint != "" {
+			sharedOptions = identifyEntrypoint(strings.Split(env.ImageEntryPoint, ","))
 		}
 	} else {
 		options = strings.Join(gen.Podman.RunnerOptions, " ")
@@ -272,14 +272,15 @@ func buildsMountOpt(gen configure.General, env envparser.ExecutorEnv) string {
 	return fmt.Sprintf(
 		" %s '%s:%s%s'",
 		volumeOpt,
-		env.StatefulEnv.BuildsDir,
-		env.StatefulEnv.BuildsDir,
+		env.BuildsDir,
+		env.BuildsDir,
 		volLabel(gen, ":Z"),
 	)
 }
 
 func cacheMountOpt(gen configure.General, env envparser.ExecutorEnv) string {
-	cacheDir := env.StatefulEnv.CacheDir + "/" + env.StatefulEnv.ProjectPath
+	cacheDir := env.CacheDir + "/" + env.ProjectPath
+
 	return fmt.Sprintf(" %s '%s:%s%s'", volumeOpt, cacheDir, cacheDir, volLabel(gen, ":z"))
 }
 
@@ -287,8 +288,8 @@ func scriptMountOpt(gen configure.General, env envparser.ExecutorEnv) string {
 	return fmt.Sprintf(
 		" %s '%s:%s%s'",
 		volumeOpt,
-		env.StatefulEnv.ScriptDir,
-		env.StatefulEnv.ScriptDir,
+		env.ScriptDir,
+		env.ScriptDir,
 		volLabel(gen, ":Z"),
 	)
 }
@@ -297,6 +298,7 @@ func volLabel(gen configure.General, proposedLabel string) string {
 	if gen.Podman.VolumeLabels {
 		return proposedLabel
 	}
+
 	return ""
 }
 
@@ -304,6 +306,7 @@ func rmContainerOpt(gen configure.General) string {
 	if gen.Podman.DisableContainerRemoval {
 		return ""
 	}
+
 	return " " + rmOpt
 }
 

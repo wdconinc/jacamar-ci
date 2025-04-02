@@ -77,6 +77,7 @@ func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
 	}
 
 	rc.file = auth.RunAs.ValidationScript
+
 	return runAsScript{
 		msg:      logging.NewMessenger(),
 		runAsCfg: rc,
@@ -100,6 +101,7 @@ func fileStatus(file, sha string) (err error) {
 	if sha != "" {
 		err = checksum(f, sha)
 	}
+
 	return
 }
 
@@ -125,6 +127,7 @@ func runCommand(cmd *exec.Cmd) (bool, []byte) {
 	if err != nil {
 		return false, ret
 	}
+
 	return true, ret
 }
 

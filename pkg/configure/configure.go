@@ -23,8 +23,8 @@ type Configurer interface {
 	General() General
 	Auth() Auth
 	Batch() Batch
-	PrepareNotification(string) string
-	PrepareState(bool) (string, error)
+	PrepareNotification(scriptDir string) string
+	PrepareState(scope bool) (string, error)
 }
 
 // RunAs represents configuration of the RunAs (e.g. service user) to affect

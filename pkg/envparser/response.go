@@ -113,7 +113,7 @@ func obtainResponse(file string) (resp JobResponse, err error) {
 func (j JobResponse) secondaryVerification(req RequiredEnv, opts configure.Options) (err error) {
 	totalVars := j.duplicateVariables()
 
-	switch true {
+	switch {
 	case j.checkJobID(req):
 		return errors.New("invalid JobID detected, do not attempt to influence CI_JOB_ID")
 	case j.checkJobToken(req):
@@ -124,14 +124,15 @@ func (j JobResponse) secondaryVerification(req RequiredEnv, opts configure.Optio
 		return errors.New("invalid RunnerShortToken detected, do not attempt to influence CI_RUNNER_SHORT_TOKEN")
 	case j.checkServerURL(totalVars, req, opts):
 		return errors.New("invalid ServerURL detected, do not attempt to influence CI_SERVER_URL")
+	default:
+		return
 	}
-	return
 }
 
 func (j JobResponse) duplicateVariables() map[string]int {
 	totals := make(map[string]int)
 	for i := range j.Variables {
-		totals[j.Variables[i].Key] = totals[j.Variables[i].Key] + 1
+		totals[j.Variables[i].Key]++
 	}
 
 	return totals

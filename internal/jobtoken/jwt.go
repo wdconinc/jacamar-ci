@@ -22,18 +22,18 @@ func establishJWT(
 	opt configure.Options,
 	env envparser.ExecutorEnv,
 ) (*JobJWT, error) {
-	expDelay, err := identifyExpDelay(stage, opt.Auth.JWTExpDelay, env.StatefulEnv.Username)
+	expDelay, err := identifyExpDelay(stage, opt.Auth.JWTExpDelay, env.Username)
 	if err != nil {
 		return nil, err
 	}
 
 	claims, err := gljobctx.Options{
-		JobID:               env.RequiredEnv.JobID,
+		JobID:               env.JobID,
 		TLSCAFile:           opt.General.TLSCAFile,
 		ExpDelay:            expDelay,
 		ClaimsEnvValidation: true,
 		RequiredAudience:    opt.Auth.JWTRequiredAud,
-	}.ValidateJWT(env.RequiredEnv.CIJobJWT, env.RequiredEnv.ServerURL)
+	}.ValidateJWT(env.CIJobJWT, env.ServerURL)
 	if err != nil {
 		if errors.Is(err, gljobctx.ErrorJWKS) {
 			// In this case we want to notify the user of the error to better

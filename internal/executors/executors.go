@@ -41,7 +41,7 @@ func Prepare(a *abstracts.Executor) error {
 // Run realizes generic aspects of the run_exec custom executor stage prior to calling the
 // provided Executor.
 func Run(a *abstracts.Executor, e Executor, auth authuser.Authorized) error {
-	tar := fmt.Sprintf("%s/%s.bash", a.Env.StatefulEnv.ScriptDir, a.Stage)
+	tar := fmt.Sprintf("%s/%s.bash", a.Env.ScriptDir, a.Stage)
 	err := relocateJobScript(a, tar)
 	if err != nil {
 		return fmt.Errorf("unable to relocateJobScript (%s): %w", a.ScriptPath, err)
@@ -77,7 +77,7 @@ func printPrepareMessage(a *abstracts.Executor, auth authuser.Authorized) {
 	var sb strings.Builder
 
 	sb.WriteString("Targeting " + a.TargetExec.String() + " executor\n")
-	sb.WriteString(a.Cfg.PrepareNotification(a.Env.StatefulEnv.ScriptDir))
+	sb.WriteString(a.Cfg.PrepareNotification(a.Env.ScriptDir))
 	sb.WriteString(auth.PrepareNotification())
 
 	stamp := time.Now().Format("2006-01-02 15:04:05")
@@ -91,7 +91,7 @@ func printPrepareMessage(a *abstracts.Executor, auth authuser.Authorized) {
 // target for the directory.
 func cleanupScriptDir(a *abstracts.Executor) {
 	if !a.Cfg.General().RetainLogs {
-		defer removeAll(a.Env.StatefulEnv.ScriptDir)
+		defer removeAll(a.Env.ScriptDir)
 	}
 
 	// Copying the log file will be managed by the user's shell, all variables are realized.
@@ -102,7 +102,7 @@ func cleanupScriptDir(a *abstracts.Executor) {
 			envkeys.CopySchedulerLogs,
 		))
 	} else if found {
-		if err = os.Chmod(a.Env.StatefulEnv.ScriptDir, usertools.OwnerPermissions); err != nil {
+		if err = os.Chmod(a.Env.ScriptDir, usertools.OwnerPermissions); err != nil {
 			a.Msg.Warn("unable to ensure permissions script directory: %s", err.Error())
 		}
 
@@ -114,7 +114,7 @@ func cleanupScriptDir(a *abstracts.Executor) {
 			fmt.Sprintf(
 				"mkdir -p %s && cp -aR %s %s/",
 				copyDest,
-				a.Env.StatefulEnv.ScriptDir,
+				a.Env.ScriptDir,
 				copyDest,
 			),
 		)

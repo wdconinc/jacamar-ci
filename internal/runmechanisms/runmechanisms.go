@@ -101,7 +101,7 @@ func FileOutput(filename, stdin string, cmdr command.Commander) (string, error) 
 	if fileErr != nil {
 		return "", err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	var sb strings.Builder
 	reader := bufio.NewReader(f)

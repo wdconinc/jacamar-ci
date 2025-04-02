@@ -105,6 +105,7 @@ func resolveDir(u *authuser.UserContext, dataDir string) (string, error) {
 		}
 
 		err = fmt.Errorf("unsupported key (%s) detected in data_dir", key)
+
 		return ""
 	}
 
@@ -227,6 +228,7 @@ func zeroPadConcurrent(req envparser.RequiredEnv) string {
 	for len(cID) < 3 {
 		cID = "0" + cID
 	}
+
 	return cID
 }
 
@@ -235,6 +237,7 @@ func zeroPadJobID(req envparser.RequiredEnv) string {
 	for len(jobID) < 8 {
 		jobID = "0" + jobID
 	}
+
 	return jobID
 }
 

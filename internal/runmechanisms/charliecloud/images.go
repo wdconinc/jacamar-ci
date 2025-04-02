@@ -67,6 +67,7 @@ func execPull(
 	}
 
 	stdin := buildChPull(env, gen, msg, image, runnerImg)
+
 	return run.PipeOutput(stdin)
 }
 
@@ -140,8 +141,7 @@ func convertDisabled(gen configure.General) bool {
 		return true
 	}
 
-	switch strings.TrimSpace(strings.ToLower(gen.Executor)) {
-	case "shell":
+	if strings.TrimSpace(strings.ToLower(gen.Executor)) == "shell" {
 		return true
 	}
 
@@ -158,10 +158,10 @@ func getImage(env envparser.ExecutorEnv, gen configure.General, stage string) st
 }
 
 func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (img string) {
-	if env.StatefulEnv.ImageName == "" {
+	if env.ImageName == "" {
 		img = gen.Charliecloud.DefaultImage
 	} else {
-		img = env.StatefulEnv.ImageName
+		img = env.ImageName
 	}
 
 	if stage == "prepare_exec" {
@@ -177,8 +177,8 @@ func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (
 
 func squashName(env envparser.ExecutorEnv, userImage bool) string {
 	if userImage {
-		return fmt.Sprintf("%s/image.sqfs", env.StatefulEnv.ScriptDir)
+		return fmt.Sprintf("%s/image.sqfs", env.ScriptDir)
 	}
 
-	return fmt.Sprintf("%s/runner.sqfs", env.StatefulEnv.ScriptDir)
+	return fmt.Sprintf("%s/runner.sqfs", env.ScriptDir)
 }

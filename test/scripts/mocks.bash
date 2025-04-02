@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Re-build all mock files (https://github.com/golang/mock)
+# Re-build all mock files (https://github.com/uber-go/mock)
 
 set -eo pipefail
 set -o xtrace

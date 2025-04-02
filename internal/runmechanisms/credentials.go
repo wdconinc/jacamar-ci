@@ -23,11 +23,11 @@ func ParseRegistryCredentials(env envparser.ExecutorEnv) (AuthFileContents, erro
 		Credentials: make(map[string]AuthFileCredentials),
 	}
 
-	if env.StatefulEnv.RegistryCredentials == "" {
+	if env.RegistryCredentials == "" {
 		return afc, nil
 	}
 
-	encodedCreds := strings.Split(env.StatefulEnv.RegistryCredentials, ",")
+	encodedCreds := strings.Split(env.RegistryCredentials, ",")
 	for _, ec := range encodedCreds {
 		tmp := strings.Split(ec, ":")
 		if len(tmp) != 2 {

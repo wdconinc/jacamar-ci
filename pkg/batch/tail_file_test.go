@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -172,9 +172,6 @@ func Test_waitFile(t *testing.T) {
 }
 
 func Test_watch(t *testing.T) {
-	// shorten limitation that is intended for NFS
-	watchWait = 1 * time.Second
-
 	f1, _ := os.CreateTemp(t.TempDir(), "watch")
 	f2, _ := os.CreateTemp(t.TempDir(), "watch")
 	f3, _ := os.CreateTemp(t.TempDir(), "watch")

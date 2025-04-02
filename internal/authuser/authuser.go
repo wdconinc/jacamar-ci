@@ -72,18 +72,18 @@ func ProcessFromState(usr *user.User, s envparser.StatefulEnv) (u UserContext, e
 
 // SetIntIDs converts the supplied uid & gid to integers and updates the UserContext.
 func SetIntIDs(uid, gid string, u *UserContext) error {
-	iUid, err := strconv.ParseUint(uid, 10, 32)
+	iUID, err := strconv.ParseUint(uid, 10, 32)
 	if err != nil {
 		return fmt.Errorf("unable to convert valid user's UID (%s)", uid)
 	}
 
-	iGid, err := strconv.ParseUint(gid, 10, 32)
+	iGID, err := strconv.ParseUint(gid, 10, 32)
 	if err != nil {
 		return fmt.Errorf("unable to convert valid user's GID (%s)", gid)
 	}
 
-	u.UID = uint32(iUid)
-	u.GID = uint32(iGid)
+	u.UID = uint32(iUID)
+	u.GID = uint32(iGID)
 
 	return nil
 }

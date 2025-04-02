@@ -53,7 +53,7 @@ func defaultEnv(env envparser.ExecutorEnv, gen configure.General) (s []string) {
 			"%s=%s/%s.ch",
 			imgStoreEnv,
 			strings.TrimRight(gen.Charliecloud.ImageStorageDir, "/"),
-			env.StatefulEnv.Username,
+			env.Username,
 		))
 	}
 
@@ -149,15 +149,15 @@ func userNotification(
 }
 
 func buildsMountOpt(env envparser.ExecutorEnv) string {
-	return fmt.Sprintf(" %s=%s", bindOpt, env.StatefulEnv.BuildsDir)
+	return fmt.Sprintf(" %s=%s", bindOpt, env.BuildsDir)
 }
 
 func cacheMountOpt(env envparser.ExecutorEnv) string {
-	return fmt.Sprintf(" %s=%s", bindOpt, env.StatefulEnv.CacheDir+"/"+env.StatefulEnv.ProjectPath)
+	return fmt.Sprintf(" %s=%s", bindOpt, env.CacheDir+"/"+env.ProjectPath)
 }
 
 func scriptMountOpt(env envparser.ExecutorEnv) string {
-	return fmt.Sprintf(" %s=%s", bindOpt, env.StatefulEnv.ScriptDir)
+	return fmt.Sprintf(" %s=%s", bindOpt, env.ScriptDir)
 }
 
 func prepStdin(stdin string, msg logging.Messenger) string {
@@ -170,6 +170,7 @@ func prepStdin(stdin string, msg logging.Messenger) string {
 			"Internal error encountered constructing command input: %s",
 			err.Error(),
 		)
+
 		return ""
 	}
 

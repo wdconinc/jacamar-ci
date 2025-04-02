@@ -360,7 +360,7 @@ func KeyVarMapping(i interface{}, env map[string]string) error {
 		return errors.New("invalid non-struct interface provided")
 	}
 
-	for j := 0; j < iType.NumField(); j++ {
+	for j := range iType.NumField() {
 		id := j
 		jField := iType.Field(id)
 		jValue := reflect.ValueOf(i).Elem().Field(id)
@@ -377,6 +377,7 @@ func KeyVarMapping(i interface{}, env map[string]string) error {
 			if strings.ToLower(req) == "true" {
 				return fmt.Errorf("missing required environment variable %s", tag)
 			}
+
 			continue
 		}
 

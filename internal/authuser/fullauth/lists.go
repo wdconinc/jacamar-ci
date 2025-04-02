@@ -22,6 +22,7 @@ func validateShell(shells []string, uid, username string) error {
 				return nil
 			}
 		}
+
 		return fmt.Errorf("invalid shell (%s) detected user %s", userShell, username)
 	}
 
@@ -35,12 +36,14 @@ func (f Factory) validatePipelineSource(source string) error {
 		for _, val := range f.Opt.Auth.PipelineSourceAllowlist {
 			if val == source {
 				f.SysLog.Debug(fmt.Sprintf("allowable pipeline source (%s) detected", source))
+
 				return nil
 			}
 		}
 
 		err := fmt.Errorf("invalid pipeline trigger source (%s) detected", source)
 		f.Msg.Error("Error: " + err.Error() + ", please verify workflow supported on runner.")
+
 		return err
 	}
 
@@ -91,6 +94,7 @@ func checkGroupAllowlist(groupAllowlist, userGroups []string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -107,6 +111,7 @@ func checkGroupBlocklist(groupBlocklist, userGroups []string) bool {
 			sharedGroups = append(sharedGroups, userGroup)
 		}
 	}
+
 	return len(sharedGroups) > 0
 }
 
@@ -117,5 +122,6 @@ func contains(list []string, item string) bool {
 			return true
 		}
 	}
+
 	return false
 }

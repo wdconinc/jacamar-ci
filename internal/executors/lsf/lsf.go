@@ -83,7 +83,7 @@ func (e *executor) submitJob(cmdErr chan error) {
 func (e *executor) monitorJob(jobDone chan struct{}) {
 	stopArg := fmt.Sprintf("-J %s", e.jobName)
 
-	e.mng.MonitorTermination(e.absExec.Runner, jobDone, stopArg, e.absExec.Env.StatefulEnv.ScriptDir)
+	e.mng.MonitorTermination(e.absExec.Runner, jobDone, stopArg, e.absExec.Env.ScriptDir)
 	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
 }
 
@@ -107,7 +107,7 @@ func NewExecutor(ae *abstracts.Executor) (executors.Executor, error) {
 
 		e.jobName = fmt.Sprintf(
 			"ci-%s_%d",
-			ae.Env.RequiredEnv.JobID,
+			ae.Env.JobID,
 			time.Now().Unix(),
 		)
 

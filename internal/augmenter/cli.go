@@ -7,7 +7,7 @@ import (
 	"github.com/google/shlex"
 )
 
-// maxLenCLI defines a maximum length for any user proposed CLI
+// maxLenCLI defines a maximum length for any user proposed CLI.
 const maxLenCLI = 8000
 
 // ConstructUserArgs aims to support userspace command line interface input creation
@@ -33,7 +33,7 @@ func cliBuilder(s []string) (string, error) {
 	sb.WriteString(" ")
 
 	for _, v := range s {
-		sb.WriteString(fmt.Sprintf("'%s' ", strings.Replace(v, "'", "", -1)))
+		sb.WriteString(fmt.Sprintf("'%s' ", strings.ReplaceAll(v, "'", "")))
 	}
 
 	// Verify issues haven't been introduced.

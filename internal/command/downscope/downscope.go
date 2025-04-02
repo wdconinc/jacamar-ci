@@ -147,6 +147,7 @@ func (f Factory) identifyWorkDir() string {
 
 	// JacamarCmd will always return a path in this workflow.
 	path, _ := command.JacamarCmd(f.Cfg.Auth(), f.Concrete)
+
 	return filepath.Dir(path)
 }
 
@@ -200,10 +201,10 @@ type limitedBuffer struct {
 	cap int
 }
 
-func newBuffer(cap int) *limitedBuffer {
+func newBuffer(capacity int) *limitedBuffer {
 	return &limitedBuffer{
-		buf: bytes.NewBuffer(make([]byte, 0, cap)),
-		cap: cap,
+		buf: bytes.NewBuffer(make([]byte, 0, capacity)),
+		cap: capacity,
 	}
 }
 
