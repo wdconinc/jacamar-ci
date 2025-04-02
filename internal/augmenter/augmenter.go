@@ -126,12 +126,12 @@ func appendGitVariables(
 	// Due to changes to GitLab script handling we need to attempt to ensure that the
 	// 'credential.helper' is enforced or else subsequent Git command may fail. However, because
 	// it is not required to function (user would have had to enable global credential store)
-	// it will remain optional.
+	// it will remain optional and as unobtrusive as possible.
 	tmpDir, found, err := envparser.GetUserVar(envkeys.TempProjectDir, "qualifiedDir")
-	if found && err == nil {
+	if found && err == nil && runmechanisms.GetSourcesStage(stage) {
 		newContents = append(newContents, []string{
-			fmt.Sprintf("mkdir -p '%s/git-template' || true", tmpDir),
-			fmt.Sprintf("git config -f '%s/git-template/config' credential.helper '' || true", tmpDir),
+			fmt.Sprintf("mkdir -p '%s/git-template' &> /dev/null || true", tmpDir),
+			fmt.Sprintf("git config -f '%s/git-template/config' credential.helper '' &> /dev/null || true", tmpDir),
 		}...)
 	}
 
