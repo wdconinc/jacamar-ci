@@ -5,10 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
@@ -54,6 +57,34 @@ func AllowedImage(
 	return nil
 }
 
+func ApplicationPath(tarApp, overridePath string) string {
+	if overridePath != "" {
+		path := filepath.Clean(strings.TrimSpace(overridePath))
+		f, _ := os.Stat(path)
+		// We may not be able to verify the file path exists. It is trusted
+		// that when that occurs the admin configuration is accurate.
+		if f != nil && f.IsDir() {
+			if !strings.HasSuffix(overridePath, "/") {
+				path += "/"
+			}
+			path += tarApp
+		}
+
+		return path
+	}
+
+	path, err := exec.LookPath(tarApp)
+	if err == nil {
+		path, err = filepath.Abs(path)
+		if err == nil {
+			return path
+		}
+	}
+
+	// Fallback to a default location if all else fails.
+	return "/usr/bin/" + tarApp
+}
+
 func FileOutput(filename, stdin string, cmdr command.Commander) (string, error) {
 	_, err := cmdr.ReturnOutput(stdin + fmt.Sprintf("&> '%s'", filename))
 
@@ -74,6 +105,35 @@ func FileOutput(filename, stdin string, cmdr command.Commander) (string, error) 
 	}
 
 	return sb.String(), err
+}
+
+func PrepRun(script string, stdin ...interface{}) string {
+	var sb strings.Builder
+
+	if !reflect.ValueOf(stdin).IsZero() {
+		sb.WriteString(fmt.Sprint(stdin...))
+		sb.WriteString(" ")
+	}
+	sb.WriteString(script)
+
+	return sb.String()
+}
+
+// PrepStdin constructs potential user provided arguments into a single standard-in
+// that can be passed to a shell/command. Error are logged but will only result in an
+// empty string.
+func PrepStdin(stdin string, msg logging.Messenger) string {
+	s, err := augmenter.ConstructUserArgs(stdin)
+	if err != nil {
+		msg.Warn(
+			"Internal error encountered constructing command input: %s",
+			err.Error(),
+		)
+
+		return ""
+	}
+
+	return s
 }
 
 // RuntimePrep aim to support the execution of a container runtimes associated prep_script

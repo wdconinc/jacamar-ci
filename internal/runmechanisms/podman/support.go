@@ -3,8 +3,6 @@ package podman
 import (
 	"fmt"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
@@ -187,7 +185,7 @@ func identifyEntrypoint(cfg []string) string {
 func buildPodmanExists(gen configure.General, image string) string {
 	var sb strings.Builder
 
-	sb.WriteString(podmanApplication(gen))
+	sb.WriteString(runmechanisms.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
 	sb.WriteString(" image exists")
 	sb.WriteString(fmt.Sprintf(" '%s'", image))
 
@@ -202,7 +200,7 @@ func buildPodmanPull(
 ) string {
 	var sb strings.Builder
 
-	sb.WriteString(podmanApplication(gen))
+	sb.WriteString(runmechanisms.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
 	sb.WriteString(" pull")
 	sb.WriteString(authFileOpt(env, stage, usrImage))
 	sb.WriteString(fmt.Sprintf(" '%s'", image))
@@ -218,7 +216,7 @@ func buildPodmanRun(
 ) string {
 	var sb strings.Builder
 
-	sb.WriteString(podmanApplication(gen))
+	sb.WriteString(runmechanisms.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
 	sb.WriteString(" run")
 	sb.WriteString(buildsMountOpt(gen, env))
 	sb.WriteString(cacheMountOpt(gen, env))
@@ -238,35 +236,6 @@ func buildPodmanRun(
 	}
 
 	return sb.String()
-}
-
-// podmanApplication returns the correct fully qualified path.
-func podmanApplication(gen configure.General) string {
-	if gen.Podman.ApplicationPath != "" {
-		path := filepath.Clean(strings.TrimSpace(gen.Podman.ApplicationPath))
-		f, _ := os.Stat(path)
-		// We may not be able to verify the file path exists. It is trusted
-		// that when that occurs the admin configuration is accurate.
-		if f != nil && f.IsDir() {
-			if !strings.HasSuffix(gen.Podman.ApplicationPath, "/") {
-				path += "/"
-			}
-			path += podmanApp
-		}
-
-		return path
-	}
-
-	path, err := exec.LookPath(podmanApp)
-	if err == nil {
-		path, err = filepath.Abs(path)
-		if err == nil {
-			return path
-		}
-	}
-
-	// Fallback to the default location for most deployments.
-	return "/usr/bin/" + podmanApp
 }
 
 func buildsMountOpt(gen configure.General, env envparser.ExecutorEnv) string {

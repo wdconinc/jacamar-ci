@@ -6,10 +6,12 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_command"
-	"go.uber.org/mock/gomock"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
 func Test_AllowedImage(t *testing.T) {
@@ -58,6 +60,51 @@ func Test_AllowedImage(t *testing.T) {
 			err := AllowedImage(tt.imageName, tt.defaultImage, tt.allowlist, logging.NewMessenger())
 
 			tt.assertErr(t, err)
+		})
+	}
+}
+
+func Test_ApplicationPath(t *testing.T) {
+	tmpDir := t.TempDir()
+	tests := map[string]struct {
+		tarApp       string
+		overridePath string
+		assertString func(*testing.T, string)
+	}{
+		"admin application": {
+			tarApp:       "podman",
+			overridePath: tmpDir + "/example/podman",
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, s, tmpDir+"/example/podman")
+			},
+		},
+		"admin path-only": {
+			tarApp:       "podman",
+			overridePath: tmpDir,
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, s, tmpDir+"/podman")
+			},
+		},
+		"fallback": {
+			tarApp: "podman-ci-test",
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, s, "/usr/bin/podman-ci-test")
+			},
+		},
+		"lookup": {
+			tarApp: "go",
+			assertString: func(t *testing.T, s string) {
+				assert.Contains(t, s, "go")
+				assert.NotContains(t, s, "/usr/bin")
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			got := ApplicationPath(tt.tarApp, tt.overridePath)
+
+			tt.assertString(t, got)
 		})
 	}
 }
@@ -174,4 +221,22 @@ func Test_RuntimePrep(t *testing.T) {
 			tt.assertErr(t, err)
 		})
 	}
+}
+
+func Test_PrepStdin(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().Warn(gomock.Any(), gomock.Any())
+
+	t.Run("allowed example", func(t *testing.T) {
+		got := PrepStdin("-N1 -t 2", m)
+		assert.Equal(t, " '-N1' '-t' '2' ", got)
+	})
+
+	t.Run("warning msg", func(t *testing.T) {
+		got := PrepStdin("--example \"test\"\"", m)
+		assert.Empty(t, got)
+	})
 }

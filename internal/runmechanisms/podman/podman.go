@@ -3,7 +3,6 @@ package podman
 import (
 	"errors"
 	"fmt"
-	"reflect"
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
@@ -125,7 +124,7 @@ func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 		return err
 	}
 
-	return m.PipeOutput(m.prepRun(podmanScript, stdin...))
+	return m.PipeOutput(runmechanisms.PrepRun(podmanScript, stdin...))
 }
 
 func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
@@ -139,7 +138,7 @@ func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string,
 		return "", err
 	}
 
-	return m.ReturnOutput(m.prepRun(podmanScript, stdin...))
+	return m.ReturnOutput(runmechanisms.PrepRun(podmanScript, stdin...))
 }
 
 //
@@ -164,19 +163,4 @@ func (m mechanism) podmanRunScript(script string) (string, error) {
 	err := usertools.CreateScript(filename, sb.String())
 
 	return filename, err
-}
-
-func (m mechanism) prepRun(script string, stdin ...interface{}) string {
-	var sb strings.Builder
-
-	// Pre-append the stdin to the "podman run ..." script as we will have cases where
-	// this can be submitted to a supported scheduler.
-	r := reflect.ValueOf(stdin)
-	if !r.IsZero() {
-		sb.WriteString(fmt.Sprint(stdin...))
-		sb.WriteString(" ")
-	}
-	sb.WriteString(script)
-
-	return sb.String()
 }
