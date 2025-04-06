@@ -3,8 +3,10 @@ package runmechanisms
 import (
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
@@ -50,4 +52,49 @@ func ParseRegistryCredentials(env envparser.ExecutorEnv) (AuthFileContents, erro
 	}
 
 	return afc, nil
+}
+
+// AuthVariables constructs a list of environment variables that are required to
+// authenticate an image pull based upon the provided context.
+func AuthVariables(
+	env envparser.ExecutorEnv,
+	image, userEnvKey, passEnvKey string,
+	runnerImg bool,
+) ([]string, error) {
+	if !runnerImg {
+		pass, pFound, _ := envparser.GetUserVar(passEnvKey, "")
+		user, uFound, _ := envparser.GetUserVar(userEnvKey, "")
+		if pFound && uFound {
+			return []string{
+				fmt.Sprintf("%s=%s", passEnvKey, prepVar(pass)),
+				fmt.Sprintf("%s=%s", userEnvKey, prepVar(user)),
+			}, nil
+		}
+	}
+
+	afc, err := ParseRegistryCredentials(env)
+	if err != nil {
+		return []string{}, err
+	}
+
+	for k, v := range afc.Credentials {
+		if strings.HasPrefix(image, k+"/") {
+			return []string{
+				fmt.Sprintf("%s='%s'", passEnvKey, v.Password),
+				fmt.Sprintf("%s='%s'", userEnvKey, v.Username),
+			}, nil
+		}
+	}
+
+	return []string{}, nil
+}
+
+//
+
+func prepVar(v string) string {
+	// In this case an error will not result in an invalid response and
+	// the error will surface itself in other ways more beneficial ways
+	// during the job.
+	s, _ := augmenter.ConstructUserArgs(v)
+	return strings.TrimSpace(s)
 }

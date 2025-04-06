@@ -1,4 +1,4 @@
-package charliecloud
+package runmechanisms
 
 import (
 	"fmt"
@@ -11,11 +11,61 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
+const (
+	regCreds = "ZXhhbXBsZS5jb20:dXNlcjpwYXNz,cmVnLmV4YW1wbGUuY29t:dGVzdDpwYXNz"
+)
+
+func Test_ParseRegistryCredentials(t *testing.T) {
+	t.Run("missing credentials", func(t *testing.T) {
+		_, err := ParseRegistryCredentials(envparser.ExecutorEnv{})
+		assert.NoError(t, err)
+	})
+
+	t.Run("valid credentials", func(t *testing.T) {
+		_, err := ParseRegistryCredentials(envparser.ExecutorEnv{
+			StatefulEnv: envparser.StatefulEnv{
+				RegistryCredentials: "ZXhhbXBsZS5jb20:dXNlcjpwYXNz,cmVnLmV4YW1wbGUuY29t:dGVzdDpwYXNz",
+			},
+		})
+		assert.NoError(t, err)
+	})
+
+	t.Run("invalid pass", func(t *testing.T) {
+		_, err := ParseRegistryCredentials(envparser.ExecutorEnv{
+			StatefulEnv: envparser.StatefulEnv{
+				RegistryCredentials: "ZXhhbXBsZS5jb20:pass",
+			},
+		})
+		assert.Error(t, err)
+	})
+
+	t.Run("missing segment", func(t *testing.T) {
+		_, err := ParseRegistryCredentials(envparser.ExecutorEnv{
+			StatefulEnv: envparser.StatefulEnv{
+				RegistryCredentials: "ZXhhbXBsZS5jb20:",
+			},
+		})
+		assert.Error(t, err)
+	})
+}
+
 func Test_authVariables(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	tests := map[string]chTests{
+	authUserEnv := "CH_IMAGE_USERNAME"
+	authPassEnv := "CH_IMAGE_PASSWORD"
+
+	tests := map[string]struct {
+		image     string
+		env       envparser.ExecutorEnv
+		runnerImg bool
+
+		tarEnv map[string]string
+
+		assertError func(*testing.T, error)
+		assertSlice func(*testing.T, []string)
+	}{
 		"credentials error": {
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
@@ -104,11 +154,9 @@ func Test_authVariables(t *testing.T) {
 				t.Setenv(k, v)
 			}
 
-			got, err := authVariables(tt.env, tt.image, false)
+			got, err := AuthVariables(tt.env, tt.image, authUserEnv, authPassEnv, tt.runnerImg)
 
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
+			tt.assertError(t, err)
 			if tt.assertSlice != nil {
 				tt.assertSlice(t, got)
 			}
