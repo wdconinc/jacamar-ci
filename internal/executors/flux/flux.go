@@ -7,7 +7,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
@@ -30,7 +30,7 @@ type executor struct {
 }
 
 func (e *executor) Run() error {
-	if !(runmechanisms.StepScriptStage(e.absExec.Stage)) {
+	if !(glstages.StepScriptStage(e.absExec.Stage)) {
 		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
 		return execerr.ExecPotentialBuildError(e.absExec.Stage, err)
 	}
@@ -51,7 +51,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		absExec: ae,
 	}
 
-	if runmechanisms.StepScriptStage(e.absExec.Stage) {
+	if glstages.StepScriptStage(e.absExec.Stage) {
 		e.tarAction = actions.IdentifyAction(ae)
 		e.jobName = e.tarAction.JobName(ae)
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -150,7 +151,7 @@ func convertDisabled(gen configure.General) bool {
 
 // getImage for the appropriate stage based upon configuration.
 func getImage(env envparser.ExecutorEnv, gen configure.General, stage string) string {
-	if runmechanisms.UserRunStage(stage) {
+	if glstages.UserRunStage(stage) {
 		return userImage(gen, env, stage)
 	}
 
@@ -164,7 +165,7 @@ func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (
 		img = env.ImageName
 	}
 
-	if stage == "prepare_exec" {
+	if glstages.PrepareExecStage(stage) {
 		// During prepare stages we only use the default image name to be used
 		// when pulling/saving the image.
 		return
@@ -172,7 +173,7 @@ func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (
 		return
 	}
 
-	return squashName(env, runmechanisms.UserRunStage(stage))
+	return squashName(env, glstages.UserRunStage(stage))
 }
 
 func squashName(env envparser.ExecutorEnv, userImage bool) string {

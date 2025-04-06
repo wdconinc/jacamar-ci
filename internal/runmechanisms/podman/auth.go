@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -67,7 +68,7 @@ func authFileOpt(env envparser.ExecutorEnv, stage string, userImage bool) string
 			// There are cases in GitLab where the file will not be created
 			// and we will need to generate it first.
 			err = usertools.CreateFile(filename, contents)
-			if err != nil && stage == runmechanisms.PrepareExec {
+			if err != nil && glstages.PrepareExecStage(stage) {
 				fmt.Printf(
 					"Error encountered generating authfile (%s), this may impact Podman actions\n",
 					filename,

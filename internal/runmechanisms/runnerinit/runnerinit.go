@@ -9,6 +9,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/charliecloud"
@@ -92,7 +93,7 @@ func idUserMech(
 	tarMech := allowedMechs[0]
 
 	val, found, err := envparser.GetUserVar(envkeys.JacamarRunMechanism, "alpha")
-	if err != nil && runmechanisms.PrepareExecStage(stage) {
+	if err != nil && glstages.PrepareExecStage(stage) {
 		msg.Warn(fmt.Sprintf("Invalid value detected for %s", envkeys.JacamarRunMechanism))
 	} else if found {
 		val = strings.ToLower(val)

@@ -15,6 +15,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -223,7 +224,7 @@ func Test_enforceRunStageAllowlist(t *testing.T) {
 	tests := map[string]authTests{
 		"no allowlist defined": {
 			ae: &abstracts.Executor{
-				Stage: "archive_cache",
+				Stage: glstages.ArchiveCacheStr,
 				Cfg: func() *mock_configure.MockConfigurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().Auth().Return(configure.Auth{}).Times(1)
@@ -233,13 +234,13 @@ func Test_enforceRunStageAllowlist(t *testing.T) {
 		},
 		"stage encountered missing on list": {
 			ae: &abstracts.Executor{
-				Stage: "archive_cache",
+				Stage: glstages.ArchiveCacheStr,
 				Cfg: func() *mock_configure.MockConfigurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().Auth().Return(configure.Auth{
 						RunStageAllowlist: []string{
-							"step_script",
-							"get_sources",
+							glstages.StepScriptStr,
+							glstages.GetSourcesStr,
 						},
 					}).Times(1)
 					return m
@@ -253,13 +254,13 @@ func Test_enforceRunStageAllowlist(t *testing.T) {
 		},
 		"stage encountered on list": {
 			ae: &abstracts.Executor{
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 				Cfg: func() *mock_configure.MockConfigurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().Auth().Return(configure.Auth{
 						RunStageAllowlist: []string{
-							"step_script",
-							"get_sources",
+							glstages.StepScriptStr,
+							glstages.GetSourcesStr,
 						},
 					}).Times(1)
 					return m
@@ -307,7 +308,7 @@ func Test_controls_runExec(t *testing.T) {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().TransferScript(
 						gomock.Eq("success_transfer"),
-						gomock.Eq("step_script"),
+						gomock.Eq(glstages.StepScriptStr),
 						gomock.Any(),
 						gomock.Any(),
 					).Return(nil)
@@ -319,7 +320,7 @@ func Test_controls_runExec(t *testing.T) {
 					m := mock_logging.NewMockMessenger(ctrl)
 					return m
 				}(),
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			args: arguments.ConcreteArgs{
 				Run: &arguments.RunCmd{
@@ -332,7 +333,10 @@ func Test_controls_runExec(t *testing.T) {
 				Cfg: func() *mock_configure.MockConfigurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().Auth().Return(configure.Auth{
-						RunStageAllowlist: []string{"step_script", "get_sources"},
+						RunStageAllowlist: []string{
+							glstages.StepScriptStr,
+							glstages.GetSourcesStr,
+						},
 					}).AnyTimes()
 					m.EXPECT().Options().Return(configure.Options{})
 					return m
@@ -341,7 +345,7 @@ func Test_controls_runExec(t *testing.T) {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().TransferScript(
 						gomock.Eq("functional_step_script"),
-						gomock.Eq("step_script"),
+						gomock.Eq(glstages.StepScriptStr),
 						gomock.Any(),
 						gomock.Any(),
 					).Return(nil)
@@ -353,7 +357,7 @@ func Test_controls_runExec(t *testing.T) {
 					m := mock_logging.NewMockMessenger(ctrl)
 					return m
 				}(),
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			args: arguments.ConcreteArgs{
 				Run: &arguments.RunCmd{
@@ -373,7 +377,7 @@ func Test_controls_runExec(t *testing.T) {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().TransferScript(
 						gomock.Eq("failed_transfer"),
-						gomock.Eq("step_script"),
+						gomock.Eq(glstages.StepScriptStr),
 						gomock.Any(),
 						gomock.Any(),
 					).Return(errors.New("transfer error"))
@@ -385,7 +389,7 @@ func Test_controls_runExec(t *testing.T) {
 					m.EXPECT().Warn(gomock.Any(), gomock.Eq("failed to transfer job script (step_script): transfer error"))
 					return m
 				}(),
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			args: arguments.ConcreteArgs{
 				Run: &arguments.RunCmd{
@@ -408,7 +412,7 @@ func Test_controls_runExec(t *testing.T) {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().TransferScript(
 						gomock.Eq("success_transfer"),
-						gomock.Eq("step_script"),
+						gomock.Eq(glstages.StepScriptStr),
 						gomock.Any(),
 						gomock.Any(),
 					).Return(nil)
@@ -421,7 +425,7 @@ func Test_controls_runExec(t *testing.T) {
 					m.EXPECT().Warn(gomock.Any(), gomock.Eq("error executing run_exec: failed run"))
 					return m
 				}(),
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			args: arguments.ConcreteArgs{
 				Run: &arguments.RunCmd{
@@ -442,7 +446,7 @@ func Test_controls_runExec(t *testing.T) {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().TransferScript(
 						gomock.Eq("success_transfer"),
-						gomock.Eq("step_script"),
+						gomock.Eq(glstages.StepScriptStr),
 						gomock.Any(),
 						gomock.Any(),
 					).Return(nil)
@@ -455,7 +459,7 @@ func Test_controls_runExec(t *testing.T) {
 					m.EXPECT().Warn(gomock.Any(), gomock.Eq("error executing run_exec: failed run"))
 					return m
 				}(),
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			args: arguments.ConcreteArgs{
 				Run: &arguments.RunCmd{

@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -40,7 +41,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().PipeOutput("CH_IMAGE_STORAGE=/tmp/.ch  '/usr/bin/ch-image' 'pull' 'test:latest' ").Return(errors.New("error message"))
 				return m
 			}(),
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "error message")
 			},
@@ -69,7 +70,7 @@ func Test_pullImages(t *testing.T) {
 				).Return(errors.New("error message"))
 				return m
 			}(),
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "error message")
 			},
@@ -97,7 +98,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().PipeOutput("CH_IMAGE_PASSWORD='custom_pass' CH_IMAGE_USERNAME='custom_user'  '/usr/bin/ch-image' 'pull' '--auth' 'user:latest' ").Return(nil)
 				return m
 			}(),
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -123,7 +124,7 @@ func Test_pullImages(t *testing.T) {
 				)
 				return m
 			}(),
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -153,7 +154,7 @@ func Test_pullImages(t *testing.T) {
 				).Return("convert output", errors.New("convert error"))
 				return m
 			}(),
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "convert error")
 			},

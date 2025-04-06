@@ -8,7 +8,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
@@ -31,7 +31,7 @@ type executor struct {
 }
 
 func (e *executor) Run() error {
-	if !(runmechanisms.StepScriptStage(e.absExec.Stage)) {
+	if !(glstages.StepScriptStage(e.absExec.Stage)) {
 		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
 	}
 
@@ -147,7 +147,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		absExec: ae,
 	}
 
-	if runmechanisms.StepScriptStage(e.absExec.Stage) {
+	if glstages.StepScriptStage(e.absExec.Stage) {
 		set := batch.Settings{
 			BatchCmd:    "qsub",
 			StateCmd:    "qstat",

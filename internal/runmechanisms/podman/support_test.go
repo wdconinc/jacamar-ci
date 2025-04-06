@@ -9,6 +9,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -43,7 +44,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/podman pull --authfile '/tmp/script/job/auth.json' 'test:latest'").Return("podman runner_image error", errors.New("error message"))
 				return m
 			}(),
-			stage: "prepare_script",
+			stage: glstages.PrepareScriptStr,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "error message")
 			},
@@ -69,7 +70,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/podman pull --authfile '/tmp/script/job/auth.json' 'user:latest'").Return("podman user_image error", errors.New("error message"))
 				return m
 			}(),
-			stage: "prepare_script",
+			stage: glstages.PrepareScriptStr,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "error message")
 			},
@@ -93,7 +94,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/podman pull --authfile '/tmp/script/job/auth.json' 'user:latest'").Return("podman user_image success", nil)
 				return m
 			}(),
-			stage: "prepare_script",
+			stage: glstages.PrepareScriptStr,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -113,7 +114,7 @@ func Test_pullImages(t *testing.T) {
 					PullPolicy:          "never",
 				},
 			},
-			stage: "prepare_script",
+			stage: glstages.PrepareScriptStr,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -138,7 +139,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/podman image exists 'user:latest'").Return("", nil)
 				return m
 			}(),
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -164,7 +165,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/podman save --quiet -o '/tmp/script/job/image' --format docker-archive 'user:latest'").Return("", nil)
 				return m
 			}(),
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -222,7 +223,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"standard command": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			msg:   stdMsg,
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "registry.example.com/test:latest")
@@ -232,7 +233,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"standard after_script command": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: "after_script",
+			stage: glstages.AfterScriptStr,
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "registry.example.com/test:latest")
 				assert.Contains(t, s, authOpt)
@@ -241,7 +242,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"user auth file": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			msg:   stdMsg,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + authFileKey: tmpAuthFile,
@@ -253,7 +254,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"no rm options": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			msg:   stdMsg,
 			gen: configure.General{
 				Podman: configure.Podman{
@@ -267,7 +268,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"user volumes": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			msg:   stdMsg,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + "VOLUMES_0": "/opt/example:/opt/example:Z",
@@ -286,7 +287,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"volume labels": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			msg:   stdMsg,
 			gen: configure.General{
 				Podman: configure.Podman{
@@ -301,7 +302,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"valid user defined hostname": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			msg:   stdMsg,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "test",
@@ -313,7 +314,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"invalid user defined hostname": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "!test",
 			},
@@ -330,7 +331,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"invalid user defined args": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + userArgKey: "--test='val",
 			},
@@ -351,7 +352,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"valid user defined args": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			msg:   stdMsg,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + userArgKey: "--test \"val\"",
@@ -363,7 +364,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"user defined args disabled": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			msg:   stdMsg,
 			gen: configure.General{
 				Podman: configure.Podman{
@@ -433,7 +434,7 @@ func Test_podmanApplication(t *testing.T) {
 func Test_buildOptions(t *testing.T) {
 	tests := map[string]podmanTests{
 		"prefer configured entrypoint": {
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					ImageEntryPoint: "/opt/script.bash,-l",
@@ -454,7 +455,7 @@ func Test_buildOptions(t *testing.T) {
 			},
 		},
 		"incorporate runner options": {
-			stage: "get_sources",
+			stage: glstages.GetSourcesStr,
 			gen: configure.General{
 				Podman: configure.Podman{
 					RunnerOptions: []string{"--volume=/example"},
@@ -470,7 +471,7 @@ func Test_buildOptions(t *testing.T) {
 			},
 		},
 		"allow user entrypoint": {
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					ImageEntryPoint: "/opt/script.bash",
@@ -601,7 +602,7 @@ func Test_userImage(t *testing.T) {
 					ImageName: "alpine:latest",
 				},
 			},
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertString: func(t *testing.T, s string) {
 				assert.Equal(t, "alpine:latest", s)
 			},

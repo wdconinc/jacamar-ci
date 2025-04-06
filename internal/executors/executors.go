@@ -12,6 +12,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/runnerinit"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
@@ -51,10 +52,10 @@ func Run(a *abstracts.Executor, e Executor, auth authuser.Authorized) error {
 	// Remove job script to avoid storing tokens locally.
 	defer removeAll(a.ScriptPath)
 
-	if a.Stage == "prepare_script" {
+	if glstages.PrepareScriptStage(a.Stage) {
 		// We use our own more detailed message, thus can ignore the GitLab generated one.
 		printPrepareMessage(a, auth)
-	} else if a.Stage == "get_sources" {
+	} else if glstages.GetSourcesStage(a.Stage) {
 		err = augmenter.CreateGitAskpass(a.Env, a.Msg, a.Cfg.General())
 		if err != nil {
 			return fmt.Errorf("unable to CreateGitAskpass: %w", err)

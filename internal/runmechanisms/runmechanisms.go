@@ -14,13 +14,6 @@ import (
 )
 
 const (
-	GetSources  = "get_sources"
-	PrepareExec = "prepare_exec"
-
-	stepPrefix    = "step_"
-	stepScript    = "step_script"
-	buildScript   = "build_script"
-	afterScript   = "after_script"
 	maxFileOutput = 16384
 )
 
@@ -64,34 +57,6 @@ type Runner interface {
 	// ModifyCmd updates the underlying command with the named program with the given arguments.
 	// Will be ignored in cases where downscoping is enabled.
 	ModifyCmd(name string, arg ...string)
-}
-
-// UserRunStage identifies stages where a user defined image would be appropriate.
-func UserRunStage(stage string) bool {
-	return strings.HasPrefix(stage, stepPrefix) || stage == buildScript || stage == afterScript
-}
-
-// StepScriptStage identifies if the provides stage is the 'step_script' (e.g.,
-// combination before_script + script).
-func StepScriptStage(stage string) bool {
-	return stage == stepScript || stage == buildScript
-}
-
-func PrepareExecStage(stage string) bool {
-	return PrepareExec == stage
-}
-
-func GetSourcesStage(stage string) bool {
-	return GetSources == stage
-}
-
-// PotentialGitStage identifies if the stage has the potential for Git command.
-func PotentialGitStage(stage string) bool {
-	return GetSourcesStage(stage) || UserRunStage(stage)
-}
-
-func ArtifactsStage(stage string) bool {
-	return strings.Contains(stage, "artifacts")
 }
 
 func FileOutput(filename, stdin string, cmdr command.Commander) (string, error) {

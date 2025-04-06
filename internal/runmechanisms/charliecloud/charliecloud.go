@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -75,7 +76,7 @@ func PrepSetup(
 		return errors.New("user defined image not allowed")
 	}
 
-	return pullImages(env, gen, msg, run, "prepare_exec")
+	return pullImages(env, gen, msg, run, glstages.PrepareExecStr)
 }
 
 // NewMechanism generates an implementation of the Runner interface supporting the
@@ -88,7 +89,7 @@ func NewMechanism(
 	msg logging.Messenger,
 	stage string,
 ) (runmechanisms.Runner, error) {
-	if stage == "prepare_exec" {
+	if glstages.PrepareExecStage(stage) {
 		if gen.Charliecloud.PrepScript != "" {
 			out, err := cmdr.ReturnOutput(gen.Charliecloud.PrepScript)
 			if err != nil {
@@ -106,17 +107,17 @@ func NewMechanism(
 		// present after 'jacamar' has created them, after this point the 'PrepSetup' function
 		// should be called to finalize setup.
 		return basic.NewMechanism(cmdr), nil
-	} else if stage == "cleanup_exec" {
+	} else if glstages.CleanupExecStage(stage) {
 		// Cleanup does not invoke runner generated scripts. Additionally, we cannot
 		// rely upon a functional container in case of failures.
 		return basic.NewMechanism(cmdr), nil
 	}
 
-	if !runmechanisms.UserRunStage(stage) && gen.Charliecloud.RunnerImage == "" && !gen.ForceMechanism {
+	if !glstages.UserRunStage(stage) && gen.Charliecloud.RunnerImage == "" && !gen.ForceMechanism {
 		return basic.NewMechanism(cmdr), nil
 	}
 
-	if !runmechanisms.StepScriptStage(stage) && gen.Charliecloud.StepScriptOnly {
+	if !glstages.StepScriptStage(stage) && gen.Charliecloud.StepScriptOnly {
 		return basic.NewMechanism(cmdr), nil
 	}
 

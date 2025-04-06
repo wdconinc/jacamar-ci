@@ -9,6 +9,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
@@ -56,7 +57,7 @@ func TestEstablishLogger(t *testing.T) {
 	}{
 		"default logging enabled but underlying syslog error": {
 			args: args{
-				stage: "cleanup",
+				stage: glstages.CleanupExecStr,
 				opts: configure.Options{
 					Auth: configure.Auth{
 						Logging: configure.Logging{
@@ -92,7 +93,7 @@ func TestEstablishLogger(t *testing.T) {
 		},
 		"logging to file with different levels": {
 			args: args{
-				stage: "cleanup",
+				stage: glstages.CleanupExecStr,
 				opts: configure.Options{
 					Auth: configure.Auth{
 						Logging: configure.Logging{
@@ -121,7 +122,7 @@ func TestEstablishLogger(t *testing.T) {
 		},
 		"invalid logging level configured, revert to debug": {
 			args: args{
-				stage: "cleanup",
+				stage: glstages.CleanupExecStr,
 				opts: configure.Options{
 					Auth: configure.Auth{
 						Logging: configure.Logging{
@@ -164,7 +165,7 @@ func Test_fields(t *testing.T) {
 		assertFields func(*testing.T, logrus.Fields)
 	}{
 		"all field provided": {
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			opts: configure.Options{
 				General: configure.General{
 					Name: "test",

@@ -9,6 +9,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -68,7 +69,7 @@ func Test_executor_Run(t *testing.T) {
 					return m
 				}(),
 				ScriptPath: "/working/get_sources.bash",
-				Stage:      "get_sources",
+				Stage:      glstages.GetSourcesStr,
 			},
 			mng: genericBatchMng(ctrl),
 			assertError: func(t *testing.T, err error) {
@@ -83,7 +84,7 @@ func Test_executor_Run(t *testing.T) {
 					return m
 				}(),
 				ScriptPath: "/working/after_script.bash",
-				Stage:      "after_script",
+				Stage:      glstages.AfterScriptStr,
 			},
 			mng: genericBatchMng(ctrl),
 			assertError: func(t *testing.T, err error) {
@@ -94,7 +95,7 @@ func Test_executor_Run(t *testing.T) {
 			absExec: &abstracts.Executor{
 				Msg:        genericMsg(ctrl),
 				ScriptPath: t.TempDir() + "/missing.bash",
-				Stage:      "step_script",
+				Stage:      glstages.StepScriptStr,
 			},
 			mng: genericBatchMng(ctrl),
 			assertError: func(t *testing.T, err error) {
@@ -146,11 +147,11 @@ func TestNewExecutor(t *testing.T) {
 		// rely on that the data provided has already been parsed.
 		"basic Flux executor created for non step_script stage": {
 			ae: &abstracts.Executor{
-				Stage: "after_script",
+				Stage: glstages.AfterScriptStr,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
-				assert.Equal(t, e.absExec.Stage, "after_script")
+				assert.Equal(t, e.absExec.Stage, glstages.AfterScriptStr)
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -168,7 +169,7 @@ func TestNewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   genericMsg(ctrl),
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
@@ -199,7 +200,7 @@ func TestNewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   genericMsg(ctrl),
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
@@ -221,7 +222,7 @@ func TestNewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   illegalMsg,
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			prepare: func(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "--job-name custom_name")
@@ -252,7 +253,7 @@ func TestNewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   illegalMsg,
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			prepare: func(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "--job-name custom_name")

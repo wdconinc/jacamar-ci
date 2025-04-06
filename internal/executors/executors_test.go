@@ -12,6 +12,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -109,7 +110,7 @@ func Test_relocateJobScript(t *testing.T) {
 		"prepare_script provided via command line, no changes required": {
 			scriptPath: "../../test/testdata/jobscript.bash",
 			targetPath: dir + "/prepare_nochange.bash",
-			stage:      "prepare_script",
+			stage:      glstages.PrepareScriptStr,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: dir,
@@ -134,7 +135,7 @@ func Test_relocateJobScript(t *testing.T) {
 		"prepare_script provided via command line, login shell": {
 			scriptPath: "../../test/testdata/jobscript.bash",
 			targetPath: dir + "/prepare_login.bash",
-			stage:      "prepare_script",
+			stage:      glstages.PrepareScriptStr,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: dir,
@@ -156,7 +157,7 @@ func Test_relocateJobScript(t *testing.T) {
 		"invalid script contents provided env": {
 			scriptPath: "env-script",
 			targetPath: dir + "/prepare_profile.bash",
-			stage:      "prepare_script",
+			stage:      glstages.PrepareScriptStr,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: dir,
@@ -175,7 +176,7 @@ func Test_relocateJobScript(t *testing.T) {
 		"invalid source file path provided": {
 			scriptPath: "/file/doesnt/exist.bash",
 			targetPath: dir + "/prepare_error.bash",
-			stage:      "prepare_script",
+			stage:      glstages.PrepareScriptStr,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: dir,
@@ -284,7 +285,7 @@ func Test_Run(t *testing.T) {
 	tests := map[string]executorsTests{
 		"failed to relocate job script": {
 			scriptPath: "/file/doesnt/exist.bash",
-			stage:      "prepare_script",
+			stage:      glstages.PrepareScriptStr,
 			cfg: func() *mock_configure.MockConfigurer {
 				m := mock_configure.NewMockConfigurer(ctrl)
 				m.EXPECT().General().Return(configure.General{}).AnyTimes()
@@ -300,7 +301,7 @@ func Test_Run(t *testing.T) {
 		},
 		"prepare_script job successful": {
 			scriptPath: "../../test/testdata/jobscript.bash",
-			stage:      "prepare_script",
+			stage:      glstages.PrepareScriptStr,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					ScriptDir: dir,
@@ -328,7 +329,7 @@ func Test_Run(t *testing.T) {
 		},
 		"get_sources job successful": {
 			scriptPath: "../../test/testdata/job-scripts/get_sources_default",
-			stage:      "get_sources",
+			stage:      glstages.GetSourcesStr,
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
 					JobToken: "T0k3n",
@@ -354,7 +355,7 @@ func Test_Run(t *testing.T) {
 		},
 		"get_sources failed augmentation": {
 			scriptPath: "../../test/testdata/jobscript.bash",
-			stage:      "get_sources",
+			stage:      glstages.GetSourcesStr,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: dir,
@@ -372,7 +373,7 @@ func Test_Run(t *testing.T) {
 		},
 		"step_script job failed": {
 			scriptPath: "../../test/testdata/jobscript.bash",
-			stage:      "step_script",
+			stage:      glstages.StepScriptStr,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					ScriptDir: dir,

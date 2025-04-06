@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 )
 
 func Test_mechanism_chRunScript(t *testing.T) {
@@ -21,7 +22,7 @@ func Test_mechanism_chRunScript(t *testing.T) {
 				shell:     "/bin/bash",
 				scriptDir: t.TempDir(),
 				chRun:     "ch-run --write-fake test:latest --",
-				stage:     "step_script",
+				stage:     glstages.StepScriptStr,
 			},
 		}
 		script := t.TempDir() + "/job-script.sh"
