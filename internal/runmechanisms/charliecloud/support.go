@@ -10,7 +10,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -89,7 +89,7 @@ func buildChRun(
 	}
 
 	sb.WriteString(image)
-	if runmechanisms.StepScriptStage(stage) {
+	if glstages.StepScriptStage(stage) {
 		msg.Stdout("Charliecloud run command: %s", sb.String())
 	}
 	sb.WriteString(" -- ")

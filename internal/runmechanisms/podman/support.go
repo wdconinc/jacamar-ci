@@ -9,6 +9,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -30,7 +31,7 @@ const (
 
 // getImage for the appropriate stage based upon configuration.
 func getImage(env envparser.ExecutorEnv, gen configure.General, stage string) string {
-	if runmechanisms.UserRunStage(stage) {
+	if glstages.UserRunStage(stage) {
 		return userImage(gen, env, stage)
 	}
 
@@ -108,7 +109,7 @@ func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (
 
 	if archiveDisabled(gen) {
 		return
-	} else if stage == "prepare_exec" {
+	} else if glstages.PrepareExecStage(stage) {
 		// During prepare stages we only use the default image name to be used
 		// when pulling/saving the image.
 		return
@@ -147,7 +148,7 @@ func buildOptions(
 ) (options string) {
 	var sharedOptions string
 
-	if runmechanisms.UserRunStage(stage) {
+	if glstages.UserRunStage(stage) {
 		options = strings.Join(gen.Podman.CustomOptions, " ")
 		if len(gen.Podman.CustomEntryPoint) > 0 {
 			sharedOptions = identifyEntrypoint(gen.Podman.CustomEntryPoint)
@@ -224,7 +225,7 @@ func buildPodmanRun(
 	sb.WriteString(scriptMountOpt(gen, env))
 	sb.WriteString(userDefVolumes(gen, msg))
 	sb.WriteString(userDefHostname(msg))
-	sb.WriteString(authFileOpt(env, stage, runmechanisms.UserRunStage(stage)))
+	sb.WriteString(authFileOpt(env, stage, glstages.UserRunStage(stage)))
 	sb.WriteString(" " + options)
 	// The process to pull the image has already occurred and should be locally available.
 	sb.WriteString(" --pull never ")
@@ -232,7 +233,7 @@ func buildPodmanRun(
 	sb.WriteString(userDefArgs(gen, msg))
 	sb.WriteString(fmt.Sprintf(" %s '%s'", terminalOpt, image))
 
-	if runmechanisms.StepScriptStage(stage) {
+	if glstages.StepScriptStage(stage) {
 		msg.Stdout("Podman run command: %s", sb.String())
 	}
 

@@ -17,6 +17,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
@@ -123,7 +124,7 @@ func TestStart(t *testing.T) {
 			c: arguments.ConcreteArgs{
 				NoAuth: true,
 				Run: &arguments.RunCmd{
-					Stage:  "step_script",
+					Stage:  glstages.StepScriptStr,
 					Script: "../../../test/testdata/job-scripts/touch_file.bash",
 				},
 			},

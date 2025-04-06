@@ -16,6 +16,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -202,7 +203,7 @@ func TestNewMechanism(t *testing.T) {
 
 	tests := map[string]chTests{
 		"prepare_exec user messages": {
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -225,7 +226,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"cleanup_exec basic mechanism": {
-			stage: "cleanup_exec",
+			stage: glstages.CleanupExecStr,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -244,7 +245,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"step_script only": {
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -265,7 +266,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"step_script (build_script) only": {
-			stage: "build_script",
+			stage: glstages.BuildScriptStr,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -286,7 +287,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"after_script step only": {
-			stage: "cleanup_exec",
+			stage: glstages.CleanupExecStr,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -306,7 +307,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"sigterm received": {
-			stage: "after_script",
+			stage: glstages.AfterScriptStr,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -332,7 +333,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"ch-run script errors": {
-			stage: "after_script",
+			stage: glstages.AfterScriptStr,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -358,7 +359,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"PrepScript error": {
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -377,7 +378,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"get_sources no image": {
-			stage: "get_sources",
+			stage: glstages.GetSourcesStr,
 			gen: configure.General{
 				Executor:     "shell",
 				RunMechanism: "charliecloud",
@@ -395,7 +396,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"get_sources runner image": {
-			stage: "get_sources",
+			stage: glstages.GetSourcesStr,
 			gen: configure.General{
 				Executor:     "shell",
 				RunMechanism: "charliecloud",
@@ -415,7 +416,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"PrepScript inline": {
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -454,7 +455,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"after_script skipped": {
-			stage: "get_sources",
+			stage: glstages.GetSourcesStr,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{

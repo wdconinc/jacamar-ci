@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -57,7 +57,7 @@ func JobScript(
 	for _, line := range oldContents {
 		re := regexp.MustCompile(evalExp)
 		if len(re.FindStringSubmatch(line)) > 0 {
-			if runmechanisms.PotentialGitStage(stage) {
+			if glstages.PotentialGitStage(stage) {
 				newContents = appendGitVariables(newContents, env, stage)
 			}
 			eval := restrictCmdLine(stage, strings.Split(line, `\n`))
@@ -128,14 +128,14 @@ func appendGitVariables(
 	// it is not required to function (user would have had to enable global credential store)
 	// it will remain optional and as unobtrusive as possible.
 	tmpDir, found, err := envparser.GetUserVar(envkeys.TempProjectDir, "qualifiedDir")
-	if found && err == nil && runmechanisms.GetSourcesStage(stage) {
+	if found && err == nil && glstages.GetSourcesStage(stage) {
 		newContents = append(newContents, []string{
 			fmt.Sprintf("mkdir -p '%s/git-template' &> /dev/null || true", tmpDir),
 			fmt.Sprintf("git config -f '%s/git-template/config' credential.helper '' &> /dev/null || true", tmpDir),
 		}...)
 	}
 
-	if !runmechanisms.GetSourcesStage(stage) || !gitWithoutTokensEnabled() {
+	if !glstages.GetSourcesStage(stage) || !gitWithoutTokensEnabled() {
 		// To preserve backwards compatibility we continue to support the addition
 		// of the GIT_ASKPASS variable/file in all other cases.
 		newContents = append(newContents, fmt.Sprintf(
@@ -149,11 +149,11 @@ func appendGitVariables(
 }
 
 func restrictCmdLine(stage string, eval []string) []string {
-	if runmechanisms.GetSourcesStage(stage) && !gitWithoutTokensEnabled() {
+	if glstages.GetSourcesStage(stage) && !gitWithoutTokensEnabled() {
 		eval = containsAction(eval, gitURLExp, gitRemoveToken)
 	}
 
-	if runmechanisms.ArtifactsStage(stage) {
+	if glstages.ArtifactsStage(stage) {
 		eval = containsAction(eval, artifactsExp, artifactsExportToken)
 	}
 

@@ -15,6 +15,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/fullauth"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/noauth"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -160,14 +161,14 @@ func stateReq(c arguments.ConcreteArgs) bool {
 func stageConfig(ae *abstracts.Executor, c arguments.ConcreteArgs) {
 	switch {
 	case c.Config != nil:
-		ae.Stage = "config_exec"
+		ae.Stage = glstages.ConfigExecStr
 	case c.Prepare != nil:
-		ae.Stage = "prepare_exec"
+		ae.Stage = glstages.PrepareExecStr
 	case c.Run != nil:
 		ae.Stage = c.Run.Stage
 		ae.ScriptPath = c.Run.Script
 	case c.Cleanup != nil:
-		ae.Stage = "cleanup_exec"
+		ae.Stage = glstages.CleanupExecStr
 	}
 }
 

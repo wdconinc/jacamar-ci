@@ -14,6 +14,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
@@ -187,12 +188,12 @@ func TestJacamarCmd(t *testing.T) {
 			c: arguments.ConcreteArgs{
 				Run: &arguments.RunCmd{
 					Script: "/file.bash",
-					Stage:  "step_script",
+					Stage:  glstages.StepScriptStr,
 				},
 			},
 			// Defaults back executable location which will be a temporary location.
 			name: "/jacamar",
-			args: []string{"--no-auth", "run", "env-script", "step_script"},
+			args: []string{"--no-auth", "run", "env-script", glstages.StepScriptStr},
 		},
 		"jacamar path defined, cleanup": {
 			auth: configure.Auth{
