@@ -81,7 +81,7 @@ func buildChPull(
 	image string,
 	runnerImg bool,
 ) string {
-	authEnv, err := authVariables(env, image, runnerImg)
+	authEnv, err := runmechanisms.AuthVariables(env, image, authUserEnv, authPassEnv, runnerImg)
 	if err != nil {
 		msg.Warn("Unable to establish auth variables: %s", err.Error())
 	}

@@ -29,11 +29,9 @@ import (
 type podmanTests struct {
 	image     string
 	options   string
-	src       string
 	stage     string
 	userImage bool
 
-	auth configure.Auth
 	cmdr command.Commander
 	env  envparser.ExecutorEnv
 	gen  configure.General

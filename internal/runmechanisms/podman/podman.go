@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"regexp"
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
@@ -48,33 +47,13 @@ func PrepSetup(
 		return errors.New("missing Podman runner_image configuration")
 	}
 
-	if env.ImageName == "" && gen.Podman.DefaultImage == "" {
-		msg.Error("Please define an image for your CI job to continue.")
-		return errors.New("missing user image with no default defined")
-	}
-
-	var imageAllowed bool
-	if len(gen.Podman.ImageAllowlist) == 0 {
-		imageAllowed = true
-	}
-
-	for _, v := range gen.Podman.ImageAllowlist {
-		r, err := regexp.Compile(v)
-		if err != nil {
-			return err
-		}
-
-		if r.MatchString(env.ImageName) {
-			imageAllowed = true
-
-			break
-		}
-	}
-
-	if !imageAllowed {
-		msg.Error("Image defined is not allowed due to runner configuration.")
-
-		return errors.New("user defined image not allowed")
+	if err := runmechanisms.AllowedImage(
+		env.ImageName,
+		gen.Podman.DefaultImage,
+		gen.Podman.ImageAllowlist,
+		msg,
+	); err != nil {
+		return err
 	}
 
 	if err := generateAuthFile(env); err != nil {
@@ -95,18 +74,12 @@ func NewMechanism(
 	stage string,
 ) (runmechanisms.Runner, error) {
 	if glstages.PrepareExecStage(stage) {
-		if gen.Podman.PrepScript != "" {
-			out, err := cmdr.ReturnOutput(gen.Podman.PrepScript)
-			if err != nil {
-				return nil, fmt.Errorf(
-					"failed to run PrepScript (%s): %s",
-					gen.Podman.PrepScript,
-					out,
-				)
-			}
+		if err := runmechanisms.RuntimePrep(cmdr, gen.Podman.PrepScript); err != nil {
+			return nil, err
 		}
 
 		userNotification(env, gen, msg, stage)
+
 		// We cannot pull/use images at this point in the stage as we rely upon the creation
 		// of several standard directories to mount into the container. These are only
 		// present after 'jacamar' has created them, after this point the 'PrepSetup' function

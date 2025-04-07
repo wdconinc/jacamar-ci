@@ -1,20 +1,10 @@
 package runmechanisms
 
 import (
-	"bufio"
 	"context"
-	"fmt"
-	"os"
-	"path/filepath"
-	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-)
-
-const (
-	maxFileOutput = 16384
 )
 
 // Runner implements a supported interface with a goal of allowing commands (provided
@@ -57,26 +47,4 @@ type Runner interface {
 	// ModifyCmd updates the underlying command with the named program with the given arguments.
 	// Will be ignored in cases where downscoping is enabled.
 	ModifyCmd(name string, arg ...string)
-}
-
-func FileOutput(filename, stdin string, cmdr command.Commander) (string, error) {
-	_, err := cmdr.ReturnOutput(stdin + fmt.Sprintf("&> '%s'", filename))
-
-	f, fileErr := os.Open(filepath.Clean(filename)) // #nosec G304
-	if fileErr != nil {
-		return "", err
-	}
-	defer func() { _ = f.Close() }()
-
-	var sb strings.Builder
-	reader := bufio.NewReader(f)
-	for {
-		r, size, err := reader.ReadRune()
-		if err != nil || size > maxFileOutput {
-			break
-		}
-		sb.WriteRune(r)
-	}
-
-	return sb.String(), err
 }

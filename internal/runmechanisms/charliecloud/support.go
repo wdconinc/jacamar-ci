@@ -18,6 +18,8 @@ import (
 )
 
 const (
+	authUserEnv = "CH_IMAGE_USERNAME"
+	authPassEnv = "CH_IMAGE_PASSWORD"
 	imgStoreEnv = "CH_IMAGE_STORAGE"
 	userArgKey  = "JACAMAR_CI_CHARLIECLOUD_ARGS"
 
