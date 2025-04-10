@@ -319,6 +319,7 @@ type General struct {
 	ForceMechanism bool         `toml:"force_mechanism"`
 	Charliecloud   Charliecloud `toml:"charliecloud"`
 	Podman         Podman       `toml:"podman"`
+	Apptainer      Apptainer    `toml:"apptainer"`
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`
@@ -446,6 +447,27 @@ type Charliecloud struct {
 	ImageStorageDir string `toml:"image_storage_dir"`
 	// DisableConvert prevents the use of ch-convert. Enabling this can break
 	DisableConvert bool `toml:"disable_convert"`
+}
+
+// Apptainer configurations are observed in cases where 'run_mechanism = "apptainer"'.
+type Apptainer struct {
+	// ApplicationPath full path to the Apptainer application, used in constructing all commands.
+	ApplicationPath string `toml:"application_path"`
+	// ImageAllowlist when defined only images that match this list of regular expressions will
+	// be observed. Errors in the provided expressions will result in failed jobs. Please note
+	// the check is enforced by the jacamar-auth application.
+	ImageAllowlist []string `toml:"image_allowlist"`
+	// UserVolumeVariable defines the prefix for a CI variable users can leverage to mount
+	// volumes. Leaving this undefined means no user defined volumes will be mounted.
+	UserVolumeVariable string `toml:"user_volume_variable"`
+	// PrepScript allows for an admin defined script to be run during the prepare_exec stage.
+	// This aims to allow for standard influence over a user's configurations/files to ensure
+	// Charliecloud to run correctly (i.e., set default configurations in a users home directory).
+	PrepScript string `toml:"prep_script"`
+	// DisableUserArgs prevents users from providing custom arguments via the
+	// JACAMAR_CI_APPTAINER_ARGS environment that will be integrated into the resulting
+	// mechanism (these are only observed during user defined job steps).
+	DisableUserArgs bool `toml:"disable_user_args"`
 }
 
 // Options represent all defined aspects of a potential job that are

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func Test_Stage(t *testing.T) {
+func Test_Stages(t *testing.T) {
 	t.Run("UserRuneStage step_*", func(t *testing.T) {
 		assert.True(t, UserRunStage("step_example"))
 	})

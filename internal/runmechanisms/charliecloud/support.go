@@ -4,13 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -70,7 +69,7 @@ func buildChRun(
 ) string {
 	var sb strings.Builder
 
-	sb.WriteString(chApplication("ch-run", gen))
+	sb.WriteString(runmechanisms.ApplicationPath("ch-run", gen.Charliecloud.ApplicationPath))
 	sb.WriteString(" --write-fake")
 	sb.WriteString(buildsMountOpt(env))
 	sb.WriteString(cacheMountOpt(env))
@@ -96,35 +95,7 @@ func buildChRun(
 	}
 	sb.WriteString(" -- ")
 
-	return prepStdin(sb.String(), msg)
-}
-
-func chApplication(tarApp string, gen configure.General) string {
-	if gen.Charliecloud.ApplicationPath != "" {
-		path := filepath.Clean(strings.TrimSpace(gen.Charliecloud.ApplicationPath))
-		f, _ := os.Stat(path)
-		// We may not be able to verify the file path exists. It is trusted
-		// that when that occurs the admin configuration is accurate.
-		if f != nil && f.IsDir() {
-			if !strings.HasSuffix(gen.Charliecloud.ApplicationPath, "/") {
-				path += "/"
-			}
-			path += tarApp
-		}
-
-		return path
-	}
-
-	path, err := exec.LookPath(tarApp)
-	if err == nil {
-		path, err = filepath.Abs(path)
-		if err == nil {
-			return path
-		}
-	}
-
-	// Fallback to the default location for most deployments.
-	return "/usr/bin/" + tarApp
+	return runmechanisms.PrepStdin(sb.String(), msg)
 }
 
 func userNotification(
@@ -160,21 +131,4 @@ func cacheMountOpt(env envparser.ExecutorEnv) string {
 
 func scriptMountOpt(env envparser.ExecutorEnv) string {
 	return fmt.Sprintf(" %s=%s", bindOpt, env.ScriptDir)
-}
-
-func prepStdin(stdin string, msg logging.Messenger) string {
-	s, err := augmenter.ConstructUserArgs(stdin)
-	if err != nil {
-		// By this point we've already parsed user provided arguments
-		// so this error likely (but not always) indicate something is
-		// wrong internally and not that the user's job is invalid.
-		msg.Warn(
-			"Internal error encountered constructing command input: %s",
-			err.Error(),
-		)
-
-		return ""
-	}
-
-	return s
 }

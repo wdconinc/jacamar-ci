@@ -30,7 +30,7 @@ func execSave(
 
 	var sb strings.Builder
 
-	sb.WriteString(podmanApplication(gen))
+	sb.WriteString(runmechanisms.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
 	sb.WriteString(" save --quiet")
 	sb.WriteString(fmt.Sprintf(" -o '%s'", archivePath(env)))
 	sb.WriteString(fmt.Sprintf(" --format %s", archiveFormat(gen)))

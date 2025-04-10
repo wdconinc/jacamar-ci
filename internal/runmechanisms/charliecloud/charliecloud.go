@@ -2,9 +2,6 @@ package charliecloud
 
 import (
 	"errors"
-	"fmt"
-	"reflect"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
@@ -126,7 +123,7 @@ func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 		return err
 	}
 
-	return m.PipeOutput(m.prepRun(chScript, stdin...))
+	return m.PipeOutput(runmechanisms.PrepRun(chScript, stdin...))
 }
 
 func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
@@ -139,21 +136,5 @@ func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string,
 		return "", err
 	}
 
-	return m.ReturnOutput((m.prepRun(chScript, stdin...)))
-}
-
-//
-
-func (m mechanism) prepRun(script string, stdin ...interface{}) string {
-	var sb strings.Builder
-
-	// Pre-append the stdin to the "ch-run ..." script since there will be cases
-	// where this can be submitted to a supported scheduler.
-	if !reflect.ValueOf(stdin).IsZero() {
-		sb.WriteString(fmt.Sprint(stdin...))
-		sb.WriteString(" ")
-	}
-	sb.WriteString(script)
-
-	return sb.String()
+	return m.ReturnOutput((runmechanisms.PrepRun(chScript, stdin...)))
 }

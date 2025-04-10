@@ -11,6 +11,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/apptainer"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/charliecloud"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/podman"
@@ -20,9 +21,10 @@ import (
 )
 
 const (
-	defaultMech = ""
-	podmanMech  = "podman"
-	chMech      = "charliecloud"
+	defaultMech   = ""
+	podmanMech    = "podman"
+	chMech        = "charliecloud"
+	apptainerMech = "apptainer"
 )
 
 // InitializeUserRunner correctly identifies the target run mechanism based upon configuration and user
@@ -40,6 +42,8 @@ func InitializeUserRunner(
 		runner, err = podman.NewMechanism(cmdr, env, gen, msg, stage)
 	case chMech:
 		runner, err = charliecloud.NewMechanism(cmdr, env, gen, msg, stage)
+	case apptainerMech:
+		runner, err = apptainer.NewMechanism(cmdr, env, gen, msg, stage)
 	case defaultMech:
 		runner = basic.NewMechanism(cmdr)
 	default:
@@ -66,6 +70,8 @@ func PrepareRunner(
 		err = podman.PrepSetup(env, gen, msg, run)
 	case chMech:
 		err = charliecloud.PrepSetup(env, gen, msg, run)
+	case apptainerMech:
+		err = apptainer.PrepSetup(env, gen, msg, run)
 	}
 
 	return
@@ -114,6 +120,10 @@ func idUserMech(
 	case chMech:
 		if checkProposeMechanism(env) {
 			return chMech
+		}
+	case apptainerMech:
+		if checkProposeMechanism(env) {
+			return apptainerMech
 		}
 	}
 

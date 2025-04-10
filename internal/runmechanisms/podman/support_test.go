@@ -395,42 +395,6 @@ func Test_buildPodmanRun(t *testing.T) {
 	}
 }
 
-func Test_podmanApplication(t *testing.T) {
-	tmpDir := t.TempDir()
-	tests := map[string]podmanTests{
-		"admin application": {
-			gen: configure.General{
-				Podman: configure.Podman{
-					ApplicationPath: tmpDir + "/example/podman",
-				},
-			},
-			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, s, tmpDir+"/example/podman")
-			},
-		},
-		"admin path-only": {
-			gen: configure.General{
-				Podman: configure.Podman{
-					ApplicationPath: tmpDir,
-				},
-			},
-			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, s, tmpDir+"/podman")
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			got := podmanApplication(tt.gen)
-
-			if tt.assertString != nil {
-				tt.assertString(t, got)
-			}
-		})
-	}
-}
-
 func Test_buildOptions(t *testing.T) {
 	tests := map[string]podmanTests{
 		"prefer configured entrypoint": {

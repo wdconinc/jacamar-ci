@@ -284,6 +284,21 @@ func Test_idUserMech(t *testing.T) {
 			},
 			stage: glstages.PrepareExecStr,
 		},
+		"apptainer response image name": {
+			gen: configure.General{
+				RunMechanism: apptainerMech,
+			},
+			env: envparser.ExecutorEnv{
+				JobResponse: envparser.JobResponse{
+					Image: envparser.Image{
+						Name: "example:latest",
+					},
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, apptainerMech, s)
+			},
+		},
 	}
 
 	for name, tt := range tests {

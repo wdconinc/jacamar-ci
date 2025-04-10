@@ -80,5 +80,6 @@ const (
 	// JacamarHostname key defines a user defined hostname for a container run_mechanism.
 	JacamarHostname = "JACAMAR_CI_HOSTNAME"
 	// JacamarRunMechanism key indicates the target for a user proposed run_mechanism.
-	JacamarRunMechanism = "JACAMAR_RUN_MECHANISM"
+	JacamarRunMechanism  = "JACAMAR_RUN_MECHANISM"
+	JacamarApptainerArgs = "JACAMAR_CI_APPTAINER_ARGS"
 )
