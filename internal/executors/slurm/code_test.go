@@ -8,6 +8,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
@@ -17,7 +18,9 @@ func Test_executor_retrieveJobState(t *testing.T) {
 
 	tests := map[string]struct {
 		mock        *mock_runmechanisms.MockRunner
+		msg         *mock_logging.MockMessenger
 		expected    string
+		debug       bool
 		assertError func(*testing.T, error)
 	}{
 		"command error": {
@@ -81,6 +84,36 @@ func Test_executor_retrieveJobState(t *testing.T) {
 			}(),
 			expected: "UNKNOWN",
 		},
+		"debug successful request": {
+			mock: func() *mock_runmechanisms.MockRunner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("RESIZING\nCOMPLETED", nil)
+				return m
+			}(),
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Notify("Successful Slurm request: %s", gomock.Any())
+				m.EXPECT().Stdout("RESIZING\nCOMPLETED")
+				return m
+			}(),
+			debug:    true,
+			expected: "RESIZING",
+		},
+		"debug failed request": {
+			mock: func() *mock_runmechanisms.MockRunner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("Unrelated shell output...", errors.New("error message"))
+				return m
+			}(),
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Warn("Failed Slurm request: %s", gomock.Any())
+				m.EXPECT().Stdout("Unrelated shell output...")
+				return m
+			}(),
+			debug:    true,
+			expected: "UNKNOWN",
+		},
 	}
 
 	for name, tt := range tests {
@@ -88,9 +121,11 @@ func Test_executor_retrieveJobState(t *testing.T) {
 			e := &executor{
 				absExec: &abstracts.Executor{
 					Runner: tt.mock,
+					Msg:    tt.msg,
 				},
 				mng:       genericBatchMng(ctrl),
 				stateFile: "state.out",
+				debug:     tt.debug,
 			}
 
 			got, err := e.retrieveJobState()

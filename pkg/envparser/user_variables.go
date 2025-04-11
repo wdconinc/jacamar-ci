@@ -31,7 +31,13 @@ func GetUserVar(key, tag string) (string, bool, error) {
 
 // GitTrace if Git's tracing/debug is expected.
 func GitTrace() bool {
-	return TrueEnvVar(envkeys.UserEnvPrefix + envkeys.GitTrace)
+	return TrueEnvUserVar(envkeys.GitTrace)
+}
+
+// TrueEnvUserVar provides a wrapper around TrueEnvVar that injects
+// the expected user environment prefix for Runner provided variables.
+func TrueEnvUserVar(key string) bool {
+	return TrueEnvVar(envkeys.UserEnvPrefix + key)
 }
 
 // TrueEnvVar check if variable 'true' or '1'.

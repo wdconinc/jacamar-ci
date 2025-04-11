@@ -70,6 +70,9 @@ const (
 	SchedulerOutputLocation = "SCHEDULER_OUTPUT_LOCATION"
 	// JacamarDisableDynamic key indicating dynamic argument should be skipped.
 	JacamarDisableDynamic = "JACAMAR_DISABLE_DYNAMIC"
+	// SchedulerDebug should be used to indicate the user wish to expose details regarding
+	// the interactions with the scheduler where possible.
+	SchedulerDebug = "JACAMAR_SCHEDULER_DEBUG"
 
 	/*
 		RunMechanism

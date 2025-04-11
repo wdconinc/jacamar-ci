@@ -41,8 +41,16 @@ func (e *executor) monitorJob(jobDone chan struct{}) {
 	wg.Wait()
 }
 
-func (e *executor) constructStopArg() (stopArg string) {
-	stopArg = fmt.Sprintf("--quiet '--name=%s'", e.jobName)
+func (e *executor) constructStopArg() string {
+	args := []string{
+		nameLArg + e.jobName,
+	}
+
+	if e.debug {
+		args = append(args, verboseArg)
+	} else {
+		args = append(args, quietArg)
+	}
 
 	signal, found, err := envparser.SchedulerSignal()
 	if err != nil {
@@ -52,10 +60,10 @@ func (e *executor) constructStopArg() (stopArg string) {
 		e.absExec.Msg.Stdout(
 			fmt.Sprintf("Using signal %s if scancel is required", signal),
 		)
-		stopArg = fmt.Sprintf("'--signal=%s' %s", signal, stopArg)
+		args = append(args, signalLArg+signal)
 	}
 
-	return
+	return strings.Join(args, " ")
 }
 
 // verifyJobState establish the primary check using 'sacct' to ensure a jobs has "COMPLETED"
@@ -143,7 +151,7 @@ func (e *executor) waitForRunning() error {
 }
 
 func (e *executor) retrieveJobID() (string, error) {
-	out, err := e.absExec.Runner.FileOutput(e.jobIDFile, e.constructJobIDCommand())
+	out, err := e.fileOutWrapper(e.jobIDFile, e.constructJobIDCommand())
 	if err != nil {
 		return "", fmt.Errorf("failed to identify job in queue: %s", err.Error())
 	}
@@ -239,7 +247,7 @@ func (e *executor) retrieveExitCode() error {
 	if e.absExec.Cfg.Batch().FluxSacctReplacement {
 		exitCode = e.fluxReturnCode
 	} else {
-		out, err := e.absExec.Runner.FileOutput(e.exitCodeFile, e.constructExitCodeCommand())
+		out, err := e.fileOutWrapper(e.exitCodeFile, e.constructExitCodeCommand())
 		if err != nil {
 			return execerr.CustomSysError(
 				fmt.Errorf("unable to obtain output via sacct: %s", out),

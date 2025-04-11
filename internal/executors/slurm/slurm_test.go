@@ -152,6 +152,7 @@ func Test_NewExecutor(t *testing.T) {
 	msg := mock_logging.NewMockMessenger(ctrl)
 	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").AnyTimes()
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
+	msg.EXPECT().Notify(gomock.Any(), envkeys.SchedulerDebug)
 
 	illegalMsg := mock_logging.NewMockMessenger(ctrl)
 	illegalMsg.EXPECT().Warn(
@@ -367,6 +368,31 @@ func Test_NewExecutor(t *testing.T) {
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "scheduler actions cannot be supported")
+			},
+		},
+		"debug enabled for step_script": {
+			ae: &abstracts.Executor{
+				Cfg: cfg,
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						JobID: "101",
+					},
+					StatefulEnv: envparser.StatefulEnv{
+						ScriptDir: tempDir,
+					},
+				},
+				Msg:   msg,
+				Stage: glstages.StepScriptStr,
+			},
+			assertExecutor: func(t *testing.T, e *executor) {
+				assert.NotNil(t, e)
+				assert.True(t, e.debug)
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			prepare: func(t *testing.T) {
+				t.Setenv(envkeys.UserEnvPrefix+envkeys.SchedulerDebug, "true")
 			},
 		},
 	}
