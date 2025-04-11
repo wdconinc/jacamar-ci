@@ -219,7 +219,7 @@ func TestFetcher(t *testing.T) {
 				Prepare: &arguments.PrepareCmd{},
 			},
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + envkeys.ConcurrentID:    validConcurrentID,
 				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
 				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
 				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
@@ -287,7 +287,7 @@ func TestFetcher(t *testing.T) {
 				Run: &arguments.RunCmd{},
 			},
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + envkeys.ConcurrentID:    validConcurrentID,
 				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
 				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
 				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
@@ -314,7 +314,7 @@ func TestFetcher(t *testing.T) {
 				Cleanup: &arguments.CleanupCmd{},
 			},
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + envkeys.ConcurrentID:    validConcurrentID,
 				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
 				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
 				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
@@ -339,7 +339,7 @@ func TestFetcher(t *testing.T) {
 		"invalid CI_SERVER_URL specified": {
 			stateReq: false,
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + envkeys.ConcurrentID:    validConcurrentID,
 				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
 				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
 				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
@@ -364,7 +364,7 @@ func TestFetcher(t *testing.T) {
 		"valid CI_SERVER_URL specified": {
 			stateReq: false,
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + envkeys.ConcurrentID:    validConcurrentID,
 				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
 				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
 				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
@@ -388,7 +388,7 @@ func TestFetcher(t *testing.T) {
 				Config: &arguments.ConfigCmd{},
 			},
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + envkeys.ConcurrentID:    validConcurrentID,
 				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
 				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
 				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
@@ -426,7 +426,7 @@ func TestFetcher(t *testing.T) {
 				},
 			},
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + envkeys.ConcurrentID:    validConcurrentID,
 				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
 				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
 				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,
@@ -460,7 +460,7 @@ func TestFetcher(t *testing.T) {
 				Config: &arguments.ConfigCmd{},
 			},
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      validConcurrentID,
+				envkeys.UserEnvPrefix + envkeys.ConcurrentID:    validConcurrentID,
 				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
 				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
 				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": validRunnerShort,

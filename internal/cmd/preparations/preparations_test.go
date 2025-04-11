@@ -106,7 +106,7 @@ func Test_JobContext(t *testing.T) {
 	respFile := filepath.Clean("../../../test/testdata/valid_job_response.json")
 
 	workingContext := map[string]string{
-		envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      "1",
+		envkeys.UserEnvPrefix + envkeys.ConcurrentID:    "1",
 		envkeys.UserEnvPrefix + "CI_JOB_ID":             "123",
 		envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          "abc123efg456hij789kl",
 		envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": "abcd1234",

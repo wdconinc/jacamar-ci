@@ -10,7 +10,7 @@ _cfg-env:
     jacamar_inheritable: /opt/jacamar/bin/jacamar-inheritable
   run:
     env:
-      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
       CUSTOM_ENV_CI_JOB_ID: 123
       CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
       CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123

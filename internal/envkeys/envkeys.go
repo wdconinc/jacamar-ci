@@ -37,6 +37,7 @@ const (
 	GitTrace       = "GIT_TRACE"
 	CIProjectDir   = "CI_PROJECT_DIR"
 	TempProjectDir = "RUNNER_TEMP_PROJECT_DIR"
+	ConcurrentID   = "CI_CONCURRENT_PROJECT_ID"
 	// UserEnvPrefix is the expected runner defined prefix for all environment variables
 	// provided to the custom executor driver.
 	UserEnvPrefix = "CUSTOM_ENV_"

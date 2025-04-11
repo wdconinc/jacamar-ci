@@ -119,7 +119,7 @@ func (j JobResponse) secondaryVerification(req RequiredEnv, opts configure.Optio
 	case j.checkJobToken(req):
 		return errors.New("invalid JobToken detected, do not attempt to influence CI_JOB_TOKEN")
 	case j.checkConcurrentID(totalVars):
-		return errors.New("invalid ConcurrentID detected, do not attempt to influence CI_CONCURRENT_ID")
+		return fmt.Errorf("invalid ConcurrentID detected, do not attempt to influence %s", envkeys.ConcurrentID)
 	case j.checkRunnerShort(totalVars):
 		return errors.New("invalid RunnerShortToken detected, do not attempt to influence CI_RUNNER_SHORT_TOKEN")
 	case j.checkServerURL(totalVars, req, opts):
@@ -151,7 +151,7 @@ func (j JobResponse) checkRunnerShort(totalVars map[string]int) bool {
 }
 
 func (j JobResponse) checkConcurrentID(totalVars map[string]int) bool {
-	return totalVars["CI_CONCURRENT_ID"] > 0
+	return totalVars[envkeys.ConcurrentID] > 0
 }
 
 func (j JobResponse) checkServerURL(totalVars map[string]int, req RequiredEnv, opts configure.Options) bool {
