@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/flux"
@@ -13,6 +14,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 type executor struct {
@@ -25,6 +27,8 @@ type executor struct {
 	sleepTime time.Duration
 	// sacct indicates that the related command is being used to identify job state.
 	sacct bool
+	// debug details/logs should be provided for scheduler actions where possible.
+	debug bool
 
 	exitCodeFile   string
 	jobIDFile      string
@@ -68,6 +72,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		e.outFile = e.tarAction.OutFile(ae, "slurm-ci-")
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
 		e.sacct = !ae.Cfg.Batch().SlurmSqueue
+		e.debug = schedulerDebug()
 
 		e.exitCodeFile = ae.Env.ScriptDir + "/exitCode.out"
 		e.jobIDFile = ae.Env.ScriptDir + "/jobID.out"
@@ -91,6 +96,13 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		if err != nil {
 			return nil, err
 		}
+
+		if e.debug {
+			e.absExec.Msg.Notify(
+				"%s enabled, additional logs relating to scheduler interactions will be captured",
+				envkeys.SchedulerDebug,
+			)
+		}
 	}
 
 	return e, nil
@@ -106,6 +118,10 @@ func batchCmd(state actions.Type) string {
 	}
 
 	return "sbatch"
+}
+
+func schedulerDebug() bool {
+	return envparser.TrueEnvUserVar(envkeys.SchedulerDebug)
 }
 
 func stateCmd(cfg configure.Batch) string {

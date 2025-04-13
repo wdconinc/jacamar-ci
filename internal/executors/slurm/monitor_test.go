@@ -37,7 +37,7 @@ func Test_executor_monitorJob(t *testing.T) {
 
 	taiError := mock_batch.NewMockManager(ctrl)
 	taiError.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(errors.New("tail error"))
-	taiError.EXPECT().MonitorTermination(gomock.Any(), nil, "--quiet '--name='", gomock.Any()).Return()
+	taiError.EXPECT().MonitorTermination(gomock.Any(), nil, "--name= --quiet", gomock.Any()).Return()
 	taiError.EXPECT().NFSTimeout(gomock.Eq("5s"), gomock.Any())
 	taiError.EXPECT().StopCmd().Return("scancel")
 	taiError.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).Return().AnyTimes()
@@ -71,6 +71,7 @@ func Test_executor_constructStopArg(t *testing.T) {
 	}
 	tests := map[string]struct {
 		targetEnv    map[string]string
+		debug        bool
 		fields       fields
 		assertString func(*testing.T, string)
 	}{
@@ -89,7 +90,7 @@ func Test_executor_constructStopArg(t *testing.T) {
 				},
 			},
 			assertString: func(t *testing.T, s string) {
-				assert.NotContains(t, s, "--signal=")
+				assert.Equal(t, "--name=test --quiet", s)
 			},
 		},
 		"user-defined signal": {
@@ -110,6 +111,16 @@ func Test_executor_constructStopArg(t *testing.T) {
 				assert.Contains(t, s, "--signal=USR1")
 			},
 		},
+		"debug logging": {
+			fields: fields{
+				jobName: "test",
+				absExec: &abstracts.Executor{},
+			},
+			debug: true,
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, "--name=test --verbose", s)
+			},
+		},
 	}
 
 	for name, tt := range tests {
@@ -121,6 +132,7 @@ func Test_executor_constructStopArg(t *testing.T) {
 			e := &executor{
 				absExec: tt.fields.absExec,
 				jobName: tt.fields.jobName,
+				debug:   tt.debug,
 			}
 			got := e.constructStopArg()
 

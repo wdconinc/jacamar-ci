@@ -2,10 +2,20 @@ package slurm
 
 import (
 	"fmt"
+	"strings"
 	"sync"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
+)
+
+const (
+	jobNameLArg = "--job-name="
+	nameLArg    = "--name="
+	outputLArg  = "--output="
+	quietArg    = "--quiet"
+	signalLArg  = "--signal="
+	verboseArg  = "--verbose"
 )
 
 func (e *executor) runSlurm() error {
@@ -124,26 +134,35 @@ func (e *executor) submitAndMonitor(stdin string) {
 }
 
 func (e *executor) constructSbatchCommand() (s string) {
-	s = e.mng.BatchCmd(fmt.Sprintf(
-		"%s --job-name=%s --output=%s %s",
+	args := []string{
 		e.sbatchWaitArg(),
-		e.jobName,
-		e.outFile,
+		jobNameLArg + e.jobName,
+		outputLArg + e.outFile,
 		e.mng.UserArgs(),
-	))
+	}
 
+	if e.debug {
+		args = append(args, verboseArg)
+	}
+
+	s = e.mng.BatchCmd(strings.Join(args, " "))
 	e.absExec.Msg.Notify("Slurm job command: %s %s", s, e.absExec.ScriptPath)
 
-	return
+	return s
 }
 
 func (e *executor) constructSallocCommand() (s string) {
-	s = e.mng.BatchCmd(fmt.Sprintf(
-		"--no-shell --job-name=%s %s",
-		e.jobName,
+	args := []string{
+		"--no-shell",
+		jobNameLArg + e.jobName,
 		e.mng.UserArgs(),
-	))
+	}
 
+	if e.debug {
+		args = append(args, verboseArg)
+	}
+
+	s = e.mng.BatchCmd(strings.Join(args, " "))
 	e.absExec.Msg.Notify("Slurm allocation command: %s", s)
 
 	return
@@ -155,14 +174,19 @@ func (e *executor) constructSrunCommand() (string, error) {
 		return "", err
 	}
 
-	s := e.mng.BatchCmd(fmt.Sprintf(
-		"--wait=0 --jobid=%s --output=%s --job-name='%s' %s",
-		jobID,
-		e.outFile,
-		e.jobName,
+	args := []string{
+		"--wait=0",
+		"--jobid=" + jobID,
+		outputLArg + e.outFile,
+		jobNameLArg + e.jobName,
 		e.mng.UserArgs(),
-	))
+	}
 
+	if e.debug {
+		args = append(args, verboseArg)
+	}
+
+	s := e.mng.BatchCmd(strings.Join(args, " "))
 	e.absExec.Msg.Notify("Slurm run command: %s %s", s, e.absExec.ScriptPath)
 
 	return s, nil
@@ -178,4 +202,21 @@ func (e *executor) sbatchWaitArg() (s string) {
 
 func (e *executor) noScriptMsg() {
 	e.absExec.Msg.Stdout("Be advised no before_script+script will be run in this job")
+}
+
+// fileOutWrapper provides a wrapper for Runner.FileOutput while also
+// introducing debug logging for each outbound request and its related output.
+func (e *executor) fileOutWrapper(filename, stdin string) (string, error) {
+	out, err := e.absExec.Runner.FileOutput(filename, stdin)
+	if e.debug {
+		if err == nil {
+			e.absExec.Msg.Notify("Successful Slurm request: %s", stdin)
+		} else {
+			e.absExec.Msg.Warn("Failed Slurm request: %s", stdin)
+		}
+
+		e.absExec.Msg.Stdout(out)
+	}
+
+	return out, err
 }

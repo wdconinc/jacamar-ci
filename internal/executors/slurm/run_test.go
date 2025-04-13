@@ -13,6 +13,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
@@ -274,4 +275,49 @@ func Test_executor_runSlurm(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_constructDebugCommands(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	e := &executor{
+		absExec: &abstracts.Executor{
+			Msg: logging.NewMessenger(),
+			Runner: func() *mock_runmechanisms.MockRunner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().FileOutput("/jobid.file", gomock.Any()).Return("123", nil)
+				return m
+			}(),
+		},
+		jobName:   "test-name",
+		outFile:   "/out.file",
+		jobIDFile: "/jobid.file",
+		mng: func() *mock_batch.MockManager {
+			m := mock_batch.NewMockManager(ctrl)
+			m.EXPECT().BatchCmd(gomock.Any()).DoAndReturn(func(s string) string {
+				return "slurm " + s
+			}).AnyTimes()
+			m.EXPECT().UserArgs().Return("--user").AnyTimes()
+			m.EXPECT().StateCmd().Return("salloc")
+			return m
+		}(),
+		debug: true,
+	}
+
+	t.Run("constructSbatchCommand", func(t *testing.T) {
+		got := e.constructSbatchCommand()
+		assert.Equal(t, "slurm --wait  --job-name=test-name --output=/out.file --user --verbose", got)
+	})
+
+	t.Run("constructSallocCommand", func(t *testing.T) {
+		got := e.constructSallocCommand()
+		assert.Equal(t, "slurm --no-shell --job-name=test-name --user --verbose", got)
+	})
+
+	t.Run("constructSrunCommand", func(t *testing.T) {
+		got, err := e.constructSrunCommand()
+		assert.NoError(t, err)
+		assert.Equal(t, "slurm --wait=0 --jobid=123 --output=/out.file --job-name=test-name --user --verbose", got)
+	})
 }
