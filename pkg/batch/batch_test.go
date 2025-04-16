@@ -268,6 +268,25 @@ echo "{\"args\":\"--example -A1\"}"
 				assert.Equal(t, "'-one' '--example' '-A1'", mng.UserArgs())
 			},
 		},
+		"inject default_state_args": {
+			settings: Settings{
+				BatchCmd: "batch",
+				StateCmd: "state",
+				StopCmd:  "stop",
+			},
+			batch: configure.Batch{
+				SchedulerBin:     "/ci/",
+				DefaultStateArgs: []string{"-M", "'all'"},
+			},
+			msg: emptyMsg,
+			arg: "--foo=bar -a",
+			assertManager: func(t *testing.T, mng Manager) {
+				assert.Equal(t, mng.StateCmd(), "/ci/state -M 'all'")
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
 	}
 
 	for name, tt := range tests {

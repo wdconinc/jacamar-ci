@@ -22,7 +22,8 @@ const (
 type Manager interface {
 	// BatchCmd returns the command for submitting to the scheduler.
 	BatchCmd(args string) string
-	// StateCmd returns the command to obtaining a job's status from the scheduler.
+	// StateCmd returns the command to obtaining a job's status from the scheduler. Including
+	// any default arguments an administrator has configured.
 	StateCmd() string
 	// StopCmd returns the command used to stop a currently scheduled job.
 	StopCmd() string
@@ -68,11 +69,12 @@ type Settings struct {
 // Job represents details/configurations associated with any batch executor
 // that are established at the start of a CI job.
 type Job struct {
-	batchCmd string
-	stateCmd string
-	stopCmd  string
-	userArgs string
-	envVars  []string
+	batchCmd     string
+	stateCmd     string
+	stopCmd      string
+	userArgs     string
+	envVars      []string
+	defStateArgs string
 }
 
 func (j Job) BatchCmd(args string) string {
@@ -91,7 +93,11 @@ func (j Job) BatchCmd(args string) string {
 }
 
 func (j Job) StateCmd() string {
-	return j.stateCmd
+	if j.defStateArgs == "" {
+		return j.stateCmd
+	}
+
+	return j.stateCmd + " " + j.defStateArgs
 }
 
 func (j Job) StopCmd() string {
@@ -204,10 +210,11 @@ func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) (Manage
 	}
 
 	return Job{
-		batchCmd: PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
-		stateCmd: PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
-		stopCmd:  PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
-		userArgs: userArgs,
-		envVars:  opt.EnvVars,
+		batchCmd:     PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
+		stateCmd:     PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
+		stopCmd:      PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
+		userArgs:     userArgs,
+		envVars:      opt.EnvVars,
+		defStateArgs: strings.Join(opt.DefaultStateArgs, " "),
 	}, nil
 }
