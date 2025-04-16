@@ -236,7 +236,7 @@ func TestJobResponse_secondaryVerification(t *testing.T) {
 	runnerShort.Variables = append(runnerShort.Variables, Variable{Key: "CI_RUNNER_SHORT_TOKEN", Value: "42"})
 
 	concurrentResponse := baseResponse
-	concurrentResponse.Variables = append(concurrentResponse.Variables, Variable{Key: "CI_CONCURRENT_ID", Value: "42"})
+	concurrentResponse.Variables = append(concurrentResponse.Variables, Variable{Key: envkeys.ConcurrentID, Value: "42"})
 
 	tests := map[string]envTests{
 		"valid RequiredEnv": {
@@ -347,7 +347,7 @@ func TestJobResponse_secondaryVerification(t *testing.T) {
 			},
 			resp: concurrentResponse,
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "invalid ConcurrentID detected, do not attempt to influence CI_CONCURRENT_ID")
+				assert.ErrorContains(t, err, "invalid ConcurrentID detected")
 			},
 		},
 	}

@@ -6,7 +6,7 @@ _cfg-env:
     responses: $CI_PROJECT_DIR/test/pavilion/share/responses
   run:
     env:
-      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
       CUSTOM_ENV_CI_JOB_ID: 123
       CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
       CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
@@ -67,7 +67,7 @@ _job_tmp_none:
   inherits_from: _cfg-env
   run:
     env:
-      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
       CUSTOM_ENV_CI_JOB_ID: 444
       CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
       JACAMAR_CI_BASE_DIR: /var/tmp/user
