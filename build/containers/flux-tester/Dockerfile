@@ -1,9 +1,10 @@
 ARG FLUX_VERSION
-FROM docker.io/fluxrm/flux-core:fedora34-v${FLUX_VERSION}
+FROM docker.io/fluxrm/flux-core:el8-v${FLUX_VERSION}
 
 USER root
 
 ARG PAV_TAG
+
 RUN git clone https://github.com/hpc/pavilion2.git \
     && cd pavilion2 \
         && git checkout ${PAV_TAG} \
@@ -15,6 +16,6 @@ RUN git clone https://github.com/hpc/pavilion2.git \
     && rm -rf pavilion2 \
     && chmod -R 755 /usr/local/bin \
     && chmod -R 755 /usr/local/lib \
-    && pip install flask pyjwt[crypto] pyyaml
+    && pip3 install --upgrade pip
 
-USER fluxuser
+RUN pip3 install pyyaml flask pyjwt[crypto]
