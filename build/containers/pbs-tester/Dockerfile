@@ -50,7 +50,7 @@ RUN   yum install -y \
     && echo "pbsadmin ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
     && mkdir /pbs \
     && chmod 777 /pbs \
-    && pip3  install --upgrade pip \
+    && pip3 install --upgrade pip \
     && pip3 install pyyaml flask pyjwt[crypto]
 
 ARG PBS_VER

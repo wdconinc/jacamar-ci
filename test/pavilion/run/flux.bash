@@ -5,7 +5,8 @@ set +o noclobber
 
 source /tmp/jacamar-ci/test/pavilion/run/functions.bash
 
-cp /usr/local/sbin/* /usr/local/bin
+# Hardcode PATH to align with 'fluxuser' login environment.
+export PATH=/usr/share/Modules/bin:/usr/lib64/ccache:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 migrate
 mock_gl_api
