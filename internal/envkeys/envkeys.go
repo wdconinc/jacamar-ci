@@ -9,6 +9,7 @@ const (
 	/*
 		Stateful Jacamar CI variables
 	*/
+
 	JacamarBuildsDir = StatefulEnvPrefix + "BUILDS_DIR"
 	// JacamarLimitedDir key indicates the user wants to leverage the optional limit_build_dir
 	// feature for their CI job.
@@ -29,6 +30,7 @@ const (
 	/*
 		GitLab defined variables
 	*/
+
 	// BuildExitCode is the key for the preferred build failure exit status.
 	BuildExitCode = "BUILD_FAILURE_EXIT_CODE"
 	// BuildExitFile key indicating where the file containing the exit code should be stored.
@@ -51,6 +53,7 @@ const (
 	/*
 		Executor
 	*/
+
 	// CopySchedulerLogs key for user proposed location to copy batch scheduling related logs.
 	CopySchedulerLogs = "COPY_SCHEDULER_LOGS"
 	// SchedulerAction key allows for more directly influence of a batch executor and how jobs
@@ -78,6 +81,7 @@ const (
 	/*
 		RunMechanism
 	*/
+
 	// JacamarNoMechanism key for a user defined variable requesting no non-standard
 	// run_mechanism is used.
 	JacamarNoMechanism = UserEnvPrefix + "JACAMAR_CI_NO_MECHANISM"
@@ -86,4 +90,11 @@ const (
 	// JacamarRunMechanism key indicates the target for a user proposed run_mechanism.
 	JacamarRunMechanism  = "JACAMAR_RUN_MECHANISM"
 	JacamarApptainerArgs = "JACAMAR_CI_APPTAINER_ARGS"
+
+	/*
+		User driven [Feature Flag]
+	*/
+
+	// FFSacctJSON user enabled support for 'batch.ff_sacct_json'.
+	FFSacctJSON = "FF_JACAMAR_SACCT_JSON"
 )

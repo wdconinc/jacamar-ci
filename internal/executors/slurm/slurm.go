@@ -27,6 +27,8 @@ type executor struct {
 	sleepTime time.Duration
 	// sacct indicates that the related command is being used to identify job state.
 	sacct bool
+	// sacctJSON indicates that the `--json` should be used to identify the job state/code.
+	sacctJSON bool
 	// debug details/logs should be provided for scheduler actions where possible.
 	debug bool
 
@@ -72,6 +74,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		e.outFile = e.tarAction.OutFile(ae, "slurm-ci-")
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
 		e.sacct = !ae.Cfg.Batch().SlurmSqueue
+		e.sacctJSON = envparser.CfgUserOptional(ae.Cfg.Batch().FFSacctJSON, envkeys.FFSacctJSON)
 		e.debug = schedulerDebug()
 
 		e.exitCodeFile = ae.Env.ScriptDir + "/exitCode.out"

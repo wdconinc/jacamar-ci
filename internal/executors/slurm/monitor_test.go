@@ -13,6 +13,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -154,9 +155,10 @@ func Test_executor_verifyJobState(t *testing.T) {
 	}).AnyTimes()
 
 	type fields struct {
-		absExec *abstracts.Executor
-		mng     batch.Manager
-		jobName string
+		absExec   *abstracts.Executor
+		mng       batch.Manager
+		jobName   string
+		sacctJSON bool
 	}
 	tests := map[string]struct {
 		fields      fields
@@ -313,6 +315,26 @@ func Test_executor_verifyJobState(t *testing.T) {
 				assert.ErrorContains(t, err, "job still in progress")
 			},
 		},
+		"job failed sacct --json": {
+			fields: fields{
+				absExec: &abstracts.Executor{
+					Cfg: cfg,
+					Runner: func() *mock_runmechanisms.MockRunner {
+						m := mock_runmechanisms.NewMockRunner(ctrl)
+						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"derived_exit_code": {"return_code": {"set": true,"number": 42}},"state": {"current": ["FAILED"]}}]}`, nil)
+						m.EXPECT().FileOutput(gomock.Eq("exit.out"), gomock.Any()).Return(`{"jobs": [{"derived_exit_code": {"return_code": {"set": true,"number": 42}},"state": {"current": ["FAILED"]}}]}`, nil)
+						return m
+					}(),
+					Msg: logging.NewMessenger(),
+				},
+				mng:       genericBatchMng(ctrl),
+				jobName:   "job-name",
+				sacctJSON: true,
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "job failed with exit code: 42")
+			},
+		},
 	}
 
 	for name, tt := range tests {
@@ -323,6 +345,8 @@ func Test_executor_verifyJobState(t *testing.T) {
 				jobName:      tt.fields.jobName,
 				stateFile:    "state.out",
 				exitCodeFile: "exit.out",
+				sacct:        true,
+				sacctJSON:    tt.fields.sacctJSON,
 			}
 			err := e.verifyJobState()
 
@@ -441,16 +465,16 @@ func Test_executor_verifyJobState_flux(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			e := &executor{
-				absExec:   tt.fields.absExec,
-				mng:       tt.fields.mng,
-				jobName:   tt.fields.jobName,
-				stateFile: "state.out",
+				absExec:      tt.fields.absExec,
+				mng:          tt.fields.mng,
+				jobName:      tt.fields.jobName,
+				stateFile:    "state.out",
+				exitCodeFile: "exit.out",
+				sacct:        true,
 			}
-			err := e.verifyJobState()
 
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
+			err := e.verifyJobState()
+			tt.assertError(t, err)
 		})
 	}
 }
@@ -706,6 +730,16 @@ func Test_executor_constructStateCmd(t *testing.T) {
 		}
 		assert.Equal(t, e.constructStateCommand(), "squeue --name=test --format='%.2t' --noheader")
 	})
+
+	t.Run("sacct json", func(t *testing.T) {
+		e := &executor{
+			mng:       genericBatchMng(ctrl),
+			jobName:   "test",
+			sacct:     true,
+			sacctJSON: true,
+		}
+		assert.Contains(t, e.constructStateCommand(), "--json")
+	})
 }
 
 func Test_executor_constructExitCodeCommand(t *testing.T) {
@@ -731,4 +765,125 @@ func Test_executor_constructExitCodeCommand(t *testing.T) {
 		}
 		assert.Contains(t, e.constructExitCodeCommand(), "--Format='exit_code'")
 	})
+
+	t.Run("sacct json", func(t *testing.T) {
+		e := &executor{
+			mng:       m,
+			jobName:   "test",
+			sacct:     true,
+			sacctJSON: true,
+		}
+		assert.Contains(t, e.constructExitCodeCommand(), "--json")
+	})
+
+}
+
+func Test_executor_parseSacctState(t *testing.T) {
+	type fields struct {
+		sacctJSON bool
+	}
+	tests := map[string]struct {
+		fields   fields
+		out      string
+		expected string
+	}{
+		"valid json (slurm 24.11)": {
+			out: `{
+	"jobs": [{
+		"derived_exit_code": {
+			"status": [
+				"ERROR"
+			],
+			"return_code": {
+				"set": true,
+				"infinite": false,
+				"number": 42
+			}
+		},
+		"job_id": 5678,
+		"name": "ci-1234",
+		"state": {
+			"current": [
+				"FAILED"
+			]
+		}
+	}]
+}`,
+			fields: fields{
+				sacctJSON: true,
+			},
+			expected: jobFailed.String(),
+		},
+		"empty jobs": {
+			out: `{"jobs": [{}]}`,
+			fields: fields{
+				sacctJSON: true,
+			},
+			expected: jobUnknown.String(),
+		},
+		"empty json": {
+			out: `{}`,
+			fields: fields{
+				sacctJSON: true,
+			},
+			expected: jobUnknown.String(),
+		},
+		"missing state": {
+			out: `{
+	"jobs": [{
+		"derived_exit_code": {
+			"return_code": {
+				"set": true,
+				"infinite": false,
+				"number": 42
+			}
+		},
+		"job_id": 5678,
+		"name": "ci-1234",
+		"state": {}
+	}]
+}`,
+			fields: fields{
+				sacctJSON: true,
+			},
+			expected: jobUnknown.String(),
+		},
+		"completed (slurm 24.11)": {
+			out: `    COMPLETED
+ COMPLETED
+ COMPLETED`,
+			expected: jobCompleted.String(),
+		},
+		"failed (slurm 24.11)": {
+			out: `    FAILED
+    FAILED
+ COMPLETED`,
+			expected: jobFailed.String(),
+		},
+		"missing output": {
+			out:      "",
+			expected: "",
+		},
+		"invalid json": {
+			out: `{"jobs": [`,
+			fields: fields{
+				sacctJSON: true,
+			},
+			expected: jobUnknown.String(),
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			e := &executor{
+				absExec: &abstracts.Executor{
+					Msg: logging.NewMessenger(),
+				},
+				sacctJSON: tt.fields.sacctJSON,
+			}
+
+			got := e.parseSacctState(tt.out)
+			assert.Equal(t, tt.expected, got)
+		})
+	}
 }

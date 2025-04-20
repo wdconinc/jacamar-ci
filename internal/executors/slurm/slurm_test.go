@@ -395,6 +395,31 @@ func Test_NewExecutor(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+envkeys.SchedulerDebug, "true")
 			},
 		},
+		"sacct json user enabled": {
+			ae: &abstracts.Executor{
+				Cfg: cfg,
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						JobID: "101",
+					},
+					StatefulEnv: envparser.StatefulEnv{
+						ScriptDir: tempDir,
+					},
+				},
+				Msg:   msg,
+				Stage: glstages.StepScriptStr,
+			},
+			assertExecutor: func(t *testing.T, e *executor) {
+				assert.NotNil(t, e)
+				assert.True(t, e.sacctJSON)
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			prepare: func(t *testing.T) {
+				t.Setenv(envkeys.UserEnvPrefix+envkeys.FFSacctJSON, "1")
+			},
+		},
 	}
 
 	for name, tt := range tests {

@@ -34,6 +34,16 @@ func GitTrace() bool {
 	return TrueEnvUserVar(envkeys.GitTrace)
 }
 
+// CfgUserOptional identifies if a given configuration option is enabled
+// or defer to a user configuration based upon the given key.
+func CfgUserOptional(b bool, key string) bool {
+	if b {
+		return b
+	}
+
+	return TrueEnvUserVar(key)
+}
+
 // TrueEnvUserVar provides a wrapper around TrueEnvVar that injects
 // the expected user environment prefix for Runner provided variables.
 func TrueEnvUserVar(key string) bool {
