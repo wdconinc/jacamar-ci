@@ -1,4 +1,6 @@
-package runmechanisms
+// Package utilities aims to organize shared functionality that exists between the potential
+// run_mechanisms into a centralized and tested package.
+package utilities
 
 import (
 	"bufio"
@@ -7,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"reflect"
 	"regexp"
 	"strings"
 
@@ -107,13 +108,20 @@ func FileOutput(filename, stdin string, cmdr command.Commander) (string, error) 
 	return sb.String(), err
 }
 
-func PrepRun(script string, stdin ...interface{}) string {
+func PrepRun(script string, stdin any) string {
 	var sb strings.Builder
 
-	if !reflect.ValueOf(stdin).IsZero() {
-		sb.WriteString(fmt.Sprint(stdin...))
+	switch stdin := stdin.(type) {
+	case string:
+		sb.WriteString(stdin)
+	case []string:
+		sb.WriteString(strings.Join(stdin, " "))
+	}
+
+	if sb.Len() > 0 {
 		sb.WriteString(" ")
 	}
+
 	sb.WriteString(script)
 
 	return sb.String()

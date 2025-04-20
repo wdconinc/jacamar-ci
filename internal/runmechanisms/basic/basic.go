@@ -10,7 +10,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
@@ -54,7 +54,7 @@ func (m Mechanism) ReturnOutput(stdin string) (string, error) {
 }
 
 func (m Mechanism) FileOutput(filename, stdin string) (string, error) {
-	return runmechanisms.FileOutput(filename, stdin, m.cmdr)
+	return utilities.FileOutput(filename, stdin, m.cmdr)
 }
 
 func (m Mechanism) CommandDir(dir string) {

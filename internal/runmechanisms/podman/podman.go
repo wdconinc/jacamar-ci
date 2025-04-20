@@ -9,6 +9,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -46,7 +47,7 @@ func PrepSetup(
 		return errors.New("missing Podman runner_image configuration")
 	}
 
-	if err := runmechanisms.AllowedImage(
+	if err := utilities.AllowedImage(
 		env.ImageName,
 		gen.Podman.DefaultImage,
 		gen.Podman.ImageAllowlist,
@@ -73,7 +74,7 @@ func NewMechanism(
 	stage string,
 ) (runmechanisms.Runner, error) {
 	if glstages.PrepareExecStage(stage) {
-		if err := runmechanisms.RuntimePrep(cmdr, gen.Podman.PrepScript); err != nil {
+		if err := utilities.RuntimePrep(cmdr, gen.Podman.PrepScript); err != nil {
 			return nil, err
 		}
 
@@ -124,7 +125,7 @@ func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 		return err
 	}
 
-	return m.PipeOutput(runmechanisms.PrepRun(podmanScript, stdin...))
+	return m.PipeOutput(utilities.PrepRun(podmanScript, stdin))
 }
 
 func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
@@ -138,7 +139,7 @@ func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string,
 		return "", err
 	}
 
-	return m.ReturnOutput(runmechanisms.PrepRun(podmanScript, stdin...))
+	return m.ReturnOutput(utilities.PrepRun(podmanScript, stdin))
 }
 
 //

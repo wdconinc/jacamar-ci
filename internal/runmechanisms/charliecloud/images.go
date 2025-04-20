@@ -6,6 +6,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -57,9 +58,9 @@ func execPull(
 		for _, v := range defaultEnv(env, gen) {
 			stdin.WriteString(fmt.Sprintf("%s ", v))
 		}
-		stdin.WriteString(runmechanisms.ApplicationPath("ch-image", gen.Charliecloud.ApplicationPath))
+		stdin.WriteString(utilities.ApplicationPath("ch-image", gen.Charliecloud.ApplicationPath))
 		stdin.WriteString(" list | grep ")
-		stdin.WriteString(runmechanisms.PrepStdin(image, msg))
+		stdin.WriteString(utilities.PrepStdin(image, msg))
 
 		_, err := run.ReturnOutput(stdin.String())
 		if err == nil {
@@ -81,13 +82,13 @@ func buildChPull(
 	image string,
 	runnerImg bool,
 ) string {
-	authEnv, err := runmechanisms.AuthVariables(env, image, authUserEnv, authPassEnv, runnerImg)
+	authEnv, err := utilities.AuthVariables(env, image, authUserEnv, authPassEnv, runnerImg)
 	if err != nil {
 		msg.Warn("Unable to establish auth variables: %s", err.Error())
 	}
 
 	var sb strings.Builder
-	sb.WriteString(runmechanisms.ApplicationPath("ch-image", gen.Charliecloud.ApplicationPath))
+	sb.WriteString(utilities.ApplicationPath("ch-image", gen.Charliecloud.ApplicationPath))
 	sb.WriteString(" pull")
 	if len(authEnv) > 0 {
 		sb.WriteString(" --auth")
@@ -98,7 +99,7 @@ func buildChPull(
 	for _, v := range append(defaultEnv(env, gen), authEnv...) {
 		stdin.WriteString(fmt.Sprintf("%s ", v))
 	}
-	stdin.WriteString(runmechanisms.PrepStdin(sb.String(), msg))
+	stdin.WriteString(utilities.PrepStdin(sb.String(), msg))
 
 	return stdin.String()
 }
@@ -116,7 +117,7 @@ func execConvert(
 	}
 
 	var sb strings.Builder
-	sb.WriteString(runmechanisms.ApplicationPath("ch-convert", gen.Charliecloud.ApplicationPath))
+	sb.WriteString(utilities.ApplicationPath("ch-convert", gen.Charliecloud.ApplicationPath))
 	sb.WriteString(fmt.Sprintf(" %s", image))
 	sb.WriteString(fmt.Sprintf(" %s", squashName(env, userImage)))
 
@@ -124,7 +125,7 @@ func execConvert(
 	for _, v := range defaultEnv(env, gen) {
 		stdin.WriteString(fmt.Sprintf("%s ", v))
 	}
-	stdin.WriteString(runmechanisms.PrepStdin(sb.String(), msg))
+	stdin.WriteString(utilities.PrepStdin(sb.String(), msg))
 
 	out, err := run.ReturnOutput(stdin.String())
 	if err != nil {

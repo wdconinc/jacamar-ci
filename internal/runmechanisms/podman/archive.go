@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -30,7 +31,7 @@ func execSave(
 
 	var sb strings.Builder
 
-	sb.WriteString(runmechanisms.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
+	sb.WriteString(utilities.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
 	sb.WriteString(" save --quiet")
 	sb.WriteString(fmt.Sprintf(" -o '%s'", archivePath(env)))
 	sb.WriteString(fmt.Sprintf(" --format %s", archiveFormat(gen)))

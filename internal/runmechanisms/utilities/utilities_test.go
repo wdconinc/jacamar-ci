@@ -1,4 +1,4 @@
-package runmechanisms
+package utilities
 
 import (
 	"errors"
@@ -51,6 +51,13 @@ func Test_AllowedImage(t *testing.T) {
 			imageName: "registry.example.com/group/test:latest",
 			assertErr: func(t *testing.T, err error) {
 				assert.NoError(t, err)
+			},
+		},
+		"parsing errors": {
+			imageName: "registry.example.com/group/test:latest",
+			allowlist: []string{`\`},
+			assertErr: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "parsing regexp")
 			},
 		},
 	}
@@ -239,4 +246,19 @@ func Test_PrepStdin(t *testing.T) {
 		got := PrepStdin("--example \"test\"\"", m)
 		assert.Empty(t, got)
 	})
+}
+
+func Test_PrepRun(t *testing.T) {
+	t.Run("run", func(t *testing.T) {
+		assert.Equal(t, "bash -test script", PrepRun("script", []string{"bash", "-test"}))
+	})
+
+	t.Run("empty stdin", func(t *testing.T) {
+		assert.Equal(t, "script", PrepRun("script", nil))
+	})
+
+	t.Run("empty slice", func(t *testing.T) {
+		assert.Equal(t, "script", PrepRun("script", []string{}))
+	})
+
 }

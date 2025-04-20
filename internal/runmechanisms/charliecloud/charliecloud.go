@@ -7,6 +7,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -45,7 +46,7 @@ func PrepSetup(
 		return errors.New("missing Charliecloud runner_image configuration")
 	}
 
-	if err := runmechanisms.AllowedImage(
+	if err := utilities.AllowedImage(
 		env.ImageName,
 		gen.Charliecloud.DefaultImage,
 		gen.Charliecloud.ImageAllowlist,
@@ -68,7 +69,7 @@ func NewMechanism(
 	stage string,
 ) (runmechanisms.Runner, error) {
 	if glstages.PrepareExecStage(stage) {
-		if err := runmechanisms.RuntimePrep(cmdr, gen.Charliecloud.PrepScript); err != nil {
+		if err := utilities.RuntimePrep(cmdr, gen.Charliecloud.PrepScript); err != nil {
 			return nil, err
 		}
 
@@ -123,7 +124,7 @@ func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 		return err
 	}
 
-	return m.PipeOutput(runmechanisms.PrepRun(chScript, stdin...))
+	return m.PipeOutput(utilities.PrepRun(chScript, stdin))
 }
 
 func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
@@ -136,5 +137,5 @@ func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string,
 		return "", err
 	}
 
-	return m.ReturnOutput((runmechanisms.PrepRun(chScript, stdin...)))
+	return m.ReturnOutput((utilities.PrepRun(chScript, stdin)))
 }

@@ -9,6 +9,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -17,7 +18,6 @@ import (
 const (
 	podmanApp   = "podman"
 	authFileKey = "REGISTRY_AUTH_FILE"
-	userArgKey  = "JACAMAR_CI_PODMAN_ARGS"
 
 	authOpt       = "--authfile"
 	entrypointOpt = "--entrypoint"
@@ -185,7 +185,7 @@ func identifyEntrypoint(cfg []string) string {
 func buildPodmanExists(gen configure.General, image string) string {
 	var sb strings.Builder
 
-	sb.WriteString(runmechanisms.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
+	sb.WriteString(utilities.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
 	sb.WriteString(" image exists")
 	sb.WriteString(fmt.Sprintf(" '%s'", image))
 
@@ -200,7 +200,7 @@ func buildPodmanPull(
 ) string {
 	var sb strings.Builder
 
-	sb.WriteString(runmechanisms.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
+	sb.WriteString(utilities.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
 	sb.WriteString(" pull")
 	sb.WriteString(authFileOpt(env, stage, usrImage))
 	sb.WriteString(fmt.Sprintf(" '%s'", image))
@@ -216,7 +216,7 @@ func buildPodmanRun(
 ) string {
 	var sb strings.Builder
 
-	sb.WriteString(runmechanisms.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
+	sb.WriteString(utilities.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
 	sb.WriteString(" run")
 	sb.WriteString(buildsMountOpt(gen, env))
 	sb.WriteString(cacheMountOpt(gen, env))
@@ -313,10 +313,10 @@ func userDefArgs(gen configure.General, msg logging.Messenger) string {
 		return ""
 	}
 
-	proposedArgs := os.Getenv(envkeys.UserEnvPrefix + userArgKey)
+	proposedArgs := os.Getenv(envkeys.UserEnvPrefix + envkeys.PodmanArgs)
 	userArgs, err := augmenter.ConstructUserArgs(proposedArgs)
 	if err != nil {
-		msg.Warn("Error encountered parsing %s value: %s", userArgKey, err.Error())
+		msg.Warn("Error encountered parsing %s value: %s", envkeys.PodmanArgs, err.Error())
 		return ""
 	}
 

@@ -92,7 +92,7 @@ func idUserMech(
 		return allowedMechs[0]
 	} else if allowedMechs[0] == defaultMech {
 		return defaultMech
-	} else if envparser.TrueEnvVar(envkeys.JacamarNoMechanism) {
+	} else if envparser.TrueEnvUserVar(envkeys.JacamarNoMechanism) {
 		return defaultMech
 	}
 

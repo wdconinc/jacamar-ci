@@ -333,13 +333,13 @@ func Test_buildPodmanRun(t *testing.T) {
 			image: "registry.example.com/test:latest",
 			stage: glstages.StepScriptStr,
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + userArgKey: "--test='val",
+				envkeys.UserEnvPrefix + envkeys.PodmanArgs: "--test='val",
 			},
 			msg: func() *mock_logging.MockMessenger {
 				m := mock_logging.NewMockMessenger(ctrl)
 				m.EXPECT().Warn(
 					gomock.Eq("Error encountered parsing %s value: %s"),
-					gomock.Eq(userArgKey),
+					gomock.Eq(envkeys.PodmanArgs),
 					gomock.Eq("EOF found when expecting closing quote"),
 				)
 				m.EXPECT().Stdout(gomock.Eq("Podman run command: %s"), gomock.Any())
@@ -355,7 +355,7 @@ func Test_buildPodmanRun(t *testing.T) {
 			stage: glstages.StepScriptStr,
 			msg:   stdMsg,
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + userArgKey: "--test \"val\"",
+				envkeys.UserEnvPrefix + envkeys.PodmanArgs: "--test \"val\"",
 			},
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, " '--test' 'val' ")
@@ -372,7 +372,7 @@ func Test_buildPodmanRun(t *testing.T) {
 				},
 			},
 			targetEnv: map[string]string{
-				envkeys.UserEnvPrefix + userArgKey: "--test \"val\"",
+				envkeys.UserEnvPrefix + envkeys.PodmanArgs: "--test \"val\"",
 			},
 			assertString: func(t *testing.T, s string) {
 				assert.NotContains(t, s, " '--test' 'val' ")
