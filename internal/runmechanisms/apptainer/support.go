@@ -8,7 +8,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -27,7 +27,7 @@ func buildAppRun(
 ) string {
 	var sb strings.Builder
 
-	sb.WriteString(runmechanisms.ApplicationPath(apptainerApp, gen.Apptainer.ApplicationPath))
+	sb.WriteString(utilities.ApplicationPath(apptainerApp, gen.Apptainer.ApplicationPath))
 	sb.WriteString(" run --no-home ")
 	sb.WriteString(buildsMountOpt(env))
 	sb.WriteString(cacheMountOpt(env))
@@ -35,12 +35,12 @@ func buildAppRun(
 	sb.WriteString(userDefVolumes(gen, msg))
 
 	if !gen.Apptainer.DisableUserArgs {
-		proposedArgs := os.Getenv(envkeys.UserEnvPrefix + envkeys.JacamarApptainerArgs)
+		proposedArgs := os.Getenv(envkeys.UserEnvPrefix + envkeys.ApptainerArgs)
 		userArgs, err := augmenter.ConstructUserArgs(proposedArgs)
 		if err != nil {
 			msg.Warn(
 				"Error encountered parsing %s value: %s",
-				envkeys.JacamarApptainerArgs,
+				envkeys.ApptainerArgs,
 				err.Error(),
 			)
 		} else {
@@ -55,7 +55,7 @@ func buildAppRun(
 		msg.Stdout("Apptainer run command: %s", sb.String())
 	}
 
-	return runmechanisms.PrepStdin(sb.String(), msg)
+	return utilities.PrepStdin(sb.String(), msg)
 }
 
 func userNotification(

@@ -35,9 +35,9 @@ func Test_buildAppRun(t *testing.T) {
 				},
 			},
 			tarEnv: map[string]string{
-				envkeys.UserEnvPrefix + "VOL_1":                      "/vol/one",
-				envkeys.UserEnvPrefix + "VOL_2":                      "/vol/two",
-				envkeys.UserEnvPrefix + envkeys.JacamarApptainerArgs: "--rocm",
+				envkeys.UserEnvPrefix + "VOL_1":               "/vol/one",
+				envkeys.UserEnvPrefix + "VOL_2":               "/vol/two",
+				envkeys.UserEnvPrefix + envkeys.ApptainerArgs: "--rocm",
 			},
 			env: defEnv,
 			msg: func() *mock_logging.MockMessenger {
@@ -59,7 +59,7 @@ func Test_buildAppRun(t *testing.T) {
 				},
 			},
 			tarEnv: map[string]string{
-				envkeys.UserEnvPrefix + envkeys.JacamarApptainerArgs: "--rocm",
+				envkeys.UserEnvPrefix + envkeys.ApptainerArgs: "--rocm",
 			},
 			env: defEnv,
 			assertString: func(t *testing.T, s string) {
@@ -74,8 +74,8 @@ func Test_buildAppRun(t *testing.T) {
 				},
 			},
 			tarEnv: map[string]string{
-				envkeys.UserEnvPrefix + "VOL_1":                      "/vol/one\n",
-				envkeys.UserEnvPrefix + envkeys.JacamarApptainerArgs: "--rocm\"\n",
+				envkeys.UserEnvPrefix + "VOL_1":               "/vol/one\n",
+				envkeys.UserEnvPrefix + envkeys.ApptainerArgs: "--rocm\"\n",
 			},
 			msg: func() *mock_logging.MockMessenger {
 				m := mock_logging.NewMockMessenger(ctrl)

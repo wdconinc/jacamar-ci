@@ -1,4 +1,4 @@
-package runmechanisms
+package utilities
 
 import (
 	"fmt"

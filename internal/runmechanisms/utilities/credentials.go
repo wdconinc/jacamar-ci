@@ -1,4 +1,4 @@
-package runmechanisms
+package utilities
 
 import (
 	"encoding/base64"

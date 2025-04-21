@@ -9,6 +9,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -45,7 +46,7 @@ func PrepSetup(
 		return errors.New("force_mechanism not supported for Apptainer")
 	}
 
-	if err := runmechanisms.AllowedImage(
+	if err := utilities.AllowedImage(
 		env.ImageName,
 		"", // No default image support.
 		gen.Apptainer.ImageAllowlist,
@@ -68,7 +69,7 @@ func NewMechanism(
 	stage string,
 ) (runmechanisms.Runner, error) {
 	if glstages.PrepareExecStage(stage) {
-		if err := runmechanisms.RuntimePrep(cmdr, gen.Apptainer.PrepScript); err != nil {
+		if err := utilities.RuntimePrep(cmdr, gen.Apptainer.PrepScript); err != nil {
 			return nil, err
 		}
 
@@ -110,7 +111,7 @@ func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 
 	appScript, err := m.runScript(script)
 	if err == nil {
-		err = m.PipeOutput(runmechanisms.PrepRun(appScript, stdin...))
+		err = m.PipeOutput(utilities.PrepRun(appScript, stdin))
 	}
 
 	return err
@@ -124,7 +125,7 @@ func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string,
 	var out string
 	appScript, err := m.runScript(script)
 	if err == nil {
-		out, err = m.ReturnOutput((runmechanisms.PrepRun(appScript, stdin...)))
+		out, err = m.ReturnOutput((utilities.PrepRun(appScript, stdin)))
 	}
 
 	return out, err

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -28,7 +29,7 @@ func pullImages(
 	// Ideally we could shift to relying on --authfile in the future; however,
 	// in some cases I've noticed older versions that don't appear to have this
 	// option or the registry sub-command.
-	authEnv, err := runmechanisms.AuthVariables(
+	authEnv, err := utilities.AuthVariables(
 		env,
 		stripURI(env.ImageName),
 		authUserEnv,
@@ -40,7 +41,7 @@ func pullImages(
 	}
 	var sb strings.Builder
 
-	sb.WriteString(runmechanisms.ApplicationPath(apptainerApp, gen.Apptainer.ApplicationPath))
+	sb.WriteString(utilities.ApplicationPath(apptainerApp, gen.Apptainer.ApplicationPath))
 	sb.WriteString(" pull ")
 
 	if env.PullPolicy == "always" {
@@ -55,7 +56,7 @@ func pullImages(
 	for _, v := range authEnv {
 		stdin.WriteString(fmt.Sprintf("%s ", v))
 	}
-	stdin.WriteString(runmechanisms.PrepStdin(sb.String(), msg))
+	stdin.WriteString(utilities.PrepStdin(sb.String(), msg))
 
 	return run.PipeOutput(stdin.String())
 }

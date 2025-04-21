@@ -57,7 +57,7 @@ func TestInitializeUserRunner(t *testing.T) {
 			},
 			stage: glstages.StepScriptStr,
 			targetEnv: map[string]string{
-				envkeys.JacamarNoMechanism: "unknown",
+				envkeys.UserEnvPrefix + envkeys.JacamarNoMechanism: "unknown",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -71,7 +71,7 @@ func TestInitializeUserRunner(t *testing.T) {
 				RunMechanism: "podman",
 			},
 			targetEnv: map[string]string{
-				envkeys.JacamarNoMechanism: "1",
+				envkeys.UserEnvPrefix + envkeys.JacamarNoMechanism: "1",
 			},
 			stage: glstages.StepScriptStr,
 			assertError: func(t *testing.T, err error) {
@@ -87,7 +87,7 @@ func TestInitializeUserRunner(t *testing.T) {
 				ForceMechanism: true,
 			},
 			targetEnv: map[string]string{
-				envkeys.JacamarNoMechanism: "1",
+				envkeys.UserEnvPrefix + envkeys.JacamarNoMechanism: "1",
 			},
 			stage: glstages.StepScriptStr,
 			assertError: func(t *testing.T, err error) {

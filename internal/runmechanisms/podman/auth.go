@@ -7,7 +7,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
@@ -30,7 +30,7 @@ import (
 // script directory within the properly protected data_dir. Cleanup of this
 // file is handled through existing Jacamar CI mechanism for the script directory.
 func generateAuthFile(env envparser.ExecutorEnv) error {
-	afc, err := runmechanisms.ParseRegistryCredentials(env)
+	afc, err := utilities.ParseRegistryCredentials(env)
 	if err != nil {
 		return err
 	} else if len(afc.Credentials) == 0 {

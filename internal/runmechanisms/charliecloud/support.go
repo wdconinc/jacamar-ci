@@ -9,7 +9,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -20,7 +20,6 @@ const (
 	authUserEnv = "CH_IMAGE_USERNAME"
 	authPassEnv = "CH_IMAGE_PASSWORD"
 	imgStoreEnv = "CH_IMAGE_STORAGE"
-	userArgKey  = "JACAMAR_CI_CHARLIECLOUD_ARGS"
 
 	bindOpt = "--bind"
 )
@@ -69,19 +68,19 @@ func buildChRun(
 ) string {
 	var sb strings.Builder
 
-	sb.WriteString(runmechanisms.ApplicationPath("ch-run", gen.Charliecloud.ApplicationPath))
+	sb.WriteString(utilities.ApplicationPath("ch-run", gen.Charliecloud.ApplicationPath))
 	sb.WriteString(" --write-fake")
 	sb.WriteString(buildsMountOpt(env))
 	sb.WriteString(cacheMountOpt(env))
 	sb.WriteString(scriptMountOpt(env))
 
 	if !gen.Charliecloud.DisableUserArgs {
-		proposedArgs := os.Getenv(envkeys.UserEnvPrefix + userArgKey)
+		proposedArgs := os.Getenv(envkeys.UserEnvPrefix + envkeys.CharliecloudArgs)
 		userArgs, err := augmenter.ConstructUserArgs(proposedArgs)
 		if err != nil {
 			msg.Warn(
 				"Error encountered parsing %s value: %s",
-				userArgKey,
+				envkeys.CharliecloudArgs,
 				err.Error(),
 			)
 		} else {
@@ -95,7 +94,7 @@ func buildChRun(
 	}
 	sb.WriteString(" -- ")
 
-	return runmechanisms.PrepStdin(sb.String(), msg)
+	return utilities.PrepStdin(sb.String(), msg)
 }
 
 func userNotification(
