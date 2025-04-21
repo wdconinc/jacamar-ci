@@ -92,6 +92,21 @@ func TestGitTrace(t *testing.T) {
 	}
 }
 
+func Test_CfgUserOptional(t *testing.T) {
+	t.Run("disabled", func(t *testing.T) {
+		assert.False(t, CfgUserOptional(false, "FF_USER_CFG"))
+	})
+
+	t.Run("enabled", func(t *testing.T) {
+		assert.True(t, CfgUserOptional(true, "FF_USER_CFG"))
+	})
+
+	t.Run("user enabled", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+"FF_USER_CFG", "1")
+		assert.True(t, CfgUserOptional(false, "FF_USER_CFG"))
+	})
+}
+
 func TestValidRunnerVersion(t *testing.T) {
 	tests := map[string]struct {
 		targetEnv map[string]string

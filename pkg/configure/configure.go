@@ -237,6 +237,9 @@ type Batch struct {
 	// SCHEDULER_PARAMETERS variable) are handled. Introducing best effort shell quoting
 	// and attempting to improve reliability in generated scripts.
 	FFUserArgs bool `toml:"ff_user_args"`
+	// FFSacctJSON [Feature Flag] uses the --json flag when making call to 'sacct'. This feature
+	// may be affected more by differences in Slurm versions since the API is not as stable as the CLI.
+	FFSacctJSON bool `toml:"ff_sacct_json"`
 }
 
 // General represents configuration options that can apply throughout the job (from authorization

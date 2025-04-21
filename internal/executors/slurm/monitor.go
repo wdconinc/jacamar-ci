@@ -1,6 +1,7 @@
 package slurm
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -170,13 +171,18 @@ func (e *executor) constructStateCommand() string {
 	if e.sacct {
 		yesterday := time.Now().AddDate(0, 0, -1)
 		startDate := yesterday.Format("01/02/06")
-
-		return fmt.Sprintf(
+		sacctCmd := fmt.Sprintf(
 			"%s --noheader --name '%s' --format=state -S '%s'",
 			e.mng.StateCmd(),
 			e.jobName,
 			startDate,
 		)
+
+		if e.sacctJSON {
+			return sacctCmd + " --json"
+		}
+
+		return sacctCmd
 	}
 
 	// Fallback to using squeue.
@@ -194,13 +200,18 @@ func (e *executor) constructExitCodeCommand() string {
 	if e.sacct {
 		yesterday := time.Now().AddDate(0, 0, -1)
 		startDate := yesterday.Format("01/02/06")
-
-		return fmt.Sprintf(
+		sacctCmd := fmt.Sprintf(
 			"%s --noheader --name '%s' --format='ExitCode' -S '%s'",
 			e.mng.StateCmd(),
 			e.jobName,
 			startDate,
 		)
+
+		if e.sacctJSON {
+			return sacctCmd + " --json"
+		}
+
+		return sacctCmd
 	}
 
 	// Fallback to using squeue.
@@ -232,7 +243,20 @@ func (e *executor) constructJobIDCommand() string {
 
 // parseSacctState parses stdout from the sacct cmd to retrieve the job's state
 // expected: $ sacct -n -j # --format=state
-func parseSacctState(out string) string {
+func (e *executor) parseSacctState(out string) string {
+	if e.sacctJSON {
+		details, err := e.unmarshalSacct(out)
+		if err != nil {
+			// Due the feature flag nature of 'sacct --json' support we should convey the error
+			// to the user to help gather feedback. Printing the fully output from --json could
+			// be difficult to parse and we can capture separately.
+			e.absExec.Msg.Error("Error parsing 'sacct --json': %s", err.Error())
+			return jobUnknown.String()
+		}
+
+		return details.Jobs[0].State.Current[0]
+	}
+
 	lines := strings.Split(out, "\n")
 	if len(lines) > 0 {
 		return strings.ToUpper(string(alphaCharsOnly(lines[0])))
@@ -254,15 +278,24 @@ func (e *executor) retrieveExitCode() error {
 			)
 		}
 
-		// ExitCodes are organized as <exit code>:<signal>.
-		// In all cases we are only interested in identifying
-		// the exit code, not the potential signal leading to it.
-		b := numCharsOnly(strings.Split(out, ":")[0])
-		exitCode, err = strconv.Atoi(string(b))
-		if err != nil {
-			return execerr.CustomSysError(
-				errors.New("unable to parse exit code from sacct"),
-			)
+		if e.sacctJSON {
+			details, err := e.unmarshalSacct(out)
+			if err != nil {
+				return err
+			}
+
+			exitCode = details.Jobs[0].DerivedExitCode.ReturnCode.Number
+		} else {
+			// ExitCodes are organized as <exit code>:<signal>.
+			// In all cases we are only interested in identifying
+			// the exit code, not the potential signal leading to it.
+			b := numCharsOnly(strings.Split(out, ":")[0])
+			exitCode, err = strconv.Atoi(string(b))
+			if err != nil {
+				return execerr.CustomSysError(
+					errors.New("unable to parse exit code from sacct"),
+				)
+			}
 		}
 	}
 
@@ -285,6 +318,24 @@ func (e *executor) fluxJobState() (jobStateCode, error) {
 	e.absExec.Msg.Stdout("Job status verified with Flux: %s", result.String())
 
 	return translateFluxResult(result), nil
+}
+
+func (e *executor) unmarshalSacct(out string) (sacctJobsDetails, error) {
+	var details sacctJobsDetails
+	if err := json.Unmarshal([]byte(out), &details); err != nil {
+		return details, errors.New("failed to unmarshal output")
+	}
+
+	if len(details.Jobs) == 0 {
+		return details, errors.New("no jobs found")
+	}
+
+	// I'm not clear on how this occurs however, we should avoid a potential panic.
+	if len(details.Jobs[0].State.Current) == 0 {
+		return details, errors.New("no job state could be identified")
+	}
+
+	return details, nil
 }
 
 func alphaCharsOnly(s string) (b []byte) {
