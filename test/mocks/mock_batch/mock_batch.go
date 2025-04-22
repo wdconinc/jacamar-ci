@@ -56,6 +56,21 @@ func (mr *MockManagerMockRecorder) BatchCmd(args any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BatchCmd", reflect.TypeOf((*MockManager)(nil).BatchCmd), args)
 }
 
+// FileOutWrapper mocks base method.
+func (m *MockManager) FileOutWrapper(run runmechanisms.Runner, filename, stdin string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FileOutWrapper", run, filename, stdin)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FileOutWrapper indicates an expected call of FileOutWrapper.
+func (mr *MockManagerMockRecorder) FileOutWrapper(run, filename, stdin any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FileOutWrapper", reflect.TypeOf((*MockManager)(nil).FileOutWrapper), run, filename, stdin)
+}
+
 // MonitorTermination mocks base method.
 func (m *MockManager) MonitorTermination(runner runmechanisms.Runner, jobsDone chan struct{}, stopArg, scriptDir string) {
 	m.ctrl.T.Helper()

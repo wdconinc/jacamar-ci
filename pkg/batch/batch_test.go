@@ -24,6 +24,7 @@ type batchTests struct {
 	batch    configure.Batch
 	arg      string
 	msg      logging.Messenger
+	tarEnv   map[string]string
 
 	assertError   func(t *testing.T, err error)
 	assertTime    func(t *testing.T, dur time.Duration)
@@ -287,10 +288,30 @@ echo "{\"args\":\"--example -A1\"}"
 				assert.NoError(t, err)
 			},
 		},
+		"debug logging enabled": {
+			arg:      "-N1",
+			settings: Settings{},
+			batch:    configure.Batch{},
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Notify(gomock.Any(), envkeys.SchedulerDebug)
+				return m
+			}(),
+			tarEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.SchedulerDebug: "true",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			for k, v := range tt.tarEnv {
+				t.Setenv(k, v)
+			}
+
 			if tt.arg != "" {
 				if len(tt.batch.ArgumentsVariable) != 0 {
 					t.Setenv(envkeys.UserEnvPrefix+tt.batch.ArgumentsVariable[0], tt.arg)
@@ -426,4 +447,55 @@ func TestCommandDelay(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_Job_FileOutWrapper(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	t.Run("debug successful", func(t *testing.T) {
+		msg := mock_logging.NewMockMessenger(ctrl)
+		msg.EXPECT().Notify("Successful scheduler request: %s", gomock.Any())
+		msg.EXPECT().Stdout(gomock.Any())
+
+		run := mock_runmechanisms.NewMockRunner(ctrl)
+		run.EXPECT().FileOutput("test.out", "stdin...").Return("output", nil)
+
+		j := Job{
+			debugLogs: true,
+			msg:       msg,
+		}
+
+		_, err := j.FileOutWrapper(run, "test.out", "stdin...")
+		assert.NoError(t, err)
+	})
+
+	t.Run("successful", func(t *testing.T) {
+		run := mock_runmechanisms.NewMockRunner(ctrl)
+		run.EXPECT().FileOutput("test.out", "stdin...").Return("output", nil)
+
+		j := Job{
+			debugLogs: false,
+		}
+
+		_, err := j.FileOutWrapper(run, "test.out", "stdin...")
+		assert.NoError(t, err)
+	})
+
+	t.Run("debug error", func(t *testing.T) {
+		msg := mock_logging.NewMockMessenger(ctrl)
+		msg.EXPECT().Warn("Failed scheduler request: %s", gomock.Any())
+		msg.EXPECT().Stdout(gomock.Any())
+
+		run := mock_runmechanisms.NewMockRunner(ctrl)
+		run.EXPECT().FileOutput("test.out", "stdin...").Return("output", errors.New("error msg"))
+
+		j := Job{
+			debugLogs: true,
+			msg:       msg,
+		}
+
+		_, err := j.FileOutWrapper(run, "test.out", "stdin...")
+		assert.Error(t, err)
+	})
 }
