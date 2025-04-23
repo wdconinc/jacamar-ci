@@ -211,9 +211,6 @@ type Batch struct {
 	// (e.g., those that attempt to modify log output) so care and test maybe required before using
 	// in production.
 	DefaultArgs []string `toml:"default_args"`
-	// DefaultStateArgs provides an admin controlled mechanism to inject default/required arguments
-	// into job state commands (e.g., sacct).
-	DefaultStateArgs []string `toml:"default_state_args"`
 	// SlurmSqueue uses 'squeue' rather than the default 'sacct' for actions that require identifying
 	// job state. This is not meant for production deployments as th ere are cases where 'squeue'
 	// results may not provide the necessary information but instead should help with testing

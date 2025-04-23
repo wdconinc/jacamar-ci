@@ -55,13 +55,13 @@ func Test_NewBatchJob(t *testing.T) {
 				return m
 			}(),
 			assertManager: func(t *testing.T, mng Manager) {
-				assert.Equal(t, mng.BatchCmd(""), "batch")
-				assert.Equal(t, mng.StateCmd(), "state")
-				assert.Equal(t, mng.StopCmd(), "stop")
+				assert.Equal(t, "batch", mng.BatchCmd(""))
+				assert.Equal(t, "state", mng.StateCmd())
+				assert.Equal(t, "stop", mng.StopCmd())
 				assert.Equal(
 					t,
-					mng.UserArgs(),
 					"",
+					mng.UserArgs(),
 					"no user arguments should be defined",
 				)
 			},
@@ -82,10 +82,10 @@ func Test_NewBatchJob(t *testing.T) {
 			msg: emptyMsg,
 			arg: "--foo=bar -a",
 			assertManager: func(t *testing.T, mng Manager) {
-				assert.Equal(t, mng.BatchCmd("--foo=bar -a"), "/ci/batch --foo=bar -a")
-				assert.Equal(t, mng.StateCmd(), "/ci/state")
-				assert.Equal(t, mng.StopCmd(), "/ci/stop")
-				assert.Equal(t, mng.UserArgs(), "--foo=bar -a")
+				assert.Equal(t, "/ci/batch --foo=bar -a", mng.BatchCmd("--foo=bar -a"))
+				assert.Equal(t, "/ci/state", mng.StateCmd())
+				assert.Equal(t, "/ci/stop", mng.StopCmd())
+				assert.Equal(t, "--foo=bar -a", mng.UserArgs())
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -103,10 +103,10 @@ func Test_NewBatchJob(t *testing.T) {
 			msg: emptyMsg,
 			arg: "--foo=bar -a",
 			assertManager: func(t *testing.T, mng Manager) {
-				assert.Equal(t, mng.BatchCmd("--foo=bar -a"), "/ci/batch --foo=bar -a")
-				assert.Equal(t, mng.StateCmd(), "/ci/state")
-				assert.Equal(t, mng.StopCmd(), "/ci/stop")
-				assert.Equal(t, mng.UserArgs(), "--foo=bar -a")
+				assert.Equal(t, "/ci/batch --foo=bar -a", mng.BatchCmd("--foo=bar -a"))
+				assert.Equal(t, "/ci/state", mng.StateCmd())
+				assert.Equal(t, "/ci/stop", mng.StopCmd())
+				assert.Equal(t, "--foo=bar -a", mng.UserArgs())
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -269,25 +269,6 @@ echo "{\"args\":\"--example -A1\"}"
 				assert.Equal(t, "'-one' '--example' '-A1'", mng.UserArgs())
 			},
 		},
-		"inject default_state_args": {
-			settings: Settings{
-				BatchCmd: "batch",
-				StateCmd: "state",
-				StopCmd:  "stop",
-			},
-			batch: configure.Batch{
-				SchedulerBin:     "/ci/",
-				DefaultStateArgs: []string{"-M", "'all'"},
-			},
-			msg: emptyMsg,
-			arg: "--foo=bar -a",
-			assertManager: func(t *testing.T, mng Manager) {
-				assert.Equal(t, mng.StateCmd(), "/ci/state -M 'all'")
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-		},
 		"debug logging enabled": {
 			arg:      "-N1",
 			settings: Settings{},
@@ -302,6 +283,24 @@ echo "{\"args\":\"--example -A1\"}"
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
+			},
+		},
+		"user defined args": {
+			arg: "-N1",
+			settings: Settings{
+				StateCmd: "state",
+				StopCmd:  "stop",
+			},
+			tarEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.SchedulerStateArgs: "--state=1",
+				envkeys.UserEnvPrefix + envkeys.SchedulerStopArgs:  "--stop=1",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertManager: func(t *testing.T, mng Manager) {
+				assert.Equal(t, "state '--state=1'", mng.StateCmd())
+				assert.Equal(t, "stop '--stop=1'", mng.StopCmd())
 			},
 		},
 	}

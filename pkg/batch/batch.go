@@ -77,12 +77,11 @@ type Settings struct {
 // Job represents details/configurations associated with any batch executor
 // that are established at the start of a CI job.
 type Job struct {
-	batchCmd     string
-	stateCmd     string
-	stopCmd      string
-	userArgs     string
-	envVars      []string
-	defStateArgs string
+	batchCmd string
+	stateCmd string
+	stopCmd  string
+	userArgs string
+	envVars  []string
 	// debugLogs indicates if additional logging should be conveyed for commands
 	// that are subject to problematic behavior based upon configuration/version
 	// changes we are currently unable to account for.
@@ -106,15 +105,21 @@ func (j Job) BatchCmd(args string) string {
 }
 
 func (j Job) StateCmd() string {
-	if j.defStateArgs == "" {
+	stateArgs, _ := IdentifyUserStateArgs()
+	if stateArgs == "" {
 		return j.stateCmd
 	}
 
-	return j.stateCmd + " " + j.defStateArgs
+	return j.stateCmd + " " + stateArgs
 }
 
 func (j Job) StopCmd() string {
-	return j.stopCmd
+	stopArgs, _ := IdentifyUserStopArgs()
+	if stopArgs == "" {
+		return j.stopCmd
+	}
+
+	return j.stopCmd + " " + stopArgs
 }
 
 func (j Job) UserArgs() string {
@@ -255,13 +260,12 @@ func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) (Manage
 	}
 
 	return Job{
-		batchCmd:     PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
-		stateCmd:     PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
-		stopCmd:      PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
-		userArgs:     userArgs,
-		envVars:      opt.EnvVars,
-		defStateArgs: strings.Join(opt.DefaultStateArgs, " "),
-		debugLogs:    debugLogs,
-		msg:          msg,
+		batchCmd:  PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
+		stateCmd:  PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
+		stopCmd:   PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
+		userArgs:  userArgs,
+		envVars:   opt.EnvVars,
+		debugLogs: debugLogs,
+		msg:       msg,
 	}, nil
 }

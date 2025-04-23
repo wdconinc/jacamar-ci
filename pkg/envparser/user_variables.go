@@ -19,14 +19,14 @@ const (
 // an empty value is not considered found (unlike with os.LookupEnv), this is due to how
 // GitLab variables are set, meaning overriding a CI variable at the job the level
 func GetUserVar(key, tag string) (string, bool, error) {
-	val := os.Getenv(envkeys.UserEnvPrefix + key)
+	val, found := os.LookupEnv(envkeys.UserEnvPrefix + key)
 	if tag != "" && val != "" {
 		if err := vv.Var(val, tag); err != nil {
 			return "", true, err
 		}
 	}
 
-	return val, val != "", nil
+	return val, found, nil
 }
 
 // GitTrace if Git's tracing/debug is expected.

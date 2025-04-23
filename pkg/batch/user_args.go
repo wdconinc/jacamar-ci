@@ -36,6 +36,20 @@ func init() {
 	skipExit = func() { os.Exit(0) }
 }
 
+func IdentifyUserStateArgs() (string, bool) {
+	ua, found, _ := envparser.GetUserVar(envkeys.SchedulerStateArgs, "")
+	return augmenter.MustConstructUserArgs(ua), found
+}
+
+// IdentifyUserStopArgs finds any instance of supported user defined arguments for a
+// batch stop/cancellation command. These will be automatically be injected into the
+func IdentifyUserStopArgs() (string, bool) {
+	ua, found, _ := envparser.GetUserVar(envkeys.SchedulerStopArgs, "")
+	return augmenter.MustConstructUserArgs(ua), found
+}
+
+//
+
 func constructUserArgs(s Settings, opt configure.Batch, msg logging.Messenger) (string, error) {
 	var err error
 
