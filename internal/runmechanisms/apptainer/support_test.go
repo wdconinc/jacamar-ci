@@ -7,86 +7,76 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
-func Test_buildAppRun(t *testing.T) {
+func Test_pullImages(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	defEnv := envparser.ExecutorEnv{
-		RequiredEnv: envparser.RequiredEnv{},
-		StatefulEnv: envparser.StatefulEnv{
-			BuildsDir: "/ci/build",
-			CacheDir:  "/ci/cache",
-			ScriptDir: "/ci/script",
-		},
-	}
-
 	tests := map[string]appTests{
-		"step_script + user arguments/vols": {
-			stage: glstages.StepScriptStr,
-			gen: configure.General{
-				Apptainer: configure.Apptainer{
-					UserVolumeVariable: "VOL",
+		"never policy": {
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					PullPolicy: "never",
 				},
 			},
-			tarEnv: map[string]string{
-				envkeys.UserEnvPrefix + "VOL_1":               "/vol/one",
-				envkeys.UserEnvPrefix + "VOL_2":               "/vol/two",
-				envkeys.UserEnvPrefix + envkeys.ApptainerArgs: "--rocm",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
-			env: defEnv,
-			msg: func() *mock_logging.MockMessenger {
-				m := mock_logging.NewMockMessenger(ctrl)
-				m.EXPECT().Stdout("Apptainer run command: %s", gomock.Any())
+		},
+		"pull with user env": {
+			tarEnv: map[string]string{
+				envkeys.UserEnvPrefix + authUserEnv: "user",
+				envkeys.UserEnvPrefix + authPassEnv: "pass",
+			},
+			gen: configure.General{
+				Apptainer: configure.Apptainer{
+					ApplicationPath: "/usr/bin/apptainer",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ImageName:  "docker://image:latest",
+					PullPolicy: "always",
+				},
+			},
+			run: func() *mock_runmechanisms.MockRunner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().PipeOutput("APPTAINER_DOCKER_PASSWORD='pass' APPTAINER_DOCKER_USERNAME='user' '/usr/bin/apptainer' 'pull' '-F' '/image.sif' 'docker://image:latest'")
 				return m
 			}(),
-			assertString: func(t *testing.T, s string) {
-				assert.Contains(t, s, "'--rocm'")
-				assert.Contains(t, s, "/vol/one")
-				assert.Contains(t, s, "/vol/two")
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 		},
-		"user arguments disabled": {
-			stage: glstages.AfterScriptStr,
+		"bad registry credentials": {
 			gen: configure.General{
 				Apptainer: configure.Apptainer{
-					DisableUserArgs: true,
+					ApplicationPath: "/usr/bin/apptainer",
 				},
 			},
-			tarEnv: map[string]string{
-				envkeys.UserEnvPrefix + envkeys.ApptainerArgs: "--rocm",
-			},
-			env: defEnv,
-			assertString: func(t *testing.T, s string) {
-				assert.NotContains(t, s, "'--rocm'")
-			},
-		},
-		"bad user arguments": {
-			stage: glstages.AfterScriptStr,
-			gen: configure.General{
-				Apptainer: configure.Apptainer{
-					UserVolumeVariable: "VOL",
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					RegistryCredentials: "token...",
+					ImageName:           "docker://image:latest",
 				},
-			},
-			tarEnv: map[string]string{
-				envkeys.UserEnvPrefix + "VOL_1":               "/vol/one\n",
-				envkeys.UserEnvPrefix + envkeys.ApptainerArgs: "--rocm\"\n",
 			},
 			msg: func() *mock_logging.MockMessenger {
 				m := mock_logging.NewMockMessenger(ctrl)
-				m.EXPECT().Warn("invalid directory detected in VOL_1")
-				m.EXPECT().Warn("Error encountered parsing %s value: %s", gomock.Any(), gomock.Any())
+				m.EXPECT().Warn("Unable to establish auth variables: %s", gomock.Any())
 				return m
 			}(),
-			env: defEnv,
-			assertString: func(t *testing.T, s string) {
-				assert.NotContains(t, s, "--rocm")
-				assert.NotContains(t, s, "/vol/one")
+			run: func() *mock_runmechanisms.MockRunner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().PipeOutput("'/usr/bin/apptainer' 'pull' '/image.sif' 'docker://image:latest'")
+				return m
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 		},
 	}
@@ -97,8 +87,8 @@ func Test_buildAppRun(t *testing.T) {
 				t.Setenv(k, v)
 			}
 
-			got := buildAppRun(tt.gen, tt.env, tt.msg, tt.stage)
-			tt.assertString(t, got)
+			err := pullImages(tt.env, tt.gen, tt.msg, tt.run)
+			tt.assertError(t, err)
 		})
 	}
 }

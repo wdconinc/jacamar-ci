@@ -3,13 +3,8 @@ package charliecloud
 import (
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -60,43 +55,6 @@ func defaultEnv(env envparser.ExecutorEnv, gen configure.General) (s []string) {
 	return
 }
 
-func buildChRun(
-	gen configure.General,
-	env envparser.ExecutorEnv,
-	msg logging.Messenger,
-	image, stage string,
-) string {
-	var sb strings.Builder
-
-	sb.WriteString(utilities.ApplicationPath("ch-run", gen.Charliecloud.ApplicationPath))
-	sb.WriteString(" --write-fake")
-	sb.WriteString(buildsMountOpt(env))
-	sb.WriteString(cacheMountOpt(env))
-	sb.WriteString(scriptMountOpt(env))
-
-	if !gen.Charliecloud.DisableUserArgs {
-		proposedArgs := os.Getenv(envkeys.UserEnvPrefix + envkeys.CharliecloudArgs)
-		userArgs, err := augmenter.ConstructUserArgs(proposedArgs)
-		if err != nil {
-			msg.Warn(
-				"Error encountered parsing %s value: %s",
-				envkeys.CharliecloudArgs,
-				err.Error(),
-			)
-		} else {
-			sb.WriteString(userArgs)
-		}
-	}
-
-	sb.WriteString(image)
-	if glstages.StepScriptStage(stage) {
-		msg.Stdout("Charliecloud run command: %s", sb.String())
-	}
-	sb.WriteString(" -- ")
-
-	return utilities.PrepStdin(sb.String(), msg)
-}
-
 func userNotification(
 	env envparser.ExecutorEnv,
 	gen configure.General,
@@ -118,16 +76,4 @@ func userNotification(
 			gen.Charliecloud.UserVolumeVariable,
 		)
 	}
-}
-
-func buildsMountOpt(env envparser.ExecutorEnv) string {
-	return fmt.Sprintf(" %s=%s", bindOpt, env.BuildsDir)
-}
-
-func cacheMountOpt(env envparser.ExecutorEnv) string {
-	return fmt.Sprintf(" %s=%s", bindOpt, env.CacheDir+"/"+env.ProjectPath)
-}
-
-func scriptMountOpt(env envparser.ExecutorEnv) string {
-	return fmt.Sprintf(" %s=%s", bindOpt, env.ScriptDir)
 }

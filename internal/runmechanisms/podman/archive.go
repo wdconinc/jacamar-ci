@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -29,15 +28,7 @@ func execSave(
 		return nil
 	}
 
-	var sb strings.Builder
-
-	sb.WriteString(utilities.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
-	sb.WriteString(" save --quiet")
-	sb.WriteString(fmt.Sprintf(" -o '%s'", archivePath(env)))
-	sb.WriteString(fmt.Sprintf(" --format %s", archiveFormat(gen)))
-	sb.WriteString(fmt.Sprintf(" '%s'", image))
-
-	out, err := run.ReturnOutput(sb.String())
+	out, err := run.ReturnOutput(buildPodmanSave(gen, env, image))
 	if err != nil {
 		msg.Stderr(out)
 		err = fmt.Errorf("unable to save image: %w", err)

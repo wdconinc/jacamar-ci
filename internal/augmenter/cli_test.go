@@ -28,7 +28,7 @@ func Test_ConstructUserArgs(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, " '-N1' '-t' '2' ", s)
+				assert.Equal(t, "'-N1' '-t' '2'", s)
 			},
 		},
 		"invalid quote": {
@@ -61,7 +61,7 @@ func Test_ConstructUserArgs(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, " 'example' 'newline' ", s)
+				assert.Equal(t, "'example' 'newline'", s)
 			},
 		},
 	}
