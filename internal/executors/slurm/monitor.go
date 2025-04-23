@@ -169,76 +169,56 @@ func (e *executor) retrieveJobID() (string, error) {
 // current state.
 func (e *executor) constructStateCommand() string {
 	if e.sacct {
-		yesterday := time.Now().AddDate(0, 0, -1)
-		startDate := yesterday.Format("01/02/06")
-		sacctCmd := fmt.Sprintf(
-			"%s --noheader --name '%s' --format=state -S '%s'",
-			e.mng.StateCmd(),
-			e.jobName,
-			startDate,
-		)
-
-		if e.sacctJSON {
-			return sacctCmd + " --json"
-		}
-
-		return sacctCmd
+		return e.constructGenericState("state")
 	}
 
 	// Fallback to using squeue.
-	return fmt.Sprintf(
-		"%s --name=%s --format='%s' --noheader",
-		e.mng.StateCmd(),
-		e.jobName,
-		"%.2t",
-	)
+	return e.constructGenericState("%.2t")
 }
 
 // constructExitCodeCommand builds the appropriate command that can be used to retrieve
 // the exit code for a given job.
 func (e *executor) constructExitCodeCommand() string {
 	if e.sacct {
-		yesterday := time.Now().AddDate(0, 0, -1)
-		startDate := yesterday.Format("01/02/06")
-		sacctCmd := fmt.Sprintf(
-			"%s --noheader --name '%s' --format='ExitCode' -S '%s'",
-			e.mng.StateCmd(),
-			e.jobName,
-			startDate,
-		)
-
-		if e.sacctJSON {
-			return sacctCmd + " --json"
-		}
-
-		return sacctCmd
+		return e.constructGenericState("ExitCode")
 	}
 
 	// Fallback to using squeue.
-	return fmt.Sprintf(
-		"%s --name=%s --Format='exit_code' --noheader",
-		e.mng.StateCmd(),
-		e.jobName,
-	)
+	return e.constructGenericState("exit_code")
 }
 
 // constructJobIDCommand builds sacct or squeue command for the current job to identify its id.
 func (e *executor) constructJobIDCommand() string {
 	if e.sacct {
-		return fmt.Sprintf(
-			"%s --name='%s' --format='jobid' --noheader",
-			e.mng.StateCmd(),
-			e.jobName,
-		)
+		return e.constructGenericState("jobid")
 	}
 
 	// Fallback to using squeue.
-	return fmt.Sprintf(
-		"%s --name=%s --format='%s' --noheader",
+	return e.constructGenericState("%.18i")
+}
+
+func (e *executor) constructGenericState(format string) string {
+	cmd := []string{
 		e.mng.StateCmd(),
-		e.jobName,
-		"%.18i",
-	)
+		fmt.Sprintf("--name=%s", e.jobName),
+		"--noheader",
+	}
+
+	if e.sacct {
+		startDate := time.Now().AddDate(0, 0, -3).Format("01/02/06")
+		cmd = append(cmd, []string{
+			fmt.Sprintf("--format=%s", format),
+			fmt.Sprintf("--starttime=%s", startDate),
+		}...)
+
+		if e.sacctJSON {
+			cmd = append(cmd, "--json")
+		}
+	} else {
+		cmd = append(cmd, fmt.Sprintf("--Format=%s", format))
+	}
+
+	return strings.Join(cmd, " ")
 }
 
 // parseSacctState parses stdout from the sacct cmd to retrieve the job's state
@@ -337,6 +317,8 @@ func (e *executor) unmarshalSacct(out string) (sacctJobsDetails, error) {
 
 	return details, nil
 }
+
+//
 
 func alphaCharsOnly(s string) (b []byte) {
 	for _, v := range []byte(s) {

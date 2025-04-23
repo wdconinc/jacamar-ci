@@ -708,7 +708,7 @@ func Test_executor_constructStateCmd(t *testing.T) {
 			jobName: "test",
 			sacct:   true,
 		}
-		assert.Contains(t, e.constructStateCommand(), "sacct --noheader")
+		assert.Contains(t, e.constructStateCommand(), "sacct --name=test --noheader --format=state")
 	})
 
 	t.Run("squeue command", func(t *testing.T) {
@@ -720,7 +720,7 @@ func Test_executor_constructStateCmd(t *testing.T) {
 			}(),
 			jobName: "test",
 		}
-		assert.Equal(t, e.constructStateCommand(), "squeue --name=test --format='%.2t' --noheader")
+		assert.Equal(t, e.constructStateCommand(), `squeue --name=test --noheader --Format=%.2t`)
 	})
 
 	t.Run("sacct json", func(t *testing.T) {
@@ -747,7 +747,7 @@ func Test_executor_constructExitCodeCommand(t *testing.T) {
 			jobName: "test",
 			sacct:   true,
 		}
-		assert.Contains(t, e.constructExitCodeCommand(), "--format='ExitCode'")
+		assert.Contains(t, e.constructExitCodeCommand(), "--format=ExitCode")
 	})
 
 	t.Run("verify squeue", func(t *testing.T) {
@@ -755,7 +755,7 @@ func Test_executor_constructExitCodeCommand(t *testing.T) {
 			mng:     m,
 			jobName: "test",
 		}
-		assert.Contains(t, e.constructExitCodeCommand(), "--Format='exit_code'")
+		assert.Contains(t, e.constructExitCodeCommand(), "--Format=exit_code")
 	})
 
 	t.Run("sacct json", func(t *testing.T) {
