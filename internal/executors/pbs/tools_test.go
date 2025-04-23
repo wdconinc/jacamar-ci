@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
@@ -81,20 +81,15 @@ func Test_executor_exitStatus(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	mng := mock_batch.NewMockManager(ctrl)
-	mng.EXPECT().StateCmd().Return("qstat").AnyTimes()
-
 	tests := map[string]pbsTests{
 		"qstat command failure": {
 			e: &executor{
-				absExec: &abstracts.Executor{
-					Runner: func() runmechanisms.Runner {
-						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().FileOutput(gomock.Eq("file.out"), gomock.Any()).Return("no job?", errors.New("error message"))
-						return m
-					}(),
-				},
-				mng:          mng,
+				absExec: &abstracts.Executor{},
+				mng: func() *mock_batch.MockManager {
+					m := genericBatchMng(ctrl)
+					m.EXPECT().FileOutWrapper(gomock.Any(), "file.out", gomock.Any()).Return("no job?", errors.New("error message"))
+					return m
+				}(),
 				jobID:        "1000.hostname",
 				exitCodeFile: "file.out",
 			},
@@ -104,14 +99,12 @@ func Test_executor_exitStatus(t *testing.T) {
 		},
 		"job exit_status 0": {
 			e: &executor{
-				absExec: &abstracts.Executor{
-					Runner: func() runmechanisms.Runner {
-						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().FileOutput(gomock.Eq("file.out"), gomock.Any()).Return(qstatExitZero, nil)
-						return m
-					}(),
-				},
-				mng:          mng,
+				absExec: &abstracts.Executor{},
+				mng: func() *mock_batch.MockManager {
+					m := genericBatchMng(ctrl)
+					m.EXPECT().FileOutWrapper(gomock.Any(), "file.out", gomock.Any()).Return(qstatExitZero, nil)
+					return m
+				}(),
 				jobID:        "0.hostname",
 				exitCodeFile: "file.out",
 			},
@@ -121,14 +114,12 @@ func Test_executor_exitStatus(t *testing.T) {
 		},
 		"job exit_status 1": {
 			e: &executor{
-				absExec: &abstracts.Executor{
-					Runner: func() runmechanisms.Runner {
-						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().FileOutput(gomock.Eq("file.out"), gomock.Any()).Return(qstatExitOne, nil)
-						return m
-					}(),
-				},
-				mng:          mng,
+				absExec: &abstracts.Executor{},
+				mng: func() *mock_batch.MockManager {
+					m := genericBatchMng(ctrl)
+					m.EXPECT().FileOutWrapper(gomock.Any(), "file.out", gomock.Any()).Return(qstatExitOne, nil)
+					return m
+				}(),
 				jobID:        "2.hostname",
 				exitCodeFile: "file.out",
 			},
@@ -138,14 +129,12 @@ func Test_executor_exitStatus(t *testing.T) {
 		},
 		"no valid qstat output": {
 			e: &executor{
-				absExec: &abstracts.Executor{
-					Runner: func() runmechanisms.Runner {
-						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().FileOutput(gomock.Eq("file.out"), gomock.Any()).Return("", nil)
-						return m
-					}(),
-				},
-				mng:          mng,
+				absExec: &abstracts.Executor{},
+				mng: func() *mock_batch.MockManager {
+					m := genericBatchMng(ctrl)
+					m.EXPECT().FileOutWrapper(gomock.Any(), "file.out", gomock.Any()).Return("", nil)
+					return m
+				}(),
 				jobID:        "2000.hostname",
 				exitCodeFile: "file.out",
 			},

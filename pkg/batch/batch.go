@@ -6,9 +6,11 @@ import (
 	"strings"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
@@ -51,6 +53,12 @@ type Manager interface {
 		jobsDone chan struct{},
 		stopArg, scriptDir string,
 	)
+	// FileOutWrapper provides a wrapper for Runner.FileOutput while also
+	// introducing debug logging for each request.
+	FileOutWrapper(
+		run runmechanisms.Runner,
+		filename, stdin string,
+	) (string, error)
 }
 
 // Settings represents generic details that can apply to all job's that are planned
@@ -75,6 +83,11 @@ type Job struct {
 	userArgs     string
 	envVars      []string
 	defStateArgs string
+	// debugLogs indicates if additional logging should be conveyed for commands
+	// that are subject to problematic behavior based upon configuration/version
+	// changes we are currently unable to account for.
+	debugLogs bool
+	msg       logging.Messenger
 }
 
 func (j Job) BatchCmd(args string) string {
@@ -169,6 +182,26 @@ func (j Job) MonitorTermination(
 	}
 }
 
+func (j Job) FileOutWrapper(
+	run runmechanisms.Runner,
+	filename, stdin string,
+) (string, error) {
+	out, err := run.FileOutput(filename, stdin)
+	if j.debugLogs {
+		if err == nil {
+			j.msg.Notify("Successful scheduler request: %s", stdin)
+		} else {
+			j.msg.Warn("Failed scheduler request: %s", stdin)
+		}
+
+		j.msg.Stdout(out)
+	}
+
+	return out, err
+}
+
+//
+
 // CommandDelay returns either a parsed duration (configure.batch.command_delay) or
 // warns the user regarding the incorrect configuration and the default 30s time. If
 // not duration is provided then the default time is returned without warning.
@@ -199,6 +232,10 @@ func PrefixSchedulerPath(app, path string) string {
 	return app
 }
 
+func SchedulerDebugLogs() bool {
+	return envparser.TrueEnvUserVar(envkeys.SchedulerDebug)
+}
+
 // NewBatchJob uses the configuration and baseline Settings to establish an interface for
 // managing a scheduled CI job. At the same time warning messages will be created when
 // potentially undesirable states (e.g. illegal arguments or missing parameters)
@@ -209,6 +246,14 @@ func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) (Manage
 		return nil, fmt.Errorf("failed to construct scheduler args: %w", err)
 	}
 
+	debugLogs := SchedulerDebugLogs()
+	if debugLogs {
+		msg.Notify(
+			"%s enabled, additional logs relating to scheduler interactions will be captured",
+			envkeys.SchedulerDebug,
+		)
+	}
+
 	return Job{
 		batchCmd:     PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
 		stateCmd:     PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
@@ -216,5 +261,7 @@ func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) (Manage
 		userArgs:     userArgs,
 		envVars:      opt.EnvVars,
 		defStateArgs: strings.Join(opt.DefaultStateArgs, " "),
+		debugLogs:    debugLogs,
+		msg:          msg,
 	}, nil
 }

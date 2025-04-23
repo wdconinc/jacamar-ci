@@ -45,7 +45,7 @@ func (e *executor) completed() {
 // or unable to successfully retrieve.
 func (e *executor) exitStatus() error {
 	qstat := fmt.Sprintf("%s -x -f -F json %s", e.mng.StateCmd(), e.jobID)
-	out, err := e.absExec.Runner.FileOutput(e.exitCodeFile, qstat)
+	out, err := e.mng.FileOutWrapper(e.absExec.Runner, e.exitCodeFile, qstat)
 	if err != nil {
 		return fmt.Errorf("failed qstat: %s", out)
 	}

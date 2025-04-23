@@ -203,20 +203,3 @@ func (e *executor) sbatchWaitArg() (s string) {
 func (e *executor) noScriptMsg() {
 	e.absExec.Msg.Stdout("Be advised no before_script+script will be run in this job")
 }
-
-// fileOutWrapper provides a wrapper for Runner.FileOutput while also
-// introducing debug logging for each outbound request and its related output.
-func (e *executor) fileOutWrapper(filename, stdin string) (string, error) {
-	out, err := e.absExec.Runner.FileOutput(filename, stdin)
-	if e.debug {
-		if err == nil {
-			e.absExec.Msg.Notify("Successful Slurm request: %s", stdin)
-		} else {
-			e.absExec.Msg.Warn("Failed Slurm request: %s", stdin)
-		}
-
-		e.absExec.Msg.Stdout(out)
-	}
-
-	return out, err
-}

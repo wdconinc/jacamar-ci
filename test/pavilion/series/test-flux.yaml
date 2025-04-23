@@ -21,6 +21,7 @@ series:
       - flux.run-valid-sleep-submission
       - flux.run-failing-short-submission
       - flux.run-compute-login-env
+      - flux.run-debug-submission
       - flux.run-precreate-output
       - flux.run-exit-code
 

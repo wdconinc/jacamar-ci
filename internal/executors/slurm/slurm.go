@@ -75,7 +75,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
 		e.sacct = !ae.Cfg.Batch().SlurmSqueue
 		e.sacctJSON = envparser.CfgUserOptional(ae.Cfg.Batch().FFSacctJSON, envkeys.FFSacctJSON)
-		e.debug = schedulerDebug()
+		e.debug = batch.SchedulerDebugLogs()
 
 		e.exitCodeFile = ae.Env.ScriptDir + "/exitCode.out"
 		e.jobIDFile = ae.Env.ScriptDir + "/jobID.out"
@@ -99,13 +99,6 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		if err != nil {
 			return nil, err
 		}
-
-		if e.debug {
-			e.absExec.Msg.Notify(
-				"%s enabled, additional logs relating to scheduler interactions will be captured",
-				envkeys.SchedulerDebug,
-			)
-		}
 	}
 
 	return e, nil
@@ -121,10 +114,6 @@ func batchCmd(state actions.Type) string {
 	}
 
 	return "sbatch"
-}
-
-func schedulerDebug() bool {
-	return envparser.TrueEnvUserVar(envkeys.SchedulerDebug)
 }
 
 func stateCmd(cfg configure.Batch) string {

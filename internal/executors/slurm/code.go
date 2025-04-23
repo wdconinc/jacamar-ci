@@ -47,7 +47,7 @@ func (j jobStateCode) String() string {
 }
 
 func (e *executor) retrieveJobState() (jobStateCode, error) {
-	out, err := e.fileOutWrapper(e.stateFile, e.constructStateCommand())
+	out, err := e.mng.FileOutWrapper(e.absExec.Runner, e.stateFile, e.constructStateCommand())
 	if err != nil {
 		return jobUnknown, fmt.Errorf("unable to obtained output via sacct: %s", out)
 	}

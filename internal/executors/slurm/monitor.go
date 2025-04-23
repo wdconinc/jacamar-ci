@@ -152,7 +152,7 @@ func (e *executor) waitForRunning() error {
 }
 
 func (e *executor) retrieveJobID() (string, error) {
-	out, err := e.fileOutWrapper(e.jobIDFile, e.constructJobIDCommand())
+	out, err := e.mng.FileOutWrapper(e.absExec.Runner, e.jobIDFile, e.constructJobIDCommand())
 	if err != nil {
 		return "", fmt.Errorf("failed to identify job in queue: %s", err.Error())
 	}
@@ -271,7 +271,7 @@ func (e *executor) retrieveExitCode() error {
 	if e.absExec.Cfg.Batch().FluxSacctReplacement {
 		exitCode = e.fluxReturnCode
 	} else {
-		out, err := e.fileOutWrapper(e.exitCodeFile, e.constructExitCodeCommand())
+		out, err := e.mng.FileOutWrapper(e.absExec.Runner, e.exitCodeFile, e.constructExitCodeCommand())
 		if err != nil {
 			return execerr.CustomSysError(
 				fmt.Errorf("unable to obtain output via sacct: %s", out),
@@ -307,7 +307,7 @@ func (e *executor) retrieveExitCode() error {
 
 // fluxJobState utilizes a 'flux jobs' command in order to retrieve the status for the job.
 func (e *executor) fluxJobState() (jobStateCode, error) {
-	jd, err := flux.RetrieveJobDetails(e.absExec, e.jobName, e.mng.StateCmd(), e.stateFile)
+	jd, err := flux.RetrieveJobDetails(e.absExec, e.mng, e.jobName, e.mng.StateCmd(), e.stateFile)
 	if err != nil {
 		return jobUnknown, fmt.Errorf("flux job state: %w", err)
 	}
