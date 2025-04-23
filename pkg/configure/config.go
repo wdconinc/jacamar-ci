@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 )
 
@@ -107,15 +106,7 @@ func (c Config) PrepareNotification(scriptDir string) string {
 		sb.WriteString("enabled\n")
 	}
 
-	if c.opt.Batch.SchedulerActions {
-		sb.WriteString("Scheduler actions can be set with " + envkeys.SchedulerAction + " variable")
-		if len(c.opt.Batch.AllowedActions) > 0 {
-			sb.WriteString(" (limited to: ")
-			sb.WriteString(strings.Join(c.opt.Batch.AllowedActions, ", "))
-			sb.WriteString(")")
-		}
-		sb.WriteString("\n")
-	}
+	c.scheduleActionNotification(&sb)
 
 	return sb.String()
 }
@@ -139,6 +130,26 @@ func (c Config) Auth() Auth {
 func (c Config) Batch() Batch {
 	return c.opt.Batch
 }
+
+func (c Config) scheduleActionNotification(sb *strings.Builder) {
+	if c.opt.Batch.DisableSchedulerActions {
+		return
+	}
+
+	// Due to current limit in the integration of actions to all potential
+	// executors we will simply limit the notification at this time.
+	if c.opt.General.Executor == "slurm" {
+		sb.WriteString("Scheduler actions can be set with " + envkeys.SchedulerAction + " variable")
+		if len(c.opt.Batch.AllowedActions) > 0 {
+			sb.WriteString(" (limited to: ")
+			sb.WriteString(strings.Join(c.opt.Batch.AllowedActions, ", "))
+			sb.WriteString(")")
+		}
+		sb.WriteString("\n")
+	}
+}
+
+//
 
 func MetaOptions(file string) (toml.MetaData, Options, error) {
 	opt := defaults()

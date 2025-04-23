@@ -115,6 +115,9 @@ func TestConfig_PrepareNotification(t *testing.T) {
 				General: General{
 					Executor: "shell",
 				},
+				Batch: Batch{
+					DisableSchedulerActions: true,
+				},
 			},
 			assertString: func(t *testing.T, s string) {
 				assert.Empty(t, s)
@@ -137,8 +140,7 @@ func TestConfig_PrepareNotification(t *testing.T) {
 					},
 				},
 				Batch: Batch{
-					SchedulerActions: true,
-					AllowedActions:   []string{"detach", "cancel"},
+					AllowedActions: []string{"detach", "cancel"},
 				},
 			},
 			scriptDir: "/data/dir/user/scripts",
@@ -150,7 +152,7 @@ Static builds directory in use, all jobs results kept. Please be aware of large 
 [0;34mPerformance Notification[0;m: Additional directory cleanup required due to configuration.
 Any additional cleanup may extend the job's duration, please note this will not come at the cost of your compute time but may slightly delay subsequent jobs.
 Run mechanism podman optionally enabled
-Scheduler actions can be set with SCHEDULER_ACTION variable (limited to: detach, cancel)
+Scheduler actions can be set with JACAMAR_SCHEDULER_ACTION variable (limited to: detach, cancel)
 `
 				assert.Equal(t, expected, s)
 			},
