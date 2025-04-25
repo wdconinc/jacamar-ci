@@ -9,6 +9,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_command"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -239,7 +240,7 @@ func Test_PrepStdin(t *testing.T) {
 
 	t.Run("allowed example", func(t *testing.T) {
 		got := PrepStdin("-N1 -t 2", m)
-		assert.Equal(t, " '-N1' '-t' '2' ", got)
+		assert.Equal(t, "'-N1' '-t' '2'", got)
 	})
 
 	t.Run("warning msg", func(t *testing.T) {
@@ -261,4 +262,50 @@ func Test_PrepRun(t *testing.T) {
 		assert.Equal(t, "script", PrepRun("script", []string{}))
 	})
 
+}
+
+func TestUserDefArgs(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	t.Setenv(envkeys.UserEnvPrefix+"VALID_USER_ARGS", "-N1 --test=one")
+	t.Setenv(envkeys.UserEnvPrefix+"INVALID_USER_ARGS", "-N1 --test=one'")
+
+	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Warn(gomock.Any(), "INVALID_USER_ARGS", gomock.Any())
+
+	t.Run("disabled", func(t *testing.T) {
+		assert.Empty(t, UserDefArgs("VALID_USER_ARGS", true, msg))
+	})
+
+	t.Run("valid", func(t *testing.T) {
+		assert.Equal(t, "'-N1' '--test=one'", UserDefArgs("VALID_USER_ARGS", false, msg))
+	})
+
+	t.Run("invalid char", func(t *testing.T) {
+		assert.Empty(t, UserDefArgs("INVALID_USER_ARGS", false, msg))
+	})
+}
+
+func TestUserDefHostname(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	msg := mock_logging.NewMockMessenger(ctrl)
+	msg.EXPECT().Warn(gomock.Any())
+
+	t.Run("valid", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.JacamarHostname, "test-host")
+		assert.Equal(t, "'--bind=test-host'", UserDefHostname("--bind", msg))
+	})
+
+	t.Run("un-expanded", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.JacamarHostname, "$HOSTNAME")
+		assert.Equal(t, "--bind=\"$HOSTNAME\"", UserDefHostname("--bind", msg))
+	})
+
+	t.Run("invalid command", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.JacamarHostname, "$(hostname)")
+		assert.Empty(t, UserDefHostname("--bind", msg))
+	})
 }

@@ -2,23 +2,19 @@ package podman
 
 import (
 	"fmt"
-	"os"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 const (
-	podmanApp   = "podman"
 	authFileKey = "REGISTRY_AUTH_FILE"
 
+	podmanApp     = "podman"
 	authOpt       = "--authfile"
 	entrypointOpt = "--entrypoint"
 	hostnameOpt   = "--hostname"
@@ -139,30 +135,6 @@ func userNotification(
 	}
 }
 
-func buildOptions(
-	gen configure.General,
-	env envparser.ExecutorEnv,
-	stage string,
-) (options string) {
-	var sharedOptions string
-
-	if glstages.UserRunStage(stage) {
-		options = strings.Join(gen.Podman.CustomOptions, " ")
-		if len(gen.Podman.CustomEntryPoint) > 0 {
-			sharedOptions = identifyEntrypoint(gen.Podman.CustomEntryPoint)
-		} else if env.ImageEntryPoint != "" {
-			sharedOptions = identifyEntrypoint(strings.Split(env.ImageEntryPoint, ","))
-		}
-	} else {
-		options = strings.Join(gen.Podman.RunnerOptions, " ")
-		sharedOptions = identifyEntrypoint(gen.Podman.RunnerEntryPoint)
-	}
-
-	options += sharedOptions
-
-	return
-}
-
 func identifyEntrypoint(cfg []string) string {
 	if len(cfg) == 0 {
 		return ""
@@ -182,143 +154,10 @@ func identifyEntrypoint(cfg []string) string {
 	return fmt.Sprintf(" %s '%s'", entrypointOpt, sb.String())
 }
 
-func buildPodmanExists(gen configure.General, image string) string {
-	var sb strings.Builder
-
-	sb.WriteString(utilities.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
-	sb.WriteString(" image exists")
-	sb.WriteString(fmt.Sprintf(" '%s'", image))
-
-	return sb.String()
-}
-
-func buildPodmanPull(
-	gen configure.General,
-	env envparser.ExecutorEnv,
-	image, stage string,
-	usrImage bool,
-) string {
-	var sb strings.Builder
-
-	sb.WriteString(utilities.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
-	sb.WriteString(" pull")
-	sb.WriteString(authFileOpt(env, stage, usrImage))
-	sb.WriteString(fmt.Sprintf(" '%s'", image))
-
-	return sb.String()
-}
-
-func buildPodmanRun(
-	gen configure.General,
-	env envparser.ExecutorEnv,
-	msg logging.Messenger,
-	image, options, stage string,
-) string {
-	var sb strings.Builder
-
-	sb.WriteString(utilities.ApplicationPath(podmanApp, gen.Podman.ApplicationPath))
-	sb.WriteString(" run")
-	sb.WriteString(buildsMountOpt(gen, env))
-	sb.WriteString(cacheMountOpt(gen, env))
-	sb.WriteString(scriptMountOpt(gen, env))
-	sb.WriteString(userDefVolumes(gen, msg))
-	sb.WriteString(userDefHostname(msg))
-	sb.WriteString(authFileOpt(env, stage, glstages.UserRunStage(stage)))
-	sb.WriteString(" " + options)
-	// The process to pull the image has already occurred and should be locally available.
-	sb.WriteString(" --pull never ")
-	sb.WriteString(rmContainerOpt(gen))
-	sb.WriteString(userDefArgs(gen, msg))
-	sb.WriteString(fmt.Sprintf(" %s '%s'", terminalOpt, image))
-
-	if glstages.StepScriptStage(stage) {
-		msg.Stdout("Podman run command: %s", sb.String())
-	}
-
-	return sb.String()
-}
-
-func buildsMountOpt(gen configure.General, env envparser.ExecutorEnv) string {
-	return fmt.Sprintf(
-		" %s '%s:%s%s'",
-		volumeOpt,
-		env.BuildsDir,
-		env.BuildsDir,
-		volLabel(gen, ":Z"),
-	)
-}
-
-func cacheMountOpt(gen configure.General, env envparser.ExecutorEnv) string {
-	cacheDir := env.CacheDir + "/" + env.ProjectPath
-
-	return fmt.Sprintf(" %s '%s:%s%s'", volumeOpt, cacheDir, cacheDir, volLabel(gen, ":z"))
-}
-
-func scriptMountOpt(gen configure.General, env envparser.ExecutorEnv) string {
-	return fmt.Sprintf(
-		" %s '%s:%s%s'",
-		volumeOpt,
-		env.ScriptDir,
-		env.ScriptDir,
-		volLabel(gen, ":Z"),
-	)
-}
-
-func volLabel(gen configure.General, proposedLabel string) string {
-	if gen.Podman.VolumeLabels {
-		return proposedLabel
-	}
-
-	return ""
-}
-
 func rmContainerOpt(gen configure.General) string {
 	if gen.Podman.DisableContainerRemoval {
 		return ""
 	}
 
-	return " " + rmOpt
-}
-
-func userDefVolumes(gen configure.General, msg logging.Messenger) string {
-	vols, err := envparser.ContainerVolumes(gen.Podman.UserVolumeVariable)
-	if err != nil {
-		msg.Warn(err.Error())
-	}
-
-	var sb strings.Builder
-	for _, v := range vols {
-		sb.WriteString(fmt.Sprintf(" %s '%s'", volumeOpt, v))
-	}
-
-	return sb.String()
-}
-
-func userDefHostname(msg logging.Messenger) (s string) {
-	val, found, err := envparser.ContainerHostname()
-	if err != nil {
-		// We need to notify the user of this scenario so they can make corrections to the variable.
-		msg.Warn(err.Error())
-	} else if found {
-		// The ContainerHostname function has already verified the value and we need to support cases
-		// where specific values will have variables that need expanded in the Bash script.
-		s = fmt.Sprintf(" %s \"%s\"", hostnameOpt, val)
-	}
-
-	return
-}
-
-func userDefArgs(gen configure.General, msg logging.Messenger) string {
-	if gen.Podman.DisableUserArgs {
-		return ""
-	}
-
-	proposedArgs := os.Getenv(envkeys.UserEnvPrefix + envkeys.PodmanArgs)
-	userArgs, err := augmenter.ConstructUserArgs(proposedArgs)
-	if err != nil {
-		msg.Warn("Error encountered parsing %s value: %s", envkeys.PodmanArgs, err.Error())
-		return ""
-	}
-
-	return userArgs
+	return rmOpt
 }

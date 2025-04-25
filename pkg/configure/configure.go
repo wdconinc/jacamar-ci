@@ -403,8 +403,6 @@ type Podman struct {
 	// when a Batch executor is encountered the "docker-archive" will be used and for basic
 	// shell interactions the "none" option will be preferred.
 	ArchiveFormat string `toml:"archive_format"`
-	// VolumeLabels uses the :z/:Z labels when mounting Jacamar CI identified volumes.
-	VolumeLabels bool `toml:"volume_labels"`
 	// DisableUserArgs prevents users from providing custom arguments via the
 	// JACAMAR_CI_PODMAN_ARGS environment that will be integrated into the resulting
 	// mechanism (these are only observed during user defined job steps).

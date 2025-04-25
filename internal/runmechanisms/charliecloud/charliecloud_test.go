@@ -31,7 +31,6 @@ const (
 )
 
 type chTests struct {
-	image  string
 	stage  string
 	tarEnv map[string]string
 
@@ -44,7 +43,6 @@ type chTests struct {
 	assertError  func(*testing.T, error)
 	assertRunner func(*testing.T, runmechanisms.Runner)
 	assertString func(*testing.T, string)
-	assertSlice  func(*testing.T, []string)
 }
 
 // testSysLog is an empty logger, syslog tested via Pavilion2 primarily.

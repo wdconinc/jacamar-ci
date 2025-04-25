@@ -95,7 +95,6 @@ func NewMechanism(
 	}
 
 	image := getImage(env, gen, stage)
-	runCmd := buildChRun(gen, env, msg, image, stage)
 
 	mech := mechanism{
 		internal{
@@ -103,7 +102,7 @@ func NewMechanism(
 			stage:     stage,
 			shell:     command.IdentifyShell(gen),
 			scriptDir: env.ScriptDir,
-			chRun:     runCmd,
+			chRun:     buildChRun(gen, env, msg, image, stage),
 			defEnv:    defaultEnv(env, gen),
 		},
 		basic.NewMechanism(cmdr),

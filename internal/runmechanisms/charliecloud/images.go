@@ -54,15 +54,7 @@ func execPull(
 	}
 
 	if policy == "if-not-present" {
-		var stdin strings.Builder
-		for _, v := range defaultEnv(env, gen) {
-			stdin.WriteString(fmt.Sprintf("%s ", v))
-		}
-		stdin.WriteString(utilities.ApplicationPath("ch-image", gen.Charliecloud.ApplicationPath))
-		stdin.WriteString(" list | grep ")
-		stdin.WriteString(utilities.PrepStdin(image, msg))
-
-		_, err := run.ReturnOutput(stdin.String())
+		_, err := run.ReturnOutput(buildChExists(env, gen, image))
 		if err == nil {
 			return nil
 		}
@@ -74,35 +66,6 @@ func execPull(
 }
 
 //
-
-func buildChPull(
-	env envparser.ExecutorEnv,
-	gen configure.General,
-	msg logging.Messenger,
-	image string,
-	runnerImg bool,
-) string {
-	authEnv, err := utilities.AuthVariables(env, image, authUserEnv, authPassEnv, runnerImg)
-	if err != nil {
-		msg.Warn("Unable to establish auth variables: %s", err.Error())
-	}
-
-	var sb strings.Builder
-	sb.WriteString(utilities.ApplicationPath("ch-image", gen.Charliecloud.ApplicationPath))
-	sb.WriteString(" pull")
-	if len(authEnv) > 0 {
-		sb.WriteString(" --auth")
-	}
-	sb.WriteString(fmt.Sprintf(" %s", image))
-
-	var stdin strings.Builder
-	for _, v := range append(defaultEnv(env, gen), authEnv...) {
-		stdin.WriteString(fmt.Sprintf("%s ", v))
-	}
-	stdin.WriteString(utilities.PrepStdin(sb.String(), msg))
-
-	return stdin.String()
-}
 
 func execConvert(
 	gen configure.General,

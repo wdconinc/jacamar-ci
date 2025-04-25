@@ -78,10 +78,10 @@ func authFileOpt(env envparser.ExecutorEnv, stage string, userImage bool) string
 			filename = contents
 		}
 
-		return fmt.Sprintf(" %s '%s'", authOpt, filename)
+		return fmt.Sprintf("%s=%s", authOpt, filename)
 	}
 
-	return fmt.Sprintf(" %s '%s'", authOpt, authFileName(env))
+	return fmt.Sprintf("%s=%s", authOpt, authFileName(env))
 }
 
 func authFileName(env envparser.ExecutorEnv) string {

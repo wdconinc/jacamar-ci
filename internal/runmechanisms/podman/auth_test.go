@@ -88,7 +88,7 @@ func Test_authFileOpt(t *testing.T) {
 			},
 			stage: glstages.GetSourcesStr,
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, " --authfile '/script/dir/auth.json'", s)
+				assert.Equal(t, "--authfile=/script/dir/auth.json", s)
 			},
 		},
 		"used defined auth during after_script": {
@@ -104,7 +104,7 @@ func Test_authFileOpt(t *testing.T) {
 			},
 			stage: glstages.AfterScriptStr,
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, fmt.Sprintf(" --authfile '%s'", tmpAuthFile), s)
+				assert.Equal(t, fmt.Sprintf("--authfile=%s", tmpAuthFile), s)
 			},
 		},
 		"used defined auth contents": {
@@ -133,7 +133,7 @@ func Test_authFileOpt(t *testing.T) {
 			},
 			stage: glstages.StepScriptStr,
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, " --authfile '/script/dir/auth.json'", s)
+				assert.Equal(t, "--authfile=/script/dir/auth.json", s)
 			},
 		},
 		"user defined auth during prepare_exec (w/error)": {

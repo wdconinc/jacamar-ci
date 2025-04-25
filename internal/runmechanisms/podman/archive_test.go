@@ -46,7 +46,7 @@ func Test_execSave(t *testing.T) {
 			},
 			run: func() runmechanisms.Runner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().ReturnOutput("/usr/bin/podman save --quiet -o '/tmp/script/job/image' --format docker-archive 'alpine:latest'").Return("output...", errors.New("error message"))
+				m.EXPECT().ReturnOutput("/usr/bin/podman save --quiet '--output=/tmp/script/job/image' '--format=docker-archive' 'alpine:latest'").Return("output...", errors.New("error message"))
 				return m
 			}(),
 			image: "alpine:latest",

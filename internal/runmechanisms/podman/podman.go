@@ -100,8 +100,7 @@ func NewMechanism(
 	}
 
 	image := getImage(env, gen, stage)
-	options := buildOptions(gen, env, stage)
-	runCmd := buildPodmanRun(gen, env, msg, image, options, stage)
+	runCmd := buildPodmanRun(gen, env, msg, image, stage)
 
 	return mechanism{
 		internal{

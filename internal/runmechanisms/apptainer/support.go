@@ -2,60 +2,34 @@ package apptainer
 
 import (
 	"fmt"
-	"os"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 const (
+	authUserEnv = "APPTAINER_DOCKER_USERNAME"
+	authPassEnv = "APPTAINER_DOCKER_PASSWORD" // #nosec G101
+
 	apptainerApp = "apptainer"
 	bindOpt      = "--bind"
+	hostnameOpt  = "--hostname"
 )
 
-func buildAppRun(
-	gen configure.General,
+func pullImages(
 	env envparser.ExecutorEnv,
+	gen configure.General,
 	msg logging.Messenger,
-	stage string,
-) string {
-	var sb strings.Builder
-
-	sb.WriteString(utilities.ApplicationPath(apptainerApp, gen.Apptainer.ApplicationPath))
-	sb.WriteString(" run --no-home ")
-	sb.WriteString(buildsMountOpt(env))
-	sb.WriteString(cacheMountOpt(env))
-	sb.WriteString(scriptMountOpt(env))
-	sb.WriteString(userDefVolumes(gen, msg))
-
-	if !gen.Apptainer.DisableUserArgs {
-		proposedArgs := os.Getenv(envkeys.UserEnvPrefix + envkeys.ApptainerArgs)
-		userArgs, err := augmenter.ConstructUserArgs(proposedArgs)
-		if err != nil {
-			msg.Warn(
-				"Error encountered parsing %s value: %s",
-				envkeys.ApptainerArgs,
-				err.Error(),
-			)
-		} else {
-			sb.WriteString(userArgs)
-		}
+	run runmechanisms.Runner,
+) error {
+	if env.PullPolicy == "never" {
+		return nil
 	}
 
-	sb.WriteString(" ")
-	sb.WriteString(sifName(env))
-
-	if glstages.StepScriptStage(stage) {
-		msg.Stdout("Apptainer run command: %s", sb.String())
-	}
-
-	return utilities.PrepStdin(sb.String(), msg)
+	return run.PipeOutput(buildAppPull(gen, env, msg))
 }
 
 func userNotification(
@@ -74,28 +48,15 @@ func userNotification(
 	}
 }
 
-func userDefVolumes(gen configure.General, msg logging.Messenger) string {
-	vols, err := envparser.ContainerVolumes(gen.Apptainer.UserVolumeVariable)
-	if err != nil {
-		msg.Warn(err.Error())
+func sifName(env envparser.ExecutorEnv) string {
+	return fmt.Sprintf("%s/image.sif", env.ScriptDir)
+}
+
+func stripURI(imageName string) string {
+	s := strings.Index(imageName, "://")
+	if s > 0 {
+		return imageName[s+3:]
 	}
 
-	var sb strings.Builder
-	for _, v := range vols {
-		sb.WriteString(fmt.Sprintf(" %s %s", bindOpt, v))
-	}
-
-	return sb.String()
-}
-
-func buildsMountOpt(env envparser.ExecutorEnv) string {
-	return fmt.Sprintf(" %s %s", bindOpt, env.BuildsDir)
-}
-
-func cacheMountOpt(env envparser.ExecutorEnv) string {
-	return fmt.Sprintf(" %s %s", bindOpt, env.CacheDir+"/"+env.ProjectPath)
-}
-
-func scriptMountOpt(env envparser.ExecutorEnv) string {
-	return fmt.Sprintf(" %s %s", bindOpt, env.ScriptDir)
+	return imageName
 }

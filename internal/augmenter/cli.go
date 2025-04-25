@@ -28,6 +28,11 @@ func ConstructUserArgs(userArgs string) (string, error) {
 	return cliBuilder(s)
 }
 
+func MustConstructUserArgs(userArgs string) string {
+	out, _ := ConstructUserArgs(userArgs)
+	return out
+}
+
 func cliBuilder(s []string) (string, error) {
 	var sb strings.Builder
 	sb.WriteString(" ")
@@ -39,5 +44,5 @@ func cliBuilder(s []string) (string, error) {
 	// Verify issues haven't been introduced.
 	_, err := shlex.Split(sb.String())
 
-	return sb.String(), err
+	return strings.TrimSpace(sb.String()), err
 }

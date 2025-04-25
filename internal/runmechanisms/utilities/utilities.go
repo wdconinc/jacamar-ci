@@ -14,6 +14,8 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
@@ -155,4 +157,44 @@ func RuntimePrep(cmdr command.Commander, prepScript string) error {
 	}
 
 	return nil
+}
+
+// UserDefArgs constructions CLI arguments that can optionally be declared by a user,
+// failure to parse for shell escapes will result in a warning message and an empty
+// return value.
+func UserDefArgs(envKey string, cfgDisable bool, msg logging.Messenger) string {
+	if cfgDisable {
+		return ""
+	}
+
+	proposedArgs := os.Getenv(envkeys.UserEnvPrefix + envKey)
+	userArgs, err := augmenter.ConstructUserArgs(proposedArgs)
+	if err != nil {
+		msg.Warn("Error encountered parsing %s value: %s", envKey, err.Error())
+		return ""
+	}
+
+	return userArgs
+}
+
+// UserDefHostname constructs a --hostname="$HOSTNAME" argument.
+func UserDefHostname(hostnameOpts string, msg logging.Messenger) (s string) {
+	val, found, err := envparser.ContainerHostname()
+	if err != nil {
+		// We need to notify the user of this scenario so they can make corrections to the variable.
+		msg.Warn(err.Error())
+	} else if found {
+		// The ContainerHostname function has already verified the value and we need to support cases
+		// where specific values will have variables that need expanded in the Bash script. There
+		// remains a need ot find a cleaner solution in the future.
+		if strings.Contains(val, "$") {
+			s = fmt.Sprintf("%s=\"%s\"", hostnameOpts, val)
+		} else {
+			s = augmenter.MustConstructUserArgs(
+				fmt.Sprintf("%s=%s", hostnameOpts, val),
+			)
+		}
+	}
+
+	return
 }
