@@ -77,6 +77,13 @@ const (
 	// SchedulerDebug should be used to indicate the user wish to expose details regarding
 	// the interactions with the scheduler where possible.
 	SchedulerDebug = "JACAMAR_SCHEDULER_DEBUG"
+	// SchedulerStateArgs offers a mechanism to users they can leverage to inject custom
+	// arguments into commands used to identify job state. User provided values take
+	// precedence over any dynamically identified values and places the responsibility of
+	// ensuring the command is successful on the user.
+	SchedulerStateArgs = "JACAMAR_SCHEDULER_STATE_ARGS"
+	// SchedulerStopArgs same reasonable as SchedulerStateArgs but for job cancellation.
+	SchedulerStopArgs = "JACAMAR_SCHEDULER_STOP_ARGS"
 
 	/*
 		RunMechanism
@@ -99,4 +106,8 @@ const (
 
 	// FFSacctJSON user enabled support for 'batch.ff_sacct_json'.
 	FFSacctJSON = "FF_JACAMAR_SACCT_JSON"
+	// FFDisableAddArgs provides users the ability to disable additional arguments from being injected
+	// into state/stop commands as identified by Jacamar based upon identified SCHEDULER_PARAMETERS.
+	// Currently this is only observed within the Slurm executor.
+	FFDisableAddArgs = "FF_JACAMAR_SCHEDULER_DISABLE_ADD_ARGS"
 )

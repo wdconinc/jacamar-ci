@@ -42,6 +42,7 @@ func Test_executor_monitorJob(t *testing.T) {
 	taiError.EXPECT().NFSTimeout(gomock.Eq("5s"), gomock.Any())
 	taiError.EXPECT().StopCmd().Return("scancel")
 	taiError.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).Return().AnyTimes()
+	taiError.EXPECT().UserArgs().Return("-N1 args")
 
 	t.Run("job completed, channel closed", func(t *testing.T) {
 		e := &executor{
@@ -69,6 +70,7 @@ func Test_executor_constructStopArg(t *testing.T) {
 	type fields struct {
 		absExec *abstracts.Executor
 		jobName string
+		mng     batch.Manager
 	}
 	tests := map[string]struct {
 		targetEnv    map[string]string
@@ -89,6 +91,7 @@ func Test_executor_constructStopArg(t *testing.T) {
 						return m
 					}(),
 				},
+				mng: genericBatchMng(ctrl),
 			},
 			assertString: func(t *testing.T, s string) {
 				assert.Equal(t, "--name=test --quiet", s)
@@ -107,6 +110,7 @@ func Test_executor_constructStopArg(t *testing.T) {
 						return m
 					}(),
 				},
+				mng: genericBatchMng(ctrl),
 			},
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "--signal=USR1")
@@ -116,10 +120,59 @@ func Test_executor_constructStopArg(t *testing.T) {
 			fields: fields{
 				jobName: "test",
 				absExec: &abstracts.Executor{},
+				mng:     genericBatchMng(ctrl),
 			},
 			debug: true,
 			assertString: func(t *testing.T, s string) {
 				assert.Equal(t, "--name=test --verbose", s)
+			},
+		},
+		"user-defined args": {
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.SchedulerStopArgs: "-M all",
+			},
+			fields: fields{
+				jobName: "test",
+				absExec: &abstracts.Executor{},
+				mng: func() *mock_batch.MockManager {
+					m := mock_batch.NewMockManager(ctrl)
+					m.EXPECT().UserArgs().Return("-M test").AnyTimes()
+					return m
+				}(),
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.NotContains(t, s, "-M test")
+			},
+		},
+		"inject cluster": {
+			fields: fields{
+				jobName: "test",
+				absExec: &abstracts.Executor{},
+				mng: func() *mock_batch.MockManager {
+					m := mock_batch.NewMockManager(ctrl)
+					m.EXPECT().UserArgs().Return("-M test").AnyTimes()
+					return m
+				}(),
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Contains(t, s, "-M test")
+			},
+		},
+		"FF disable inject cluster": {
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.FFDisableAddArgs: "true",
+			},
+			fields: fields{
+				jobName: "test",
+				absExec: &abstracts.Executor{},
+				mng: func() *mock_batch.MockManager {
+					m := mock_batch.NewMockManager(ctrl)
+					m.EXPECT().UserArgs().Return("-M test").AnyTimes()
+					return m
+				}(),
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.NotContains(t, s, "-M test")
 			},
 		},
 	}
@@ -134,6 +187,7 @@ func Test_executor_constructStopArg(t *testing.T) {
 				absExec: tt.fields.absExec,
 				jobName: tt.fields.jobName,
 				debug:   tt.debug,
+				mng:     tt.fields.mng,
 			}
 			got := e.constructStopArg()
 
@@ -715,6 +769,7 @@ func Test_executor_constructStateCmd(t *testing.T) {
 		e := &executor{
 			mng: func() *mock_batch.MockManager {
 				m := mock_batch.NewMockManager(ctrl)
+				m.EXPECT().UserArgs().Return("--args testing -N1")
 				m.EXPECT().StateCmd().Return("squeue")
 				return m
 			}(),
@@ -732,6 +787,64 @@ func Test_executor_constructStateCmd(t *testing.T) {
 		}
 		assert.Contains(t, e.constructStateCommand(), "--json")
 	})
+
+	t.Run("parse clusters", func(t *testing.T) {
+		e := &executor{
+			mng: func() *mock_batch.MockManager {
+				m := mock_batch.NewMockManager(ctrl)
+				m.EXPECT().UserArgs().Return("--clusters=development -N1")
+				m.EXPECT().StateCmd().Return("squeue")
+				return m
+			}(),
+			jobName: "test",
+		}
+		assert.Contains(t, e.constructStateCommand(), "--clusters=development")
+	})
+
+	t.Run("parse short arg", func(t *testing.T) {
+		e := &executor{
+			mng: func() *mock_batch.MockManager {
+				m := mock_batch.NewMockManager(ctrl)
+				m.EXPECT().UserArgs().Return("-M dev -N1")
+				m.EXPECT().StateCmd().Return("squeue")
+				return m
+			}(),
+			jobName: "test",
+		}
+		assert.Contains(t, e.constructStateCommand(), "-M dev")
+	})
+
+	t.Run("user defined arguments", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.SchedulerStateArgs, "--clusters=manual")
+
+		e := &executor{
+			mng: func() *mock_batch.MockManager {
+				m := mock_batch.NewMockManager(ctrl)
+				m.EXPECT().UserArgs().Return("-M dev -N1").AnyTimes()
+				m.EXPECT().StateCmd().Return("squeue")
+				return m
+			}(),
+			jobName: "test",
+		}
+
+		// User provided arguments injected through standard interface.
+		assert.NotContains(t, e.constructStateCommand(), "--clusters=manual")
+	})
+
+	t.Run("FF disable parse short arg", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.FFDisableAddArgs, "true")
+
+		e := &executor{
+			mng: func() *mock_batch.MockManager {
+				m := mock_batch.NewMockManager(ctrl)
+				m.EXPECT().UserArgs().Return("-M dev -N1").AnyTimes()
+				m.EXPECT().StateCmd().Return("squeue")
+				return m
+			}(),
+			jobName: "test",
+		}
+		assert.NotContains(t, e.constructStateCommand(), "--clusters=manual")
+	})
 }
 
 func Test_executor_constructExitCodeCommand(t *testing.T) {
@@ -739,6 +852,7 @@ func Test_executor_constructExitCodeCommand(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_batch.NewMockManager(ctrl)
+	m.EXPECT().UserArgs().Return("-N1").AnyTimes()
 	m.EXPECT().StateCmd().Return("test").AnyTimes()
 
 	t.Run("sacct", func(t *testing.T) {

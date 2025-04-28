@@ -33,6 +33,33 @@ func MustConstructUserArgs(userArgs string) string {
 	return out
 }
 
+// BuildArgWithValue uses the provided key to the already split (using Shlex) slice
+// to construct a single string. When in doubt or cases where a potential panic could
+// occur an empty string will be returned.
+func BuildArgWithValue(tar string, i int, split []string) string {
+	if i > len(split) {
+		return ""
+	}
+
+	if strings.HasPrefix(split[i], "--") {
+		if strings.Contains(split[i], "=") {
+			return split[i]
+		} else if len(split) > i+1 {
+			return strings.Join(split[i:i+2], " ")
+		}
+	} else {
+		if split[i] == tar && len(split) > i+1 {
+			return strings.Join(split[i:i+2], " ")
+		}
+
+		return split[i]
+	}
+
+	return ""
+}
+
+//
+
 func cliBuilder(s []string) (string, error) {
 	var sb strings.Builder
 	sb.WriteString(" ")

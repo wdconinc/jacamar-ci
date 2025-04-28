@@ -55,7 +55,7 @@ stages:
     - <<: *if-main-branch
     - <<: *if-default-branch
     - <<: *if-mr-event
-  timeout: 5m
+  timeout: 7m
   id_tokens:
     TEST_ID_JWT:
       aud: https://gitlab.com

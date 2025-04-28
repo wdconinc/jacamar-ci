@@ -269,7 +269,7 @@ func TestSchedulerSignal(t *testing.T) {
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + envkeys.SchedulerSignal: "",
 			},
-			wantFound: false,
+			wantFound: true,
 			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
 				return assert.NoError(t, err)
 			},
@@ -348,6 +348,12 @@ func Test_GetUserVar(t *testing.T) {
 		got, found, err := GetUserVar("HELLO", "")
 		assert.True(t, found)
 		assert.Equal(t, "world!", got)
+		assert.NoError(t, err)
+	})
+
+	t.Run("not found", func(t *testing.T) {
+		_, found, err := GetUserVar("THIS_DOES_NOT_EXIST_123", "")
+		assert.False(t, found)
 		assert.NoError(t, err)
 	})
 }

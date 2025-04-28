@@ -30,12 +30,12 @@ type executor struct {
 	// sacctJSON indicates that the `--json` should be used to identify the job state/code.
 	sacctJSON bool
 	// debug details/logs should be provided for scheduler actions where possible.
-	debug bool
-
-	exitCodeFile   string
-	jobIDFile      string
-	stateFile      string
+	debug          bool
 	fluxReturnCode int
+
+	exitCodeFile string
+	jobIDFile    string
+	stateFile    string
 }
 
 func (e *executor) Run() error {

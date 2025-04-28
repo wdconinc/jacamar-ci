@@ -9,9 +9,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/shlex"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/flux"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
@@ -62,6 +67,10 @@ func (e *executor) constructStopArg() string {
 			fmt.Sprintf("Using signal %s if scancel is required", signal),
 		)
 		args = append(args, signalLArg+signal)
+	}
+
+	if addArgs := e.additionalStopArgs(); addArgs != "" {
+		args = append(args, addArgs)
 	}
 
 	return strings.Join(args, " ")
@@ -218,6 +227,10 @@ func (e *executor) constructGenericState(format string) string {
 		cmd = append(cmd, fmt.Sprintf("--Format=%s", format))
 	}
 
+	if addArgs := e.additionalStateArgs(); addArgs != "" {
+		cmd = append(cmd, addArgs)
+	}
+
 	return strings.Join(cmd, " ")
 }
 
@@ -318,6 +331,30 @@ func (e *executor) unmarshalSacct(out string) (sacctJobsDetails, error) {
 	return details, nil
 }
 
+func (e *executor) additionalStateArgs() string {
+	if _, found := batch.IdentifyUserStateArgs(); found {
+		// We allow user defined arguments to take priority over any default
+		// arguments we may wish to inject.
+		return ""
+	} else if envparser.TrueEnvUserVar(envkeys.FFDisableAddArgs) {
+		return ""
+	}
+
+	return identifyPotentialCluster(e.mng.UserArgs())
+}
+
+func (e *executor) additionalStopArgs() string {
+	if _, found := batch.IdentifyUserStopArgs(); found {
+		// We allow user defined arguments to take priority over any default
+		// arguments we may wish to inject.
+		return ""
+	} else if envparser.TrueEnvUserVar(envkeys.FFDisableAddArgs) {
+		return ""
+	}
+
+	return identifyPotentialCluster(e.mng.UserArgs())
+}
+
 //
 
 func alphaCharsOnly(s string) (b []byte) {
@@ -329,6 +366,23 @@ func alphaCharsOnly(s string) (b []byte) {
 	}
 
 	return
+}
+
+func identifyPotentialCluster(s string) string {
+	split, err := shlex.Split(s)
+	if err == nil {
+		for k, v := range split {
+			if strings.HasPrefix(v, "--clusters") {
+				return augmenter.BuildArgWithValue("--clusters", k, split)
+			}
+
+			if strings.HasPrefix(v, "-M") {
+				return augmenter.BuildArgWithValue("-M", k, split)
+			}
+		}
+	}
+
+	return ""
 }
 
 func numCharsOnly(s string) (b []byte) {
