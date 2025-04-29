@@ -178,6 +178,7 @@ exit 0
 		"git config command": {
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + envkeys.TempProjectDir: "/ci/dir",
+				envkeys.UserEnvPrefix + envkeys.CIProjectDir:   "/builds/dir",
 			},
 			filepath: "../../test/testdata/job-scripts/get_sources_default",
 			stage:    glstages.GetSourcesStr,
@@ -192,6 +193,7 @@ exit 0
 			assertError: jacamartst.AssertNoError,
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "git config -f '/ci/dir/git-template/config' credential.helper ''")
+				assert.Contains(t, s, "git config -f '/builds/dir/git-template/config' credential.helper ''")
 			},
 		},
 	}

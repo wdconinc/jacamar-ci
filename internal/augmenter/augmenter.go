@@ -123,16 +123,24 @@ func appendGitVariables(
 	env envparser.ExecutorEnv,
 	stage string,
 ) []string {
-	// Due to changes to GitLab script handling we need to attempt to ensure that the
-	// 'credential.helper' is enforced or else subsequent Git command may fail. However, because
-	// it is not required to function (user would have had to enable global credential store)
-	// it will remain optional and as unobtrusive as possible.
-	tmpDir, found, err := envparser.GetUserVar(envkeys.TempProjectDir, "qualifiedDir")
-	if found && err == nil && glstages.GetSourcesStage(stage) {
-		newContents = append(newContents, []string{
-			fmt.Sprintf("mkdir -p '%s/git-template' &> /dev/null || true", tmpDir),
-			fmt.Sprintf("git config -f '%s/git-template/config' credential.helper '' &> /dev/null || true", tmpDir),
-		}...)
+	if glstages.GetSourcesStage(stage) {
+		// Due to changes to GitLab script handling we need to attempt to ensure that the
+		// 'credential.helper' is enforced or else subsequent Git command may fail. However, because
+		// it is not required to function (user would have had to enable global credential store)
+		// it will remain optional and as unobtrusive as possible.
+		tmpDir, found, err := envparser.GetUserVar(envkeys.TempProjectDir, "qualifiedDir")
+		if found && err == nil {
+			newContents = append(newContents, []string{
+				fmt.Sprintf("mkdir -p '%s/git-template' &> /dev/null || true", tmpDir),
+				gitConfigHelpers(tmpDir),
+			}...)
+		}
+
+		// Apply optionally in order to support previously created project directories.
+		projDir, found, err := envparser.GetUserVar(envkeys.CIProjectDir, "qualifiedDir")
+		if found && err == nil {
+			newContents = append(newContents, gitConfigHelpers(projDir))
+		}
 	}
 
 	if !glstages.GetSourcesStage(stage) || !gitWithoutTokensEnabled() {
@@ -233,4 +241,11 @@ func gitWithoutTokensEnabled() bool {
 	// variable and not when defined by an admin (config.toml).
 	return envparser.ValidRunnerVersion(gitWithoutTokensMajor, gitWithoutTokensMinor) ||
 		envparser.TrueEnvVar(envkeys.UserEnvPrefix+envkeys.FFGitUrlsWithoutTokens)
+}
+
+func gitConfigHelpers(dir string) string {
+	return fmt.Sprintf(
+		"git config -f '%s/git-template/config' credential.helper '' &> /dev/null || true",
+		dir,
+	)
 }
