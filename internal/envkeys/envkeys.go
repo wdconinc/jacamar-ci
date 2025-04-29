@@ -59,19 +59,24 @@ const (
 	// SchedulerAction key allows for more directly influence of a batch executor and how jobs
 	// are submitted to the underlying scheduling system. The exact behavior is unique to
 	// each executor type.
-	SchedulerAction = "SCHEDULER_ACTION"
+	SchedulerAction    = "JACAMAR_SCHEDULER_ACTION"
+	SchedulerActionOLD = "SCHEDULER_ACTION"
 	// SchedulerJobKey allows for influence how jobs are named when they are submitted,
 	// managed, and closed when using a non-standard action. It highly advised users
 	// specify a unique key but there is no way to enforce this.
-	SchedulerJobKey = "SCHEDULER_JOB_KEY"
+	SchedulerJobKey    = "JACAMAR_SCHEDULER_JOB_KEY"
+	SchedulerJobKeyOLD = "SCHEDULER_JOB_KEY"
 	// SchedulerJobPrefix key is a user defined prefix for name for a scheduled job.
-	SchedulerJobPrefix = "SCHEDULER_JOB_PREFIX"
+	SchedulerJobPrefix    = "JACAMAR_SCHEDULER_JOB_PREFIX"
+	SchedulerJobPrefixOLD = "SCHEDULER_JOB_PREFIX"
 	// SchedulerSignal optional key allowing users to declare custom signal (name
 	// or number) sent to the scheduler when a job is canceled.
-	SchedulerSignal = "SCHEDULER_CANCEL_SIGNAL"
+	SchedulerSignal    = "JACAMAR_SCHEDULER_CANCEL_SIGNAL"
+	SchedulerSignalOLD = "SCHEDULER_CANCEL_SIGNAL"
 	// SchedulerOutputLocation will be optionally observed during select states to allow
 	// users to override defaults job output locations.
-	SchedulerOutputLocation = "SCHEDULER_OUTPUT_LOCATION"
+	SchedulerOutputLocation    = "JACAMAR_SCHEDULER_OUTPUT_LOCATION"
+	SchedulerOutputLocationOLD = "SCHEDULER_OUTPUT_LOCATION"
 	// JacamarDisableDynamic key indicating dynamic argument should be skipped.
 	JacamarDisableDynamic = "JACAMAR_DISABLE_DYNAMIC"
 	// SchedulerDebug should be used to indicate the user wish to expose details regarding

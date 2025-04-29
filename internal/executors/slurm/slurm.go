@@ -61,15 +61,15 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		absExec: ae,
 	}
 
-	if ae.Cfg.Batch().FluxSacctReplacement && ae.Cfg.Batch().SchedulerActions {
-		return nil, errors.New(
-			"defined scheduler actions cannot be supported when " +
-				"flux_sacct_replacement has been enabled",
-		)
-	}
-
 	if glstages.StepScriptStage(e.absExec.Stage) {
 		e.tarAction = actions.IdentifyAction(ae)
+		if ae.Cfg.Batch().FluxSacctReplacement && e.tarAction != actions.DefaultAction {
+			return nil, errors.New(
+				"defined JACAMAR_SCHEDULER_ACTIONS cannot be supported when " +
+					"flux_sacct_replacement has been enabled",
+			)
+		}
+
 		e.jobName = e.tarAction.JobName(ae)
 		e.outFile = e.tarAction.OutFile(ae, "slurm-ci-")
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)

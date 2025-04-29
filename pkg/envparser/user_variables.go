@@ -29,6 +29,19 @@ func GetUserVar(key, tag string) (string, bool, error) {
 	return val, found, nil
 }
 
+// GetUserVars can be utilized to identify the first found instance from several keys. This
+// is useful in cases where compatibility between versions is desired.
+func GetUserVars(keys []string, tag string) (val string, found bool, err error) {
+	for _, key := range keys {
+		val, found, err = GetUserVar(key, tag)
+		if found {
+			break
+		}
+	}
+
+	return
+}
+
 // GitTrace if Git's tracing/debug is expected.
 func GitTrace() bool {
 	return TrueEnvUserVar(envkeys.GitTrace)
@@ -126,7 +139,7 @@ func ValidateDirectory(dir string) (err error) {
 // the supported scheduler when a job is canceled. Any signal the is declared
 // but contains non-alphanumeric characters will result in an error.
 func SchedulerSignal() (val string, found bool, err error) {
-	val, found, err = GetUserVar(envkeys.SchedulerSignal, "alphanum,max=24")
+	val, found, err = GetUserVars([]string{envkeys.SchedulerSignal, envkeys.SchedulerSignalOLD}, "alphanum,max=24")
 	if err != nil {
 		err = fmt.Errorf(
 			"invalid signal declared, verify %s key is correct (alphanumeric)",

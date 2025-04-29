@@ -20,7 +20,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
@@ -197,11 +196,6 @@ func Test_newExecutor(t *testing.T) {
 		},
 		"slurm executor defined": {
 			absExec: &abstracts.Executor{
-				Cfg: func() *mock_configure.MockConfigurer {
-					m := mock_configure.NewMockConfigurer(ctrl)
-					m.EXPECT().Batch().Return(configure.Batch{})
-					return m
-				}(),
 				TargetExec: exectype.SlurmType,
 			},
 			assertError: func(t *testing.T, err error) {

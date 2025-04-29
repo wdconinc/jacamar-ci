@@ -216,9 +216,8 @@ type Batch struct {
 	// results may not provide the necessary information but instead should help with testing
 	// new features/deployments on systems without accounting enabled.
 	SlurmSqueue bool `toml:"slurm_squeue"`
-	// SchedulerActions allows for users to define SCHEDULER_ACTION variables that will be observed
-	// to drive new workflow actions.
-	SchedulerActions bool `toml:"scheduler_actions"`
+	// DisableSchedulerActions prevents the observance of user defined JACAMAR_SCHEDULER_ACTIONS.
+	DisableSchedulerActions bool `toml:"disable_scheduler_actions"`
 	// AllowedActions provides an allowlist for actions that will be available to users if scheduler_actions
 	// has been enabled. This override default behaviors if allowed.
 	AllowedActions []string `toml:"allowed_actions"`

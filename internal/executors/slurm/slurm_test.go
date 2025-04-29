@@ -133,7 +133,6 @@ func Test_NewExecutor(t *testing.T) {
 	cfg.EXPECT().Batch().Return(configure.Batch{
 		NFSTimeout:       "5s",
 		AllowIllegalArgs: false,
-		SchedulerActions: true,
 	}).AnyTimes()
 
 	binCfg := mock_configure.NewMockConfigurer(ctrl)
@@ -359,15 +358,27 @@ func Test_NewExecutor(t *testing.T) {
 				Cfg: func() *mock_configure.MockConfigurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().Batch().Return(configure.Batch{
+						NFSTimeout:           "5s",
 						FluxSacctReplacement: true,
-						SchedulerActions:     true,
 					}).AnyTimes()
 					return m
 				}(),
-				Stage: glstages.GetSourcesStr,
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						JobID: "101",
+					},
+					StatefulEnv: envparser.StatefulEnv{
+						ScriptDir: tempDir,
+					},
+				},
+				Msg:   msg,
+				Stage: glstages.StepScriptStr,
+			},
+			prepare: func(t *testing.T) {
+				t.Setenv(envkeys.UserEnvPrefix+envkeys.SchedulerAction, "allocate")
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.ErrorContains(t, err, "scheduler actions cannot be supported")
+				assert.ErrorContains(t, err, "JACAMAR_SCHEDULER_ACTIONS cannot be supported")
 			},
 		},
 		"debug enabled for step_script": {
