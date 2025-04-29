@@ -1,11 +1,9 @@
 package charliecloud
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -18,29 +16,6 @@ const (
 
 	bindOpt = "--bind"
 )
-
-func (m mechanism) chRunScript(script string) (string, error) {
-	if script == "" {
-		return "", errors.New("chRunScript missing target filename")
-	}
-
-	var sb strings.Builder
-	sb.WriteString("#!" + m.shell + "\n\nset -eo pipefail\nset +o noclobber\n")
-	for _, v := range m.defEnv {
-		sb.WriteString(fmt.Sprintf("export %s\n", v))
-	}
-	sb.WriteString(m.chRun)
-	sb.WriteString(" ")
-	sb.WriteString(script)
-	sb.WriteString("\nexit 0\n")
-
-	filename := fmt.Sprintf("%s/%v-charliecloud.bash", m.scriptDir, m.stage)
-	err := usertools.CreateScript(filename, sb.String())
-
-	return filename, err
-}
-
-//
 
 func defaultEnv(env envparser.ExecutorEnv, gen configure.General) (s []string) {
 	if gen.Charliecloud.ImageStorageDir != "" {

@@ -15,6 +15,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
@@ -108,6 +109,27 @@ func FileOutput(filename, stdin string, cmdr command.Commander) (string, error) 
 	}
 
 	return sb.String(), err
+}
+
+// CreateRunScript generates a shell script that can be used to easily launch the generated
+// container run command and GitLab job script. This offers better support for job submission
+// via any of the supported schedulers.
+func CreateRunScript(shell, runCmd, script, scriptDir, stage string, tarEnv []string) string {
+	var sb strings.Builder
+
+	sb.WriteString("#!" + shell + "\n")
+	for _, v := range tarEnv {
+		sb.WriteString(fmt.Sprintf("export %s\n", v))
+	}
+	sb.WriteString(runCmd)
+	sb.WriteString(" ")
+	sb.WriteString(script)
+
+	filename := fmt.Sprintf("%s/%v-container.bash", scriptDir, stage)
+
+	_ = usertools.CreateScript(filename, sb.String())
+
+	return filename
 }
 
 func PrepRun(script string, stdin any) string {

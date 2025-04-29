@@ -118,10 +118,7 @@ func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 		return nil
 	}
 
-	chScript, err := m.chRunScript(script)
-	if err != nil {
-		return err
-	}
+	chScript := utilities.CreateRunScript(m.shell, m.chRun, script, m.scriptDir, m.stage, m.defEnv)
 
 	return m.PipeOutput(utilities.PrepRun(chScript, stdin))
 }
@@ -131,10 +128,7 @@ func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string,
 		return "", nil
 	}
 
-	chScript, err := m.chRunScript(script)
-	if err != nil {
-		return "", err
-	}
+	chScript := utilities.CreateRunScript(m.shell, m.chRun, script, m.scriptDir, m.stage, m.defEnv)
 
 	return m.ReturnOutput((utilities.PrepRun(chScript, stdin)))
 }
