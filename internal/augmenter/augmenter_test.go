@@ -193,7 +193,7 @@ exit 0
 			assertError: jacamartst.AssertNoError,
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "git config -f '/ci/dir/git-template/config' credential.helper ''")
-				assert.Contains(t, s, "git config -f '/builds/dir/git-template/config' credential.helper ''")
+				assert.Contains(t, s, "git config -f '/builds/dir/.git/config' credential.helper ''")
 			},
 		},
 	}
