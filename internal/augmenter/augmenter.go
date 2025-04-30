@@ -132,14 +132,14 @@ func appendGitVariables(
 		if found && err == nil {
 			newContents = append(newContents, []string{
 				fmt.Sprintf("mkdir -p '%s/git-template' &> /dev/null || true", tmpDir),
-				gitConfigHelpers(tmpDir),
+				gitConfigHelpers(tmpDir + "/git-template"),
 			}...)
 		}
 
 		// Apply optionally in order to support previously created project directories.
 		projDir, found, err := envparser.GetUserVar(envkeys.CIProjectDir, "qualifiedDir")
 		if found && err == nil {
-			newContents = append(newContents, gitConfigHelpers(projDir))
+			newContents = append(newContents, gitConfigHelpers(projDir+"/.git"))
 		}
 	}
 
@@ -245,7 +245,7 @@ func gitWithoutTokensEnabled() bool {
 
 func gitConfigHelpers(dir string) string {
 	return fmt.Sprintf(
-		"git config -f '%s/git-template/config' credential.helper '' &> /dev/null || true",
+		"git config -f '%s/config' credential.helper '' &> /dev/null || true",
 		dir,
 	)
 }
