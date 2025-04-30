@@ -10,6 +10,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_command"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -181,6 +182,17 @@ func Test_FileOutput(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_CreateRunScript(t *testing.T) {
+	t.Run("create file", func(t *testing.T) {
+		tarDir := t.TempDir()
+		got := CreateRunScript("/bin/bash", "container run -abc", tarDir+"/script.bash", tarDir, glstages.StepScriptStr, []string{"TEST=CreateRunScript"})
+
+		stat, err := os.Stat(got)
+		assert.NoError(t, err)
+		assert.Contains(t, stat.Mode().String(), "rwx----")
+	})
 }
 
 func Test_RuntimePrep(t *testing.T) {

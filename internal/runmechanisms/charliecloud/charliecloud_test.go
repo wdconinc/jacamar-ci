@@ -345,6 +345,8 @@ func TestNewMechanism(t *testing.T) {
 			cmdr: func() command.Commander {
 				m := mock_command.NewMockCommander(ctrl)
 				m.EXPECT().SigtermReceived().Return(false).Times(2)
+				m.EXPECT().PipeOutput(gomock.Any()).Return(errors.New("error message"))
+				m.EXPECT().ReturnOutput(gomock.Any()).Return("", errors.New("error message"))
 				return m
 			}(),
 			assertError: func(t *testing.T, err error) {
@@ -478,6 +480,8 @@ func TestNewMechanism(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			if tt.env.StatefulEnv.ScriptDir != "" {
 				_ = os.MkdirAll(tt.env.StatefulEnv.ScriptDir, 0700)
+			} else {
+				tt.env.StatefulEnv.ScriptDir = t.TempDir()
 			}
 
 			got, err := NewMechanism(

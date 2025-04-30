@@ -3,14 +3,12 @@ package podman
 import (
 	"errors"
 	"fmt"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -119,10 +117,7 @@ func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 		return nil
 	}
 
-	podmanScript, err := m.podmanRunScript(script)
-	if err != nil {
-		return err
-	}
+	podmanScript := utilities.CreateRunScript(m.shell, m.podmanRun, script, m.scriptDir, m.stage, []string{})
 
 	return m.PipeOutput(utilities.PrepRun(podmanScript, stdin))
 }
@@ -133,34 +128,7 @@ func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string,
 		return "", nil
 	}
 
-	podmanScript, err := m.podmanRunScript(script)
-	if err != nil {
-		return "", err
-	}
+	podmanScript := utilities.CreateRunScript(m.shell, m.podmanRun, script, m.scriptDir, m.stage, []string{})
 
 	return m.ReturnOutput(utilities.PrepRun(podmanScript, stdin))
-}
-
-//
-
-// podmanRunScript generates a Bash script that can be used to easily launch the generated Podman
-// command and GitLab job script. This offers better support for job submission via any of the
-// supported schedulers.
-func (m mechanism) podmanRunScript(script string) (string, error) {
-	if script == "" {
-		return "", errors.New("podmanRunScript missing target filename")
-	}
-
-	var sb strings.Builder
-
-	sb.WriteString("#!" + m.shell + "\n\nset -eo pipefail\nset +o noclobber\n")
-	sb.WriteString(m.podmanRun)
-	sb.WriteString(" ")
-	sb.WriteString(script)
-	sb.WriteString("\nexit 0\n")
-
-	filename := fmt.Sprintf("%s/%v-podman.bash", m.scriptDir, m.stage)
-	err := usertools.CreateScript(filename, sb.String())
-
-	return filename, err
 }

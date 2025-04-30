@@ -2,15 +2,12 @@ package apptainer
 
 import (
 	"errors"
-	"fmt"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -109,12 +106,9 @@ func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 		return nil
 	}
 
-	appScript, err := m.runScript(script)
-	if err == nil {
-		err = m.PipeOutput(utilities.PrepRun(appScript, stdin))
-	}
+	appScript := utilities.CreateRunScript(m.shell, m.appRun, script, m.scriptDir, m.stage, []string{})
 
-	return err
+	return m.PipeOutput(utilities.PrepRun(appScript, stdin))
 }
 
 func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
@@ -122,27 +116,7 @@ func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string,
 		return "", nil
 	}
 
-	var out string
-	appScript, err := m.runScript(script)
-	if err == nil {
-		out, err = m.ReturnOutput((utilities.PrepRun(appScript, stdin)))
-	}
+	appScript := utilities.CreateRunScript(m.shell, m.appRun, script, m.scriptDir, m.stage, []string{})
 
-	return out, err
-}
-
-//
-
-func (m mechanism) runScript(script string) (string, error) {
-	var sb strings.Builder
-
-	sb.WriteString("#!" + m.shell + "\n")
-	sb.WriteString(m.appRun)
-	sb.WriteString(" ")
-	sb.WriteString(script)
-
-	filename := fmt.Sprintf("%s/%v-apptainer.bash", m.scriptDir, m.stage)
-	err := usertools.CreateScript(filename, sb.String())
-
-	return filename, err
+	return m.ReturnOutput((utilities.PrepRun(appScript, stdin)))
 }
