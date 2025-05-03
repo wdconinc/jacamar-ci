@@ -775,7 +775,7 @@ func Test_executor_constructStateCmd(t *testing.T) {
 			}(),
 			jobName: "test",
 		}
-		assert.Equal(t, e.constructStateCommand(), `squeue --name=test --noheader --Format=%.2t`)
+		assert.Equal(t, e.constructStateCommand(), `squeue --name=test --noheader --states=all --Format=State`)
 	})
 
 	t.Run("sacct json", func(t *testing.T) {
