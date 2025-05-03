@@ -182,7 +182,7 @@ func (e *executor) constructStateCommand() string {
 	}
 
 	// Fallback to using squeue.
-	return e.constructGenericState("%.2t")
+	return e.constructGenericState("State")
 }
 
 // constructExitCodeCommand builds the appropriate command that can be used to retrieve
@@ -224,7 +224,10 @@ func (e *executor) constructGenericState(format string) string {
 			cmd = append(cmd, "--json")
 		}
 	} else {
-		cmd = append(cmd, fmt.Sprintf("--Format=%s", format))
+		cmd = append(cmd, []string{
+			"--states=all",
+			fmt.Sprintf("--Format=%s", format),
+		}...)
 	}
 
 	if addArgs := e.additionalStateArgs(); addArgs != "" {
