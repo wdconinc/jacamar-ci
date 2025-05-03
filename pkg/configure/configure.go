@@ -368,6 +368,8 @@ type Podman struct {
 	// RunnerPullPolicy define policy (e.g., Always) observed by runner images.
 	// See: https://docs.gitlab.com/ee/ci/yaml/#imagepull_policy
 	RunnerPullPolicy string `toml:"runner_pull_policy"`
+	// PullOptions are any 'podman pull ...' options/args that will be injected automatically.
+	PullOptions []string `toml:"pull_options"`
 	// DefaultImage used when no user defined 'Image' is present for the job. There is no default
 	// and jobs can fail if a user does not provide their own.
 	DefaultImage string `toml:"default_image"`

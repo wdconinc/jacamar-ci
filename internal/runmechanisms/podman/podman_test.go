@@ -28,7 +28,6 @@ import (
 
 type podmanTests struct {
 	image     string
-	options   string
 	stage     string
 	userImage bool
 
@@ -54,7 +53,7 @@ func init() {
 	testSysLog = logrus.NewEntry(ll)
 }
 
-func TestPrepSetup(t *testing.T) {
+func Test_PrepSetup(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -213,7 +212,7 @@ func TestPrepSetup(t *testing.T) {
 	}
 }
 
-func TestNewMechanism(t *testing.T) {
+func Test_NewMechanism(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
