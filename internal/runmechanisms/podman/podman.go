@@ -111,7 +111,7 @@ func NewMechanism(
 	}, nil
 }
 
-func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
+func (m mechanism) JobScriptOutput(script string, stdin any) error {
 	if m.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
 		return nil
@@ -122,7 +122,7 @@ func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 	return m.PipeOutput(utilities.PrepRun(podmanScript, stdin))
 }
 
-func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
+func (m mechanism) JobScriptReturn(script string, stdin any) (string, error) {
 	if m.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
 		return "", nil

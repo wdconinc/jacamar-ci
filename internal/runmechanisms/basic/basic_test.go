@@ -49,7 +49,7 @@ func TestNewMechanism(t *testing.T) {
 		// We are going to ignore returns and just rely on
 		// the expectations of the MockCommander.
 		_ = r.JobScriptOutput(script, stdin)
-		_ = r.JobScriptOutput(script)
+		_ = r.JobScriptOutput(script, nil)
 		_, _ = r.JobScriptReturn(script, stdin)
 		_ = r.PipeOutput(stdin)
 		_, _ = r.ReturnOutput(stdin)

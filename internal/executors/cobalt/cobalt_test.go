@@ -210,7 +210,7 @@ func Test_executor_Run(t *testing.T) {
 	defer ctrl.Finish()
 
 	bashRun := mock_runmechanisms.NewMockRunner(ctrl)
-	bashRun.EXPECT().JobScriptOutput("/dir/after_script.bash").Return(nil)
+	bashRun.EXPECT().JobScriptOutput("/dir/after_script.bash", nil).Return(nil)
 
 	modifyCmd := mock_runmechanisms.NewMockRunner(ctrl)
 	modifyCmd.EXPECT().ModifyCmd(command.IdentifyShell(configure.General{

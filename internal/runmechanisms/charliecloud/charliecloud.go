@@ -113,7 +113,7 @@ func NewMechanism(
 
 //
 
-func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
+func (m mechanism) JobScriptOutput(script string, stdin any) error {
 	if m.cmdr.SigtermReceived() {
 		return nil
 	}
@@ -123,7 +123,7 @@ func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 	return m.PipeOutput(utilities.PrepRun(chScript, stdin))
 }
 
-func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
+func (m mechanism) JobScriptReturn(script string, stdin any) (string, error) {
 	if m.cmdr.SigtermReceived() {
 		return "", nil
 	}

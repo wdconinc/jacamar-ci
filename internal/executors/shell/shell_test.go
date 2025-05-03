@@ -25,8 +25,8 @@ func Test_executor_Run(t *testing.T) {
 	defer ctrl.Finish()
 
 	m := mock_runmechanisms.NewMockRunner(ctrl)
-	m.EXPECT().JobScriptOutput(gomock.Eq("error.bash")).Return(errors.New("error message"))
-	m.EXPECT().JobScriptOutput(gomock.Eq("good.bash")).Return(nil)
+	m.EXPECT().JobScriptOutput(gomock.Eq("error.bash"), nil).Return(errors.New("error message"))
+	m.EXPECT().JobScriptOutput(gomock.Eq("good.bash"), nil).Return(nil)
 
 	tests := map[string]shellTests{
 		"error encountered executing job script": {
