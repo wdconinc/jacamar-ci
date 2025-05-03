@@ -167,6 +167,30 @@ func Test_pullImages(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
+		"custom pull args": {
+			gen: configure.General{
+				Podman: configure.Podman{
+					ApplicationPath: "/usr/bin/podman",
+					ArchiveFormat:   "none",
+					PullOptions:     []string{"--cgroup-manager=cgroupfs"},
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir:           "/tmp/script/job",
+					RegistryCredentials: "ZXhhbXBsZS5jb20:dXNlcjpwYXNz,cmVnLmV4YW1wbGUuY29t:dGVzdDpwYXNz",
+				},
+			},
+			run: func() runmechanisms.Runner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().ReturnOutput("/usr/bin/podman pull '--authfile=/tmp/script/job/auth.json' '--cgroup-manager=cgroupfs' ").Return("podman error", errors.New("error message"))
+				return m
+			}(),
+			stage: glstages.PrepareScriptStr,
+			assertError: func(t *testing.T, err error) {
+				assert.ErrorContains(t, err, "error message")
+			},
+		},
 	}
 
 	for name, tt := range tests {

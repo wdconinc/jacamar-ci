@@ -40,8 +40,13 @@ func buildPodmanPull(
 		utilities.ApplicationPath(podmanApp, gen.Podman.ApplicationPath),
 		"pull",
 		augmenter.MustConstructUserArgs(authOpts),
-		augmenter.MustConstructUserArgs(image),
 	}
+
+	if len(gen.Podman.PullOptions) > 0 {
+		cmd = append(cmd, augmenter.MustConstructUserArgs(strings.Join(gen.Podman.PullOptions, " ")))
+	}
+
+	cmd = append(cmd, augmenter.MustConstructUserArgs(image))
 
 	return strings.Join(cmd, " ")
 }
