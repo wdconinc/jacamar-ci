@@ -47,7 +47,7 @@ func buildAppPull(
 
 	sb.WriteString(sifName(env))
 	sb.WriteString(" ")
-	sb.WriteString(env.ImageName)
+	sb.WriteString(prepImageName(env.ImageName))
 
 	var stdin strings.Builder
 	for _, v := range authEnv {

@@ -60,3 +60,13 @@ func stripURI(imageName string) string {
 
 	return imageName
 }
+
+// prepImageName ensures that an image defined in the user's CI yaml file
+// can be used in the apptainer CLI.
+func prepImageName(imageName string) string {
+	if strings.Contains(imageName, "://") {
+		return imageName
+	}
+
+	return "docker://" + imageName
+}
