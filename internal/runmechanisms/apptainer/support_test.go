@@ -79,6 +79,27 @@ func Test_pullImages(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
+		"docker://": {
+			gen: configure.General{
+				Apptainer: configure.Apptainer{
+					ApplicationPath: "/usr/bin/apptainer",
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ImageName:  "image:latest",
+					PullPolicy: "always",
+				},
+			},
+			run: func() *mock_runmechanisms.MockRunner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().PipeOutput("'/usr/bin/apptainer' 'pull' '-F' '/image.sif' 'docker://image:latest'")
+				return m
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
 	}
 
 	for name, tt := range tests {
