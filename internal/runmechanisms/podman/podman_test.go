@@ -342,9 +342,9 @@ func Test_NewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				_, err := r.JobScriptReturn("test")
+				_, err := r.JobScriptReturn("test", nil)
 				assert.NoError(t, err, "JobScriptReturn")
-				assert.NoError(t, r.JobScriptOutput("test"), "JobScriptReturn")
+				assert.NoError(t, r.JobScriptOutput("test", nil), "JobScriptReturn")
 			},
 		},
 		"podman script errors": {
@@ -370,9 +370,9 @@ func Test_NewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				_, err := r.JobScriptReturn("")
+				_, err := r.JobScriptReturn("", nil)
 				assert.Error(t, err, "JobScriptReturn")
-				assert.Error(t, r.JobScriptOutput(""), "JobScriptReturn")
+				assert.Error(t, r.JobScriptOutput("", nil), "JobScriptReturn")
 			},
 		},
 		"PrepScript error": {

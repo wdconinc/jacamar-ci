@@ -207,9 +207,9 @@ func Test_NewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				_, err := r.JobScriptReturn("")
+				_, err := r.JobScriptReturn("", nil)
 				assert.ErrorContains(t, err, "return error", "JobScriptReturn")
-				assert.ErrorContains(t, r.JobScriptOutput(""), "pipe error", "JobScriptReturn")
+				assert.ErrorContains(t, r.JobScriptOutput("", nil), "pipe error", "JobScriptReturn")
 			},
 		},
 		"PrepScript error": {
@@ -266,9 +266,9 @@ func Test_NewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				_, err := r.JobScriptReturn("test")
+				_, err := r.JobScriptReturn("test", nil)
 				assert.NoError(t, err, "JobScriptReturn")
-				assert.NoError(t, r.JobScriptOutput("test"), "JobScriptReturn")
+				assert.NoError(t, r.JobScriptOutput("test", nil), "JobScriptReturn")
 			},
 		},
 	}

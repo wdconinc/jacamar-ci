@@ -31,7 +31,7 @@ type executor struct {
 
 func (e *executor) Run() error {
 	if !(glstages.StepScriptStage(e.absExec.Stage)) {
-		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
+		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, nil)
 		return execerr.ExecPotentialBuildError(e.absExec.Stage, err)
 	}
 

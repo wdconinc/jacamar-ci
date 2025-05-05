@@ -65,7 +65,7 @@ func NewMechanism(
 	msg logging.Messenger,
 	stage string,
 ) (runmechanisms.Runner, error) {
-	if glstages.PrepareExecStage(stage) {
+	if glstages.PrepareExecStage(stage) || glstages.PrepareScriptStage(stage) {
 		if err := utilities.RuntimePrep(cmdr, gen.Apptainer.PrepScript); err != nil {
 			return nil, err
 		}
@@ -101,7 +101,7 @@ func NewMechanism(
 
 //
 
-func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
+func (m mechanism) JobScriptOutput(script string, stdin any) error {
 	if m.cmdr.SigtermReceived() {
 		return nil
 	}
@@ -111,7 +111,7 @@ func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
 	return m.PipeOutput(utilities.PrepRun(appScript, stdin))
 }
 
-func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
+func (m mechanism) JobScriptReturn(script string, stdin any) (string, error) {
 	if m.cmdr.SigtermReceived() {
 		return "", nil
 	}

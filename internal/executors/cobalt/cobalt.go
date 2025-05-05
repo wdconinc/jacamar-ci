@@ -32,7 +32,7 @@ type executor struct {
 
 func (e *executor) Run() error {
 	if !(glstages.StepScriptStage(e.absExec.Stage)) {
-		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
+		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, nil)
 	}
 
 	// Modify command and create login script for submission to qsub,

@@ -274,6 +274,9 @@ func Test_PrepRun(t *testing.T) {
 		assert.Equal(t, "script", PrepRun("script", []string{}))
 	})
 
+	t.Run("string", func(t *testing.T) {
+		assert.Equal(t, "example script", PrepRun("script", "example"))
+	})
 }
 
 func TestUserDefArgs(t *testing.T) {

@@ -70,42 +70,32 @@ func (mr *MockRunnerMockRecorder) FileOutput(filename, stdin any) *gomock.Call {
 }
 
 // JobScriptOutput mocks base method.
-func (m *MockRunner) JobScriptOutput(script string, stdin ...any) error {
+func (m *MockRunner) JobScriptOutput(script string, stdin any) error {
 	m.ctrl.T.Helper()
-	varargs := []any{script}
-	for _, a := range stdin {
-		varargs = append(varargs, a)
-	}
-	ret := m.ctrl.Call(m, "JobScriptOutput", varargs...)
+	ret := m.ctrl.Call(m, "JobScriptOutput", script, stdin)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // JobScriptOutput indicates an expected call of JobScriptOutput.
-func (mr *MockRunnerMockRecorder) JobScriptOutput(script any, stdin ...any) *gomock.Call {
+func (mr *MockRunnerMockRecorder) JobScriptOutput(script, stdin any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	varargs := append([]any{script}, stdin...)
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobScriptOutput", reflect.TypeOf((*MockRunner)(nil).JobScriptOutput), varargs...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobScriptOutput", reflect.TypeOf((*MockRunner)(nil).JobScriptOutput), script, stdin)
 }
 
 // JobScriptReturn mocks base method.
-func (m *MockRunner) JobScriptReturn(script string, stdin ...any) (string, error) {
+func (m *MockRunner) JobScriptReturn(script string, stdin any) (string, error) {
 	m.ctrl.T.Helper()
-	varargs := []any{script}
-	for _, a := range stdin {
-		varargs = append(varargs, a)
-	}
-	ret := m.ctrl.Call(m, "JobScriptReturn", varargs...)
+	ret := m.ctrl.Call(m, "JobScriptReturn", script, stdin)
 	ret0, _ := ret[0].(string)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // JobScriptReturn indicates an expected call of JobScriptReturn.
-func (mr *MockRunnerMockRecorder) JobScriptReturn(script any, stdin ...any) *gomock.Call {
+func (mr *MockRunnerMockRecorder) JobScriptReturn(script, stdin any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	varargs := append([]any{script}, stdin...)
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobScriptReturn", reflect.TypeOf((*MockRunner)(nil).JobScriptReturn), varargs...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobScriptReturn", reflect.TypeOf((*MockRunner)(nil).JobScriptReturn), script, stdin)
 }
 
 // ModifyCmd mocks base method.

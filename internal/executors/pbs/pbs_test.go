@@ -86,7 +86,7 @@ exit 0
 				absExec: &abstracts.Executor{
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().JobScriptOutput("/example/script.bash").Return(nil)
+						m.EXPECT().JobScriptOutput("/example/script.bash", nil).Return(nil)
 						return m
 					}(),
 					ScriptPath: "/example/script.bash",
@@ -103,7 +103,7 @@ exit 0
 					Msg: msg,
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().JobScriptOutput("/example/script.bash").Return(errors.New("error message"))
+						m.EXPECT().JobScriptOutput("/example/script.bash", nil).Return(errors.New("error message"))
 						return m
 					}(),
 					ScriptPath: "/example/script.bash",

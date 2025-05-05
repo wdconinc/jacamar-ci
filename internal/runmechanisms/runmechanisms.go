@@ -18,10 +18,10 @@ type Runner interface {
 	// It is not true in all cases that the Runner will interject specific commands that
 	// relate to script execution. All output from the job script's execution will be piped
 	// to stdout/stderr.
-	JobScriptOutput(script string, stdin ...interface{}) error
+	JobScriptOutput(script string, stdin any) error
 	// JobScriptReturn functions almost identical to JobScriptOutput but returns all
 	// stdout/stderr as a string. It is inadvisable to utilize this in long-running commands.
-	JobScriptReturn(script string, stdin ...interface{}) (string, error)
+	JobScriptReturn(script string, stdin any) (string, error)
 	// PipeOutput executes the provided stdin. All output from the command is piped directly
 	// to stdout/stderr. Bypasses any runner command and instead relies solely on the
 	// underlying base/environment layer.

@@ -65,7 +65,7 @@ func Test_executor_Run(t *testing.T) {
 			absExec: &abstracts.Executor{
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
-					m.EXPECT().JobScriptOutput("/working/get_sources.bash").Return(errors.New("error msg"))
+					m.EXPECT().JobScriptOutput("/working/get_sources.bash", nil).Return(errors.New("error msg"))
 					return m
 				}(),
 				ScriptPath: "/working/get_sources.bash",
@@ -80,7 +80,7 @@ func Test_executor_Run(t *testing.T) {
 			absExec: &abstracts.Executor{
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
-					m.EXPECT().JobScriptOutput("/working/after_script.bash").Return(nil)
+					m.EXPECT().JobScriptOutput("/working/after_script.bash", nil).Return(nil)
 					return m
 				}(),
 				ScriptPath: "/working/after_script.bash",

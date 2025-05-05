@@ -129,7 +129,7 @@ func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (
 		img = env.ImageName
 	}
 
-	if glstages.PrepareExecStage(stage) {
+	if glstages.PrepareExecStage(stage) || glstages.PrepareScriptStage(stage) {
 		// During prepare stages we only use the default image name to be used
 		// when pulling/saving the image.
 		return
