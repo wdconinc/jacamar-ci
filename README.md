@@ -1,10 +1,5 @@
 # Jacamar CI
 
-[![Latest Release](https://gitlab.com/ecp-ci/jacamar-ci/-/badges/release.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/releases)
-[![pipeline status](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/pipeline.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop)
-[![coverage report](https://gitlab.com/ecp-ci/jacamar-ci/badges/develop/coverage.svg)](https://gitlab.com/ecp-ci/jacamar-ci/-/commits/develop)
-[![Go Report Card](https://goreportcard.com/badge/gitlab.com/ecp-ci/jacamar-ci)](https://goreportcard.com/report/gitlab.com/ecp-ci/jacamar-ci)
-
 Jacamar CI is the HPC focused CI/CD driver using GitLab’s
 [custom executor](https://docs.gitlab.com/runner/executors/custom.html) model.
 The core goal of this project is to establish a maintainable, yet extensively configurable
