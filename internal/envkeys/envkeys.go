@@ -106,6 +106,14 @@ const (
 	PodmanArgs          = "JACAMAR_CI_PODMAN_ARGS"
 
 	/*
+		General user options
+	*/
+
+	// MaxBuildDir key indicates the user override for the 'general.max_build_dir'
+	// configuration.
+	MaxBuildDir = "JACAMAR_MAX_BUILD_DIR"
+
+	/*
 		User driven [Feature Flag]
 	*/
 
