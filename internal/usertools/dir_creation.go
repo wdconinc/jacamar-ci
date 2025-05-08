@@ -30,10 +30,7 @@ func CreateDirectories(state envparser.StatefulEnv, opt configure.General) error
 	directories := []string{
 		state.BaseDir,
 		state.BuildsDir,
-		// In some cases we may need to leverage a more limited CacheDir prior to its creation
-		// by the runner generated restore_cache/archive_cache scripts. Doing this will not
-		// interfere with any 'mkdir -p' invoked by those scripts.
-		state.CacheDir + "/" + state.ProjectPath,
+		state.CacheDir,
 		state.ScriptDir,
 	}
 
@@ -52,6 +49,12 @@ func CreateDirectories(state envparser.StatefulEnv, opt configure.General) error
 			return err
 		}
 	}
+
+	// In some cases we may need to leverage a more limited CacheDir prior to its creation
+	// by the runner generated restore_cache/archive_cache scripts. Doing this will not
+	// interfere with any 'mkdir -p' invoked by those scripts.
+	cacheDir, _ := identifyDirectory(state.CacheDir+"/"+state.ProjectPath, opt)
+	_ = cacheDir.mkdir()
 
 	return nil
 }
@@ -119,16 +122,18 @@ func (d dirInfo) verifyBasePermissions() error {
 	uid, _ := strconv.Atoi(usr.Uid)
 	if d.info.Sys().(*syscall.Stat_t).Uid != uint32(uid) {
 		return fmt.Errorf(
-			"invalid ownership detected on directory %s, this must be manually addressed",
+			"invalid ownership detected on directory %s, %s",
 			d.path,
+			"contact your system administrator to remove this folder so it can be recreated correctly",
 		)
 	}
 
 	// check that this is definitely a directory
 	if !d.info.IsDir() {
 		return fmt.Errorf(
-			"%s is not a directory, this must be manually addressed",
+			"%s is not a directory, %s",
 			d.path,
+			"remove this file manually to continue",
 		)
 	}
 
@@ -137,10 +142,11 @@ func (d dirInfo) verifyBasePermissions() error {
 	// the lower 6 bits represent group/world permissions (see https://pkg.go.dev/io/fs#FileMode)
 	if d.info.Mode()&d.umask != 0 {
 		return fmt.Errorf(
-			"invalid permissions for directory %s (currently %s, need to be %v), this must be manually addressed",
+			"invalid permissions for directory %s (currently %s, need to be %v), %s",
 			d.path,
 			d.info.Mode().String(),
 			d.perm,
+			"correct manually with chmod to continue",
 		)
 	}
 

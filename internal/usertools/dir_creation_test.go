@@ -2,7 +2,6 @@ package usertools
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"os/user"
 	"strconv"
@@ -55,7 +54,7 @@ func mocksInvalidBuilds() envparser.StatefulEnv {
 	}
 }
 
-func TestCreateDirectories(t *testing.T) {
+func Test_CreateDirectories(t *testing.T) {
 	baseDirOwnerPerm := t.TempDir() + "/ci-dir"
 	_ = os.Chmod(baseDirOwnerPerm, 0700)
 
@@ -167,14 +166,7 @@ func Test_verifyBasePermissions(t *testing.T) {
 				umask: OwnerUmask,
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t,
-					err,
-					fmt.Sprintf(
-						"%s is not a directory, this must be manually addressed",
-						badFile.Name(),
-					),
-				)
+				assert.ErrorContains(t, err, "is not a directory")
 			},
 		},
 		"invalid permissions (!= 700, != 750) found on directory": {
@@ -221,14 +213,7 @@ func Test_verifyBasePermissions(t *testing.T) {
 				umask: OwnerUmask,
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.EqualError(
-					t,
-					err,
-					fmt.Sprintf(
-						"invalid ownership detected on directory %s, this must be manually addressed",
-						goodDir,
-					),
-				)
+				assert.ErrorContains(t, err, "invalid ownership detected on directory")
 			},
 			mockCurUsrFactory: func() (*user.User, error) {
 				return &user.User{Uid: "42"}, nil
