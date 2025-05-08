@@ -132,7 +132,13 @@ func Release(env envparser.ExecutorEnv) {
 
 // Cleanup removes expired subdirectories whose concurrent value exceeds the maximum allowed.
 func Cleanup(gen configure.General, env envparser.ExecutorEnv) error {
-	if gen.MaxBuildDir == 0 {
+	tarMax := gen.MaxBuildDir
+	usrMax, found, err := envparser.GetUserVar(envkeys.MaxBuildDir, "number")
+	if found && err == nil {
+		tarMax, _ = strconv.Atoi(usrMax)
+	}
+
+	if tarMax == 0 {
 		// Zero indicates no maximum concurrent folder restrictions.
 		return nil
 	}
@@ -143,8 +149,8 @@ func Cleanup(gen configure.General, env envparser.ExecutorEnv) error {
 		return err
 	}
 
-	if len(subDirs) > gen.MaxBuildDir {
-		for i := gen.MaxBuildDir; i < len(subDirs); i++ {
+	if len(subDirs) > tarMax {
+		for i := tarMax; i < len(subDirs); i++ {
 			if subDirs[i].Name() == lockDebugFolder {
 				continue
 			}

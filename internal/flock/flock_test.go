@@ -369,7 +369,7 @@ func TestRelease(t *testing.T) {
 	}
 }
 
-func TestCleanup(t *testing.T) {
+func Test_Cleanup(t *testing.T) {
 	testDir := t.TempDir()
 
 	tests := map[string]struct {
@@ -462,6 +462,9 @@ func TestCleanup(t *testing.T) {
 			assertDirs: func(t *testing.T, env envparser.ExecutorEnv) {
 				subs, _ := currentSubDirs(env.StatefulEnv.BaseDir + "/project_3")
 				assert.Len(t, subs, 2)
+				for _, v := range subs {
+					assert.NotEqual(t, v.Name(), "003", "last  directory should be removed")
+				}
 			},
 		},
 		"skip debug": {
@@ -495,6 +498,105 @@ func TestCleanup(t *testing.T) {
 					}
 				}
 				assert.True(t, found, lockDebugFolder+" removed")
+			},
+		},
+		"user skip cleanup folder": {
+			gen: configure.General{
+				LimitBuildDir: true,
+				MaxBuildDir:   1,
+			},
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "1001",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BaseDir:   testDir + "/release",
+					BuildsDir: testDir + "/release/project_200/000",
+				},
+			},
+			prepDirs: func(t *testing.T, env envparser.ExecutorEnv) {
+				t.Setenv(envkeys.UserEnvPrefix+envkeys.MaxBuildDir, "0")
+				generateReleaseDirs(t, env, env.StatefulEnv.BaseDir+"/project_200")
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertDirs: func(t *testing.T, env envparser.ExecutorEnv) {
+				subs, _ := currentSubDirs(env.StatefulEnv.BaseDir + "/project_200")
+				assert.Len(t, subs, 3)
+			},
+		},
+		"invalid user override": {
+			gen: configure.General{
+				LimitBuildDir: true,
+				MaxBuildDir:   1,
+			},
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "1001",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BaseDir:   testDir + "/release",
+					BuildsDir: testDir + "/release/project_3/000",
+				},
+			},
+			prepDirs: func(t *testing.T, env envparser.ExecutorEnv) {
+				t.Setenv(envkeys.UserEnvPrefix+envkeys.MaxBuildDir, "zero")
+				generateReleaseDirs(t, env, env.StatefulEnv.BaseDir+"/project_3")
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertDirs: func(t *testing.T, env envparser.ExecutorEnv) {
+				subs, _ := currentSubDirs(env.StatefulEnv.BaseDir + "/project_3")
+				assert.Len(t, subs, 2)
+			},
+		},
+		"no valid cleanup folder": {
+			gen: configure.General{
+				LimitBuildDir: true,
+				MaxBuildDir:   1,
+			},
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "1001",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BaseDir:   testDir + "/release",
+					BuildsDir: testDir + "/release/nocleanup/000",
+				},
+			},
+			prepDirs: func(t *testing.T, env envparser.ExecutorEnv) {
+				baseDir := env.StatefulEnv.BaseDir + "/nocleanup"
+
+				establishLogger(arguments.LockCmd{Debug: false})
+				_ = os.MkdirAll(baseDir, 0700)
+
+				_, _ = generate(arguments.LockCmd{
+					ProposedDir:    baseDir,
+					JobID:          env.RequiredEnv.JobID,
+					JobTimeout:     "3600",
+					DirPermissions: "448",
+				})
+				_, _ = generate(arguments.LockCmd{
+					ProposedDir:    baseDir,
+					JobID:          "2002",
+					JobTimeout:     "3600",
+					DirPermissions: "448",
+				})
+				_, _ = generate(arguments.LockCmd{
+					ProposedDir:    baseDir,
+					JobID:          "3003",
+					JobTimeout:     "3600",
+					DirPermissions: "448",
+				})
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertDirs: func(t *testing.T, env envparser.ExecutorEnv) {
+				subs, _ := currentSubDirs(env.StatefulEnv.BaseDir + "/nocleanup")
+				assert.Len(t, subs, 3)
 			},
 		},
 	}
