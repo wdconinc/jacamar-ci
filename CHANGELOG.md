@@ -1,5 +1,59 @@
 # Changelog
 
+## v0.26.0 (May 9, 2025)
+
+### User Changes
+
+* Introduce new flexibility into scheduler state/stop commands
+  [!595](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/595)
+* Observe `JACAMAR_SCHEDULER_DEBUG` to provide additional context
+  to assist in troubleshooting scheduler interactions
+  [!586](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/586)
+* Scheduler Actions are now available by default for the Slurm executor
+  [!597](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/597)
+* Support `JACAMAR_MAX_BUILD_DIR` job level variable
+  [!607](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/607)
+
+### Admin Changes
+
+* Support for multiple defined `run_mechanisms`
+  [!576](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/576)
+* Scheduler Actions are now an opt-out behavior
+  [!597](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/597)
+* Attempt to correct the `stack_size` where possible automatically
+  [!578](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/578)
+* Introduce simplified Apptainer support for expanded testing/feedback
+  [!584](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/584)
+* Optional user feature flag to test ``sacct --json`` support
+  [!591](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/591)
+* Prepare Git file augmentation for server *v18* changes
+  ([!577](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/577),
+  [!598](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/598))
+
+### Bug & Development Fixes
+
+* Improve directory permission checks
+  [!608](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/608)
+* Convert to using the ``CI_CONCURRENT_PROJECT_ID``
+  [!587](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/587)
+* Upgrade golangci-lint to *v2* and greatly expand the
+  enforced rules
+  [!580](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/580)
+* Go version *1.23.8*
+  [!588](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/588)
+* Add ``glstages`` package to better organize all executor stages
+  [!582](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/582)
+* Centralize and improve shared RunMechanism functionality
+  ([!583](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/583),
+  [!599](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/599),
+  [!592](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/592))
+* Upgrade gljobctx-go to *v0.10.0*
+  [!579](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/579)
+* Improve Slurm state command creation
+  [!594](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/594)
+* Correct handling of RunMechanisms during batch submission
+  [!605](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/605)
+
 ## v0.25.0 (February 24, 2025)
 
 ### Admin Changes
