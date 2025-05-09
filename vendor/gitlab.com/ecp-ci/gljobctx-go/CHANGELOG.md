@@ -1,8 +1,28 @@
 # Changelog #
 
+## v0.10.0 (March 31, 2025) ##
+
+* Streamline `internal/rules` and expand `Claims` structure
+  [!60](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/60)
+* Upgrade golang-jwt version and parser
+  [!61](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/61)
+* Update dependencies and Makefile cleanup
+  [!59](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/59)
+* Use latest linter versions and correct related file
+  [!62](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/62)
+
+## v0.9.0 (October 2, 2024) ##
+
+* New option `PublicKey` can be provided when validating a JWT
+  ([!55](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/55))
+* Introduced `RetrievePublicKey` to return public key used to sign a JWT
+  ([!56](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/56))
+* Update CI tooling versions
+  ([!57](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/57))
+
 ## v0.8.0 (July 17, 2024) ##
 
-* Update validator package + refactor validation rules and associated tests 
+* Update validator package + refactor validation rules and associated tests
   ([!53](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/53))
 * Update Go version to 1.22
   ([!52](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/52))

@@ -15,23 +15,52 @@ const (
 	genericDirErrMsg = "invalid directory provided"
 )
 
-// GetUserVar finds and optionally validates the given key set by the user. Note that an
-// empty value is not considered found (unlike with os.LookupEnv), this is due to how
+// GetUserVar finds and optionally validates the given key set by the user. Note that
+// an empty value is not considered found (unlike with os.LookupEnv), this is due to how
 // GitLab variables are set, meaning overriding a CI variable at the job the level
 func GetUserVar(key, tag string) (string, bool, error) {
-	val := os.Getenv(envkeys.UserEnvPrefix + key)
+	val, found := os.LookupEnv(envkeys.UserEnvPrefix + key)
 	if tag != "" && val != "" {
 		if err := vv.Var(val, tag); err != nil {
 			return "", true, err
 		}
 	}
 
-	return val, val != "", nil
+	return val, found, nil
+}
+
+// GetUserVars can be utilized to identify the first found instance from several keys. This
+// is useful in cases where compatibility between versions is desired.
+func GetUserVars(keys []string, tag string) (val string, found bool, err error) {
+	for _, key := range keys {
+		val, found, err = GetUserVar(key, tag)
+		if found {
+			break
+		}
+	}
+
+	return
 }
 
 // GitTrace if Git's tracing/debug is expected.
 func GitTrace() bool {
-	return TrueEnvVar(envkeys.UserEnvPrefix + envkeys.GitTrace)
+	return TrueEnvUserVar(envkeys.GitTrace)
+}
+
+// CfgUserOptional identifies if a given configuration option is enabled
+// or defer to a user configuration based upon the given key.
+func CfgUserOptional(b bool, key string) bool {
+	if b {
+		return b
+	}
+
+	return TrueEnvUserVar(key)
+}
+
+// TrueEnvUserVar provides a wrapper around TrueEnvVar that injects
+// the expected user environment prefix for Runner provided variables.
+func TrueEnvUserVar(key string) bool {
+	return TrueEnvVar(envkeys.UserEnvPrefix + key)
 }
 
 // TrueEnvVar check if variable 'true' or '1'.
@@ -110,7 +139,7 @@ func ValidateDirectory(dir string) (err error) {
 // the supported scheduler when a job is canceled. Any signal the is declared
 // but contains non-alphanumeric characters will result in an error.
 func SchedulerSignal() (val string, found bool, err error) {
-	val, found, err = GetUserVar(envkeys.SchedulerSignal, "alphanum,max=24")
+	val, found, err = GetUserVars([]string{envkeys.SchedulerSignal, envkeys.SchedulerSignalOLD}, "alphanum,max=24")
 	if err != nil {
 		err = fmt.Errorf(
 			"invalid signal declared, verify %s key is correct (alphanumeric)",

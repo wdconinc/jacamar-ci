@@ -6,7 +6,7 @@ file. This will create a clean version of each execution
 script under `/var/tmp/<runnerVersion>`.
 
 Please note, we **strongly** advise running this script in a
-virtualizes/container/private environment to avoid exposing
+virtualized/container/private environment to avoid exposing
 any tokens on shared resources.
 
 ## Runner Config Example

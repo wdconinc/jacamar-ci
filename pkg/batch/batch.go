@@ -6,9 +6,11 @@ import (
 	"strings"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
@@ -21,8 +23,9 @@ const (
 // supported batch executor.
 type Manager interface {
 	// BatchCmd returns the command for submitting to the scheduler.
-	BatchCmd(string) string
-	// StateCmd returns the command to obtaining a job's status from the scheduler.
+	BatchCmd(args string) string
+	// StateCmd returns the command to obtaining a job's status from the scheduler. Including
+	// any default arguments an administrator has configured.
 	StateCmd() string
 	// StopCmd returns the command used to stop a currently scheduled job.
 	StopCmd() string
@@ -31,16 +34,31 @@ type Manager interface {
 	// NFSTimeout checks the validity of the duration string supplied and pauses the current
 	// routine for  that period of time. Please note this is a measure to account for the
 	// differences presented by site network file systems.
-	NFSTimeout(string, logging.Messenger)
+	NFSTimeout(duration string, msg logging.Messenger)
 	// TailFiles monitors all files supplied until either an end of file is reached, error
 	// encountered,  or channel done sent. Expected maximum time is the configured
 	// nfs_timeout (time duration string) and potential the maximum wait that could be
 	// required for the files to be available for tailing. Output from these files is
 	// piped exclusively to stdout.
-	TailFiles([]string, chan struct{}, time.Duration, logging.Messenger) error
+	TailFiles(
+		filenames []string,
+		done chan struct{},
+		maxWait time.Duration,
+		msg logging.Messenger,
+	) error
 	// MonitorTermination checks the job context until either closed a empty struct
 	// signals completion. If context is done, scheduler job is canceled.
-	MonitorTermination(runmechanisms.Runner, chan struct{}, string, string)
+	MonitorTermination(
+		runner runmechanisms.Runner,
+		jobsDone chan struct{},
+		stopArg, scriptDir string,
+	)
+	// FileOutWrapper provides a wrapper for Runner.FileOutput while also
+	// introducing debug logging for each request.
+	FileOutWrapper(
+		run runmechanisms.Runner,
+		filename, stdin string,
+	) (string, error)
 }
 
 // Settings represents generic details that can apply to all job's that are planned
@@ -64,6 +82,11 @@ type Job struct {
 	stopCmd  string
 	userArgs string
 	envVars  []string
+	// debugLogs indicates if additional logging should be conveyed for commands
+	// that are subject to problematic behavior based upon configuration/version
+	// changes we are currently unable to account for.
+	debugLogs bool
+	msg       logging.Messenger
 }
 
 func (j Job) BatchCmd(args string) string {
@@ -82,11 +105,21 @@ func (j Job) BatchCmd(args string) string {
 }
 
 func (j Job) StateCmd() string {
-	return j.stateCmd
+	stateArgs, _ := IdentifyUserStateArgs()
+	if stateArgs == "" {
+		return j.stateCmd
+	}
+
+	return j.stateCmd + " " + stateArgs
 }
 
 func (j Job) StopCmd() string {
-	return j.stopCmd
+	stopArgs, _ := IdentifyUserStopArgs()
+	if stopArgs == "" {
+		return j.stopCmd
+	}
+
+	return j.stopCmd + " " + stopArgs
 }
 
 func (j Job) UserArgs() string {
@@ -134,22 +167,45 @@ func (j Job) MonitorTermination(
 				_ = f.Close()
 			}()
 
-			_, _ = f.WriteString(fmt.Sprintf(
+			_, _ = fmt.Fprintf(
+				f,
 				"Signal captured, attempting to cancel job (%s %s)\n",
 				j.stopCmd,
 				stopArg,
-			))
+			)
 		}
 
 		out, err := runner.ReturnOutput(fmt.Sprintf("%s %s", j.stopCmd, stopArg))
 		if fileErr == nil {
-			_, _ = f.WriteString(fmt.Sprintf("command error: %v\n", err))
-			_, _ = f.WriteString(fmt.Sprintf("command output: %s\n", out))
+			if err != nil {
+				_, _ = fmt.Fprintf(f, "command error: %s\n", err.Error())
+			}
+			_, _ = fmt.Fprintf(f, "command output: %s\n", out)
 		}
 
 		return
 	}
 }
+
+func (j Job) FileOutWrapper(
+	run runmechanisms.Runner,
+	filename, stdin string,
+) (string, error) {
+	out, err := run.FileOutput(filename, stdin)
+	if j.debugLogs {
+		if err == nil {
+			j.msg.Notify("Successful scheduler request: %s", stdin)
+		} else {
+			j.msg.Warn("Failed scheduler request: %s", stdin)
+		}
+
+		j.msg.Stdout(out)
+	}
+
+	return out, err
+}
+
+//
 
 // CommandDelay returns either a parsed duration (configure.batch.command_delay) or
 // warns the user regarding the incorrect configuration and the default 30s time. If
@@ -181,6 +237,10 @@ func PrefixSchedulerPath(app, path string) string {
 	return app
 }
 
+func SchedulerDebugLogs() bool {
+	return envparser.TrueEnvUserVar(envkeys.SchedulerDebug)
+}
+
 // NewBatchJob uses the configuration and baseline Settings to establish an interface for
 // managing a scheduled CI job. At the same time warning messages will be created when
 // potentially undesirable states (e.g. illegal arguments or missing parameters)
@@ -191,11 +251,21 @@ func NewBatchJob(s Settings, opt configure.Batch, msg logging.Messenger) (Manage
 		return nil, fmt.Errorf("failed to construct scheduler args: %w", err)
 	}
 
+	debugLogs := SchedulerDebugLogs()
+	if debugLogs {
+		msg.Notify(
+			"%s enabled, additional logs relating to scheduler interactions will be captured",
+			envkeys.SchedulerDebug,
+		)
+	}
+
 	return Job{
-		batchCmd: PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
-		stateCmd: PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
-		stopCmd:  PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
-		userArgs: userArgs,
-		envVars:  opt.EnvVars,
+		batchCmd:  PrefixSchedulerPath(s.BatchCmd, opt.SchedulerBin),
+		stateCmd:  PrefixSchedulerPath(s.StateCmd, opt.SchedulerBin),
+		stopCmd:   PrefixSchedulerPath(s.StopCmd, opt.SchedulerBin),
+		userArgs:  userArgs,
+		envVars:   opt.EnvVars,
+		debugLogs: debugLogs,
+		msg:       msg,
 	}, nil
 }

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
@@ -24,6 +24,7 @@ type batchTests struct {
 	batch    configure.Batch
 	arg      string
 	msg      logging.Messenger
+	tarEnv   map[string]string
 
 	assertError   func(t *testing.T, err error)
 	assertTime    func(t *testing.T, dur time.Duration)
@@ -54,13 +55,13 @@ func Test_NewBatchJob(t *testing.T) {
 				return m
 			}(),
 			assertManager: func(t *testing.T, mng Manager) {
-				assert.Equal(t, mng.BatchCmd(""), "batch")
-				assert.Equal(t, mng.StateCmd(), "state")
-				assert.Equal(t, mng.StopCmd(), "stop")
+				assert.Equal(t, "batch", mng.BatchCmd(""))
+				assert.Equal(t, "state", mng.StateCmd())
+				assert.Equal(t, "stop", mng.StopCmd())
 				assert.Equal(
 					t,
-					mng.UserArgs(),
 					"",
+					mng.UserArgs(),
 					"no user arguments should be defined",
 				)
 			},
@@ -81,10 +82,10 @@ func Test_NewBatchJob(t *testing.T) {
 			msg: emptyMsg,
 			arg: "--foo=bar -a",
 			assertManager: func(t *testing.T, mng Manager) {
-				assert.Equal(t, mng.BatchCmd("--foo=bar -a"), "/ci/batch --foo=bar -a")
-				assert.Equal(t, mng.StateCmd(), "/ci/state")
-				assert.Equal(t, mng.StopCmd(), "/ci/stop")
-				assert.Equal(t, mng.UserArgs(), "--foo=bar -a")
+				assert.Equal(t, "/ci/batch --foo=bar -a", mng.BatchCmd("--foo=bar -a"))
+				assert.Equal(t, "/ci/state", mng.StateCmd())
+				assert.Equal(t, "/ci/stop", mng.StopCmd())
+				assert.Equal(t, "--foo=bar -a", mng.UserArgs())
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -102,10 +103,10 @@ func Test_NewBatchJob(t *testing.T) {
 			msg: emptyMsg,
 			arg: "--foo=bar -a",
 			assertManager: func(t *testing.T, mng Manager) {
-				assert.Equal(t, mng.BatchCmd("--foo=bar -a"), "/ci/batch --foo=bar -a")
-				assert.Equal(t, mng.StateCmd(), "/ci/state")
-				assert.Equal(t, mng.StopCmd(), "/ci/stop")
-				assert.Equal(t, mng.UserArgs(), "--foo=bar -a")
+				assert.Equal(t, "/ci/batch --foo=bar -a", mng.BatchCmd("--foo=bar -a"))
+				assert.Equal(t, "/ci/state", mng.StateCmd())
+				assert.Equal(t, "/ci/stop", mng.StopCmd())
+				assert.Equal(t, "--foo=bar -a", mng.UserArgs())
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -268,10 +269,48 @@ echo "{\"args\":\"--example -A1\"}"
 				assert.Equal(t, "'-one' '--example' '-A1'", mng.UserArgs())
 			},
 		},
+		"debug logging enabled": {
+			arg:      "-N1",
+			settings: Settings{},
+			batch:    configure.Batch{},
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Notify(gomock.Any(), envkeys.SchedulerDebug)
+				return m
+			}(),
+			tarEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.SchedulerDebug: "true",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"user defined args": {
+			arg: "-N1",
+			settings: Settings{
+				StateCmd: "state",
+				StopCmd:  "stop",
+			},
+			tarEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.SchedulerStateArgs: "--state=1",
+				envkeys.UserEnvPrefix + envkeys.SchedulerStopArgs:  "--stop=1",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertManager: func(t *testing.T, mng Manager) {
+				assert.Equal(t, "state '--state=1'", mng.StateCmd())
+				assert.Equal(t, "stop '--stop=1'", mng.StopCmd())
+			},
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
+			for k, v := range tt.tarEnv {
+				t.Setenv(k, v)
+			}
+
 			if tt.arg != "" {
 				if len(tt.batch.ArgumentsVariable) != 0 {
 					t.Setenv(envkeys.UserEnvPrefix+tt.batch.ArgumentsVariable[0], tt.arg)
@@ -407,4 +446,55 @@ func TestCommandDelay(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_Job_FileOutWrapper(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	t.Run("debug successful", func(t *testing.T) {
+		msg := mock_logging.NewMockMessenger(ctrl)
+		msg.EXPECT().Notify("Successful scheduler request: %s", gomock.Any())
+		msg.EXPECT().Stdout(gomock.Any())
+
+		run := mock_runmechanisms.NewMockRunner(ctrl)
+		run.EXPECT().FileOutput("test.out", "stdin...").Return("output", nil)
+
+		j := Job{
+			debugLogs: true,
+			msg:       msg,
+		}
+
+		_, err := j.FileOutWrapper(run, "test.out", "stdin...")
+		assert.NoError(t, err)
+	})
+
+	t.Run("successful", func(t *testing.T) {
+		run := mock_runmechanisms.NewMockRunner(ctrl)
+		run.EXPECT().FileOutput("test.out", "stdin...").Return("output", nil)
+
+		j := Job{
+			debugLogs: false,
+		}
+
+		_, err := j.FileOutWrapper(run, "test.out", "stdin...")
+		assert.NoError(t, err)
+	})
+
+	t.Run("debug error", func(t *testing.T) {
+		msg := mock_logging.NewMockMessenger(ctrl)
+		msg.EXPECT().Warn("Failed scheduler request: %s", gomock.Any())
+		msg.EXPECT().Stdout(gomock.Any())
+
+		run := mock_runmechanisms.NewMockRunner(ctrl)
+		run.EXPECT().FileOutput("test.out", "stdin...").Return("output", errors.New("error msg"))
+
+		j := Job{
+			debugLogs: true,
+			msg:       msg,
+		}
+
+		_, err := j.FileOutWrapper(run, "test.out", "stdin...")
+		assert.Error(t, err)
+	})
 }

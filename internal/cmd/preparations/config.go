@@ -29,8 +29,9 @@ type proj struct {
 	Driver   map[string]string `json:"driver"`
 }
 
-// ConfigExec realizes the config_exec custom executor stage by generating a valid JSON payload created for the upstream runner to ingest.
-// No previously established configuration or system settings will be modified.
+// ConfigExec realizes the config_exec custom executor stage by generating a valid JSON payload
+// created for the upstream runner to ingest. No previously established configuration or system
+// settings will be modified.
 func ConfigExec(
 	absExec *abstracts.Executor,
 	auth authuser.Authorized,
@@ -42,6 +43,7 @@ func ConfigExec(
 	if err != nil {
 		errMsg := fmt.Sprintf("unable to construct job configuration payload: %s", err.Error())
 		StdError(args, errMsg, absExec.Msg, exit)
+
 		return
 	}
 
@@ -119,7 +121,7 @@ func buildState(
 	auth authuser.Authorized,
 ) (map[string]string, error) {
 	state := auth.BuildState()
-	absExec.Env.JobResponse.ExpandState(&state)
+	absExec.Env.ExpandState(&state)
 
 	state.PipelineID = auth.JobContext().PipelineID()
 
@@ -127,7 +129,7 @@ func buildState(
 
 	t := reflect.TypeOf(&state).Elem()
 	v := reflect.ValueOf(&state).Elem()
-	for i := 0; i < t.NumField(); i++ {
+	for i := range t.NumField() {
 		fieldT := t.Field(i)
 		fieldV := v.Field(i)
 
@@ -158,7 +160,7 @@ func identifyConcurrent(
 		Lock: &arguments.LockCmd{
 			ProposedDir:    auth.CIUser().BuildsDir,
 			JobID:          absExec.Env.JobID,
-			JobTimeout:     strconv.Itoa(absExec.Env.JobResponse.RunnerInfo.Timeout),
+			JobTimeout:     strconv.Itoa(absExec.Env.RunnerInfo.Timeout),
 			DirPermissions: prepPermissions(absExec.Cfg.General()),
 			Debug:          absExec.Cfg.General().FileLockDebug,
 		},
@@ -191,5 +193,6 @@ func prepPermissions(gen configure.General) string {
 	// will convert permissions to a numerical uint string. The creation as well
 	// as prepare_exec will enforce secure defaults in case of errors.
 	mode := usertools.IdentifyPermissions(gen)
+
 	return strconv.FormatUint(uint64(mode), 10)
 }

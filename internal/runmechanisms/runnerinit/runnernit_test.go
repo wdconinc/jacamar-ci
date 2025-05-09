@@ -4,11 +4,12 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -45,7 +46,7 @@ func TestInitializeUserRunner(t *testing.T) {
 				RunMechanism:   "bash",
 				ForceMechanism: true,
 			},
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
@@ -54,9 +55,9 @@ func TestInitializeUserRunner(t *testing.T) {
 			gen: configure.General{
 				RunMechanism: "podman",
 			},
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			targetEnv: map[string]string{
-				envkeys.JacamarNoMechanism: "unknown",
+				envkeys.UserEnvPrefix + envkeys.JacamarNoMechanism: "unknown",
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -70,9 +71,9 @@ func TestInitializeUserRunner(t *testing.T) {
 				RunMechanism: "podman",
 			},
 			targetEnv: map[string]string{
-				envkeys.JacamarNoMechanism: "1",
+				envkeys.UserEnvPrefix + envkeys.JacamarNoMechanism: "1",
 			},
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -86,9 +87,9 @@ func TestInitializeUserRunner(t *testing.T) {
 				ForceMechanism: true,
 			},
 			targetEnv: map[string]string{
-				envkeys.JacamarNoMechanism: "1",
+				envkeys.UserEnvPrefix + envkeys.JacamarNoMechanism: "1",
 			},
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -97,7 +98,7 @@ func TestInitializeUserRunner(t *testing.T) {
 			},
 		},
 		"defaults no configs": {
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -153,7 +154,7 @@ func TestPrepareRunner(t *testing.T) {
 				t.Setenv(k, v)
 			}
 
-			err := PrepareRunner(tt.env, tt.gen, tt.msg, tt.run)
+			err := PrepareRunner(tt.env, tt.gen, tt.msg, tt.run, glstages.PrepareExecStr)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -212,11 +213,101 @@ func Test_idUserMech(t *testing.T) {
 				assert.Equal(t, chMech, s)
 			},
 		},
+		"multiple mechanisms user value": {
+			gen: configure.General{
+				RunMechanisms: []string{podmanMech, chMech},
+			},
+			env: envparser.ExecutorEnv{
+				JobResponse: envparser.JobResponse{
+					Image: envparser.Image{
+						Name: "example:latest",
+					},
+				},
+			},
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarRunMechanism: "Charliecloud",
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, chMech, s)
+			},
+		},
+		"multiple mechanisms no override": {
+			gen: configure.General{
+				RunMechanisms: []string{podmanMech, chMech},
+			},
+			env: envparser.ExecutorEnv{
+				JobResponse: envparser.JobResponse{
+					Image: envparser.Image{
+						Name: "example:latest",
+					},
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, podmanMech, s)
+			},
+		},
+		"invalid user value": {
+			gen: configure.General{
+				RunMechanisms: []string{podmanMech, chMech},
+			},
+			env: envparser.ExecutorEnv{
+				JobResponse: envparser.JobResponse{
+					Image: envparser.Image{
+						Name: "example:latest",
+					},
+				},
+			},
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarRunMechanism: "sh3ll",
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, podmanMech, s)
+			},
+			stage: glstages.PrepareExecStr,
+		},
+		"unsupported user value": {
+			gen: configure.General{
+				RunMechanisms: []string{podmanMech, chMech},
+			},
+			env: envparser.ExecutorEnv{
+				JobResponse: envparser.JobResponse{
+					Image: envparser.Image{
+						Name: "example:latest",
+					},
+				},
+			},
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.JacamarRunMechanism: "docker",
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, podmanMech, s)
+			},
+			stage: glstages.PrepareExecStr,
+		},
+		"apptainer response image name": {
+			gen: configure.General{
+				RunMechanism: apptainerMech,
+			},
+			env: envparser.ExecutorEnv{
+				JobResponse: envparser.JobResponse{
+					Image: envparser.Image{
+						Name: "example:latest",
+					},
+				},
+			},
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, apptainerMech, s)
+			},
+		},
 	}
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got := idUserMech(tt.env, tt.gen)
+			for k, v := range tt.targetEnv {
+				t.Setenv(k, v)
+			}
+
+			got := idUserMech(tt.env, tt.gen, tt.stage, logging.NewMessenger())
 
 			if tt.assertString != nil {
 				tt.assertString(t, got)

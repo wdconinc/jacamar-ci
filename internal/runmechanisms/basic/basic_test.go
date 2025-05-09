@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -49,7 +49,7 @@ func TestNewMechanism(t *testing.T) {
 		// We are going to ignore returns and just rely on
 		// the expectations of the MockCommander.
 		_ = r.JobScriptOutput(script, stdin)
-		_ = r.JobScriptOutput(script)
+		_ = r.JobScriptOutput(script, nil)
 		_, _ = r.JobScriptReturn(script, stdin)
 		_ = r.PipeOutput(stdin)
 		_, _ = r.ReturnOutput(stdin)

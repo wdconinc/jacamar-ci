@@ -28,15 +28,7 @@ func execSave(
 		return nil
 	}
 
-	var sb strings.Builder
-
-	sb.WriteString(podmanApplication(gen))
-	sb.WriteString(" save --quiet")
-	sb.WriteString(fmt.Sprintf(" -o '%s'", archivePath(env)))
-	sb.WriteString(fmt.Sprintf(" --format %s", archiveFormat(gen)))
-	sb.WriteString(fmt.Sprintf(" '%s'", image))
-
-	out, err := run.ReturnOutput(sb.String())
+	out, err := run.ReturnOutput(buildPodmanSave(gen, env, image))
 	if err != nil {
 		msg.Stderr(out)
 		err = fmt.Errorf("unable to save image: %w", err)
@@ -57,8 +49,7 @@ func archiveFormat(gen configure.General) string {
 		return gen.Podman.ArchiveFormat
 	}
 
-	switch strings.TrimSpace(strings.ToLower(gen.Executor)) {
-	case "shell":
+	if strings.TrimSpace(strings.ToLower(gen.Executor)) == "shell" {
 		return formatNone
 	}
 
@@ -67,7 +58,7 @@ func archiveFormat(gen configure.General) string {
 
 // archivePath returns the full path to the image archive.
 func archivePath(env envparser.ExecutorEnv) string {
-	return fmt.Sprintf("%s/image", env.StatefulEnv.ScriptDir)
+	return fmt.Sprintf("%s/image", env.ScriptDir)
 }
 
 // archiveImage returns an image name with proper transport defined.

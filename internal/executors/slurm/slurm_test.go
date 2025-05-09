@@ -4,10 +4,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -60,11 +61,11 @@ func Test_executor_Run(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().JobScriptOutput("/working/after_script.bash").Return(nil)
+						m.EXPECT().JobScriptOutput("/working/after_script.bash", nil).Return(nil)
 						return m
 					}(),
 					ScriptPath: "/working/after_script.bash",
-					Stage:      "after_script",
+					Stage:      glstages.AfterScriptStr,
 				},
 				mng: genericBatchMng(ctrl),
 			},
@@ -77,7 +78,7 @@ func Test_executor_Run(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Msg:        genericMsg(ctrl),
 					ScriptPath: "/file/does/not/exist.bash",
-					Stage:      "step_script",
+					Stage:      glstages.StepScriptStr,
 				},
 				mng: genericBatchMng(ctrl),
 			},
@@ -90,11 +91,11 @@ func Test_executor_Run(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().JobScriptOutput("/failing/get_sources.bash").Return(errors.New("error message"))
+						m.EXPECT().JobScriptOutput("/failing/get_sources.bash", nil).Return(errors.New("error message"))
 						return m
 					}(),
 					ScriptPath: "/failing/get_sources.bash",
-					Stage:      "get_sources",
+					Stage:      glstages.GetSourcesStr,
 				},
 				mng: genericBatchMng(ctrl),
 			},
@@ -132,7 +133,6 @@ func Test_NewExecutor(t *testing.T) {
 	cfg.EXPECT().Batch().Return(configure.Batch{
 		NFSTimeout:       "5s",
 		AllowIllegalArgs: false,
-		SchedulerActions: true,
 	}).AnyTimes()
 
 	binCfg := mock_configure.NewMockConfigurer(ctrl)
@@ -151,6 +151,7 @@ func Test_NewExecutor(t *testing.T) {
 	msg := mock_logging.NewMockMessenger(ctrl)
 	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").AnyTimes()
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
+	msg.EXPECT().Notify(gomock.Any(), envkeys.SchedulerDebug)
 
 	illegalMsg := mock_logging.NewMockMessenger(ctrl)
 	illegalMsg.EXPECT().Warn(
@@ -169,11 +170,11 @@ func Test_NewExecutor(t *testing.T) {
 		"basic Slurm executor created for non step_script stage": {
 			ae: &abstracts.Executor{
 				Cfg:   cfg,
-				Stage: "after_script",
+				Stage: glstages.AfterScriptStr,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
-				assert.Equal(t, e.absExec.Stage, "after_script")
+				assert.Equal(t, e.absExec.Stage, glstages.AfterScriptStr)
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -191,7 +192,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   msg,
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
@@ -215,7 +216,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   msg,
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
@@ -238,7 +239,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   illegalMsg,
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			prepare: func(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "-J custom_name")
@@ -262,7 +263,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   illegalMsg,
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			prepare: func(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "-J custom_name")
@@ -286,7 +287,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   msg,
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			prepare: func(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+envkeys.SchedulerAction, "reattach")
@@ -318,7 +319,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   msg,
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.False(t, e.sacct)
@@ -339,7 +340,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   msg,
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 			},
 			prepare: func(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+envkeys.SchedulerAction, "allocate")
@@ -357,15 +358,77 @@ func Test_NewExecutor(t *testing.T) {
 				Cfg: func() *mock_configure.MockConfigurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().Batch().Return(configure.Batch{
+						NFSTimeout:           "5s",
 						FluxSacctReplacement: true,
-						SchedulerActions:     true,
 					}).AnyTimes()
 					return m
 				}(),
-				Stage: "get_sources",
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						JobID: "101",
+					},
+					StatefulEnv: envparser.StatefulEnv{
+						ScriptDir: tempDir,
+					},
+				},
+				Msg:   msg,
+				Stage: glstages.StepScriptStr,
+			},
+			prepare: func(t *testing.T) {
+				t.Setenv(envkeys.UserEnvPrefix+envkeys.SchedulerAction, "allocate")
 			},
 			assertError: func(t *testing.T, err error) {
-				assert.ErrorContains(t, err, "scheduler actions cannot be supported")
+				assert.ErrorContains(t, err, "JACAMAR_SCHEDULER_ACTIONS cannot be supported")
+			},
+		},
+		"debug enabled for step_script": {
+			ae: &abstracts.Executor{
+				Cfg: cfg,
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						JobID: "101",
+					},
+					StatefulEnv: envparser.StatefulEnv{
+						ScriptDir: tempDir,
+					},
+				},
+				Msg:   msg,
+				Stage: glstages.StepScriptStr,
+			},
+			assertExecutor: func(t *testing.T, e *executor) {
+				assert.NotNil(t, e)
+				assert.True(t, e.debug)
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			prepare: func(t *testing.T) {
+				t.Setenv(envkeys.UserEnvPrefix+envkeys.SchedulerDebug, "true")
+			},
+		},
+		"sacct json user enabled": {
+			ae: &abstracts.Executor{
+				Cfg: cfg,
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						JobID: "101",
+					},
+					StatefulEnv: envparser.StatefulEnv{
+						ScriptDir: tempDir,
+					},
+				},
+				Msg:   msg,
+				Stage: glstages.StepScriptStr,
+			},
+			assertExecutor: func(t *testing.T, e *executor) {
+				assert.NotNil(t, e)
+				assert.True(t, e.sacctJSON)
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			prepare: func(t *testing.T) {
+				t.Setenv(envkeys.UserEnvPrefix+envkeys.FFSacctJSON, "1")
 			},
 		},
 	}

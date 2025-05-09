@@ -10,12 +10,13 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -27,12 +28,9 @@ import (
 
 type podmanTests struct {
 	image     string
-	options   string
-	src       string
 	stage     string
 	userImage bool
 
-	auth configure.Auth
 	cmdr command.Commander
 	env  envparser.ExecutorEnv
 	gen  configure.General
@@ -55,7 +53,7 @@ func init() {
 	testSysLog = logrus.NewEntry(ll)
 }
 
-func TestPrepSetup(t *testing.T) {
+func Test_PrepSetup(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -214,13 +212,13 @@ func TestPrepSetup(t *testing.T) {
 	}
 }
 
-func TestNewMechanism(t *testing.T) {
+func Test_NewMechanism(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	tests := map[string]podmanTests{
 		"prepare_exec user messages": {
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			gen: configure.General{
 				Executor: "shell",
 				Podman: configure.Podman{
@@ -243,7 +241,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"cleanup_exec basic mechanism": {
-			stage: "cleanup_exec",
+			stage: glstages.CleanupExecStr,
 			gen: configure.General{
 				Executor: "shell",
 				Podman: configure.Podman{
@@ -262,7 +260,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"step_script only": {
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			gen: configure.General{
 				Executor: "shell",
 				Podman: configure.Podman{
@@ -283,7 +281,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"step_script (build_script) only": {
-			stage: "build_script",
+			stage: glstages.BuildScriptStr,
 			gen: configure.General{
 				Executor: "shell",
 				Podman: configure.Podman{
@@ -304,7 +302,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"after_script step only": {
-			stage: "cleanup_exec",
+			stage: glstages.CleanupExecStr,
 			gen: configure.General{
 				Executor: "shell",
 				Podman: configure.Podman{
@@ -324,7 +322,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"sigterm received": {
-			stage: "after_script",
+			stage: glstages.AfterScriptStr,
 			gen: configure.General{
 				Executor: "shell",
 				Podman: configure.Podman{
@@ -344,13 +342,13 @@ func TestNewMechanism(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				_, err := r.JobScriptReturn("test")
+				_, err := r.JobScriptReturn("test", nil)
 				assert.NoError(t, err, "JobScriptReturn")
-				assert.NoError(t, r.JobScriptOutput("test"), "JobScriptReturn")
+				assert.NoError(t, r.JobScriptOutput("test", nil), "JobScriptReturn")
 			},
 		},
 		"podman script errors": {
-			stage: "after_script",
+			stage: glstages.AfterScriptStr,
 			gen: configure.General{
 				Executor: "shell",
 				Podman: configure.Podman{
@@ -364,19 +362,21 @@ func TestNewMechanism(t *testing.T) {
 			cmdr: func() command.Commander {
 				m := mock_command.NewMockCommander(ctrl)
 				m.EXPECT().SigtermReceived().Return(false).Times(2)
+				m.EXPECT().PipeOutput(gomock.Any()).Return(errors.New("error message"))
+				m.EXPECT().ReturnOutput(gomock.Any()).Return("", errors.New("error message"))
 				return m
 			}(),
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 			assertRunner: func(t *testing.T, r runmechanisms.Runner) {
-				_, err := r.JobScriptReturn("")
+				_, err := r.JobScriptReturn("", nil)
 				assert.Error(t, err, "JobScriptReturn")
-				assert.Error(t, r.JobScriptOutput(""), "JobScriptReturn")
+				assert.Error(t, r.JobScriptOutput("", nil), "JobScriptReturn")
 			},
 		},
 		"PrepScript error": {
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			gen: configure.General{
 				Executor: "shell",
 				Podman: configure.Podman{
@@ -395,7 +395,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"get_sources no image": {
-			stage: "get_sources",
+			stage: glstages.GetSourcesStr,
 			gen: configure.General{
 				Executor:     "shell",
 				RunMechanism: "podman",
@@ -413,7 +413,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"get_sources runner image": {
-			stage: "get_sources",
+			stage: glstages.GetSourcesStr,
 			gen: configure.General{
 				Executor:     "shell",
 				RunMechanism: "podman",
@@ -433,7 +433,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"PrepScript inline": {
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			gen: configure.General{
 				Executor: "shell",
 				Podman: configure.Podman{
@@ -517,7 +517,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 			configure.General{},
 			msg,
-			"step_script",
+			glstages.StepScriptStr,
 		)
 		assert.NoError(t, err, "creating NewMechanism")
 

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/shlex"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -28,7 +29,7 @@ func Test_ConstructUserArgs(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, " '-N1' '-t' '2' ", s)
+				assert.Equal(t, "'-N1' '-t' '2'", s)
 			},
 		},
 		"invalid quote": {
@@ -61,7 +62,7 @@ func Test_ConstructUserArgs(t *testing.T) {
 				assert.NoError(t, err)
 			},
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, " 'example' 'newline' ", s)
+				assert.Equal(t, "'example' 'newline'", s)
 			},
 		},
 	}
@@ -76,6 +77,67 @@ func Test_ConstructUserArgs(t *testing.T) {
 			if tt.assertString != nil {
 				tt.assertString(t, got)
 			}
+		})
+	}
+}
+
+func Test_BuildArgWithValue(t *testing.T) {
+	fullSplit, _ := shlex.Split(`--clusters=dev-one --clusters 'dev-two' -M dev-three -Mdev-four`)
+
+	tests := map[string]struct {
+		tar      string
+		i        int
+		split    []string
+		expected string
+	}{
+		"avoid panic": {
+			tar:      "--clusters",
+			i:        1,
+			split:    []string{"-N1", "--clusters"},
+			expected: "",
+		},
+		"simple request": {
+			tar:      "--clusters",
+			i:        1,
+			split:    []string{"-N1", "--clusters", "dev"},
+			expected: "--clusters dev",
+		},
+		"caller error": {
+			tar:      "--clusters",
+			i:        10,
+			split:    fullSplit,
+			expected: "",
+		},
+		"--clusters=": {
+			tar:      "--clusters",
+			i:        0,
+			split:    fullSplit,
+			expected: "--clusters=dev-one",
+		},
+		"--clusters": {
+			tar:      "--clusters",
+			i:        1,
+			split:    fullSplit,
+			expected: "--clusters dev-two",
+		},
+		"-M": {
+			tar:      "-M",
+			i:        3,
+			split:    fullSplit,
+			expected: "-M dev-three",
+		},
+		"-Mstr": {
+			tar:      "-M",
+			i:        5,
+			split:    fullSplit,
+			expected: "-Mdev-four",
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			got := BuildArgWithValue(tt.tar, tt.i, tt.split)
+			assert.Equal(t, tt.expected, got)
 		})
 	}
 }

@@ -75,6 +75,7 @@ func enforceNoLogin(opts configure.Auth, msg logging.Messenger) error {
 			errMsg := fmt.Errorf("job prevented due to %s file", v)
 			msg.Error(errMsg.Error())
 			msg.Stderr(string(b))
+
 			return errMsg
 		}
 	}

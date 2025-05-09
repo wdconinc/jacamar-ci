@@ -1,6 +1,7 @@
 package slurm
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -8,9 +9,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/shlex"
+
+	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/flux"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
@@ -34,15 +40,23 @@ func (e *executor) monitorJob(jobDone chan struct{}) {
 		}
 	}()
 
-	e.mng.MonitorTermination(e.absExec.Runner, jobDone, stopArg, e.absExec.Env.StatefulEnv.ScriptDir)
+	e.mng.MonitorTermination(e.absExec.Runner, jobDone, stopArg, e.absExec.Env.ScriptDir)
 	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
 
 	stopTail <- struct{}{}
 	wg.Wait()
 }
 
-func (e *executor) constructStopArg() (stopArg string) {
-	stopArg = fmt.Sprintf("--quiet '--name=%s'", e.jobName)
+func (e *executor) constructStopArg() string {
+	args := []string{
+		nameLArg + e.jobName,
+	}
+
+	if e.debug {
+		args = append(args, verboseArg)
+	} else {
+		args = append(args, quietArg)
+	}
 
 	signal, found, err := envparser.SchedulerSignal()
 	if err != nil {
@@ -52,10 +66,14 @@ func (e *executor) constructStopArg() (stopArg string) {
 		e.absExec.Msg.Stdout(
 			fmt.Sprintf("Using signal %s if scancel is required", signal),
 		)
-		stopArg = fmt.Sprintf("'--signal=%s' %s", signal, stopArg)
+		args = append(args, signalLArg+signal)
 	}
 
-	return
+	if addArgs := e.additionalStopArgs(); addArgs != "" {
+		args = append(args, addArgs)
+	}
+
+	return strings.Join(args, " ")
 }
 
 // verifyJobState establish the primary check using 'sacct' to ensure a jobs has "COMPLETED"
@@ -82,6 +100,7 @@ func (e *executor) verifyJobState() error {
 	switch jsc {
 	case jobPending, jobRequeued, jobResizing, jobRunning:
 		command.NoOutputCmd(e.mng.StopCmd(), fmt.Sprintf("'--name=%s'", e.jobName))
+
 		return execerr.CustomSysError(
 			errors.New("job still in progress, attempting to stop"),
 		)
@@ -120,6 +139,7 @@ func (e *executor) waitForRunning() error {
 					"Failed to monitor job %s, refer to job/system logs for details",
 					e.jobName,
 				)
+
 				return err
 			}
 		} else {
@@ -141,7 +161,7 @@ func (e *executor) waitForRunning() error {
 }
 
 func (e *executor) retrieveJobID() (string, error) {
-	out, err := e.absExec.Runner.FileOutput(e.jobIDFile, e.constructJobIDCommand())
+	out, err := e.mng.FileOutWrapper(e.absExec.Runner, e.jobIDFile, e.constructJobIDCommand())
 	if err != nil {
 		return "", fmt.Errorf("failed to identify job in queue: %s", err.Error())
 	}
@@ -158,71 +178,81 @@ func (e *executor) retrieveJobID() (string, error) {
 // current state.
 func (e *executor) constructStateCommand() string {
 	if e.sacct {
-		yesterday := time.Now().AddDate(0, 0, -1)
-		startDate := yesterday.Format("01/02/06")
-
-		return fmt.Sprintf(
-			"%s --noheader --name '%s' --format=state -S '%s'",
-			e.mng.StateCmd(),
-			e.jobName,
-			startDate,
-		)
+		return e.constructGenericState("state")
 	}
 
 	// Fallback to using squeue.
-	return fmt.Sprintf(
-		"%s --name=%s --format='%s' --noheader",
-		e.mng.StateCmd(),
-		e.jobName,
-		"%.2t",
-	)
+	return e.constructGenericState("State")
 }
 
 // constructExitCodeCommand builds the appropriate command that can be used to retrieve
 // the exit code for a given job.
 func (e *executor) constructExitCodeCommand() string {
 	if e.sacct {
-		yesterday := time.Now().AddDate(0, 0, -1)
-		startDate := yesterday.Format("01/02/06")
-
-		return fmt.Sprintf(
-			"%s --noheader --name '%s' --format='ExitCode' -S '%s'",
-			e.mng.StateCmd(),
-			e.jobName,
-			startDate,
-		)
+		return e.constructGenericState("ExitCode")
 	}
 
 	// Fallback to using squeue.
-	return fmt.Sprintf(
-		"%s --name=%s --Format='exit_code' --noheader",
-		e.mng.StateCmd(),
-		e.jobName,
-	)
+	return e.constructGenericState("exit_code")
 }
 
 // constructJobIDCommand builds sacct or squeue command for the current job to identify its id.
 func (e *executor) constructJobIDCommand() string {
 	if e.sacct {
-		return fmt.Sprintf(
-			"%s --name='%s' --format='jobid' --noheader",
-			e.mng.StateCmd(),
-			e.jobName,
-		)
+		return e.constructGenericState("jobid")
 	}
 
 	// Fallback to using squeue.
-	return fmt.Sprintf(
-		"%s --name=%s --format='%s' --noheader",
+	return e.constructGenericState("%.18i")
+}
+
+func (e *executor) constructGenericState(format string) string {
+	cmd := []string{
 		e.mng.StateCmd(),
-		e.jobName,
-		"%.18i",
-	)
+		fmt.Sprintf("--name=%s", e.jobName),
+		"--noheader",
+	}
+
+	if e.sacct {
+		startDate := time.Now().AddDate(0, 0, -3).Format("01/02/06")
+		cmd = append(cmd, []string{
+			fmt.Sprintf("--format=%s", format),
+			fmt.Sprintf("--starttime=%s", startDate),
+		}...)
+
+		if e.sacctJSON {
+			cmd = append(cmd, "--json")
+		}
+	} else {
+		cmd = append(cmd, []string{
+			"--states=all",
+			fmt.Sprintf("--Format=%s", format),
+		}...)
+	}
+
+	if addArgs := e.additionalStateArgs(); addArgs != "" {
+		cmd = append(cmd, addArgs)
+	}
+
+	return strings.Join(cmd, " ")
 }
 
 // parseSacctState parses stdout from the sacct cmd to retrieve the job's state
 // expected: $ sacct -n -j # --format=state
-func parseSacctState(out string) string {
+func (e *executor) parseSacctState(out string) string {
+	if e.sacctJSON {
+		details, err := e.unmarshalSacct(out)
+		if err != nil {
+			// Due the feature flag nature of 'sacct --json' support we should convey the error
+			// to the user to help gather feedback. Printing the fully output from --json could
+			// be difficult to parse and we can capture separately.
+			e.absExec.Msg.Error("Error parsing 'sacct --json': %s", err.Error())
+			return jobUnknown.String()
+		}
+
+		return details.Jobs[0].State.Current[0]
+	}
+
 	lines := strings.Split(out, "\n")
 	if len(lines) > 0 {
 		return strings.ToUpper(string(alphaCharsOnly(lines[0])))
@@ -237,24 +267,32 @@ func (e *executor) retrieveExitCode() error {
 	if e.absExec.Cfg.Batch().FluxSacctReplacement {
 		exitCode = e.fluxReturnCode
 	} else {
-		out, err := e.absExec.Runner.FileOutput(e.exitCodeFile, e.constructExitCodeCommand())
+		out, err := e.mng.FileOutWrapper(e.absExec.Runner, e.exitCodeFile, e.constructExitCodeCommand())
 		if err != nil {
 			return execerr.CustomSysError(
 				fmt.Errorf("unable to obtain output via sacct: %s", out),
 			)
 		}
 
-		// ExitCodes are organized as <exit code>:<signal>.
-		// In all cases we are only interested in identifying
-		// the exit code, not the potential signal leading to it.
-		b := numCharsOnly(strings.Split(out, ":")[0])
-		exitCode, err = strconv.Atoi(string(b))
-		if err != nil {
-			return execerr.CustomSysError(
-				errors.New("unable to parse exit code from sacct"),
-			)
-		}
+		if e.sacctJSON {
+			details, err := e.unmarshalSacct(out)
+			if err != nil {
+				return err
+			}
 
+			exitCode = details.Jobs[0].DerivedExitCode.ReturnCode.Number
+		} else {
+			// ExitCodes are organized as <exit code>:<signal>.
+			// In all cases we are only interested in identifying
+			// the exit code, not the potential signal leading to it.
+			b := numCharsOnly(strings.Split(out, ":")[0])
+			exitCode, err = strconv.Atoi(string(b))
+			if err != nil {
+				return execerr.CustomSysError(
+					errors.New("unable to parse exit code from sacct"),
+				)
+			}
+		}
 	}
 
 	return execerr.CustomBuildError(
@@ -265,7 +303,7 @@ func (e *executor) retrieveExitCode() error {
 
 // fluxJobState utilizes a 'flux jobs' command in order to retrieve the status for the job.
 func (e *executor) fluxJobState() (jobStateCode, error) {
-	jd, err := flux.RetrieveJobDetails(e.absExec, e.jobName, e.mng.StateCmd(), e.stateFile)
+	jd, err := flux.RetrieveJobDetails(e.absExec, e.mng, e.jobName, e.mng.StateCmd(), e.stateFile)
 	if err != nil {
 		return jobUnknown, fmt.Errorf("flux job state: %w", err)
 	}
@@ -278,6 +316,50 @@ func (e *executor) fluxJobState() (jobStateCode, error) {
 	return translateFluxResult(result), nil
 }
 
+func (e *executor) unmarshalSacct(out string) (sacctJobsDetails, error) {
+	var details sacctJobsDetails
+	if err := json.Unmarshal([]byte(out), &details); err != nil {
+		return details, errors.New("failed to unmarshal output")
+	}
+
+	if len(details.Jobs) == 0 {
+		return details, errors.New("no jobs found")
+	}
+
+	// I'm not clear on how this occurs however, we should avoid a potential panic.
+	if len(details.Jobs[0].State.Current) == 0 {
+		return details, errors.New("no job state could be identified")
+	}
+
+	return details, nil
+}
+
+func (e *executor) additionalStateArgs() string {
+	if _, found := batch.IdentifyUserStateArgs(); found {
+		// We allow user defined arguments to take priority over any default
+		// arguments we may wish to inject.
+		return ""
+	} else if envparser.TrueEnvUserVar(envkeys.FFDisableAddArgs) {
+		return ""
+	}
+
+	return identifyPotentialCluster(e.mng.UserArgs())
+}
+
+func (e *executor) additionalStopArgs() string {
+	if _, found := batch.IdentifyUserStopArgs(); found {
+		// We allow user defined arguments to take priority over any default
+		// arguments we may wish to inject.
+		return ""
+	} else if envparser.TrueEnvUserVar(envkeys.FFDisableAddArgs) {
+		return ""
+	}
+
+	return identifyPotentialCluster(e.mng.UserArgs())
+}
+
+//
+
 func alphaCharsOnly(s string) (b []byte) {
 	for _, v := range []byte(s) {
 		if ('a' <= v && v <= 'z') ||
@@ -285,7 +367,25 @@ func alphaCharsOnly(s string) (b []byte) {
 			b = append(b, v)
 		}
 	}
+
 	return
+}
+
+func identifyPotentialCluster(s string) string {
+	split, err := shlex.Split(s)
+	if err == nil {
+		for k, v := range split {
+			if strings.HasPrefix(v, "--clusters") {
+				return augmenter.BuildArgWithValue("--clusters", k, split)
+			}
+
+			if strings.HasPrefix(v, "-M") {
+				return augmenter.BuildArgWithValue("-M", k, split)
+			}
+		}
+	}
+
+	return ""
 }
 
 func numCharsOnly(s string) (b []byte) {
@@ -294,5 +394,6 @@ func numCharsOnly(s string) (b []byte) {
 			b = append(b, v)
 		}
 	}
+
 	return
 }

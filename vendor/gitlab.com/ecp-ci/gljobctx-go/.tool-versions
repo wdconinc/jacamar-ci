@@ -1,7 +1,0 @@
-# Dependencies managed by asdf (https://asdf-vm.com).
-#
-# <plugin> <default-version> <other-version>
-# Officially supported plugins (https://asdf-vm.com/#/plugins-all)
-
-golang 1.22.4
-make

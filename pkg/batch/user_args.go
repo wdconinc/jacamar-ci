@@ -36,6 +36,20 @@ func init() {
 	skipExit = func() { os.Exit(0) }
 }
 
+func IdentifyUserStateArgs() (string, bool) {
+	ua, found, _ := envparser.GetUserVar(envkeys.SchedulerStateArgs, "")
+	return augmenter.MustConstructUserArgs(ua), found
+}
+
+// IdentifyUserStopArgs finds any instance of supported user defined arguments for a
+// batch stop/cancellation command. These will be automatically be injected into the
+func IdentifyUserStopArgs() (string, bool) {
+	ua, found, _ := envparser.GetUserVar(envkeys.SchedulerStopArgs, "")
+	return augmenter.MustConstructUserArgs(ua), found
+}
+
+//
+
 func constructUserArgs(s Settings, opt configure.Batch, msg logging.Messenger) (string, error) {
 	var err error
 
@@ -107,6 +121,7 @@ func identifyUserArgs(keys []string, msg logging.Messenger) string {
 		"No %s variable detected, please check your CI job if this is unexpected.",
 		keys[0],
 	)
+
 	return ""
 }
 
@@ -149,12 +164,13 @@ func checkDynamicArgs(proposedArgs string, msg logging.Messenger) (string, error
 
 	da := DynamicUserArgs{}
 	if err = json.Unmarshal(out, &da); err != nil {
-		return "", fmt.Errorf("verify json response (%s): %v", string(out), err)
+		return "", fmt.Errorf("verify json response (%s): %w", string(out), err)
 	}
 
 	if da.Skip {
 		msg.Notify("Skipping job with exist code 0")
 		skipExit()
+
 		return "", nil
 	}
 
@@ -188,10 +204,10 @@ func runScript(file string) ([]byte, error) {
 		return []byte{}, fmt.Errorf("argument script failed (%w): %s", err, string(b))
 	}
 
-	return cleanJsonOutput(b), nil
+	return cleanJSONOutput(b), nil
 }
 
-func cleanJsonOutput(b []byte) []byte {
+func cleanJSONOutput(b []byte) []byte {
 	fI := bytes.Index(b, []byte("{"))
 	if fI == -1 {
 		fI = 0

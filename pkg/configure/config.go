@@ -53,6 +53,7 @@ func (c Config) PrepareState(scope bool) (string, error) {
 			Batch:   c.opt.Batch,
 		}
 	}
+
 	return encode(c.opt)
 }
 
@@ -92,7 +93,12 @@ func (c Config) PrepareNotification(scriptDir string) string {
 		sb.WriteString(" come at the cost of your compute time but may slightly delay subsequent jobs.\n")
 	}
 
-	if c.opt.General.RunMechanism != "" {
+	if len(c.opt.General.RunMechanisms) > 0 {
+		sb.WriteString(fmt.Sprintf(
+			"Allowed run mechanisms: %s\n",
+			strings.Join(c.opt.General.RunMechanisms, ", "),
+		))
+	} else if c.opt.General.RunMechanism != "" {
 		sb.WriteString(fmt.Sprintf("Run mechanism %s ", c.opt.General.RunMechanism))
 		if !c.opt.General.ForceMechanism {
 			sb.WriteString("optionally ")
@@ -100,15 +106,7 @@ func (c Config) PrepareNotification(scriptDir string) string {
 		sb.WriteString("enabled\n")
 	}
 
-	if c.opt.Batch.SchedulerActions {
-		sb.WriteString("Scheduler actions can be set with " + envkeys.SchedulerAction + " variable")
-		if len(c.opt.Batch.AllowedActions) > 0 {
-			sb.WriteString(" (limited to: ")
-			sb.WriteString(strings.Join(c.opt.Batch.AllowedActions, ", "))
-			sb.WriteString(")")
-		}
-		sb.WriteString("\n")
-	}
+	c.scheduleActionNotification(&sb)
 
 	return sb.String()
 }
@@ -132,6 +130,26 @@ func (c Config) Auth() Auth {
 func (c Config) Batch() Batch {
 	return c.opt.Batch
 }
+
+func (c Config) scheduleActionNotification(sb *strings.Builder) {
+	if c.opt.Batch.DisableSchedulerActions {
+		return
+	}
+
+	// Due to current limit in the integration of actions to all potential
+	// executors we will simply limit the notification at this time.
+	if c.opt.General.Executor == "slurm" {
+		sb.WriteString("Scheduler actions can be set with " + envkeys.SchedulerAction + " variable")
+		if len(c.opt.Batch.AllowedActions) > 0 {
+			sb.WriteString(" (limited to: ")
+			sb.WriteString(strings.Join(c.opt.Batch.AllowedActions, ", "))
+			sb.WriteString(")")
+		}
+		sb.WriteString("\n")
+	}
+}
+
+//
 
 func MetaOptions(file string) (toml.MetaData, Options, error) {
 	opt := defaults()
@@ -200,5 +218,6 @@ func loadContents(contents string) (Options, error) {
 func encode(opt Options) (string, error) {
 	buf := new(bytes.Buffer)
 	err := toml.NewEncoder(buf).Encode(opt)
+
 	return base64.StdEncoding.EncodeToString(buf.Bytes()), err
 }

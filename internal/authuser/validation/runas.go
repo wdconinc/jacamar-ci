@@ -50,12 +50,12 @@ func (rs runAsScript) Execute(
 	username string,
 	sysLog *logrus.Entry,
 ) (over RunAsOverride, err error) {
-	initializer, err := rs.runAsCfg.runAsPrep(job, username)
+	initializer, err := rs.runAsPrep(job, username)
 	if err != nil {
 		return over, err
 	}
 
-	ok, output := rs.runAsCfg.invokeRunAsScript(rs.file, initializer, sysLog)
+	ok, output := rs.invokeRunAsScript(rs.file, initializer, sysLog)
 	err = parseScriptStdout(output, &over)
 
 	if !ok {
@@ -76,6 +76,7 @@ func (rs runAsScript) Execute(
 
 	if err != nil {
 		sysLog.Error(fmt.Sprintf(outputMessage, string(output)))
+
 		return over, err
 	}
 
@@ -110,6 +111,7 @@ func (rc runAsCfg) runAsPrep(job jobtoken.EstablishedContext, username string) (
 	}
 
 	err := fileStatus(rc.file, rc.sha256)
+
 	return rc.create(job, username), err
 }
 
@@ -119,6 +121,7 @@ func (rc runAsCfg) create(job jobtoken.EstablishedContext, username string) RunA
 		CurrentUser: username,
 		Job:         job,
 	}
+
 	return ra
 }
 

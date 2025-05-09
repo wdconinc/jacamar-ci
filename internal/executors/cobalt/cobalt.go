@@ -8,7 +8,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
@@ -31,8 +31,8 @@ type executor struct {
 }
 
 func (e *executor) Run() error {
-	if !(runmechanisms.StepScriptStage(e.absExec.Stage)) {
-		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
+	if !(glstages.StepScriptStage(e.absExec.Stage)) {
+		return e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, nil)
 	}
 
 	// Modify command and create login script for submission to qsub,
@@ -81,7 +81,7 @@ func (e *executor) submitJob() error {
 	e.jobID = jobID
 	fmt.Printf("Submitted batch job %s\n", e.jobID)
 
-	scriptDir := e.absExec.Env.StatefulEnv.ScriptDir
+	scriptDir := e.absExec.Env.ScriptDir
 	e.outLog = fmt.Sprintf("%s/%s.output", scriptDir, e.jobID)
 	e.errLog = fmt.Sprintf("%s/%s.error", scriptDir, e.jobID)
 	e.logFile = fmt.Sprintf("%s/%s.cobaltlog", scriptDir, e.jobID)
@@ -112,7 +112,7 @@ func (e *executor) monitorJob() error {
 
 	go func() {
 		defer wg.Done()
-		e.mng.MonitorTermination(e.absExec.Runner, jobDone, e.jobID, e.absExec.Env.StatefulEnv.ScriptDir)
+		e.mng.MonitorTermination(e.absExec.Runner, jobDone, e.jobID, e.absExec.Env.ScriptDir)
 	}()
 
 	qstatCmd := fmt.Sprintf("%s %s", e.mng.StateCmd(), e.jobID)
@@ -147,7 +147,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		absExec: ae,
 	}
 
-	if runmechanisms.StepScriptStage(e.absExec.Stage) {
+	if glstages.StepScriptStage(e.absExec.Stage) {
 		set := batch.Settings{
 			BatchCmd:    "qsub",
 			StateCmd:    "qstat",
@@ -159,7 +159,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 			return nil, err
 		}
 
-		e.completeMsg = fmt.Sprintf("Cobalt CI Job %s completed.", ae.Env.RequiredEnv.JobID)
+		e.completeMsg = fmt.Sprintf("Cobalt CI Job %s completed.", ae.Env.JobID)
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
 	}
 

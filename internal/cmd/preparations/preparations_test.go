@@ -6,14 +6,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -105,7 +106,7 @@ func Test_JobContext(t *testing.T) {
 	respFile := filepath.Clean("../../../test/testdata/valid_job_response.json")
 
 	workingContext := map[string]string{
-		envkeys.UserEnvPrefix + "CI_CONCURRENT_ID":      "1",
+		envkeys.UserEnvPrefix + envkeys.ConcurrentID:    "1",
 		envkeys.UserEnvPrefix + "CI_JOB_ID":             "123",
 		envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          "abc123efg456hij789kl",
 		envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": "abcd1234",
@@ -368,7 +369,7 @@ func Test_stageConfig(t *testing.T) {
 				Config: &arguments.ConfigCmd{},
 			},
 			assertAbstract: func(t *testing.T, ae *abstracts.Executor) {
-				assert.Equal(t, ae.Stage, "config_exec")
+				assert.Equal(t, ae.Stage, glstages.ConfigExecStr)
 			},
 		},
 		"expected prepare_exec configuration": {
@@ -376,18 +377,18 @@ func Test_stageConfig(t *testing.T) {
 				Prepare: &arguments.PrepareCmd{},
 			},
 			assertAbstract: func(t *testing.T, ae *abstracts.Executor) {
-				assert.Equal(t, ae.Stage, "prepare_exec")
+				assert.Equal(t, ae.Stage, glstages.PrepareExecStr)
 			},
 		},
 		"expect run_exec configuration": {
 			c: arguments.ConcreteArgs{
 				Run: &arguments.RunCmd{
-					Stage:  "stage_name",
+					Stage:  glstages.StepScriptStr,
 					Script: "script.bash",
 				},
 			},
 			assertAbstract: func(t *testing.T, ae *abstracts.Executor) {
-				assert.Equal(t, ae.Stage, "stage_name")
+				assert.Equal(t, ae.Stage, glstages.StepScriptStr)
 				assert.Equal(t, ae.ScriptPath, "script.bash")
 			},
 		},
@@ -396,7 +397,7 @@ func Test_stageConfig(t *testing.T) {
 				Cleanup: &arguments.CleanupCmd{},
 			},
 			assertAbstract: func(t *testing.T, ae *abstracts.Executor) {
-				assert.Equal(t, ae.Stage, "cleanup_exec")
+				assert.Equal(t, ae.Stage, glstages.CleanupExecStr)
 			},
 		},
 	}

@@ -113,25 +113,26 @@ func obtainResponse(file string) (resp JobResponse, err error) {
 func (j JobResponse) secondaryVerification(req RequiredEnv, opts configure.Options) (err error) {
 	totalVars := j.duplicateVariables()
 
-	switch true {
+	switch {
 	case j.checkJobID(req):
 		return errors.New("invalid JobID detected, do not attempt to influence CI_JOB_ID")
 	case j.checkJobToken(req):
 		return errors.New("invalid JobToken detected, do not attempt to influence CI_JOB_TOKEN")
 	case j.checkConcurrentID(totalVars):
-		return errors.New("invalid ConcurrentID detected, do not attempt to influence CI_CONCURRENT_ID")
+		return fmt.Errorf("invalid ConcurrentID detected, do not attempt to influence %s", envkeys.ConcurrentID)
 	case j.checkRunnerShort(totalVars):
 		return errors.New("invalid RunnerShortToken detected, do not attempt to influence CI_RUNNER_SHORT_TOKEN")
 	case j.checkServerURL(totalVars, req, opts):
 		return errors.New("invalid ServerURL detected, do not attempt to influence CI_SERVER_URL")
+	default:
+		return
 	}
-	return
 }
 
 func (j JobResponse) duplicateVariables() map[string]int {
 	totals := make(map[string]int)
 	for i := range j.Variables {
-		totals[j.Variables[i].Key] = totals[j.Variables[i].Key] + 1
+		totals[j.Variables[i].Key]++
 	}
 
 	return totals
@@ -150,7 +151,7 @@ func (j JobResponse) checkRunnerShort(totalVars map[string]int) bool {
 }
 
 func (j JobResponse) checkConcurrentID(totalVars map[string]int) bool {
-	return totalVars["CI_CONCURRENT_ID"] > 0
+	return totalVars[envkeys.ConcurrentID] > 0
 }
 
 func (j JobResponse) checkServerURL(totalVars map[string]int, req RequiredEnv, opts configure.Options) bool {

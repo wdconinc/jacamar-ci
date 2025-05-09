@@ -6,12 +6,13 @@ import (
 	"os/user"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -45,6 +46,18 @@ func mockStateful(tempDir string) envparser.ExecutorEnv {
 	}
 }
 
+func genericBatchMng(ctrl *gomock.Controller) *mock_batch.MockManager {
+	m := mock_batch.NewMockManager(ctrl)
+	m.EXPECT().StateCmd().Return("qstat").AnyTimes()
+	m.EXPECT().StopCmd().Return("qdel").AnyTimes()
+	m.EXPECT().UserArgs().Return("--args").AnyTimes()
+	m.EXPECT().BatchCmd(gomock.Any()).Return("qsub --args").AnyTimes()
+	m.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	m.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).AnyTimes()
+	m.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Eq("0.hostname"), gomock.Any()).Return().AnyTimes()
+	return m
+}
+
 // We should mainly rely on Pavilion + Facility/Container to realize more comprehensive
 // testing against PBS. Use these tests to ensure we properly handle errors, goroutines,
 // and channel communications where possible.
@@ -61,15 +74,6 @@ func Test_executor_Run(t *testing.T) {
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
 	msg.EXPECT().Warn(gomock.Any(), gomock.Any()).AnyTimes()
 
-	qsub := mock_batch.NewMockManager(ctrl)
-	qsub.EXPECT().StateCmd().Return("qstat").AnyTimes()
-	qsub.EXPECT().StopCmd().Return("qdel").AnyTimes()
-	qsub.EXPECT().UserArgs().Return("--args").AnyTimes()
-	qsub.EXPECT().BatchCmd(gomock.Any()).Return("qsub --args").AnyTimes()
-	qsub.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	qsub.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).AnyTimes()
-	qsub.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Eq("0.hostname"), gomock.Any()).Return().AnyTimes()
-
 	passScript := tst.WriteTmpFile(t, "pass_script", `#!/bin/bash
 
 job script contents ...
@@ -82,11 +86,11 @@ exit 0
 				absExec: &abstracts.Executor{
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().JobScriptOutput("/example/script.bash").Return(nil)
+						m.EXPECT().JobScriptOutput("/example/script.bash", nil).Return(nil)
 						return m
 					}(),
 					ScriptPath: "/example/script.bash",
-					Stage:      "get_sources",
+					Stage:      glstages.GetSourcesStr,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -99,11 +103,11 @@ exit 0
 					Msg: msg,
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().JobScriptOutput("/example/script.bash").Return(errors.New("error message"))
+						m.EXPECT().JobScriptOutput("/example/script.bash", nil).Return(errors.New("error message"))
 						return m
 					}(),
 					ScriptPath: "/example/script.bash",
-					Stage:      "after_script",
+					Stage:      glstages.AfterScriptStr,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -116,7 +120,7 @@ exit 0
 					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: t.TempDir() + "/missing.file",
-					Stage:      "step_script",
+					Stage:      glstages.StepScriptStr,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -129,12 +133,11 @@ exit 0
 					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: passScript,
-					Stage:      "step_script",
+					Stage:      glstages.StepScriptStr,
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptReturn(gomock.Any(), gomock.Eq("qsub --args")).Return("0.hostname", nil)
 						m.EXPECT().ReturnOutput("qstat 0.hostname").Return("", errors.New("job completed"))
-						m.EXPECT().FileOutput(gomock.Any(), "qstat -x -f -F json 0.hostname").Return(qstatExitZero, nil)
 						m.EXPECT().RequestContext().Return(ctx).AnyTimes()
 						return m
 					}(),
@@ -144,7 +147,11 @@ exit 0
 						return m
 					}(),
 				},
-				mng: qsub,
+				mng: func() *mock_batch.MockManager {
+					m := genericBatchMng(ctrl)
+					m.EXPECT().FileOutWrapper(gomock.Any(), gomock.Any(), "qstat -x -f -F json 0.hostname").Return(qstatExitZero, nil)
+					return m
+				}(),
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -156,7 +163,7 @@ exit 0
 					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: passScript,
-					Stage:      "step_script",
+					Stage:      glstages.StepScriptStr,
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptReturn(gomock.Any(), gomock.Any()).Return("qsub message", errors.New("error message"))
@@ -168,7 +175,7 @@ exit 0
 						return m
 					}(),
 				},
-				mng: qsub,
+				mng: genericBatchMng(ctrl),
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.EqualError(t, err, "job submission failed: qsub message")
@@ -196,7 +203,7 @@ func TestNewExecutor(t *testing.T) {
 	tests := map[string]pbsTests{
 		"after_script executor": {
 			ae: &abstracts.Executor{
-				Stage: "after_script",
+				Stage: glstages.AfterScriptStr,
 			},
 			assertExec: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
@@ -210,7 +217,7 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"step_script illegal arguments": {
 			ae: &abstracts.Executor{
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						ScriptDir: t.TempDir(),
@@ -234,7 +241,7 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"step_script functional": {
 			ae: &abstracts.Executor{
-				Stage: "step_script",
+				Stage: glstages.StepScriptStr,
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						ScriptDir: t.TempDir(),

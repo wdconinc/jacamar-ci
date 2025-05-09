@@ -12,10 +12,11 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
-var (
-	watchFactory = watch
-	watchWait    = 5 * time.Second
+const (
+	watchWait = 5 * time.Second
 )
+
+var watchFactory = watch
 
 func (j Job) TailFiles(
 	filenames []string,
@@ -55,15 +56,14 @@ func (j Job) TailFiles(
 
 // waitFile waits until provided time for a file to exist.
 func waitFile(filename string, maxWait time.Duration) error {
-	sleep := 10 * time.Second // 10 second, default duration.
-
 	for !fileExists(filename) {
-		maxWait = maxWait - time.Duration(sleep)
+		maxWait -= watchWait
 		if maxWait < 0 {
 			return fmt.Errorf("file %s not found", filename)
 		}
-		time.Sleep(sleep)
+		time.Sleep(watchWait)
 	}
+
 	return nil
 }
 
@@ -72,6 +72,7 @@ func fileExists(filename string) bool {
 	if os.IsNotExist(err) {
 		return false
 	}
+
 	return !info.IsDir()
 }
 
@@ -102,6 +103,7 @@ func watch(filename string, done chan struct{}, msg logging.Messenger) error {
 		for {
 			if !fileExists(filename) {
 				errC <- fmt.Errorf("file (%s) modified", filename)
+
 				return
 			}
 
@@ -120,6 +122,7 @@ func watch(filename string, done chan struct{}, msg logging.Messenger) error {
 			_, err = file.Seek(0, io.SeekCurrent)
 			if err != nil {
 				errC <- err
+
 				return
 			}
 
@@ -139,6 +142,7 @@ func watch(filename string, done chan struct{}, msg logging.Messenger) error {
 	}
 
 	wg.Wait()
+
 	return err
 }
 
@@ -152,6 +156,7 @@ func CreateFiles(files []string, msg logging.Messenger) {
 		f, err := os.OpenFile(fp, os.O_CREATE, 0600)
 		if err != nil {
 			msg.Warn("Error while attempting to create file (%s): %s", file, err.Error())
+
 			return
 		}
 		_ = f.Close()

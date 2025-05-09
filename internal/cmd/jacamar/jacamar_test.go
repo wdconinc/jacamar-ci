@@ -10,16 +10,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
@@ -41,7 +41,6 @@ var (
 func init() {
 	// override initialized exit behaviors
 	sysExit = func() {}
-	buildExit = func() {}
 	exitZero = func() {}
 
 	workingCfgEnv = map[string]string{
@@ -124,7 +123,7 @@ func TestStart(t *testing.T) {
 			c: arguments.ConcreteArgs{
 				NoAuth: true,
 				Run: &arguments.RunCmd{
-					Stage:  "step_script",
+					Stage:  glstages.StepScriptStr,
 					Script: "../../../test/testdata/job-scripts/touch_file.bash",
 				},
 			},
@@ -197,11 +196,6 @@ func Test_newExecutor(t *testing.T) {
 		},
 		"slurm executor defined": {
 			absExec: &abstracts.Executor{
-				Cfg: func() *mock_configure.MockConfigurer {
-					m := mock_configure.NewMockConfigurer(ctrl)
-					m.EXPECT().Batch().Return(configure.Batch{})
-					return m
-				}(),
 				TargetExec: exectype.SlurmType,
 			},
 			assertError: func(t *testing.T, err error) {

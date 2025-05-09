@@ -21,7 +21,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -61,7 +61,7 @@ func ExecPotentialBuildError(stage string, err error) error {
 		return nil
 	}
 
-	if runmechanisms.UserRunStage(stage) {
+	if glstages.UserRunStage(stage) {
 		return ExecBuildError(err)
 	}
 
@@ -188,6 +188,7 @@ func retrieveExitFile(
 			"Error encountered identifying specific build exit code " +
 				"(this will affect allow_failure job configurations).",
 		)
+
 		return "", false
 	}
 

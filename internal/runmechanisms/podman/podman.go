@@ -3,14 +3,12 @@ package podman
 import (
 	"errors"
 	"fmt"
-	"reflect"
-	"regexp"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -47,38 +45,20 @@ func PrepSetup(
 		return errors.New("missing Podman runner_image configuration")
 	}
 
-	if env.StatefulEnv.ImageName == "" && gen.Podman.DefaultImage == "" {
-		msg.Error("Please define an image for your CI job to continue.")
-		return errors.New("missing user image with no default defined")
-	}
-
-	var imageAllowed bool
-	if len(gen.Podman.ImageAllowlist) == 0 {
-		imageAllowed = true
-	}
-
-	for _, v := range gen.Podman.ImageAllowlist {
-		r, err := regexp.Compile(v)
-		if err != nil {
-			return err
-		}
-
-		if r.MatchString(env.StatefulEnv.ImageName) {
-			imageAllowed = true
-			break
-		}
-	}
-
-	if !imageAllowed {
-		msg.Error("Image defined is not allowed due to runner configuration.")
-		return errors.New("user defined image not allowed")
+	if err := utilities.AllowedImage(
+		env.ImageName,
+		gen.Podman.DefaultImage,
+		gen.Podman.ImageAllowlist,
+		msg,
+	); err != nil {
+		return err
 	}
 
 	if err := generateAuthFile(env); err != nil {
 		return fmt.Errorf("failed to generate auth file: %w", err)
 	}
 
-	return pullImages(env, gen, msg, run, "prepare_exec")
+	return pullImages(env, gen, msg, run, glstages.PrepareScriptStr)
 }
 
 // NewMechanism generates an implementation of the Runner interface supporting the
@@ -91,116 +71,64 @@ func NewMechanism(
 	msg logging.Messenger,
 	stage string,
 ) (runmechanisms.Runner, error) {
-	if stage == "prepare_exec" {
-		if gen.Podman.PrepScript != "" {
-			out, err := cmdr.ReturnOutput(gen.Podman.PrepScript)
-			if err != nil {
-				return nil, fmt.Errorf(
-					"failed to run PrepScript (%s): %s",
-					gen.Podman.PrepScript,
-					out,
-				)
-			}
+	if glstages.PrepareExecStage(stage) {
+		if err := utilities.RuntimePrep(cmdr, gen.Podman.PrepScript); err != nil {
+			return nil, err
 		}
 
 		userNotification(env, gen, msg, stage)
+
 		// We cannot pull/use images at this point in the stage as we rely upon the creation
 		// of several standard directories to mount into the container. These are only
 		// present after 'jacamar' has created them, after this point the 'PrepSetup' function
 		// should be called to finalize setup.
 		return basic.NewMechanism(cmdr), nil
-	} else if stage == "cleanup_exec" {
+	} else if glstages.CleanupExecStage(stage) {
 		// Cleanup does not invoke runner generated scripts. Additionally, we cannot
 		// rely upon a functional container in case of failures.
 		return basic.NewMechanism(cmdr), nil
 	}
 
-	if !runmechanisms.UserRunStage(stage) && gen.Podman.RunnerImage == "" && !gen.ForceMechanism {
+	if !glstages.UserRunStage(stage) && gen.Podman.RunnerImage == "" && !gen.ForceMechanism {
 		return basic.NewMechanism(cmdr), nil
 	}
 
-	if !runmechanisms.StepScriptStage(stage) && gen.Podman.StepScriptOnly {
+	if !glstages.StepScriptStage(stage) && gen.Podman.StepScriptOnly {
 		return basic.NewMechanism(cmdr), nil
 	}
 
 	image := getImage(env, gen, stage)
-	options := buildOptions(gen, env, stage)
-	runCmd := buildPodmanRun(gen, env, msg, image, options, stage)
+	runCmd := buildPodmanRun(gen, env, msg, image, stage)
 
 	return mechanism{
 		internal{
 			stage:     stage,
 			shell:     command.IdentifyShell(gen),
-			scriptDir: env.StatefulEnv.ScriptDir,
+			scriptDir: env.ScriptDir,
 			podmanRun: runCmd,
 		},
 		basic.NewMechanism(cmdr),
 	}, nil
 }
 
-func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
+func (m mechanism) JobScriptOutput(script string, stdin any) error {
 	if m.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
 		return nil
 	}
 
-	podmanScript, err := m.podmanRunScript(script)
-	if err != nil {
-		return err
-	}
+	podmanScript := utilities.CreateRunScript(m.shell, m.podmanRun, script, m.scriptDir, m.stage, []string{})
 
-	return m.PipeOutput(m.prepRun(podmanScript, stdin...))
+	return m.PipeOutput(utilities.PrepRun(podmanScript, stdin))
 }
 
-func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
+func (m mechanism) JobScriptReturn(script string, stdin any) (string, error) {
 	if m.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
 		return "", nil
 	}
 
-	podmanScript, err := m.podmanRunScript(script)
-	if err != nil {
-		return "", err
-	}
+	podmanScript := utilities.CreateRunScript(m.shell, m.podmanRun, script, m.scriptDir, m.stage, []string{})
 
-	return m.ReturnOutput(m.prepRun(podmanScript, stdin...))
-}
-
-//
-
-// podmanRunScript generates a Bash script that can be used to easily launch the generated Podman
-// command and GitLab job script. This offers better support for job submission via any of the
-// supported schedulers.
-func (m mechanism) podmanRunScript(script string) (string, error) {
-	if script == "" {
-		return "", errors.New("podmanRunScript missing target filename")
-	}
-
-	var sb strings.Builder
-
-	sb.WriteString("#!" + m.shell + "\n\nset -eo pipefail\nset +o noclobber\n")
-	sb.WriteString(m.podmanRun)
-	sb.WriteString(" ")
-	sb.WriteString(script)
-	sb.WriteString("\nexit 0\n")
-
-	filename := fmt.Sprintf("%s/%v-podman.bash", m.scriptDir, m.stage)
-	err := usertools.CreateScript(filename, sb.String())
-
-	return filename, err
-}
-
-func (m mechanism) prepRun(script string, stdin ...interface{}) string {
-	var sb strings.Builder
-
-	// Pre-append the stdin to the "podman run ..." script as we will have cases where
-	// this can be submitted to a supported scheduler.
-	r := reflect.ValueOf(stdin)
-	if !r.IsZero() {
-		sb.WriteString(fmt.Sprint(stdin...))
-		sb.WriteString(" ")
-	}
-	sb.WriteString(script)
-
-	return sb.String()
+	return m.ReturnOutput(utilities.PrepRun(podmanScript, stdin))
 }

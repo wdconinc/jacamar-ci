@@ -4,13 +4,10 @@ package basic
 
 import (
 	"context"
-	"fmt"
-	"reflect"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
@@ -27,22 +24,22 @@ func NewMechanism(cmdr command.Commander) Mechanism {
 	}
 }
 
-func (m Mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
+func (m Mechanism) JobScriptOutput(script string, stdin any) error {
 	if m.cmdr.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
 		return nil
 	}
 
-	return m.PipeOutput(m.prepStdin(script, stdin...))
+	return m.PipeOutput(utilities.PrepRun(script, stdin))
 }
 
-func (m Mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
+func (m Mechanism) JobScriptReturn(script string, stdin any) (string, error) {
 	if m.cmdr.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
 		return "", nil
 	}
 
-	return m.ReturnOutput(m.prepStdin(script, stdin...))
+	return m.ReturnOutput(utilities.PrepRun(script, stdin))
 }
 
 func (m Mechanism) PipeOutput(stdin string) error {
@@ -54,7 +51,7 @@ func (m Mechanism) ReturnOutput(stdin string) (string, error) {
 }
 
 func (m Mechanism) FileOutput(filename, stdin string) (string, error) {
-	return runmechanisms.FileOutput(filename, stdin, m.cmdr)
+	return utilities.FileOutput(filename, stdin, m.cmdr)
 }
 
 func (m Mechanism) CommandDir(dir string) {
@@ -87,20 +84,4 @@ func (m Mechanism) TransferScript(
 
 func (m Mechanism) ModifyCmd(name string, arg ...string) {
 	m.cmdr.ModifyCmd(name, arg...)
-}
-
-//
-
-func (m Mechanism) prepStdin(script string, stdin ...interface{}) string {
-	var sb strings.Builder
-
-	r := reflect.ValueOf(stdin)
-	if !r.IsZero() {
-		sb.WriteString(fmt.Sprint(stdin...))
-		sb.WriteString(" ")
-	}
-
-	sb.WriteString(script)
-
-	return sb.String()
 }

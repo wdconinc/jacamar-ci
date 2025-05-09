@@ -23,8 +23,8 @@ type Configurer interface {
 	General() General
 	Auth() Auth
 	Batch() Batch
-	PrepareNotification(string) string
-	PrepareState(bool) (string, error)
+	PrepareNotification(scriptDir string) string
+	PrepareState(scope bool) (string, error)
 }
 
 // RunAs represents configuration of the RunAs (e.g. service user) to affect
@@ -216,9 +216,8 @@ type Batch struct {
 	// results may not provide the necessary information but instead should help with testing
 	// new features/deployments on systems without accounting enabled.
 	SlurmSqueue bool `toml:"slurm_squeue"`
-	// SchedulerActions allows for users to define SCHEDULER_ACTION variables that will be observed
-	// to drive new workflow actions.
-	SchedulerActions bool `toml:"scheduler_actions"`
+	// DisableSchedulerActions prevents the observance of user defined JACAMAR_SCHEDULER_ACTIONS.
+	DisableSchedulerActions bool `toml:"disable_scheduler_actions"`
 	// AllowedActions provides an allowlist for actions that will be available to users if scheduler_actions
 	// has been enabled. This override default behaviors if allowed.
 	AllowedActions []string `toml:"allowed_actions"`
@@ -234,6 +233,9 @@ type Batch struct {
 	// SCHEDULER_PARAMETERS variable) are handled. Introducing best effort shell quoting
 	// and attempting to improve reliability in generated scripts.
 	FFUserArgs bool `toml:"ff_user_args"`
+	// FFSacctJSON [Feature Flag] uses the --json flag when making call to 'sacct'. This feature
+	// may be affected more by differences in Slurm versions since the API is not as stable as the CLI.
+	FFSacctJSON bool `toml:"ff_sacct_json"`
 }
 
 // General represents configuration options that can apply throughout the job (from authorization
@@ -300,16 +302,10 @@ type General struct {
 	// can (and in the case of some executors) break job in unexpected ways. Its highly advised you only
 	// enable this is proper documentation/support is available to users and ideally only for shell executors.
 	OptionalLoginShell bool `toml:"optional_login_shell"`
-	// RunMechanism defines a proposed run_mechanism to executor user/runner scripts (default: undefined).
-	RunMechanism string `toml:"run_mechanism"`
-	// ForceMechanism requires the defined mechanism is used for all jobs, ignoring user setting/behaviors
-	// that normally trigger its usage.
-	ForceMechanism bool `toml:"force_mechanism"`
-	// SetStackSize is an optional configuration that overrides behavior found in RHEL 8+
-	// (source: https://access.redhat.com/solutions/6454591) that reverts the stack size to 8m when
-	// capabilities are used. This will cause the user's environment to set the ulimit to match
-	// the available hard limit, normally configured through the runner's systemd file.
-	SetStackSize bool `toml:"set_stack_size"`
+	// DisableLimitMods prevents userspace overrides to ulimit placed upon Jacamar that are not enforced
+	// at a system level (https://access.redhat.com/solutions/6454591). Any limits placed on the user
+	// by the admin (e.g., through the runner's systemd file) will be enforced regardless of this configuration.
+	DisableLimitMods bool `toml:"disable_limit_mods"`
 	// UserShellEnv can be used by an admin to define key=value pairs that will be injected into
 	// a user's shell (e.g., LMOD_ADMIN_FILE=none).
 	UserBashEnv []string `toml:"user_bash_env"`
@@ -317,8 +313,15 @@ type General struct {
 	// generate build errors.
 	BypassExitFile bool `toml:"bypass_exit_file"`
 
-	Charliecloud Charliecloud `toml:"charliecloud"`
-	Podman       Podman       `toml:"podman"`
+	// RunMechanism defines a proposed run_mechanism to executor user/runner scripts (default: undefined).
+	RunMechanism  string   `toml:"run_mechanism"`
+	RunMechanisms []string `toml:"run_mechanisms"`
+	// ForceMechanism requires the defined mechanism is used for all jobs, ignoring user setting/behaviors
+	// that normally trigger its usage.
+	ForceMechanism bool         `toml:"force_mechanism"`
+	Charliecloud   Charliecloud `toml:"charliecloud"`
+	Podman         Podman       `toml:"podman"`
+	Apptainer      Apptainer    `toml:"apptainer"`
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`
@@ -365,6 +368,8 @@ type Podman struct {
 	// RunnerPullPolicy define policy (e.g., Always) observed by runner images.
 	// See: https://docs.gitlab.com/ee/ci/yaml/#imagepull_policy
 	RunnerPullPolicy string `toml:"runner_pull_policy"`
+	// PullOptions are any 'podman pull ...' options/args that will be injected automatically.
+	PullOptions []string `toml:"pull_options"`
 	// DefaultImage used when no user defined 'Image' is present for the job. There is no default
 	// and jobs can fail if a user does not provide their own.
 	DefaultImage string `toml:"default_image"`
@@ -396,8 +401,6 @@ type Podman struct {
 	// when a Batch executor is encountered the "docker-archive" will be used and for basic
 	// shell interactions the "none" option will be preferred.
 	ArchiveFormat string `toml:"archive_format"`
-	// VolumeLabels uses the :z/:Z labels when mounting Jacamar CI identified volumes.
-	VolumeLabels bool `toml:"volume_labels"`
 	// DisableUserArgs prevents users from providing custom arguments via the
 	// JACAMAR_CI_PODMAN_ARGS environment that will be integrated into the resulting
 	// mechanism (these are only observed during user defined job steps).
@@ -446,6 +449,27 @@ type Charliecloud struct {
 	ImageStorageDir string `toml:"image_storage_dir"`
 	// DisableConvert prevents the use of ch-convert. Enabling this can break
 	DisableConvert bool `toml:"disable_convert"`
+}
+
+// Apptainer configurations are observed in cases where 'run_mechanism = "apptainer"'.
+type Apptainer struct {
+	// ApplicationPath full path to the Apptainer application, used in constructing all commands.
+	ApplicationPath string `toml:"application_path"`
+	// ImageAllowlist when defined only images that match this list of regular expressions will
+	// be observed. Errors in the provided expressions will result in failed jobs. Please note
+	// the check is enforced by the jacamar-auth application.
+	ImageAllowlist []string `toml:"image_allowlist"`
+	// UserVolumeVariable defines the prefix for a CI variable users can leverage to mount
+	// volumes. Leaving this undefined means no user defined volumes will be mounted.
+	UserVolumeVariable string `toml:"user_volume_variable"`
+	// PrepScript allows for an admin defined script to be run during the prepare_exec stage.
+	// This aims to allow for standard influence over a user's configurations/files to ensure
+	// Charliecloud to run correctly (i.e., set default configurations in a users home directory).
+	PrepScript string `toml:"prep_script"`
+	// DisableUserArgs prevents users from providing custom arguments via the
+	// JACAMAR_CI_APPTAINER_ARGS environment that will be integrated into the resulting
+	// mechanism (these are only observed during user defined job steps).
+	DisableUserArgs bool `toml:"disable_user_args"`
 }
 
 // Options represent all defined aspects of a potential job that are

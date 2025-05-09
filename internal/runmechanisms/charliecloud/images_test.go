@@ -4,9 +4,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
+
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -37,10 +39,10 @@ func Test_pullImages(t *testing.T) {
 			},
 			run: func() runmechanisms.Runner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().PipeOutput("CH_IMAGE_STORAGE=/tmp/.ch  '/usr/bin/ch-image' 'pull' 'test:latest' ").Return(errors.New("error message"))
+				m.EXPECT().PipeOutput("CH_IMAGE_STORAGE=/tmp/.ch '/usr/bin/ch-image' 'pull' 'test:latest'").Return(errors.New("error message"))
 				return m
 			}(),
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "error message")
 			},
@@ -65,11 +67,11 @@ func Test_pullImages(t *testing.T) {
 			run: func() runmechanisms.Runner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
 				m.EXPECT().PipeOutput(
-					"CH_IMAGE_PASSWORD='pass' CH_IMAGE_USERNAME='user'  '/usr/bin/ch-image' 'pull' '--auth' 'example.com/test:latest' ",
+					"CH_IMAGE_PASSWORD='pass' CH_IMAGE_USERNAME='user' '/usr/bin/ch-image' 'pull' '--auth' 'example.com/test:latest'",
 				).Return(errors.New("error message"))
 				return m
 			}(),
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "error message")
 			},
@@ -94,10 +96,10 @@ func Test_pullImages(t *testing.T) {
 			},
 			run: func() runmechanisms.Runner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
-				m.EXPECT().PipeOutput("CH_IMAGE_PASSWORD='custom_pass' CH_IMAGE_USERNAME='custom_user'  '/usr/bin/ch-image' 'pull' '--auth' 'user:latest' ").Return(nil)
+				m.EXPECT().PipeOutput("CH_IMAGE_PASSWORD='custom_pass' CH_IMAGE_USERNAME='custom_user' '/usr/bin/ch-image' 'pull' '--auth' 'user:latest'").Return(nil)
 				return m
 			}(),
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -119,11 +121,11 @@ func Test_pullImages(t *testing.T) {
 			run: func() runmechanisms.Runner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
 				m.EXPECT().ReturnOutput(
-					" '/usr/bin/ch-convert' 'user:latest' '/tmp/script/job/image.sqfs' ",
+					"'/usr/bin/ch-convert' 'user:latest' '/tmp/script/job/image.sqfs'",
 				)
 				return m
 			}(),
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -146,16 +148,41 @@ func Test_pullImages(t *testing.T) {
 			run: func() runmechanisms.Runner {
 				m := mock_runmechanisms.NewMockRunner(ctrl)
 				m.EXPECT().PipeOutput(
-					"CH_IMAGE_STORAGE=/tmp/tester.ch  '/usr/bin/ch-image' 'pull' 'user:latest' ",
+					"CH_IMAGE_STORAGE=/tmp/tester.ch '/usr/bin/ch-image' 'pull' 'user:latest'",
 				).Return(nil)
 				m.EXPECT().ReturnOutput(
-					"CH_IMAGE_STORAGE=/tmp/tester.ch  '/usr/bin/ch-convert' 'user:latest' '/tmp/script/job/image.sqfs' ",
+					"CH_IMAGE_STORAGE=/tmp/tester.ch '/usr/bin/ch-convert' 'user:latest' '/tmp/script/job/image.sqfs'",
 				).Return("convert output", errors.New("convert error"))
 				return m
 			}(),
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "convert error")
+			},
+		},
+		"check if image is present": {
+			gen: configure.General{
+				Charliecloud: configure.Charliecloud{
+					ApplicationPath: "/usr/bin",
+					DisableConvert:  true,
+				},
+			},
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					ScriptDir:           "/tmp/script/job",
+					RegistryCredentials: regCreds,
+					ImageName:           "user:latest",
+					PullPolicy:          "if-not-present",
+				},
+			},
+			run: func() runmechanisms.Runner {
+				m := mock_runmechanisms.NewMockRunner(ctrl)
+				m.EXPECT().ReturnOutput("/usr/bin/ch-image list | grep 'user:latest'").Return("", nil)
+				return m
+			}(),
+			stage: glstages.PrepareExecStr,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
 			},
 		},
 	}

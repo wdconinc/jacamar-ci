@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -52,54 +54,18 @@ func execPull(
 	}
 
 	if policy == "if-not-present" {
-		var stdin strings.Builder
-		for _, v := range defaultEnv(env, gen) {
-			stdin.WriteString(fmt.Sprintf("%s ", v))
-		}
-		stdin.WriteString(chApplication("ch-image", gen))
-		stdin.WriteString(" list | grep ")
-		stdin.WriteString(prepStdin(image, msg))
-
-		_, err := run.ReturnOutput(stdin.String())
+		_, err := run.ReturnOutput(buildChExists(env, gen, image))
 		if err == nil {
 			return nil
 		}
 	}
 
 	stdin := buildChPull(env, gen, msg, image, runnerImg)
+
 	return run.PipeOutput(stdin)
 }
 
 //
-
-func buildChPull(
-	env envparser.ExecutorEnv,
-	gen configure.General,
-	msg logging.Messenger,
-	image string,
-	runnerImg bool,
-) string {
-	authEnv, err := authVariables(env, image, runnerImg)
-	if err != nil {
-		msg.Warn("Unable to establish auth variables: %s", err.Error())
-	}
-
-	var sb strings.Builder
-	sb.WriteString(chApplication("ch-image", gen))
-	sb.WriteString(" pull")
-	if len(authEnv) > 0 {
-		sb.WriteString(" --auth")
-	}
-	sb.WriteString(fmt.Sprintf(" %s", image))
-
-	var stdin strings.Builder
-	for _, v := range append(defaultEnv(env, gen), authEnv...) {
-		stdin.WriteString(fmt.Sprintf("%s ", v))
-	}
-	stdin.WriteString(prepStdin(sb.String(), msg))
-
-	return stdin.String()
-}
 
 func execConvert(
 	gen configure.General,
@@ -114,7 +80,7 @@ func execConvert(
 	}
 
 	var sb strings.Builder
-	sb.WriteString(chApplication("ch-convert", gen))
+	sb.WriteString(utilities.ApplicationPath("ch-convert", gen.Charliecloud.ApplicationPath))
 	sb.WriteString(fmt.Sprintf(" %s", image))
 	sb.WriteString(fmt.Sprintf(" %s", squashName(env, userImage)))
 
@@ -122,7 +88,7 @@ func execConvert(
 	for _, v := range defaultEnv(env, gen) {
 		stdin.WriteString(fmt.Sprintf("%s ", v))
 	}
-	stdin.WriteString(prepStdin(sb.String(), msg))
+	stdin.WriteString(utilities.PrepStdin(sb.String(), msg))
 
 	out, err := run.ReturnOutput(stdin.String())
 	if err != nil {
@@ -140,8 +106,7 @@ func convertDisabled(gen configure.General) bool {
 		return true
 	}
 
-	switch strings.TrimSpace(strings.ToLower(gen.Executor)) {
-	case "shell":
+	if strings.TrimSpace(strings.ToLower(gen.Executor)) == "shell" {
 		return true
 	}
 
@@ -150,7 +115,7 @@ func convertDisabled(gen configure.General) bool {
 
 // getImage for the appropriate stage based upon configuration.
 func getImage(env envparser.ExecutorEnv, gen configure.General, stage string) string {
-	if runmechanisms.UserRunStage(stage) {
+	if glstages.UserRunStage(stage) {
 		return userImage(gen, env, stage)
 	}
 
@@ -158,13 +123,13 @@ func getImage(env envparser.ExecutorEnv, gen configure.General, stage string) st
 }
 
 func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (img string) {
-	if env.StatefulEnv.ImageName == "" {
+	if env.ImageName == "" {
 		img = gen.Charliecloud.DefaultImage
 	} else {
-		img = env.StatefulEnv.ImageName
+		img = env.ImageName
 	}
 
-	if stage == "prepare_exec" {
+	if glstages.PrepareExecStage(stage) || glstages.PrepareScriptStage(stage) {
 		// During prepare stages we only use the default image name to be used
 		// when pulling/saving the image.
 		return
@@ -172,13 +137,13 @@ func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (
 		return
 	}
 
-	return squashName(env, runmechanisms.UserRunStage(stage))
+	return squashName(env, glstages.UserRunStage(stage))
 }
 
 func squashName(env envparser.ExecutorEnv, userImage bool) string {
 	if userImage {
-		return fmt.Sprintf("%s/image.sqfs", env.StatefulEnv.ScriptDir)
+		return fmt.Sprintf("%s/image.sqfs", env.ScriptDir)
 	}
 
-	return fmt.Sprintf("%s/runner.sqfs", env.StatefulEnv.ScriptDir)
+	return fmt.Sprintf("%s/runner.sqfs", env.ScriptDir)
 }

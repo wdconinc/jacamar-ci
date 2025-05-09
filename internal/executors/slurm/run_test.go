@@ -5,14 +5,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
@@ -43,14 +44,17 @@ func Test_executor_runSlurm(t *testing.T) {
 					Msg: testMsg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().JobScriptOutput(gomock.Eq("/tmp/example.script"), gomock.Any())
+						m.EXPECT().JobScriptOutput("/tmp/example.script", gomock.Any())
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
-						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("COMPLETED", nil)
 						return m
 					}(),
 					ScriptPath: "/tmp/example.script",
 				},
-				mng:     genericBatchMng(ctrl),
+				mng: func() *mock_batch.MockManager {
+					m := genericBatchMng(ctrl)
+					m.EXPECT().FileOutWrapper(gomock.Any(), "state.out", gomock.Any()).Return("COMPLETED", nil)
+					return m
+				}(),
 				outFile: t.TempDir() + "/test.out",
 			},
 			assertError: func(t *testing.T, err error) {
@@ -64,14 +68,17 @@ func Test_executor_runSlurm(t *testing.T) {
 					Msg: testMsg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().JobScriptOutput(gomock.Eq("/tmp/example.script"), gomock.Any())
-						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("RUNNING", nil)
+						m.EXPECT().JobScriptOutput("/tmp/example.script", gomock.Any())
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
 						return m
 					}(),
 					ScriptPath: "/tmp/example.script",
 				},
-				mng:       genericBatchMng(ctrl),
+				mng: func() *mock_batch.MockManager {
+					m := genericBatchMng(ctrl)
+					m.EXPECT().FileOutWrapper(gomock.Any(), "state.out", gomock.Any()).Return("RUNNING", nil)
+					return m
+				}(),
 				outFile:   t.TempDir() + "/test.out",
 				tarAction: actions.DetachAction,
 			},
@@ -86,7 +93,7 @@ func Test_executor_runSlurm(t *testing.T) {
 					Msg: testMsg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().JobScriptOutput(gomock.Eq("/tmp/example.script"), gomock.Any()).Return(errors.New("error message"))
+						m.EXPECT().JobScriptOutput("/tmp/example.script", gomock.Any()).Return(errors.New("error message"))
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
 						return m
 					}(),
@@ -107,14 +114,17 @@ func Test_executor_runSlurm(t *testing.T) {
 					Msg: testMsg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().JobScriptOutput(gomock.Eq("/tmp/example.script"), gomock.Any())
-						m.EXPECT().FileOutput(gomock.Eq("jobid.out"), gomock.Any()).Return("Submitted batch job 1234", nil)
+						m.EXPECT().JobScriptOutput("/tmp/example.script", gomock.Any())
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
 						return m
 					}(),
 					ScriptPath: "/tmp/example.script",
 				},
-				mng:       genericBatchMng(ctrl),
+				mng: func() *mock_batch.MockManager {
+					m := genericBatchMng(ctrl)
+					m.EXPECT().FileOutWrapper(gomock.Any(), "jobid.out", gomock.Any()).Return("Submitted batch job 1234", nil)
+					return m
+				}(),
 				outFile:   t.TempDir() + "/test.out",
 				tarAction: actions.ReattachAction,
 			},
@@ -125,16 +135,15 @@ func Test_executor_runSlurm(t *testing.T) {
 		"unable to retrieve JobID": {
 			fields: fields{
 				absExec: &abstracts.Executor{
-					Cfg: defCfg,
-					Msg: testMsg,
-					Runner: func() *mock_runmechanisms.MockRunner {
-						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().FileOutput(gomock.Eq("jobid.out"), gomock.Any()).Return("error output", errors.New("error message"))
-						return m
-					}(),
+					Cfg:        defCfg,
+					Msg:        testMsg,
 					ScriptPath: "/tmp/example.script",
 				},
-				mng:       genericBatchMng(ctrl),
+				mng: func() *mock_batch.MockManager {
+					m := genericBatchMng(ctrl)
+					m.EXPECT().FileOutWrapper(gomock.Any(), "jobid.out", gomock.Any()).Return("error output", errors.New("error message"))
+					return m
+				}(),
 				outFile:   t.TempDir() + "/test.out",
 				tarAction: actions.ReattachAction,
 			},
@@ -149,7 +158,7 @@ func Test_executor_runSlurm(t *testing.T) {
 					Msg: testMsg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().FileOutput(gomock.Eq("exit.out"), gomock.Any()).Return("error output", errors.New("error message"))
+						m.EXPECT().FileOutput("exit.out", gomock.Any()).Return("error output", errors.New("error message"))
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
 						return m
 					}(),
@@ -163,6 +172,7 @@ func Test_executor_runSlurm(t *testing.T) {
 				assert.Error(t, err)
 			},
 		},
+
 		"cancel job successfully": {
 			fields: fields{
 				absExec: &abstracts.Executor{
@@ -170,7 +180,7 @@ func Test_executor_runSlurm(t *testing.T) {
 					Msg: testMsg,
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
-						m.EXPECT().FileOutput(gomock.Eq("exit.out"), gomock.Any()).Return("canceled", nil)
+						m.EXPECT().FileOutput("exit.out", gomock.Any()).Return("canceled", nil)
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
 						return m
 					}(),
@@ -197,12 +207,15 @@ func Test_executor_runSlurm(t *testing.T) {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptOutput(gomock.Eq("/tmp/example.script"), gomock.Any())
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
-						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("PENDING", nil)
 						return m
 					}(),
 					ScriptPath: "/tmp/example.script",
 				},
-				mng:     genericBatchMng(ctrl),
+				mng: func() *mock_batch.MockManager {
+					m := genericBatchMng(ctrl)
+					m.EXPECT().FileOutWrapper(gomock.Any(), "state.out", gomock.Any()).Return("PENDING", nil)
+					return m
+				}(),
 				outFile: t.TempDir() + "/test.out",
 			},
 			assertError: func(t *testing.T, err error) {
@@ -217,13 +230,16 @@ func Test_executor_runSlurm(t *testing.T) {
 					Runner: func() *mock_runmechanisms.MockRunner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().PipeOutput(gomock.Any()).Return(nil)
-						m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("RUNNING", nil)
 						m.EXPECT().SigtermReceived().Return(false).AnyTimes()
 						return m
 					}(),
 					ScriptPath: "/tmp/example.script",
 				},
-				mng:       genericBatchMng(ctrl),
+				mng: func() *mock_batch.MockManager {
+					m := genericBatchMng(ctrl)
+					m.EXPECT().FileOutWrapper(gomock.Any(), "state.out", gomock.Any()).Return("RUNNING", nil)
+					return m
+				}(),
 				outFile:   t.TempDir() + "/test.out",
 				tarAction: actions.AllocateAction,
 			},
@@ -274,4 +290,45 @@ func Test_executor_runSlurm(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_constructDebugCommands(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	e := &executor{
+		absExec: &abstracts.Executor{
+			Msg: logging.NewMessenger(),
+		},
+		jobName:   "test-name",
+		outFile:   "/out.file",
+		jobIDFile: "/jobid.file",
+		mng: func() *mock_batch.MockManager {
+			m := mock_batch.NewMockManager(ctrl)
+			m.EXPECT().BatchCmd(gomock.Any()).DoAndReturn(func(s string) string {
+				return "slurm " + s
+			}).AnyTimes()
+			m.EXPECT().UserArgs().Return("--user").AnyTimes()
+			m.EXPECT().StateCmd().Return("salloc")
+			m.EXPECT().FileOutWrapper(gomock.Any(), "/jobid.file", gomock.Any()).Return("123", nil)
+			return m
+		}(),
+		debug: true,
+	}
+
+	t.Run("constructSbatchCommand", func(t *testing.T) {
+		got := e.constructSbatchCommand()
+		assert.Equal(t, "slurm --wait  --job-name=test-name --output=/out.file --user --verbose", got)
+	})
+
+	t.Run("constructSallocCommand", func(t *testing.T) {
+		got := e.constructSallocCommand()
+		assert.Equal(t, "slurm --no-shell --job-name=test-name --user --verbose", got)
+	})
+
+	t.Run("constructSrunCommand", func(t *testing.T) {
+		got, err := e.constructSrunCommand()
+		assert.NoError(t, err)
+		assert.Equal(t, "slurm --wait=0 --jobid=123 --output=/out.file --job-name=test-name --user --verbose", got)
+	})
 }

@@ -48,7 +48,7 @@ type Commander interface {
 	// and Jacamar must being a graceful shutdown process.
 	RequestContext() context.Context
 	// AppendEnv appends the provided slice to the command's environment.
-	AppendEnv([]string)
+	AppendEnv(e []string)
 	// CopiedCmd returns a copy of the underlying raw command.
 	CopiedCmd() *exec.Cmd
 	// ModifyCmd updates the underlying execute the named program with the given arguments.
@@ -164,6 +164,7 @@ func IdentifyShell(gen configure.General) string {
 		// but revert to default in case encountered.
 		path = defaultShell
 	}
+
 	return path
 }
 
@@ -243,7 +244,7 @@ func NewAbsCmdr(
 		}
 	}
 
-	sigCtx, cancelCtx := context.WithTimeout(ctx, timeoutCtx(env.StatefulEnv.RunnerTimeout))
+	sigCtx, cancelCtx := context.WithTimeout(ctx, timeoutCtx(env.RunnerTimeout))
 
 	a := &AbstractCommander{
 		NotifyTerm:  false,
@@ -251,7 +252,7 @@ func NewAbsCmdr(
 		sigCtx:      sigCtx,
 		cancelCtx:   cancelCtx,
 		sysLog:      sysLog,
-		max:         timeoutCtx(env.StatefulEnv.RunnerTimeout),
+		max:         timeoutCtx(env.RunnerTimeout),
 	}
 
 	go a.MonitorSignal()
@@ -264,5 +265,6 @@ func timeoutCtx(t string) time.Duration {
 	if err != nil {
 		dur = 60 * time.Second
 	}
+
 	return dur
 }

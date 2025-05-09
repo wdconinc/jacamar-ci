@@ -15,6 +15,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/fullauth"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/noauth"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -125,6 +126,7 @@ func newConfigurer(c arguments.ConcreteArgs) (configure.Configurer, error) {
 	} else if len(os.Getenv(configure.EnvVariable)) == 0 && c.Cleanup != nil {
 		return configure.NewConfig(c.Cleanup.Configuration)
 	}
+
 	return configure.NewConfig(configure.EnvVariable)
 }
 
@@ -139,6 +141,7 @@ func newExecutorEnv(
 			"unable to parse runner environment: %w", err,
 		)
 	}
+
 	return
 }
 
@@ -150,6 +153,7 @@ func stateReq(c arguments.ConcreteArgs) bool {
 	} else if c.Cleanup != nil && !found {
 		return false
 	}
+
 	return true
 }
 
@@ -157,24 +161,21 @@ func stateReq(c arguments.ConcreteArgs) bool {
 func stageConfig(ae *abstracts.Executor, c arguments.ConcreteArgs) {
 	switch {
 	case c.Config != nil:
-		ae.Stage = "config_exec"
+		ae.Stage = glstages.ConfigExecStr
 	case c.Prepare != nil:
-		ae.Stage = "prepare_exec"
+		ae.Stage = glstages.PrepareExecStr
 	case c.Run != nil:
 		ae.Stage = c.Run.Stage
 		ae.ScriptPath = c.Run.Script
 	case c.Cleanup != nil:
-		ae.Stage = "cleanup_exec"
+		ae.Stage = glstages.CleanupExecStr
 	}
 }
 
 // execOptions realizes the establishment of the configuration environment variable for sharing
 // the contents of a --configuration amongst stages.
 func execOptions(ae *abstracts.Executor, c arguments.ConcreteArgs, exit func()) {
-	req := true
-	if c.Config != nil {
-		req = false
-	}
+	req := (c.Config == nil)
 
 	ec, err := ae.Cfg.PrepareState(req)
 	if err != nil {

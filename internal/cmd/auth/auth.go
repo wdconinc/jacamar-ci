@@ -57,6 +57,7 @@ func Start(args arguments.ConcreteArgs) {
 		// potentially caused by a user influenced settings.
 		errorhandling.MessageError(args, msg, err)
 		sysExit()
+
 		return
 	}
 

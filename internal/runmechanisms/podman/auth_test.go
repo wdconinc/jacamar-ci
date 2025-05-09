@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
@@ -85,9 +86,9 @@ func Test_authFileOpt(t *testing.T) {
 					ScriptDir:           "/script/dir",
 				},
 			},
-			stage: "get_sources",
+			stage: glstages.GetSourcesStr,
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, " --authfile '/script/dir/auth.json'", s)
+				assert.Equal(t, "--authfile=/script/dir/auth.json", s)
 			},
 		},
 		"used defined auth during after_script": {
@@ -101,9 +102,9 @@ func Test_authFileOpt(t *testing.T) {
 					ScriptDir:           "/script/dir",
 				},
 			},
-			stage: "after_script",
+			stage: glstages.AfterScriptStr,
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, fmt.Sprintf(" --authfile '%s'", tmpAuthFile), s)
+				assert.Equal(t, fmt.Sprintf("--authfile=%s", tmpAuthFile), s)
 			},
 		},
 		"used defined auth contents": {
@@ -117,7 +118,7 @@ func Test_authFileOpt(t *testing.T) {
 					ScriptDir:           t.TempDir() + "/script-test",
 				},
 			},
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "/script-test")
 			},
@@ -130,9 +131,9 @@ func Test_authFileOpt(t *testing.T) {
 					ScriptDir:           "/script/dir",
 				},
 			},
-			stage: "step_script",
+			stage: glstages.StepScriptStr,
 			assertString: func(t *testing.T, s string) {
-				assert.Equal(t, " --authfile '/script/dir/auth.json'", s)
+				assert.Equal(t, "--authfile=/script/dir/auth.json", s)
 			},
 		},
 		"user defined auth during prepare_exec (w/error)": {
@@ -146,7 +147,7 @@ func Test_authFileOpt(t *testing.T) {
 					ScriptDir:           t.TempDir() + "/podman-test",
 				},
 			},
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "/user-auth.json")
 			},

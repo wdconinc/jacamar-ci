@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
@@ -111,7 +112,7 @@ func TestEstablishValidators(t *testing.T) {
 	tests := map[string]estValidTests{
 		"standard validators, no runas": {
 			args: args{
-				stage: "config_exec",
+				stage: glstages.ConfigExecStr,
 				opt:   configure.Options{},
 				env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
@@ -144,7 +145,7 @@ func TestEstablishValidators(t *testing.T) {
 		},
 		"archive_cache stateful without delay config": {
 			args: args{
-				stage: "archive_cache",
+				stage: glstages.ArchiveCacheStr,
 				env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						Username: "test",
@@ -165,7 +166,7 @@ func TestEstablishValidators(t *testing.T) {
 	if encodedID != "" {
 		tests["valid id_token test"] = estValidTests{
 			args: args{
-				stage: "config_exec",
+				stage: glstages.ConfigExecStr,
 				opt: configure.Options{
 					General: configure.General{
 						JWTEnvVariable: "TEST_ID_JWT",

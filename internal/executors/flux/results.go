@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
@@ -27,10 +28,11 @@ type JobDetails struct {
 // target job has failed.
 func RetrieveJobDetails(
 	absExec *abstracts.Executor,
+	mng batch.Manager,
 	jobName, stateCmd, stateFile string,
 ) (JobDetails, error) {
 	cmdStr := constructJobCommand(jobName, stateCmd, absExec.Env)
-	out, err := absExec.Runner.FileOutput(stateFile, cmdStr)
+	out, err := mng.FileOutWrapper(absExec.Runner, stateFile, cmdStr)
 	if err != nil {
 		return JobDetails{}, fmt.Errorf("unable to obtain job details: %s", out)
 	}

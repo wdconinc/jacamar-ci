@@ -32,6 +32,7 @@ func CurrentExec(c arguments.ConcreteArgs, msg logging.Messenger, sysExit func()
 	if err != nil {
 		errorhandling.MessageError(c, msg, errorhandling.NewJobCtxError(err))
 		sysExit()
+
 		return
 	}
 
@@ -124,6 +125,7 @@ func checkSignalRules(uid, path string) bool {
 			return false
 		}
 		b, _ := caps.GetFlag(cap.Effective, cap.KILL)
+
 		return b
 	}
 
@@ -138,6 +140,7 @@ func inheritable(caps *cap.Set) bool {
 			return true
 		}
 	}
+
 	return false
 }
 

@@ -6,13 +6,15 @@ import (
 	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/flux"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 type executor struct {
@@ -25,17 +27,21 @@ type executor struct {
 	sleepTime time.Duration
 	// sacct indicates that the related command is being used to identify job state.
 	sacct bool
-
-	exitCodeFile   string
-	jobIDFile      string
-	stateFile      string
+	// sacctJSON indicates that the `--json` should be used to identify the job state/code.
+	sacctJSON bool
+	// debug details/logs should be provided for scheduler actions where possible.
+	debug          bool
 	fluxReturnCode int
+
+	exitCodeFile string
+	jobIDFile    string
+	stateFile    string
 }
 
 func (e *executor) Run() error {
-	if !(runmechanisms.StepScriptStage(e.absExec.Stage)) {
+	if !(glstages.StepScriptStage(e.absExec.Stage)) {
 		// Simply run all other scripts via the local shell.
-		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
+		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, nil)
 		return execerr.ExecPotentialBuildError(e.absExec.Stage, err)
 	}
 
@@ -55,23 +61,25 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		absExec: ae,
 	}
 
-	if ae.Cfg.Batch().FluxSacctReplacement && ae.Cfg.Batch().SchedulerActions {
-		return nil, errors.New(
-			"defined scheduler actions cannot be supported when " +
-				"flux_sacct_replacement has been enabled",
-		)
-	}
-
-	if runmechanisms.StepScriptStage(e.absExec.Stage) {
+	if glstages.StepScriptStage(e.absExec.Stage) {
 		e.tarAction = actions.IdentifyAction(ae)
+		if ae.Cfg.Batch().FluxSacctReplacement && e.tarAction != actions.DefaultAction {
+			return nil, errors.New(
+				"defined JACAMAR_SCHEDULER_ACTIONS cannot be supported when " +
+					"flux_sacct_replacement has been enabled",
+			)
+		}
+
 		e.jobName = e.tarAction.JobName(ae)
 		e.outFile = e.tarAction.OutFile(ae, "slurm-ci-")
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
 		e.sacct = !ae.Cfg.Batch().SlurmSqueue
+		e.sacctJSON = envparser.CfgUserOptional(ae.Cfg.Batch().FFSacctJSON, envkeys.FFSacctJSON)
+		e.debug = batch.SchedulerDebugLogs()
 
-		e.exitCodeFile = ae.Env.StatefulEnv.ScriptDir + "/exitCode.out"
-		e.jobIDFile = ae.Env.StatefulEnv.ScriptDir + "/jobID.out"
-		e.stateFile = ae.Env.StatefulEnv.ScriptDir + "/state.out"
+		e.exitCodeFile = ae.Env.ScriptDir + "/exitCode.out"
+		e.jobIDFile = ae.Env.ScriptDir + "/jobID.out"
+		e.stateFile = ae.Env.ScriptDir + "/state.out"
 
 		set := batch.Settings{
 			BatchCmd: batchCmd(e.tarAction),

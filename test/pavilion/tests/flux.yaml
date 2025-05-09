@@ -8,7 +8,7 @@ _cfg-env:
   run:
     timeout: 60
     env:
-      CUSTOM_ENV_CI_CONCURRENT_ID: 0
+      CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID: 0
       CUSTOM_ENV_CI_JOB_ID: 123
       CUSTOM_ENV_CI_JOB_TOKEN: abc123efg456hij789kl
       CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: token123
@@ -229,6 +229,28 @@ run-precreate-output:
   result_evaluate:
     result: 'flux_output and return_value == 0'
 
+run-debug-submission:
+  inherits_from: _job-home-env
+  summary: Execute short run successful job.
+  run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 1617
+      JACAMAR_CI_SCRIPT_DIR: /home/fluxuser/.jacamar-ci/scripts/group/project/1617
+      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
+      CUSTOM_ENV_JACAMAR_SCHEDULER_DEBUG: "1"
+    cmds:
+      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
+      - 'cp {{scripts}}/jobs/job-whoami.bash /tmp/job-whoami.bash'
+      - 'echo "echo "PASS"" >> /tmp/pass-env.bash'
+      - '{{jacamar}} --no-auth run /tmp/job-whoami.bash step_script'
+  result_parse:
+    regex:
+      flux_job:
+        regex: 'flux jobs --user='
+        action: store_true
+  result_evaluate:
+    result: 'flux_job and return_value == 0'
+
 run-invalid-parameters:
   inherits_from: _job-home-env
   summary: Invalid NFS caught and defaults used.
@@ -358,7 +380,7 @@ run-sigterm-logging:
         regex: 'Signal captured, attempting to cancel job'
         action: store_true
       error_msg:
-        regex: 'error\: <nil>'
-        action: store_true
+        regex: 'error\:'
+        action: store_false
   result_evaluate:
     result: 'output and error_msg'

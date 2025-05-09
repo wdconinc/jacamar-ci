@@ -30,7 +30,7 @@ func (e *executor) submitAndMonitor(stdin string) error {
 			e.absExec.Runner,
 			jobDone,
 			e.constructStopArg(),
-			e.absExec.Env.StatefulEnv.ScriptDir,
+			e.absExec.Env.ScriptDir,
 		)
 	}()
 
@@ -52,7 +52,7 @@ func (e *executor) submitAndMonitor(stdin string) error {
 // type (build or system) based upon the results. Its important to note that we only consider
 // a "FAILED" job to be reasonable for build errors.
 func (e *executor) verifyJobResults() error {
-	jd, err := RetrieveJobDetails(e.absExec, e.jobName, e.mng.StateCmd(), e.stateFile)
+	jd, err := RetrieveJobDetails(e.absExec, e.mng, e.jobName, e.mng.StateCmd(), e.stateFile)
 	if err != nil {
 		return execerr.CustomSysError(err)
 	}

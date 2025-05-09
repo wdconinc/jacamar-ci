@@ -3,8 +3,8 @@ package actions
 import (
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
@@ -27,9 +27,7 @@ func Test_IdentifyAction(t *testing.T) {
 	defer ctrl.Finish()
 
 	allowedCfg := mock_configure.NewMockConfigurer(ctrl)
-	allowedCfg.EXPECT().Batch().Return(configure.Batch{
-		SchedulerActions: true,
-	}).AnyTimes()
+	allowedCfg.EXPECT().Batch().Return(configure.Batch{}).AnyTimes()
 
 	tests := map[string]struct {
 		ae     *abstracts.Executor
@@ -123,11 +121,13 @@ func Test_IdentifyAction(t *testing.T) {
 			},
 			want: reattachStr,
 		},
-		"feature not enabled": {
+		"feature disabled": {
 			ae: &abstracts.Executor{
 				Cfg: func() *mock_configure.MockConfigurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
-					m.EXPECT().Batch().Return(configure.Batch{})
+					m.EXPECT().Batch().Return(configure.Batch{
+						DisableSchedulerActions: true,
+					})
 					return m
 				}(),
 				Msg: tstMsg,
@@ -142,8 +142,7 @@ func Test_IdentifyAction(t *testing.T) {
 				Cfg: func() *mock_configure.MockConfigurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
 					m.EXPECT().Batch().Return(configure.Batch{
-						SchedulerActions: true,
-						AllowedActions:   []string{"detach"},
+						AllowedActions: []string{"detach"},
 					}).AnyTimes()
 					return m
 				}(),

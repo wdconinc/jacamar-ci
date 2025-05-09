@@ -8,7 +8,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
@@ -25,8 +25,8 @@ type executor struct {
 }
 
 func (e *executor) Run() error {
-	if !(runmechanisms.StepScriptStage(e.absExec.Stage)) {
-		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
+	if !(glstages.StepScriptStage(e.absExec.Stage)) {
+		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, nil)
 		return execerr.ExecPotentialBuildError(e.absExec.Stage, err)
 	}
 
@@ -61,7 +61,7 @@ func (e *executor) monitorJob() error {
 	jobDone := make(chan struct{})
 	go func() {
 		defer wg.Done()
-		e.mng.MonitorTermination(e.absExec.Runner, jobDone, e.jobID, e.absExec.Env.StatefulEnv.ScriptDir)
+		e.mng.MonitorTermination(e.absExec.Runner, jobDone, e.jobID, e.absExec.Env.ScriptDir)
 	}()
 
 	go func() {
@@ -112,7 +112,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		absExec: ae,
 	}
 
-	if runmechanisms.StepScriptStage(e.absExec.Stage) {
+	if glstages.StepScriptStage(e.absExec.Stage) {
 		set := batch.Settings{
 			BatchCmd:    "qsub",
 			StateCmd:    "qstat",
@@ -127,12 +127,12 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 
 		e.outFile = filepath.Clean(fmt.Sprintf(
 			"%s/pbs-ci-%s.out",
-			ae.Env.StatefulEnv.ScriptDir,
-			ae.Env.RequiredEnv.JobID,
+			ae.Env.ScriptDir,
+			ae.Env.JobID,
 		))
 
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
-		e.exitCodeFile = ae.Env.StatefulEnv.ScriptDir + "/exitCode.out"
+		e.exitCodeFile = ae.Env.ScriptDir + "/exitCode.out"
 	}
 
 	return e, nil

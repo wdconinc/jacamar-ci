@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-
-set -eo pipefail
-set +o noclobber
-: | eval $'if $\'gitlab-runner\' "--version" >/dev/null 2>/dev/null; then\n  echo $\'\\x1b[32;1mDownloading artifacts for prep (8)...\\x1b[0;m\'\n  $\'gitlab-runner\' "artifacts-downloader" "--url" "https://gitlab.example.com/" "--token" "artifactDownloadToken" "--id" "8"\nelse\n  echo $\'\\x1b[0;33mMissing gitlab-runner. Artifacts downloading is disabled.\\x1b[0;m\'\nfi\n'
-exit 0

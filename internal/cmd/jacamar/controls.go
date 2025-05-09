@@ -75,9 +75,7 @@ func establishControls(
 //
 
 func (c controls) mngExec() {
-	if err := ulimit.UserManage(c.absExec.Cfg.General()); err != nil {
-		preparations.StdError(c.args, err.Error(), c.absExec.Msg, sysExit)
-	}
+	ulimit.UserManage(c.absExec.Cfg.General(), c.absExec.Msg)
 
 	switch {
 	case c.args.Config != nil:
@@ -140,5 +138,5 @@ func (c controls) cleanupExec() {
 			c.absExec.Msg.Stderr("file lock cleanup error: %s", err.Error())
 		}
 	}
-	staticDirCleanup(c.absExec.Cfg.General(), c.absExec.Env.StatefulEnv.BaseDir, time.Now())
+	staticDirCleanup(c.absExec.Cfg.General(), c.absExec.Env.BaseDir, time.Now())
 }

@@ -2,14 +2,12 @@ package charliecloud
 
 import (
 	"errors"
-	"fmt"
-	"reflect"
-	"regexp"
-	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -48,34 +46,16 @@ func PrepSetup(
 		return errors.New("missing Charliecloud runner_image configuration")
 	}
 
-	if env.StatefulEnv.ImageName == "" && gen.Charliecloud.DefaultImage == "" {
-		msg.Error("Please define an image for your CI job to continue.")
-		return errors.New("missing user image with no default defined")
+	if err := utilities.AllowedImage(
+		env.ImageName,
+		gen.Charliecloud.DefaultImage,
+		gen.Charliecloud.ImageAllowlist,
+		msg,
+	); err != nil {
+		return err
 	}
 
-	var imageAllowed bool
-	if len(gen.Charliecloud.ImageAllowlist) == 0 {
-		imageAllowed = true
-	}
-
-	for _, v := range gen.Charliecloud.ImageAllowlist {
-		r, err := regexp.Compile(v)
-		if err != nil {
-			return err
-		}
-
-		if r.MatchString(env.StatefulEnv.ImageName) {
-			imageAllowed = true
-			break
-		}
-	}
-
-	if !imageAllowed {
-		msg.Error("Image defined is not allowed due to runner configuration.")
-		return errors.New("user defined image not allowed")
-	}
-
-	return pullImages(env, gen, msg, run, "prepare_exec")
+	return pullImages(env, gen, msg, run, glstages.PrepareExecStr)
 }
 
 // NewMechanism generates an implementation of the Runner interface supporting the
@@ -88,48 +68,41 @@ func NewMechanism(
 	msg logging.Messenger,
 	stage string,
 ) (runmechanisms.Runner, error) {
-	if stage == "prepare_exec" {
-		if gen.Charliecloud.PrepScript != "" {
-			out, err := cmdr.ReturnOutput(gen.Charliecloud.PrepScript)
-			if err != nil {
-				return nil, fmt.Errorf(
-					"failed to run PrepScript (%s): %s",
-					gen.Charliecloud.PrepScript,
-					out,
-				)
-			}
+	if glstages.PrepareExecStage(stage) {
+		if err := utilities.RuntimePrep(cmdr, gen.Charliecloud.PrepScript); err != nil {
+			return nil, err
 		}
 
 		userNotification(env, gen, msg, stage)
+
 		// We cannot pull/use images at this point in the stage as we rely upon the creation
 		// of several standard directories to mount into the container. These are only
 		// present after 'jacamar' has created them, after this point the 'PrepSetup' function
 		// should be called to finalize setup.
 		return basic.NewMechanism(cmdr), nil
-	} else if stage == "cleanup_exec" {
+	} else if glstages.CleanupExecStage(stage) {
 		// Cleanup does not invoke runner generated scripts. Additionally, we cannot
 		// rely upon a functional container in case of failures.
 		return basic.NewMechanism(cmdr), nil
 	}
 
-	if !runmechanisms.UserRunStage(stage) && gen.Charliecloud.RunnerImage == "" && !gen.ForceMechanism {
+	if !glstages.UserRunStage(stage) && gen.Charliecloud.RunnerImage == "" && !gen.ForceMechanism {
 		return basic.NewMechanism(cmdr), nil
 	}
 
-	if !runmechanisms.StepScriptStage(stage) && gen.Charliecloud.StepScriptOnly {
+	if !glstages.StepScriptStage(stage) && gen.Charliecloud.StepScriptOnly {
 		return basic.NewMechanism(cmdr), nil
 	}
 
 	image := getImage(env, gen, stage)
-	runCmd := buildChRun(gen, env, msg, image, stage)
 
 	mech := mechanism{
 		internal{
 			cmdr:      cmdr,
 			stage:     stage,
 			shell:     command.IdentifyShell(gen),
-			scriptDir: env.StatefulEnv.ScriptDir,
-			chRun:     runCmd,
+			scriptDir: env.ScriptDir,
+			chRun:     buildChRun(gen, env, msg, image, stage),
 			defEnv:    defaultEnv(env, gen),
 		},
 		basic.NewMechanism(cmdr),
@@ -140,44 +113,22 @@ func NewMechanism(
 
 //
 
-func (m mechanism) JobScriptOutput(script string, stdin ...interface{}) error {
+func (m mechanism) JobScriptOutput(script string, stdin any) error {
 	if m.cmdr.SigtermReceived() {
 		return nil
 	}
 
-	chScript, err := m.chRunScript(script)
-	if err != nil {
-		return err
-	}
+	chScript := utilities.CreateRunScript(m.shell, m.chRun, script, m.scriptDir, m.stage, m.defEnv)
 
-	return m.PipeOutput(m.prepRun(chScript, stdin...))
+	return m.PipeOutput(utilities.PrepRun(chScript, stdin))
 }
 
-func (m mechanism) JobScriptReturn(script string, stdin ...interface{}) (string, error) {
+func (m mechanism) JobScriptReturn(script string, stdin any) (string, error) {
 	if m.cmdr.SigtermReceived() {
 		return "", nil
 	}
 
-	chScript, err := m.chRunScript(script)
-	if err != nil {
-		return "", err
-	}
+	chScript := utilities.CreateRunScript(m.shell, m.chRun, script, m.scriptDir, m.stage, m.defEnv)
 
-	return m.ReturnOutput((m.prepRun(chScript, stdin...)))
-}
-
-//
-
-func (m mechanism) prepRun(script string, stdin ...interface{}) string {
-	var sb strings.Builder
-
-	// Pre-append the stdin to the "ch-run ..." script since there will be cases
-	// where this can be submitted to a supported scheduler.
-	if !reflect.ValueOf(stdin).IsZero() {
-		sb.WriteString(fmt.Sprint(stdin...))
-		sb.WriteString(" ")
-	}
-	sb.WriteString(script)
-
-	return sb.String()
+	return m.ReturnOutput((utilities.PrepRun(chScript, stdin)))
 }

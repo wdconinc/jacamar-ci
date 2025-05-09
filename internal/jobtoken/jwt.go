@@ -7,6 +7,7 @@ import (
 
 	"gitlab.com/ecp-ci/gljobctx-go"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -22,18 +23,18 @@ func establishJWT(
 	opt configure.Options,
 	env envparser.ExecutorEnv,
 ) (*JobJWT, error) {
-	expDelay, err := identifyExpDelay(stage, opt.Auth.JWTExpDelay, env.StatefulEnv.Username)
+	expDelay, err := identifyExpDelay(stage, opt.Auth.JWTExpDelay, env.Username)
 	if err != nil {
 		return nil, err
 	}
 
 	claims, err := gljobctx.Options{
-		JobID:               env.RequiredEnv.JobID,
+		JobID:               env.JobID,
 		TLSCAFile:           opt.General.TLSCAFile,
 		ExpDelay:            expDelay,
 		ClaimsEnvValidation: true,
 		RequiredAudience:    opt.Auth.JWTRequiredAud,
-	}.ValidateJWT(env.RequiredEnv.CIJobJWT, env.RequiredEnv.ServerURL)
+	}.ValidateJWT(env.CIJobJWT, env.ServerURL)
 	if err != nil {
 		if errors.Is(err, gljobctx.ErrorJWKS) {
 			// In this case we want to notify the user of the error to better
@@ -92,20 +93,9 @@ func identifyExpDelay(stage, expDelay, username string) (time.Duration, error) {
 		return 0, nil
 	}
 
-	// Stages are runner defined: https://docs.gitlab.com/runner/executors/custom.html#run
-	// these are not the same as user defined pipeline stages (via .gitlab-ci.yml).
-	supportedStages := map[string]bool{
-		"archive_cache":               true,
-		"archive_cache_on_failure":    true,
-		"upload_artifacts_on_failure": true,
-		"upload_artifacts_on_success": true,
-		"cleanup_file_variables":      true,
-		"cleanup_exec":                true,
-	}
-
 	// Treat both empty string and zero value as a desire to no allow any
 	// expiration regardless of the stage.
-	if expDelay != "" && expDelay != "0" && supportedStages[stage] {
+	if expDelay != "" && expDelay != "0" && glstages.JobCleanupStage(stage) {
 		return time.ParseDuration(expDelay)
 	}
 

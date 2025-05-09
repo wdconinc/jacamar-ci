@@ -6,7 +6,7 @@ package exec_testing
 import (
 	"errors"
 
-	"github.com/golang/mock/gomock"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -39,11 +39,9 @@ func MockAbsExecutor(
 	run := mock_runmechanisms.NewMockRunner(ctrl)
 	if runFailure {
 		script = "/some/job/error.bash"
-		run.EXPECT().JobScriptOutput(script).Return(errors.New("error message")).AnyTimes()
 		run.EXPECT().JobScriptOutput(script, gomock.Any()).Return(errors.New("error message")).AnyTimes()
 	} else {
 		script = "/some/job/script.bash"
-		run.EXPECT().JobScriptOutput(script).Return(nil).AnyTimes()
 		run.EXPECT().JobScriptOutput(script, gomock.Any()).Return(nil).AnyTimes()
 	}
 

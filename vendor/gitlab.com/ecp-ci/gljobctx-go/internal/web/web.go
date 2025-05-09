@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-var (
-	defaultTimeout time.Duration
+const (
+	defaultTimeout = 10 * time.Second
 )
 
 type clientManager struct {
@@ -22,13 +22,13 @@ type clientManager struct {
 }
 
 type httpClient interface {
-	Do(*http.Request) (*http.Response, error)
+	Do(req *http.Request) (*http.Response, error)
 }
 
 type Client interface {
 	// GetJSON make GET request to target URL, response unmarshalled into interface,
 	// any supplied headers will be set.
-	GetJSON(string, map[string]string, interface{}) error
+	GetJSON(tarURL string, header map[string]string, v interface{}) error
 }
 
 func DefaultClient() Client {
@@ -133,8 +133,4 @@ func newRequest(
 	}
 
 	return req, nil
-}
-
-func init() {
-	defaultTimeout = 10 * time.Second
 }

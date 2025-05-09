@@ -145,6 +145,7 @@ func (c controls) runExec() {
 			err.Error(),
 		)
 		preparations.StdError(c.args, errMsg, c.absExec.Msg, sysExit)
+
 		return
 	}
 

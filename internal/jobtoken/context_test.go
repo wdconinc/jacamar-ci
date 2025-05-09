@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/gljobctx-go"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
@@ -16,7 +17,6 @@ type jwtCtxTests struct {
 	env   envparser.ExecutorEnv
 
 	assertValidator func(*testing.T, Validator)
-	assertJob       func(*testing.T, *JobJWT)
 }
 
 func TestJwtInterface(t *testing.T) {
@@ -46,7 +46,7 @@ func TestJwtInterface(t *testing.T) {
 func TestNewJob(t *testing.T) {
 	tests := map[string]jwtCtxTests{
 		"new arbitrary JWT": {
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			assertValidator: func(t *testing.T, validator Validator) {
 				assert.NotNil(t, validator)
 				if validator != nil {
@@ -56,7 +56,7 @@ func TestNewJob(t *testing.T) {
 			},
 		},
 		"delayed not observed": {
-			stage: "prepare_exec",
+			stage: glstages.PrepareExecStr,
 			opt: configure.Options{
 				Auth: configure.Auth{
 					JWTExpDelay: "invalid",
@@ -79,7 +79,7 @@ func TestNewJob(t *testing.T) {
 			},
 		},
 		"invalid expiration delay": {
-			stage: "cleanup_exec",
+			stage: glstages.CleanupExecStr,
 			opt: configure.Options{
 				Auth: configure.Auth{
 					JWTExpDelay: "invalid",
@@ -99,7 +99,7 @@ func TestNewJob(t *testing.T) {
 			},
 		},
 		"jwks error": {
-			stage: "config_exec",
+			stage: glstages.ConfigExecStr,
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
 					JobID:     "123",

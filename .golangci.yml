@@ -1,94 +1,82 @@
+version: "2"
 run:
-  timeout: 2m
   issues-exit-code: 1
   tests: false
 
-linters-settings:
-  dogsled:
-    # checks assignments with too many blank identifiers; default is 2
-    max-blank-identifiers: 2
-  dupl:
-    # tokens count to trigger issue, 150 by default
-    threshold: 100
-  funlen:
-    # long functions
-    lines: 60
-    statements: 40
-  gocognit:
-    min-complexity: 15
-  goconst:
-    # repeated strings
-    min-len: 3
-    min-occurrences: 4
-  gofmt:
-    simplify: true
-  goimports:
-    local-prefixes: gitlab.com/ecp-ci/jacamar-ci
-  lll:
-    line-length: 120
-    tab-width: 1
-  misspell:
-    locale: US
-  nakedret:
-    max-func-lines: 30
-  unparam:
-    check-exported: true
-  unused:
-    check-exported: false
-
-
 linters:
-  # https://golangci-lint.run/usage/linters/#enabled-by-default
+  default: all
   disable:
-    # gosec is run separately
+    - containedctx
+    - depguard
+    - err113
+    - errname
+    - exhaustive
+    - exhaustruct
+    - forcetypeassert
+    - forbidigo
+    - gochecknoglobals
+    - gochecknoinits
     - gosec
-    - gosimple
-    - unused
-  fast: false
+    - ireturn
+    - mnd
+    - nilnil
+    - nonamedreturns
+    - perfsprint
+    - revive
+    - tagalign
+    - tagliatelle
+    - varnamelen
+    - wrapcheck
+    - wsl
+  settings:
+    cyclop:
+      max-complexity: 16
+    gocritic:
+      disabled-checks:
+        - ifElseChain
+    godot:
+      period: false
+    lll:
+      line-length: 120
+      tab-width: 1
+    misspell:
+      locale: US
+    nakedret:
+      max-func-lines: 30
+    nestif:
+      min-complexity: 10
+    nlreturn:
+      block-size: 2
+    staticcheck:
+      checks:
+        - all
+        - -ST1000
+        - -S1000
+        - -QF1003
 
-
-issues:
-  exclude-files:
-    - ".*mock_.*.go$"
-  exclude-dirs:
-    - .spack-env/
-    - build/
-    - test/
-    - tools/
-  exclude-rules:
-    - path: _test\.go
-      linters:
-        - gocyclo
-        - errcheck
-        - dupl
-    # Ignore complexity in file tailing.
-    - path: pkg/batch/tail_file.go
-      linters:
-        - gocognit
-        - funlen
-    # Ignore complexity in argument management.
-    - path: internal/arguments/resolve.go
-      linters:
-        - gocognit
-    # We only need to account for known types.
-    - source: "switch vf.Kind()"
-      path: internal/authuser/validation/validation.go
-      linters:
-        - exhaustive
-    # Prevented by struct tag conventions
-    - path: internal/arguments/arguments.go
-      linters:
-        - lll
-    - path: main.go
-      linters:
-        - lll
-    # Errors finding capabilities can indicate no capabilities since we already
-    # checked that the file exists.
-    - path: internal/verifycaps/verifycaps_linux.go
-      linters:
-        - nilerr
-    - path: internal/command/downscope/downscope.go
-      linters:
-        - unparam
-  max-issues-per-linter: 0
-  max-same-issues: 0
+  exclusions:
+    generated: lax
+    warn-unused: true
+    rules:
+      - path: internal/executors/slurm/code.go
+        linters:
+          - misspell
+        source: "CANCELLED"
+      - path: internal/verifycaps/verifycaps_linux.go
+        linters:
+          - nilerr
+      - path: pkg/batch/user_args.go 
+        linters:
+          - nilerr
+        source: "return proposedArgs, nil"
+      - path: pkg/batch/tail_file.go
+        linters:
+          - funlen
+        source: func watch
+      - path: pkg/envparser/containers.go
+        linters:
+          - gocognit 
+        source: "ContainerVolumes"
+    paths:
+      - test/
+      - tools/

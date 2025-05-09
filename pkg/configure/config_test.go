@@ -106,17 +106,22 @@ func Test_encode(t *testing.T) {
 
 func TestConfig_PrepareNotification(t *testing.T) {
 	tests := map[string]struct {
-		opt       Options
-		scriptDir string
-		want      string
+		opt          Options
+		scriptDir    string
+		assertString func(*testing.T, string)
 	}{
 		"minimal config notification": {
 			opt: Options{
 				General: General{
 					Executor: "shell",
 				},
+				Batch: Batch{
+					DisableSchedulerActions: true,
+				},
 			},
-			want: ``,
+			assertString: func(t *testing.T, s string) {
+				assert.Empty(t, s)
+			},
 		},
 		"all cases for config encountered": {
 			opt: Options{
@@ -135,20 +140,34 @@ func TestConfig_PrepareNotification(t *testing.T) {
 					},
 				},
 				Batch: Batch{
-					SchedulerActions: true,
-					AllowedActions:   []string{"detach", "cancel"},
+					AllowedActions: []string{"detach", "cancel"},
 				},
 			},
 			scriptDir: "/data/dir/user/scripts",
-			want: `Custom builds directory enabled (set with CUSTOM_CI_BUILDS_DIR variable)
+			assertString: func(t *testing.T, s string) {
+				expected := `Custom builds directory enabled (set with CUSTOM_CI_BUILDS_DIR variable)
 Job and scheduler logs retained automatically (/data/dir/user/scripts)
 RunAs service account process enabled (propose with EXAMPLE_RUN_AS variable)
 Static builds directory in use, all jobs results kept. Please be aware of large disk space requirements when using this runner (minimum days: 7)
 [0;34mPerformance Notification[0;m: Additional directory cleanup required due to configuration.
 Any additional cleanup may extend the job's duration, please note this will not come at the cost of your compute time but may slightly delay subsequent jobs.
 Run mechanism podman optionally enabled
-Scheduler actions can be set with SCHEDULER_ACTION variable (limited to: detach, cancel)
-`,
+Scheduler actions can be set with JACAMAR_SCHEDULER_ACTION variable (limited to: detach, cancel)
+`
+				assert.Equal(t, expected, s)
+			},
+		},
+		"multiple run_mechanisms": {
+			opt: Options{
+				General: General{
+					Executor:      "shell",
+					RunMechanisms: []string{"podman", "charliecloud"},
+				},
+			},
+			scriptDir: "/data/dir/user/scripts",
+			assertString: func(t *testing.T, s string) {
+				assert.Contains(t, s, "podman, charliecloud")
+			},
 		},
 	}
 	for name, tt := range tests {
@@ -157,7 +176,7 @@ Scheduler actions can be set with SCHEDULER_ACTION variable (limited to: detach,
 				opt: tt.opt,
 			}
 			got := c.PrepareNotification(tt.scriptDir)
-			assert.Equal(t, tt.want, got)
+			tt.assertString(t, got)
 		})
 	}
 }

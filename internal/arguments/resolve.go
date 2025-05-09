@@ -86,10 +86,12 @@ func (a argumenter) parse() ConcreteArgs {
 	if a.helpOpt {
 		fmt.Print(buildHelp(a.auth, a.name))
 		a.zeroExit()
+
 		return ConcreteArgs{}
 	} else if a.verOpt {
 		fmt.Print(ver.Obtain())
 		a.zeroExit()
+
 		return ConcreteArgs{}
 	}
 
@@ -101,6 +103,7 @@ func (a argumenter) parse() ConcreteArgs {
 	if errMsg := a.subCommands(&c); errMsg != "" {
 		fmt.Print(errMsg)
 		a.errExit()
+
 		return ConcreteArgs{}
 	}
 

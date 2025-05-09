@@ -5,13 +5,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
@@ -22,7 +22,7 @@ func Test_executor_runFlux(t *testing.T) {
 
 	tests := map[string]struct {
 		absExec   *abstracts.Executor
-		mng       batch.Manager
+		mng       *mock_batch.MockManager
 		tarAction actions.Type
 
 		assertError func(*testing.T, error)
@@ -72,13 +72,16 @@ func Test_executor_runFlux(t *testing.T) {
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().JobScriptOutput(gomock.Any(), gomock.Eq("flux alloc")).Return(errors.New("error message"))
-					m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return("", nil)
 					return m
 				}(),
 				Cfg:        genericCfg(ctrl),
 				ScriptPath: t.TempDir(),
 			},
-			mng:       genericBatchMng(ctrl),
+			mng: func() *mock_batch.MockManager {
+				m := genericBatchMng(ctrl)
+				m.EXPECT().FileOutWrapper(gomock.Any(), "state.out", gomock.Any()).Return("", nil)
+				return m
+			}(),
 			tarAction: actions.DefaultAction,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
@@ -90,13 +93,16 @@ func Test_executor_runFlux(t *testing.T) {
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().JobScriptOutput(gomock.Any(), gomock.Eq("flux alloc")).Return(nil)
-					m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"id":123,"result":"COMPLETED","returncode":0}]}`, nil)
 					return m
 				}(),
 				Cfg:        genericCfg(ctrl),
 				ScriptPath: t.TempDir(),
 			},
-			mng:       genericBatchMng(ctrl),
+			mng: func() *mock_batch.MockManager {
+				m := genericBatchMng(ctrl)
+				m.EXPECT().FileOutWrapper(gomock.Any(), "state.out", gomock.Any()).Return(`{"jobs": [{"id":123,"result":"COMPLETED","returncode":0}]}`, nil)
+				return m
+			}(),
 			tarAction: actions.DefaultAction,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -108,13 +114,16 @@ func Test_executor_runFlux(t *testing.T) {
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().JobScriptOutput(gomock.Any(), gomock.Eq("flux alloc")).Return(nil)
-					m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"id":123,"result":"FAILED","returncode":42}]}`, nil)
 					return m
 				}(),
 				Cfg:        genericCfg(ctrl),
 				ScriptPath: t.TempDir(),
 			},
-			mng:       genericBatchMng(ctrl),
+			mng: func() *mock_batch.MockManager {
+				m := genericBatchMng(ctrl)
+				m.EXPECT().FileOutWrapper(gomock.Any(), "state.out", gomock.Any()).Return(`{"jobs": [{"id":123,"result":"FAILED","returncode":42}]}`, nil)
+				return m
+			}(),
 			tarAction: actions.DefaultAction,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "exit code: 42")
@@ -126,13 +135,16 @@ func Test_executor_runFlux(t *testing.T) {
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().JobScriptOutput(gomock.Any(), gomock.Eq("flux alloc")).Return(nil)
-					m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"id":123,"result":"TIMEOUT","returncode":42}]}`, nil)
 					return m
 				}(),
 				Cfg:        genericCfg(ctrl),
 				ScriptPath: t.TempDir(),
 			},
-			mng:       genericBatchMng(ctrl),
+			mng: func() *mock_batch.MockManager {
+				m := genericBatchMng(ctrl)
+				m.EXPECT().FileOutWrapper(gomock.Any(), "state.out", gomock.Any()).Return(`{"jobs": [{"id":123,"result":"TIMEOUT","returncode":42}]}`, nil)
+				return m
+			}(),
 			tarAction: actions.DefaultAction,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "job did not complete successfully")
@@ -144,13 +156,16 @@ func Test_executor_runFlux(t *testing.T) {
 				Runner: func() *mock_runmechanisms.MockRunner {
 					m := mock_runmechanisms.NewMockRunner(ctrl)
 					m.EXPECT().JobScriptOutput(gomock.Any(), gomock.Eq("flux alloc")).Return(nil)
-					m.EXPECT().FileOutput(gomock.Eq("state.out"), gomock.Any()).Return(`{"jobs": [{"id":123,"result":""}]}`, nil)
 					return m
 				}(),
 				Cfg:        genericCfg(ctrl),
 				ScriptPath: t.TempDir(),
 			},
-			mng:       genericBatchMng(ctrl),
+			mng: func() *mock_batch.MockManager {
+				m := genericBatchMng(ctrl)
+				m.EXPECT().FileOutWrapper(gomock.Any(), "state.out", gomock.Any()).Return(`{"jobs": [{"id":123,"result":""}]}`, nil)
+				return m
+			}(),
 			tarAction: actions.DefaultAction,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "still in progress")

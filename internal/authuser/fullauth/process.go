@@ -47,7 +47,7 @@ func (f Factory) processFlow(job jobtoken.EstablishedContext) (authuser.UserCont
 // and provided to subsequent stages by the custom executor. No auth data is reconfirmed as part of this process.
 // Errors can occur during user/group lookup.
 func (f Factory) processFromState() (authuser.UserContext, error) {
-	usr, err := user.Lookup(f.Env.StatefulEnv.Username)
+	usr, err := user.Lookup(f.Env.Username)
 	if err != nil {
 		return authuser.UserContext{}, err
 	}

@@ -3,11 +3,12 @@ package lsf
 import (
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -50,7 +51,7 @@ func Test_executor_Run(t *testing.T) {
 					return exec_testing.MockAbsExecutor(
 						ctrl,
 						configure.Options{},
-						"get_sources",
+						glstages.GetSourcesStr,
 						true,
 					)
 				}(),
@@ -65,7 +66,7 @@ func Test_executor_Run(t *testing.T) {
 					return exec_testing.MockAbsExecutor(
 						ctrl,
 						configure.Options{},
-						"step_script",
+						glstages.StepScriptStr,
 						false,
 					)
 				}(),
@@ -90,7 +91,7 @@ func Test_executor_Run(t *testing.T) {
 								LSFJobCancellation: true,
 							},
 						},
-						"step_script",
+						glstages.StepScriptStr,
 						false,
 					)
 				}(),
@@ -116,7 +117,7 @@ func Test_executor_Run(t *testing.T) {
 								LSFJobCancellation: true,
 							},
 						},
-						"step_script",
+						glstages.StepScriptStr,
 						true,
 					)
 				}(),
@@ -176,7 +177,7 @@ func TestNewExecutor(t *testing.T) {
 				ae: &abstracts.Executor{
 					Cfg:   cfg,
 					Msg:   msg,
-					Stage: "step_script",
+					Stage: glstages.StepScriptStr,
 				},
 			},
 			prepare: func(t *testing.T) {
@@ -191,7 +192,7 @@ func TestNewExecutor(t *testing.T) {
 				ae: &abstracts.Executor{
 					Cfg:   cfg,
 					Msg:   msg,
-					Stage: "step_script",
+					Stage: glstages.StepScriptStr,
 				},
 			},
 			prepare: func(t *testing.T) {
@@ -207,7 +208,7 @@ func TestNewExecutor(t *testing.T) {
 		"new executor for after_script": {
 			args: args{
 				ae: &abstracts.Executor{
-					Stage: "after_script",
+					Stage: glstages.AfterScriptStr,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -236,7 +237,7 @@ func TestNewExecutor(t *testing.T) {
 						).Times(1)
 						return m
 					}(),
-					Stage: "step_script",
+					Stage: glstages.StepScriptStr,
 				},
 			},
 			prepare: func(t *testing.T) {

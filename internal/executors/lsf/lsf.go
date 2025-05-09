@@ -7,7 +7,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
@@ -21,8 +21,8 @@ type executor struct {
 }
 
 func (e *executor) Run() error {
-	if !(runmechanisms.StepScriptStage(e.absExec.Stage)) {
-		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath)
+	if !(glstages.StepScriptStage(e.absExec.Stage)) {
+		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, nil)
 		return execerr.ExecPotentialBuildError(e.absExec.Stage, err)
 	}
 
@@ -83,7 +83,7 @@ func (e *executor) submitJob(cmdErr chan error) {
 func (e *executor) monitorJob(jobDone chan struct{}) {
 	stopArg := fmt.Sprintf("-J %s", e.jobName)
 
-	e.mng.MonitorTermination(e.absExec.Runner, jobDone, stopArg, e.absExec.Env.StatefulEnv.ScriptDir)
+	e.mng.MonitorTermination(e.absExec.Runner, jobDone, stopArg, e.absExec.Env.ScriptDir)
 	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
 }
 
@@ -94,7 +94,7 @@ func NewExecutor(ae *abstracts.Executor) (executors.Executor, error) {
 		absExec: ae,
 	}
 
-	if runmechanisms.StepScriptStage(e.absExec.Stage) {
+	if glstages.StepScriptStage(e.absExec.Stage) {
 		set := batch.Settings{
 			BatchCmd:    "bsub",
 			StopCmd:     "bkill",
@@ -107,7 +107,7 @@ func NewExecutor(ae *abstracts.Executor) (executors.Executor, error) {
 
 		e.jobName = fmt.Sprintf(
 			"ci-%s_%d",
-			ae.Env.RequiredEnv.JobID,
+			ae.Env.JobID,
 			time.Now().Unix(),
 		)
 

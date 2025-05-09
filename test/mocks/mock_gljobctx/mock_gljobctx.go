@@ -5,7 +5,7 @@
 package mock_gljobctx
 
 import (
-	gomock "github.com/golang/mock/gomock"
+	gomock "go.uber.org/mock/gomock"
 	gljobctx "gitlab.com/ecp-ci/gljobctx-go"
 	reflect "reflect"
 )

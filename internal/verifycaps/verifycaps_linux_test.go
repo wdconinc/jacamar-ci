@@ -7,9 +7,9 @@ import (
 	"os/user"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 	"kernel.org/pub/linux/libs/security/libcap/cap"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"

@@ -12,6 +12,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/runnerinit"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
@@ -35,13 +36,13 @@ func Prepare(a *abstracts.Executor) error {
 		return err
 	}
 
-	return runnerinit.PrepareRunner(a.Env, a.Cfg.General(), a.Msg, a.Runner)
+	return runnerinit.PrepareRunner(a.Env, a.Cfg.General(), a.Msg, a.Runner, a.Stage)
 }
 
 // Run realizes generic aspects of the run_exec custom executor stage prior to calling the
 // provided Executor.
 func Run(a *abstracts.Executor, e Executor, auth authuser.Authorized) error {
-	tar := fmt.Sprintf("%s/%s.bash", a.Env.StatefulEnv.ScriptDir, a.Stage)
+	tar := fmt.Sprintf("%s/%s.bash", a.Env.ScriptDir, a.Stage)
 	err := relocateJobScript(a, tar)
 	if err != nil {
 		return fmt.Errorf("unable to relocateJobScript (%s): %w", a.ScriptPath, err)
@@ -51,10 +52,10 @@ func Run(a *abstracts.Executor, e Executor, auth authuser.Authorized) error {
 	// Remove job script to avoid storing tokens locally.
 	defer removeAll(a.ScriptPath)
 
-	if a.Stage == "prepare_script" {
+	if glstages.PrepareScriptStage(a.Stage) {
 		// We use our own more detailed message, thus can ignore the GitLab generated one.
 		printPrepareMessage(a, auth)
-	} else if a.Stage == "get_sources" {
+	} else if glstages.GetSourcesStage(a.Stage) {
 		err = augmenter.CreateGitAskpass(a.Env, a.Msg, a.Cfg.General())
 		if err != nil {
 			return fmt.Errorf("unable to CreateGitAskpass: %w", err)
@@ -77,7 +78,7 @@ func printPrepareMessage(a *abstracts.Executor, auth authuser.Authorized) {
 	var sb strings.Builder
 
 	sb.WriteString("Targeting " + a.TargetExec.String() + " executor\n")
-	sb.WriteString(a.Cfg.PrepareNotification(a.Env.StatefulEnv.ScriptDir))
+	sb.WriteString(a.Cfg.PrepareNotification(a.Env.ScriptDir))
 	sb.WriteString(auth.PrepareNotification())
 
 	stamp := time.Now().Format("2006-01-02 15:04:05")
@@ -91,7 +92,7 @@ func printPrepareMessage(a *abstracts.Executor, auth authuser.Authorized) {
 // target for the directory.
 func cleanupScriptDir(a *abstracts.Executor) {
 	if !a.Cfg.General().RetainLogs {
-		defer removeAll(a.Env.StatefulEnv.ScriptDir)
+		defer removeAll(a.Env.ScriptDir)
 	}
 
 	// Copying the log file will be managed by the user's shell, all variables are realized.
@@ -102,7 +103,7 @@ func cleanupScriptDir(a *abstracts.Executor) {
 			envkeys.CopySchedulerLogs,
 		))
 	} else if found {
-		if err = os.Chmod(a.Env.StatefulEnv.ScriptDir, usertools.OwnerPermissions); err != nil {
+		if err = os.Chmod(a.Env.ScriptDir, usertools.OwnerPermissions); err != nil {
 			a.Msg.Warn("unable to ensure permissions script directory: %s", err.Error())
 		}
 
@@ -114,7 +115,7 @@ func cleanupScriptDir(a *abstracts.Executor) {
 			fmt.Sprintf(
 				"mkdir -p %s && cp -aR %s %s/",
 				copyDest,
-				a.Env.StatefulEnv.ScriptDir,
+				a.Env.ScriptDir,
 				copyDest,
 			),
 		)

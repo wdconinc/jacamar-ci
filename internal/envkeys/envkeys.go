@@ -9,6 +9,7 @@ const (
 	/*
 		Stateful Jacamar CI variables
 	*/
+
 	JacamarBuildsDir = StatefulEnvPrefix + "BUILDS_DIR"
 	// JacamarLimitedDir key indicates the user wants to leverage the optional limit_build_dir
 	// feature for their CI job.
@@ -29,13 +30,16 @@ const (
 	/*
 		GitLab defined variables
 	*/
+
 	// BuildExitCode is the key for the preferred build failure exit status.
 	BuildExitCode = "BUILD_FAILURE_EXIT_CODE"
 	// BuildExitFile key indicating where the file containing the exit code should be stored.
-	BuildExitFile = "BUILD_EXIT_CODE_FILE"
-	CIRunnerVer   = "CI_RUNNER_VERSION"
-	GitTrace      = "GIT_TRACE"
-	CIProjectDir  = "CI_PROJECT_DIR"
+	BuildExitFile  = "BUILD_EXIT_CODE_FILE"
+	CIRunnerVer    = "CI_RUNNER_VERSION"
+	GitTrace       = "GIT_TRACE"
+	CIProjectDir   = "CI_PROJECT_DIR"
+	TempProjectDir = "RUNNER_TEMP_PROJECT_DIR"
+	ConcurrentID   = "CI_CONCURRENT_PROJECT_ID"
 	// UserEnvPrefix is the expected runner defined prefix for all environment variables
 	// provided to the custom executor driver.
 	UserEnvPrefix = "CUSTOM_ENV_"
@@ -43,38 +47,80 @@ const (
 	SysExitCode = "SYSTEM_FAILURE_EXIT_CODE"
 	// JobResponse location for the CI job response file with full payload contents. This
 	// is only accessible by the auth user.
-	JobResponse = "JOB_RESPONSE_FILE"
+	JobResponse            = "JOB_RESPONSE_FILE"
+	FFGitUrlsWithoutTokens = "FF_GIT_URLS_WITHOUT_TOKENS" // #nosec: G101
 
 	/*
 		Executor
 	*/
+
 	// CopySchedulerLogs key for user proposed location to copy batch scheduling related logs.
 	CopySchedulerLogs = "COPY_SCHEDULER_LOGS"
 	// SchedulerAction key allows for more directly influence of a batch executor and how jobs
 	// are submitted to the underlying scheduling system. The exact behavior is unique to
 	// each executor type.
-	SchedulerAction = "SCHEDULER_ACTION"
+	SchedulerAction    = "JACAMAR_SCHEDULER_ACTION"
+	SchedulerActionOLD = "SCHEDULER_ACTION"
 	// SchedulerJobKey allows for influence how jobs are named when they are submitted,
 	// managed, and closed when using a non-standard action. It highly advised users
 	// specify a unique key but there is no way to enforce this.
-	SchedulerJobKey = "SCHEDULER_JOB_KEY"
+	SchedulerJobKey    = "JACAMAR_SCHEDULER_JOB_KEY"
+	SchedulerJobKeyOLD = "SCHEDULER_JOB_KEY"
 	// SchedulerJobPrefix key is a user defined prefix for name for a scheduled job.
-	SchedulerJobPrefix = "SCHEDULER_JOB_PREFIX"
+	SchedulerJobPrefix    = "JACAMAR_SCHEDULER_JOB_PREFIX"
+	SchedulerJobPrefixOLD = "SCHEDULER_JOB_PREFIX"
 	// SchedulerSignal optional key allowing users to declare custom signal (name
 	// or number) sent to the scheduler when a job is canceled.
-	SchedulerSignal = "SCHEDULER_CANCEL_SIGNAL"
+	SchedulerSignal    = "JACAMAR_SCHEDULER_CANCEL_SIGNAL"
+	SchedulerSignalOLD = "SCHEDULER_CANCEL_SIGNAL"
 	// SchedulerOutputLocation will be optionally observed during select states to allow
 	// users to override defaults job output locations.
-	SchedulerOutputLocation = "SCHEDULER_OUTPUT_LOCATION"
+	SchedulerOutputLocation    = "JACAMAR_SCHEDULER_OUTPUT_LOCATION"
+	SchedulerOutputLocationOLD = "SCHEDULER_OUTPUT_LOCATION"
 	// JacamarDisableDynamic key indicating dynamic argument should be skipped.
 	JacamarDisableDynamic = "JACAMAR_DISABLE_DYNAMIC"
+	// SchedulerDebug should be used to indicate the user wish to expose details regarding
+	// the interactions with the scheduler where possible.
+	SchedulerDebug = "JACAMAR_SCHEDULER_DEBUG"
+	// SchedulerStateArgs offers a mechanism to users they can leverage to inject custom
+	// arguments into commands used to identify job state. User provided values take
+	// precedence over any dynamically identified values and places the responsibility of
+	// ensuring the command is successful on the user.
+	SchedulerStateArgs = "JACAMAR_SCHEDULER_STATE_ARGS"
+	// SchedulerStopArgs same reasonable as SchedulerStateArgs but for job cancellation.
+	SchedulerStopArgs = "JACAMAR_SCHEDULER_STOP_ARGS"
 
 	/*
 		RunMechanism
 	*/
+
 	// JacamarNoMechanism key for a user defined variable requesting no non-standard
 	// run_mechanism is used.
-	JacamarNoMechanism = UserEnvPrefix + "JACAMAR_CI_NO_MECHANISM"
-	// JacamarHostname key defines a user defined hostname for a container run mechanism.
+	JacamarNoMechanism = "JACAMAR_CI_NO_MECHANISM"
+	// JacamarHostname key defines a user defined hostname for a container run_mechanism.
 	JacamarHostname = "JACAMAR_CI_HOSTNAME"
+	// JacamarRunMechanism key indicates the target for a user proposed run_mechanism.
+	JacamarRunMechanism = "JACAMAR_RUN_MECHANISM"
+	ApptainerArgs       = "JACAMAR_CI_APPTAINER_ARGS"
+	CharliecloudArgs    = "JACAMAR_CI_CHARLIECLOUD_ARGS"
+	PodmanArgs          = "JACAMAR_CI_PODMAN_ARGS"
+
+	/*
+		General user options
+	*/
+
+	// MaxBuildDir key indicates the user override for the 'general.max_build_dir'
+	// configuration.
+	MaxBuildDir = "JACAMAR_MAX_BUILD_DIR"
+
+	/*
+		User driven [Feature Flag]
+	*/
+
+	// FFSacctJSON user enabled support for 'batch.ff_sacct_json'.
+	FFSacctJSON = "FF_JACAMAR_SACCT_JSON"
+	// FFDisableAddArgs provides users the ability to disable additional arguments from being injected
+	// into state/stop commands as identified by Jacamar based upon identified SCHEDULER_PARAMETERS.
+	// Currently this is only observed within the Slurm executor.
+	FFDisableAddArgs = "FF_JACAMAR_SCHEDULER_DISABLE_ADD_ARGS"
 )

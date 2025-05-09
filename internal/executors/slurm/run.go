@@ -2,10 +2,20 @@ package slurm
 
 import (
 	"fmt"
+	"strings"
 	"sync"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
+)
+
+const (
+	jobNameLArg = "--job-name="
+	nameLArg    = "--name="
+	outputLArg  = "--output="
+	quietArg    = "--quiet"
+	signalLArg  = "--signal="
+	verboseArg  = "--verbose"
 )
 
 func (e *executor) runSlurm() error {
@@ -92,6 +102,7 @@ func (e *executor) reattachRun() error {
 	}
 
 	e.submitAndMonitor(stdin)
+
 	return nil
 }
 
@@ -123,26 +134,35 @@ func (e *executor) submitAndMonitor(stdin string) {
 }
 
 func (e *executor) constructSbatchCommand() (s string) {
-	s = e.mng.BatchCmd(fmt.Sprintf(
-		"%s --job-name=%s --output=%s %s",
+	args := []string{
 		e.sbatchWaitArg(),
-		e.jobName,
-		e.outFile,
+		jobNameLArg + e.jobName,
+		outputLArg + e.outFile,
 		e.mng.UserArgs(),
-	))
+	}
 
+	if e.debug {
+		args = append(args, verboseArg)
+	}
+
+	s = e.mng.BatchCmd(strings.Join(args, " "))
 	e.absExec.Msg.Notify("Slurm job command: %s %s", s, e.absExec.ScriptPath)
 
-	return
+	return s
 }
 
 func (e *executor) constructSallocCommand() (s string) {
-	s = e.mng.BatchCmd(fmt.Sprintf(
-		"--no-shell --job-name=%s %s",
-		e.jobName,
+	args := []string{
+		"--no-shell",
+		jobNameLArg + e.jobName,
 		e.mng.UserArgs(),
-	))
+	}
 
+	if e.debug {
+		args = append(args, verboseArg)
+	}
+
+	s = e.mng.BatchCmd(strings.Join(args, " "))
 	e.absExec.Msg.Notify("Slurm allocation command: %s", s)
 
 	return
@@ -154,14 +174,19 @@ func (e *executor) constructSrunCommand() (string, error) {
 		return "", err
 	}
 
-	s := e.mng.BatchCmd(fmt.Sprintf(
-		"--wait=0 --jobid=%s --output=%s --job-name='%s' %s",
-		jobID,
-		e.outFile,
-		e.jobName,
+	args := []string{
+		"--wait=0",
+		"--jobid=" + jobID,
+		outputLArg + e.outFile,
+		jobNameLArg + e.jobName,
 		e.mng.UserArgs(),
-	))
+	}
 
+	if e.debug {
+		args = append(args, verboseArg)
+	}
+
+	s := e.mng.BatchCmd(strings.Join(args, " "))
 	e.absExec.Msg.Notify("Slurm run command: %s %s", s, e.absExec.ScriptPath)
 
 	return s, nil

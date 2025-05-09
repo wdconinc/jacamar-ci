@@ -7,6 +7,65 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 )
 
+func Test_GetUserVar(t *testing.T) {
+
+	t.Run("optional tag", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+"HELLO", "world!")
+		got, found, err := GetUserVar("HELLO", "")
+		assert.True(t, found)
+		assert.Equal(t, "world!", got)
+		assert.NoError(t, err)
+	})
+
+	t.Run("not found", func(t *testing.T) {
+		_, found, err := GetUserVar("THIS_DOES_NOT_EXIST_123", "")
+		assert.False(t, found)
+		assert.NoError(t, err)
+	})
+}
+
+func TestGetUserVars(t *testing.T) {
+	t.Run("optional tag, old var", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+"OLD_TEST_VAR", "world!")
+
+		got, found, err := GetUserVars([]string{
+			"NEW_TEST_VAR",
+			"OLD_TEST_VAR",
+		}, "")
+
+		assert.True(t, found)
+		assert.Equal(t, "world!", got)
+		assert.NoError(t, err)
+	})
+
+	t.Run("empty new val", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+"NEW_TEST_VAR", "")
+		t.Setenv(envkeys.UserEnvPrefix+"OLD_TEST_VAR", "TEST")
+
+		got, found, err := GetUserVars([]string{
+			"NEW_TEST_VAR",
+			"OLD_TEST_VAR",
+		}, "")
+
+		assert.True(t, found)
+		assert.Equal(t, "", got)
+		assert.NoError(t, err)
+	})
+
+	t.Run("invalid new value", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+"NEW_TEST_VAR", "123")
+		t.Setenv(envkeys.UserEnvPrefix+"OLD_TEST_VAR", "TEST")
+
+		_, found, err := GetUserVars([]string{
+			"NEW_TEST_VAR",
+			"OLD_TEST_VAR",
+		}, "alpha")
+
+		assert.True(t, found)
+		assert.Error(t, err)
+	})
+}
+
 func TestTrueEnvVar(t *testing.T) {
 	tests := map[string]envTests{
 		"Undefined TEST_TRUE_ENV_VAR env": {
@@ -90,6 +149,21 @@ func TestGitTrace(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_CfgUserOptional(t *testing.T) {
+	t.Run("disabled", func(t *testing.T) {
+		assert.False(t, CfgUserOptional(false, "FF_USER_CFG"))
+	})
+
+	t.Run("enabled", func(t *testing.T) {
+		assert.True(t, CfgUserOptional(true, "FF_USER_CFG"))
+	})
+
+	t.Run("user enabled", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+"FF_USER_CFG", "1")
+		assert.True(t, CfgUserOptional(false, "FF_USER_CFG"))
+	})
 }
 
 func TestValidRunnerVersion(t *testing.T) {
@@ -254,7 +328,7 @@ func TestSchedulerSignal(t *testing.T) {
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + envkeys.SchedulerSignal: "",
 			},
-			wantFound: false,
+			wantFound: true,
 			wantErr: func(t assert.TestingT, err error, i ...interface{}) bool {
 				return assert.NoError(t, err)
 			},
@@ -324,15 +398,4 @@ func TestValidateDirectory(t *testing.T) {
 			tt.assertError(t, err)
 		})
 	}
-}
-
-func Test_GetUserVar(t *testing.T) {
-
-	t.Run("optional tag", func(t *testing.T) {
-		t.Setenv(envkeys.UserEnvPrefix+"HELLO", "world!")
-		got, found, err := GetUserVar("HELLO", "")
-		assert.True(t, found)
-		assert.Equal(t, "world!", got)
-		assert.NoError(t, err)
-	})
 }

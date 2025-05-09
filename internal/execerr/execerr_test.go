@@ -8,13 +8,14 @@ import (
 	"os/exec"
 	"testing"
 
-	"github.com/golang/mock/gomock"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -26,7 +27,7 @@ import (
 
 func Test_ExecPotentialBuildError(t *testing.T) {
 	t.Run("handle nil errors", func(t *testing.T) {
-		assert.Nil(t, ExecPotentialBuildError("step_script", nil))
+		assert.Nil(t, ExecPotentialBuildError(glstages.StepScriptStr, nil))
 	})
 }
 
@@ -68,7 +69,7 @@ func Test_IdentifyExit(t *testing.T) {
 		},
 		"nested system error": {
 			err: func() error {
-				return fmt.Errorf("nested: %w", ExecPotentialBuildError("get_sources", errors.New("system")))
+				return fmt.Errorf("nested: %w", ExecPotentialBuildError(glstages.GetSourcesStr, errors.New("system")))
 			}(),
 			assertGot: func(t *testing.T, i int, s string) {
 				assert.Equal(t, i, 2)
@@ -77,7 +78,7 @@ func Test_IdentifyExit(t *testing.T) {
 		},
 		"exec sys error": {
 			err: func() error {
-				return ExecPotentialBuildError("step_script", errors.New("unknown"))
+				return ExecPotentialBuildError(glstages.StepScriptStr, errors.New("unknown"))
 			}(),
 			assertGot: func(t *testing.T, i int, s string) {
 				assert.Equal(t, i, 2)
@@ -87,7 +88,7 @@ func Test_IdentifyExit(t *testing.T) {
 			err: func() error {
 				cmd := exec.Command("bash", []string{"-c", "'exit 42"}...)
 				_, err := cmd.CombinedOutput()
-				return ExecPotentialBuildError("step_script", err)
+				return ExecPotentialBuildError(glstages.StepScriptStr, err)
 			}(),
 			assertGot: func(t *testing.T, i int, s string) {
 				assert.Equal(t, i, 1)

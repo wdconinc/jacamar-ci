@@ -150,9 +150,16 @@ Enhancement suggestions are tracked as
 
 #### Local Development Environment
 
-We advise using [asdf](https://asdf-vm.com/) to manage  all *required*
-dependencies for your local development environment. If this is not possible
-please refer to the `.tool-versions` file to identify all software requirements
+We advise using [spack](https://github.com/spack/spack) to manage  all *required*
+dependencies for your local development environment:
+
+```shell
+spack env activate -d .
+spack install
+```
+
+If this is not possible
+please refer to the `spack.yaml` file to identify all software requirements
 and their associated versions you will then need to account for these manually.
 
 Additionally, it can be beneficial to install a local container runtime
