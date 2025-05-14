@@ -12,3 +12,6 @@ default_image = "registry.access.redhat.com/ubi9/ubi-minimal:latest"
 downscope = "none"
 max_env_chars = 10000
 dev_mode = true
+
+[auth.logging]
+disable = true

@@ -1,3 +1,6 @@
+[auth.logging]
+disable = true
+
 [general]
 name = "Complete config"
 executor = "flux"

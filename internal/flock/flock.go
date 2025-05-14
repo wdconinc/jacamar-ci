@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -14,7 +15,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/sirupsen/logrus"
 	"gitlab.com/ecp-ci/gljobctx-go"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
@@ -26,7 +26,7 @@ import (
 
 var (
 	// mngLogger supports optional debug logging during ManageLock lock process.
-	mngLogger *logrus.Logger
+	mngLogger *slog.Logger
 )
 
 const (
@@ -176,15 +176,17 @@ func generate(lCmd arguments.LockCmd) (string, error) {
 	for concurrent := range maxConcurrent {
 		obtained, tmpCon, err := generateLock(lCmd, concurrent)
 		if err != nil {
-			mngLogger.Infof(
-				"unable to lock file %v: %s",
-				concurrent,
-				err.Error(),
+			mngLogger.Info(
+				fmt.Sprintf(
+					"unable to lock file %v: %s",
+					concurrent,
+					err.Error(),
+				),
 			)
 
 			continue
 		} else if obtained {
-			mngLogger.Infof("identified concurrent target: %s", tmpCon)
+			mngLogger.Info(fmt.Sprintf("identified concurrent target: %s", tmpCon))
 
 			return tmpCon, nil
 		}
@@ -210,13 +212,13 @@ func generateLock(lCmd arguments.LockCmd, concurrent int) (bool, string, error) 
 
 	ld := read(file)
 	if !ld.expired() {
-		mngLogger.Infof("lock file %s has not expired", targetLock)
+		mngLogger.Info(fmt.Sprintf("lock file %s has not expired", targetLock))
 
 		return false, "", nil
 	}
 	err = ld.claim(lCmd)
 	if err != nil {
-		mngLogger.Warnf("failed to claim %s: %s", targetLock, err.Error())
+		mngLogger.Warn(fmt.Sprintf("failed to claim %s: %s", targetLock, err.Error()))
 	}
 
 	if err == nil {
@@ -242,7 +244,9 @@ func generateLock(lCmd arguments.LockCmd, concurrent int) (bool, string, error) 
 		}
 	}
 
-	mngLogger.Infof("file claimed with %s expiration on %s host", ld.Expiration, ld.Hostname)
+	mngLogger.Info(
+		fmt.Sprintf("file claimed with %s expiration on %s host", ld.Expiration, ld.Hostname),
+	)
 
 	return err == nil, targetCon, err
 }
@@ -310,8 +314,7 @@ func fcntlSyscall(fd uintptr, how int16, cmd int) error {
 }
 
 func establishLogger(lCmd arguments.LockCmd) {
-	mngLogger = logrus.New()
-	mngLogger.SetOutput(io.Discard)
+	hOpts := &slog.HandlerOptions{Level: slog.LevelDebug}
 
 	if lCmd.Debug {
 		debugDir := fmt.Sprintf("%s/%s", lCmd.ProposedDir, lockDebugFolder)
@@ -326,8 +329,9 @@ func establishLogger(lCmd arguments.LockCmd) {
 		// We have no way to deal with this error and will just need to defer to
 		// the default of no logging.
 		if err == nil {
-			mngLogger.SetFormatter(&logrus.JSONFormatter{DisableTimestamp: false})
-			mngLogger.SetOutput(f)
+			mngLogger = slog.New(slog.NewJSONHandler(f, hOpts))
 		}
+	} else {
+		mngLogger = slog.New(slog.NewTextHandler(io.Discard, hOpts))
 	}
 }

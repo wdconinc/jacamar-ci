@@ -6,3 +6,6 @@ data_dir = "$HOME"
 downscope = "setuid"
 max_env_chars = 10000
 dev_mode = true
+
+[auth.logging]
+disable = true

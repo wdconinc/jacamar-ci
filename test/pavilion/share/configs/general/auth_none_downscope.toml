@@ -5,3 +5,6 @@ data_dir = "/var/tmp"
 [auth]
 downscope = "none"
 max_env_chars = 10000
+
+[auth.logging]
+disable = true

@@ -41,3 +41,6 @@ ${mock_cmd} -source=pkg/configure/configure.go \
 ${mock_cmd} -source=pkg/logging/logging.go \
     -destination=test/mocks/mock_logging/mock_logging.go \
     -package=mock_logging
+${mock_cmd} -source=pkg/logging/msg.go \
+    -destination=test/mocks/mock_logging/mock_msg.go \
+    -package=mock_logging

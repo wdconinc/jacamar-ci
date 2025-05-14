@@ -3,12 +3,10 @@ package execerr
 import (
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
@@ -20,6 +18,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -111,9 +110,7 @@ func Test_ReportRunExit(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	ll := logrus.New()
-	ll.Out = io.Discard
-	sysLog := logrus.NewEntry(ll)
+	sysLog := logging.DiscardLogger()
 
 	auth := mock_authuser.NewMockAuthorized(ctrl)
 	auth.EXPECT().CIUser().Return(authuser.UserContext{

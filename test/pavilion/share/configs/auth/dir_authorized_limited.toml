@@ -9,3 +9,6 @@ downscope = "setuid"
 jacamar_path = "/builds/ecp-ci/jacamar-ci/binaries"
 dev_mode = true
 max_env_chars  = 5000
+
+[auth.logging]
+disable = true

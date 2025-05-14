@@ -2,25 +2,22 @@ package seccomp
 
 import (
 	"errors"
-	"io"
 	"os/exec"
 	"syscall"
 	"testing"
 
 	libseccomp "github.com/seccomp/libseccomp-golang"
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
-var sysLog *logrus.Entry
+var sysLog logging.SysLog
 
 func init() {
-	ll := logrus.New()
-	ll.Out = io.Discard
-	sysLog = logrus.NewEntry(ll)
+	sysLog = logging.DiscardLogger()
 }
 
 // Successful creation and application of filters will remain part of integration testing

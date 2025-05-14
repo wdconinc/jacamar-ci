@@ -10,3 +10,6 @@ dev_mode = true
 [auth.seccomp]
 disabled = false
 disable_no_new_privs = true
+
+[auth.logging]
+disable = true

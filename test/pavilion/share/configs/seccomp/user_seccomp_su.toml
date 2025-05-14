@@ -9,3 +9,6 @@ max_env_chars = 10000
 [auth.seccomp]
 block_calls = ["mkdir"]
 tty_rules = true
+
+[auth.logging]
+disable = true

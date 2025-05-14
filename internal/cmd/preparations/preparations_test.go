@@ -2,11 +2,9 @@ package preparations
 
 import (
 	"errors"
-	"io"
 	"path/filepath"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
@@ -44,12 +42,10 @@ type prepTests struct {
 }
 
 // testSysLog is an empty logger, syslog tested via Pavilion2 primarily.
-var testSysLog *logrus.Entry
+var testSysLog logging.SysLog
 
 func init() {
-	ll := logrus.New()
-	ll.Out = io.Discard
-	testSysLog = logrus.NewEntry(ll)
+	testSysLog = logging.DiscardLogger()
 }
 
 //

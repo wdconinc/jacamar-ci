@@ -2,11 +2,9 @@ package fullauth
 
 import (
 	"errors"
-	"io"
 	"os/user"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"gitlab.com/ecp-ci/gljobctx-go"
 	"go.uber.org/mock/gomock"
@@ -16,6 +14,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_jobtoken"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_validation"
 )
@@ -90,9 +89,7 @@ func TestFactory_EstablishUser(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	ll := logrus.New()
-	ll.Out = io.Discard
-	sysLog := logrus.NewEntry(ll)
+	sysLog := logging.DiscardLogger()
 
 	jobSuccess := mock_jobtoken.NewMockValidator(ctrl)
 	jobSuccess.EXPECT().Run().Return(buildMockJWTCtx(ctrl, gljobctx.Claims{

@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/go-playground/validator/v10"
-	"github.com/sirupsen/logrus"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/rules"
@@ -48,7 +47,7 @@ type RunAsInit struct {
 func (rs runAsScript) Execute(
 	job jobtoken.EstablishedContext,
 	username string,
-	sysLog *logrus.Entry,
+	sysLog logging.SysLog,
 ) (over RunAsOverride, err error) {
 	initializer, err := rs.runAsPrep(job, username)
 	if err != nil {
@@ -138,7 +137,7 @@ func getRunAsUser(key string) (username string, err error) {
 	return
 }
 
-func runasEnv(initializer RunAsInit, sysLog *logrus.Entry) []string {
+func runasEnv(initializer RunAsInit, sysLog logging.SysLog) []string {
 	env := initializer.Job.Environment()
 	identities := initializer.Job.UserIdentities()
 	if len(identities) > 0 {
@@ -156,7 +155,7 @@ func runasEnv(initializer RunAsInit, sysLog *logrus.Entry) []string {
 // invokeRunAsScript executes the provided script passing it the verifier and username
 // as arguments ($ script verifier username), returning if true (exit status = 0)
 // and  false (!=0) along with any stdout.
-func (rc runAsCfg) invokeRunAsScript(script string, initializer RunAsInit, sysLog *logrus.Entry) (bool, []byte) {
+func (rc runAsCfg) invokeRunAsScript(script string, initializer RunAsInit, sysLog logging.SysLog) (bool, []byte) {
 	var cmd *exec.Cmd
 	/* #nosec */
 	// launching subprocess with variables required

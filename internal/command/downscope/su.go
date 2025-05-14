@@ -15,7 +15,7 @@ import (
 // application with a strictly controlled environment. It is expected that this is invoked
 // and utilized as part of a jacamar-auth application when the "su" downscope is specified.
 func (f Factory) CreateSuShell() *shell {
-	f.SysLog.Info("su command target account: ", f.AuthUser.CIUser().Username)
+	f.SysLog.Infof("su command target account: %s", f.AuthUser.CIUser().Username)
 
 	return f.buildSu("su", suArguments(f.Cfg.General(), f.AuthUser.CIUser().Username))
 }
@@ -36,7 +36,7 @@ func (f Factory) buildSu(name string, arg []string) *shell {
 	s.cmd.Env = safeEnv(f.AuthUser, f.Cfg.Auth())
 	s.CommandDir(f.identifyWorkDir())
 
-	f.SysLog.Debug("downscope command generated: ", strings.Join(s.cmd.Args, " "))
+	f.SysLog.Debugf("downscope command generated: %s", strings.Join(s.cmd.Args, " "))
 
 	return s
 }

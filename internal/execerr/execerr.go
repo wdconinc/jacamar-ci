@@ -14,8 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
@@ -25,6 +23,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 const (
@@ -127,7 +126,7 @@ func IdentifyExit(env envparser.ExecutorEnv, err error) (int, string) {
 func ReportRunExit(
 	absExec *abstracts.Executor,
 	auth authuser.Authorized,
-	sysLog *logrus.Entry,
+	sysLog logging.SysLog,
 ) {
 	if skipRunExit(absExec.Cfg.Auth(), absExec.TargetExec) {
 		return
@@ -163,7 +162,7 @@ func exitTmpFilename(env envparser.ExecutorEnv) string {
 func retrieveExitFile(
 	absExec *abstracts.Executor,
 	auth authuser.Authorized,
-	sysLog *logrus.Entry,
+	sysLog logging.SysLog,
 ) (string, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()

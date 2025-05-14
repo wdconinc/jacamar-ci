@@ -2,12 +2,10 @@ package verifycaps
 
 import (
 	"errors"
-	"io"
 	"os"
 	"os/user"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 	"kernel.org/pub/linux/libs/security/libcap/cap"
@@ -267,10 +265,8 @@ func Test_checkSignalRules(t *testing.T) {
 	}
 }
 
-func TestIsNoNewPrivs(t *testing.T) {
-	ll := logrus.New()
-	ll.Out = io.Discard
-	sysLog := logrus.NewEntry(ll)
+func Test_IsNoNewPrivs(t *testing.T) {
+	sysLog := logging.DiscardLogger()
 
 	t.Run("standard run", func(t *testing.T) {
 		IsNoNewPrivs(sysLog)

@@ -50,8 +50,9 @@ type RunAs struct {
 
 // Logging represents configuration of how the jacamar-auth application will log relevant information.
 type Logging struct {
-	// Enabled allows for system logging of key results from the jacamar-auth application.
-	Enabled bool `toml:"enabled"`
+	// Disabled prevents any logging of key results from the jacamar-auth application. This is
+	// un-related to any logging the gitlab-runner provided based upon custom executor stdout/stderr.
+	Disable bool `toml:"disable"`
 	// Level denotes the logging level of messages saved (default: info).
 	// Note, I had a typo in the level, to avoid breaking changes relating to logging we will
 	// need to support both.
@@ -65,6 +66,11 @@ type Logging struct {
 	Network string `toml:"network"`
 	// Address specified (e.g., localhost:1234) used for remote log daemon connections.
 	Address string `toml:"address"`
+
+	// Enabled [DEPRECATED] by default logging should be enabled by default. This configuration
+	// option should remain valid for several releases to provide time for configuration changes
+	// and avoid immediate warnings regarding un-recognized keys.
+	Enabled bool `toml:"enabled"`
 }
 
 // Seccomp organizes all configurations relating to the manage of seccomp(2) rules.

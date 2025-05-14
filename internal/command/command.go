@@ -12,8 +12,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -65,7 +63,7 @@ type AbstractCommander struct {
 
 	sigCtx    context.Context
 	cancelCtx context.CancelFunc
-	sysLog    *logrus.Entry
+	sysLog    logging.SysLog
 	max       time.Duration
 	mutex     sync.Mutex
 }
@@ -232,7 +230,7 @@ func NewAbsCmdr(
 	gen configure.General,
 	msg logging.Messenger,
 	env envparser.ExecutorEnv,
-	sysLog *logrus.Entry,
+	sysLog logging.SysLog,
 ) *AbstractCommander {
 	t, err := time.ParseDuration(gen.KillTimeout)
 	if err != nil {

@@ -10,6 +10,5 @@ max_env_chars  = 5000
 dev_mode = true
 
 [auth.logging]
-enabled = true
-log_level = "debug"
+level = "debug"
 location = "/tmp/sigterm.log"

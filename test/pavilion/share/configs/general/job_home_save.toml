@@ -5,3 +5,6 @@ retain_logs = true
 
 [auth]
 downscope = "none"
+
+[auth.logging]
+disable = true

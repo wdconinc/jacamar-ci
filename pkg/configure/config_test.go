@@ -209,7 +209,6 @@ func init() {
 				RunAsVariable:    "RUNAS",
 			},
 			Logging: Logging{
-				Enabled:  true,
 				Level:    "debug",
 				Location: "syslog",
 			},
