@@ -8,8 +8,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/fullauth"
@@ -52,7 +50,7 @@ func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, e
 func JobContext(
 	c arguments.ConcreteArgs,
 	exit func(),
-) (*abstracts.Executor, *logrus.Entry, error) {
+) (*abstracts.Executor, logging.SysLog, error) {
 	cfg, err := newConfigurer(c)
 	if err != nil {
 		return nil, nil, fmt.Errorf("unable to establish Configurer: %w", err)
@@ -77,11 +75,16 @@ func JobContext(
 	stageConfig(ae, c)
 	execOptions(ae, c, exit)
 
-	var sysLog *logrus.Entry
-	sysLog, err = logging.EstablishLogger(ae.Stage, ae.Cfg.Options(), ae.Env.RequiredEnv)
-
-	if c.Config != nil && sysLog != nil {
-		sysLog.Info(fmt.Sprintf("configuration file (%s) opened", c.Config.Configuration))
+	var sysLog logging.SysLog
+	if c.NoAuth {
+		// When operating within the context of the "jacamar" application, with no authorization
+		// requirements, we never require a logger.
+		sysLog = logging.DiscardLogger()
+	} else {
+		sysLog, err = logging.EstablishLogger(ae.Stage, ae.Cfg.Options(), ae.Env.RequiredEnv)
+		if c.Config != nil && sysLog != nil {
+			sysLog.Info(fmt.Sprintf("configuration file (%s) opened", c.Config.Configuration))
+		}
 	}
 
 	return ae, sysLog, err
@@ -91,7 +94,7 @@ func JobContext(
 func NewAuthorizedUser(
 	absExec *abstracts.Executor,
 	args arguments.ConcreteArgs,
-	sysLog *logrus.Entry,
+	sysLog logging.SysLog,
 ) (auth authuser.Authorized, err error) {
 	valid, err := estValid(absExec.Stage, absExec.Cfg.Options(), absExec.Env)
 	if err != nil {

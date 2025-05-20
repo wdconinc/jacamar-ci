@@ -13,5 +13,4 @@ validation_script = "/builds/ecp-ci/jacamar-ci/test/pavilion/share/scripts/auth/
 user_variable = "RUNAS_TARGET"
 
 [auth.logging]
-enabled = true
 location = "/logging/runas.log"

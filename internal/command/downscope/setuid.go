@@ -7,12 +7,11 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 // CreateSetuidShell generates a setuid enabled userspace command that uses the authorized
@@ -36,8 +35,8 @@ func (f Factory) CreateSetuidShell() *shell {
 	// Build signal interface using current command as a base.
 	s.sig = f.createSetuidSignals(s.CopiedCmd())
 
-	f.SysLog.Info("setuid command target account: ", f.AuthUser.CIUser().Username)
-	f.SysLog.Debug("downscope command generated: ", strings.Join(s.cmd.Args, " "))
+	f.SysLog.Infof("setuid command target account: %s", f.AuthUser.CIUser().Username)
+	f.SysLog.Debugf("downscope command generated: %s", strings.Join(s.cmd.Args, " "))
 
 	return s
 }
@@ -72,7 +71,7 @@ type setuidSignals struct {
 	// baseCmd expected duplicate of validate setuid downscope command that
 	// can be modified as required to account for signal requirements.
 	baseCmd *exec.Cmd
-	sysLog  *logrus.Entry
+	sysLog  logging.SysLog
 	auth    configure.Auth
 	mutex   sync.Mutex
 }
@@ -101,7 +100,7 @@ func (sys *setuidSignals) execSignal(signal, pid string) error {
 		},
 	})
 	modifySetuid(cmd, name, args)
-	sys.sysLog.Debug("prepared setuid signal cmd: ", strings.Join(cmd.Args, " "))
+	sys.sysLog.Debugf("prepared setuid signal cmd: %s", strings.Join(cmd.Args, " "))
 
 	return runSuppressOutput(cmd)
 }

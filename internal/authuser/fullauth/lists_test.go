@@ -1,16 +1,15 @@
 package fullauth
 
 import (
-	"io"
 	"os/user"
 	"runtime"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
@@ -170,10 +169,6 @@ func Test_validatePipelineSource(t *testing.T) {
 	msg.EXPECT().Error("Error: invalid pipeline trigger source () detected, please verify workflow supported on runner.")
 	msg.EXPECT().Error("Error: invalid pipeline trigger source (unexpected event) detected, please verify workflow supported on runner.")
 
-	ll := logrus.New()
-	ll.Out = io.Discard
-	sysLog := logrus.NewEntry(ll)
-
 	sources := []string{"web", "push"}
 
 	tests := []struct {
@@ -200,7 +195,7 @@ func Test_validatePipelineSource(t *testing.T) {
 					},
 				},
 				Msg:    msg,
-				SysLog: sysLog,
+				SysLog: logging.DiscardLogger(),
 			}.validatePipelineSource(tt.source)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("validatePipelineSource() error = %v, wantErr %v", err, tt.wantErr)

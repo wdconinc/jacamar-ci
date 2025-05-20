@@ -8,3 +8,6 @@ dev_mode = true
 
 [auth.seccomp]
 block_all = true
+
+[auth.logging]
+disable = true

@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
@@ -23,7 +21,7 @@ func NewCommander(
 	absExec *abstracts.Executor,
 	args arguments.ConcreteArgs,
 	auth authuser.Authorized,
-	sysLog *logrus.Entry,
+	sysLog logging.SysLog,
 ) (command.Commander, error) {
 	absCmdr := command.NewAbsCmdr(
 		ctx,
@@ -88,7 +86,7 @@ func authorizationLevel(
 	absExec *abstracts.Executor,
 	auth authuser.Authorized,
 	args arguments.ConcreteArgs,
-	sysLog *logrus.Entry,
+	sysLog logging.SysLog,
 ) (command.Commander, error) {
 	absCmdr.EnableNotifyTerm()
 

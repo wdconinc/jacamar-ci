@@ -9,5 +9,4 @@ user_blocklist = ["user"]
 dev_mode = true
 
 [auth.logging]
-enabled = true
 location = "/logging/file.log"

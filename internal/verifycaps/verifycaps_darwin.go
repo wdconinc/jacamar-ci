@@ -1,8 +1,6 @@
 package verifycaps
 
 import (
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
@@ -20,6 +18,6 @@ func IsTerminal() bool {
 	return true
 }
 
-func IsNoNewPrivs(syslog *logrus.Entry) {
+func IsNoNewPrivs(syslog logging.SysLog) {
 	syslog.Info("Check only supported on Linux.")
 }

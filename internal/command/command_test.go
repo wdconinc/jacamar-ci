@@ -2,14 +2,12 @@ package command
 
 import (
 	"context"
-	"io"
 	"os"
 	"os/exec"
 	"reflect"
 	"syscall"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
@@ -17,6 +15,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
@@ -24,15 +23,13 @@ import (
 var (
 	orgPath string
 	// defSysLog is a default logrus logger to avoid panic.
-	defSysLog *logrus.Entry
+	defSysLog logging.SysLog
 )
 
 func init() {
 	orgPath = os.Getenv("PATH")
 
-	ll := logrus.New()
-	ll.Out = io.Discard
-	defSysLog = logrus.NewEntry(ll)
+	defSysLog = logging.DiscardLogger()
 }
 
 func TestNewAbsCmdr(t *testing.T) {
@@ -52,12 +49,8 @@ func TestNewAbsCmdr(t *testing.T) {
 	ctx := context.Background()
 	ctx, cancel := context.WithCancel(ctx)
 
-	ll := logrus.New()
-	ll.Out = io.Discard
-	sysLog := logrus.NewEntry(ll)
-
 	t.Run("enforce new abstract commander default behavior", func(t *testing.T) {
-		a := NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, sysLog)
+		a := NewAbsCmdr(ctx, cfg.General(), m, envparser.ExecutorEnv{}, defSysLog)
 
 		assert.False(t, a.NotifyTerm, "NotifyTerm expected default is false")
 		assert.False(t, a.TermCaptured, "TermCaptured expected default is false")

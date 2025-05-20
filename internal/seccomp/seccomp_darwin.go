@@ -5,17 +5,16 @@ package seccomp
 import (
 	"errors"
 
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 type Factory struct {
 	Stage  string
 	Opt    configure.Options
 	Usr    authuser.UserContext
-	SysLog *logrus.Entry
+	SysLog logging.SysLog
 }
 
 // Establish will fail on Darwin.

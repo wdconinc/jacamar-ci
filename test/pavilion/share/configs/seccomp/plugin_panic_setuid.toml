@@ -9,3 +9,6 @@ dev_mode = true
 
 [auth.seccomp]
 validation_plugin = "/root/panic.so"
+
+[auth.logging]
+disable = true

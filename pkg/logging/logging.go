@@ -8,99 +8,113 @@ package logging
 import (
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"log/syslog"
 	"os"
 	"path/filepath"
 	"strconv"
-
-	"github.com/sirupsen/logrus"
-	lSyslog "github.com/sirupsen/logrus/hooks/syslog"
-	lWriter "github.com/sirupsen/logrus/hooks/writer"
+	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
-// Using the same codes as upstream GitLab.
 const (
-	ANSIBoldRed    = "\033[31;1m" // Error
-	ANSIBoldGreen  = "\033[32;1m" // Notify
-	ANSIYellow     = "\033[0;33m" // Warning
-	ANSIReset      = "\033[0;m"
-	logPermissions = 0600
+	defaultLevel = slog.LevelInfo
+	loggerTag    = "jacamar-auth"
 )
 
-// Messenger is the interface to conveying key user information to the
-// current CI job log via stdout/stderr to the GitLab runner. Messages
-// of sufficient lever can be wrapped in appropriate ANSI characters to
-// increase visibility to the user.
-type Messenger interface {
-	// Stdout prints a formatted message (no color) to stdout.
-	Stdout(msg string, a ...interface{})
-	// Stderr prints a formatted message (no color) to stderr.
-	Stderr(msg string, a ...interface{})
-	// Warn prints a formatted message (yellow text) to stdout.
-	Warn(msg string, a ...interface{})
-	// Notify prints a formatted message (bold green text) to stdout.
-	Notify(msg string, a ...interface{})
-	// Error prints a formatted message (bold red text) to stderr.
-	Error(msg string, a ...interface{})
+type SysLog interface {
+	Debug(msg string)
+	Debugf(format string, args ...any)
+	Info(msg string)
+	Infof(format string, args ...any)
+	Warn(msg string)
+	Warnf(format string, args ...any)
+	Error(msg string)
+	Errorf(format string, args ...any)
 }
 
-type jobLog struct{}
-
-// NewMessenger generates a functional Messenger interface that should be used
-// to convey details/messages to the job log.
-func NewMessenger() Messenger {
-	return jobLog{}
-}
-
-// Stdout prints a formatted message (no color) to stdout.
-func (j jobLog) Stdout(msg string, a ...interface{}) {
-	msg = format(msg, a...)
-	printStdout(msg)
-}
-
-// Stderr prints a formatted message (no color) to stderr.
-func (j jobLog) Stderr(msg string, a ...interface{}) {
-	msg = format(msg, a...)
-	printStderr(msg)
-}
-
-// Warn prints a formatted message (yellow text) to stdout.
-func (j jobLog) Warn(msg string, a ...interface{}) {
-	msg = ANSIYellow + format(msg, a...) + ANSIReset
-	printStdout(msg)
-}
-
-// Notify prints a formatted message (bold green text) to stdout.
-func (j jobLog) Notify(msg string, a ...interface{}) {
-	msg = ANSIBoldGreen + format(msg, a...) + ANSIReset
-	printStdout(msg)
-}
-
-// Error prints a formatted message (bold red text) to stderr.
-func (j jobLog) Error(msg string, a ...interface{}) {
-	msg = ANSIBoldRed + format(msg, a...) + ANSIReset
-	printStderr(msg)
-}
-
-func format(msg string, a ...interface{}) string {
-	if a == nil {
-		return msg
+// EstablishLogger uses a combination of known/trusted environmental context coupled with
+// administrator configuration to establish rules for Logrus.
+func EstablishLogger(
+	stage string,
+	opts configure.Options,
+	req envparser.RequiredEnv,
+) (SysLog, error) {
+	hOpts := &slog.HandlerOptions{Level: level(opts.Auth.Logging)}
+	if opts.Auth.Logging.Disable {
+		return logger{
+			s: slog.New(slog.NewTextHandler(io.Discard, hOpts)),
+		}, nil
 	}
 
-	return fmt.Sprintf(msg, a...)
+	w, err := writer(opts.Auth.Logging)
+	if err != nil {
+		return nil, err
+	}
+
+	fields := fields(stage, opts, req)
+
+	return logger{
+		s: slog.New(slog.NewJSONHandler(w, hOpts).WithAttrs(fields)),
+	}, nil
 }
 
-func printStdout(msg ...interface{}) {
-	_, _ = fmt.Fprintln(os.Stdout, msg...)
+// DiscardLogger is a helper function that creates a valid SysLog interface
+// in which all output is simply discarded.
+func DiscardLogger() SysLog {
+	opts := configure.Options{
+		Auth: configure.Auth{
+			Logging: configure.Logging{
+				Disable: true,
+			},
+		},
+	}
+	sysLog, _ := EstablishLogger("discard", opts, envparser.RequiredEnv{})
+
+	return sysLog
 }
 
-func printStderr(msg ...interface{}) {
-	_, _ = fmt.Fprintln(os.Stderr, msg...)
+//
+
+type logger struct {
+	s *slog.Logger
 }
+
+func (l logger) Debug(msg string) {
+	l.s.Debug(msg)
+}
+
+func (l logger) Debugf(format string, args ...any) {
+	l.Debug(fmt.Sprintf(format, args...))
+}
+
+func (l logger) Info(msg string) {
+	l.s.Info(msg)
+}
+
+func (l logger) Infof(format string, args ...any) {
+	l.Info(fmt.Sprintf(format, args...))
+}
+
+func (l logger) Warn(msg string) {
+	l.s.Warn(msg)
+}
+
+func (l logger) Warnf(format string, args ...any) {
+	l.Warn(fmt.Sprintf(format, args...))
+}
+
+func (l logger) Error(msg string) {
+	l.s.Error(msg)
+}
+
+func (l logger) Errorf(format string, args ...any) {
+	l.Error(fmt.Sprintf(format, args...))
+}
+
+//
 
 type LogFile struct {
 	file string
@@ -116,62 +130,28 @@ func (l LogFile) Write(p []byte) (n int, err error) {
 	return f.Write(p)
 }
 
-// EstablishLogger uses a combination of known/trusted environmental context coupled with
-// administrator configuration to establish rules for Logrus.
-func EstablishLogger(
-	stage string,
-	opts configure.Options,
-	req envparser.RequiredEnv,
-) (*logrus.Entry, error) {
-	if !opts.Auth.Logging.Enabled {
-		logger := logrus.New()
-		logger.Out = io.Discard
+//
 
-		return logrus.NewEntry(logger), nil
-	}
-
-	hook, err := loggingHook(opts.Auth.Logging)
-	if err != nil {
-		return nil, err
-	}
-
-	logger := &logrus.Logger{
-		Out: io.Discard,
-		Formatter: &logrus.JSONFormatter{
-			DisableTimestamp: false,
-		},
-		Hooks: make(logrus.LevelHooks),
-		Level: loggingLevel(opts.Auth.Logging),
-	}
-	logger.AddHook(hook)
-	loggerEntry := logger.WithFields(fields(stage, opts, req))
-
-	return loggerEntry, nil
-}
-
-func loggingHook(logOpts configure.Logging) (logrus.Hook, error) {
+func writer(logOpts configure.Logging) (io.Writer, error) {
 	if logOpts.Location == "syslog" || logOpts.Location == "" {
-		// Level from Logrus Entry observed, set to lowest supported level.
-		return lSyslog.NewSyslogHook(
-			logOpts.Network,
-			logOpts.Address,
-			syslog.LOG_DEBUG,
-			"jacamar-auth",
-		)
+		if logOpts.Address != "" {
+			return syslog.Dial(
+				logOpts.Network,
+				logOpts.Address,
+				syslog.LOG_DEBUG,
+				loggerTag,
+			)
+		}
+
+		return syslog.New(syslog.LOG_DEBUG, loggerTag)
 	}
 
 	filePath := filepath.Clean(logOpts.Location)
-	hook := &lWriter.Hook{
-		Writer: LogFile{
-			file: filePath,
-		},
-		LogLevels: logrus.AllLevels,
-	}
 
-	return hook, nil
+	return LogFile{file: filePath}, nil
 }
 
-func loggingLevel(logOpts configure.Logging) logrus.Level {
+func level(logOpts configure.Logging) slog.Level {
 	cfgLevel := logOpts.CorrectedLevel
 	if cfgLevel == "" {
 		// Due to a documentation issue that has been present for an extensive
@@ -180,42 +160,43 @@ func loggingLevel(logOpts configure.Logging) logrus.Level {
 		cfgLevel = logOpts.Level
 	}
 
-	if cfgLevel == "" {
-		// Undefined levels should default to the "debug" level.
-		return logrus.DebugLevel
+	switch strings.ToLower(cfgLevel) {
+	case "debug":
+		return slog.LevelDebug
+	case "info":
+		return slog.LevelInfo
+	case "warn":
+		return slog.LevelWarn
+	case "error":
+		return slog.LevelError
+	default:
+		return defaultLevel
 	}
-
-	level, err := logrus.ParseLevel(cfgLevel)
-	if err != nil {
-		log.Println("invalid logging level defined, defaulting to debug")
-		level = logrus.DebugLevel
-	}
-
-	return level
 }
 
-func fields(stage string,
+func fields(
+	stage string,
 	opts configure.Options,
 	req envparser.RequiredEnv,
-) logrus.Fields {
+) []slog.Attr {
 	// JobID validated as number in earlier steps.
 	jobID, _ := strconv.Atoi(req.JobID)
 
-	f := logrus.Fields{
-		"job":       jobID,
-		"runner":    req.RunnerShort,
-		"stage":     stage,
-		"processID": os.Getpid(),
+	f := []slog.Attr{
+		slog.Int("job", jobID),
+		slog.String("runner", req.RunnerShort),
+		slog.String("stage", stage),
+		slog.Int("processID", os.Getpid()),
 	}
 
 	if opts.General.Name != "" {
-		f["jacamar-name"] = opts.General.Name
+		f = append(f, slog.String("jacamar-name", opts.General.Name))
 	}
 
 	host, err := os.Hostname()
 	if err == nil {
 		// Failure to identify hostname should not result in a job failure.
-		f["hostname"] = host
+		f = append(f, slog.String("hostname", host))
 	}
 
 	return f

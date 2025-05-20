@@ -7,3 +7,6 @@ kill_timeout = "10s"
 downscope = "su"
 root_dir_creation = true
 max_env_chars  = 5000
+
+[auth.logging]
+disable = true

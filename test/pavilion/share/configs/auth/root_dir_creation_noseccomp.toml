@@ -11,3 +11,6 @@ dev_mode = true
 
 [auth.seccomp]
 disabled = true
+
+[auth.logging]
+disable = true

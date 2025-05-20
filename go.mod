@@ -9,7 +9,6 @@ require (
 	github.com/go-playground/validator/v10 v10.25.0
 	github.com/google/shlex v0.0.0-20191202100458-e7afc7fbc510
 	github.com/seccomp/libseccomp-golang v0.10.0
-	github.com/sirupsen/logrus v1.8.1
 	github.com/stretchr/testify v1.10.0
 	gitlab.com/ecp-ci/gljobctx-go v0.10.0
 	go.uber.org/mock v0.5.0

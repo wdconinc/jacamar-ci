@@ -8,3 +8,6 @@ downscope = "setuid"
 root_dir_creation = true
 max_env_chars  = 5000
 dev_mode = true
+
+[auth.logging]
+disable = true

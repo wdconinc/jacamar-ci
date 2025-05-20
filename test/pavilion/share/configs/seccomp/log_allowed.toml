@@ -11,5 +11,5 @@ dev_mode = true
 log_allowed_actions = true
 
 [auth.logging]
-enabled = true
-log_level = "debug"
+level = "debug"
+location = "/logging/seccomp.log"

@@ -8,3 +8,6 @@ dev_mode = true
 
 [auth.seccomp]
 block_calls = ["notasyscall"]
+
+[auth.logging]
+disable = true

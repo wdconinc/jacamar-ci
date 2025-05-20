@@ -12,6 +12,5 @@ dev_mode = true
 validation_script = "/builds/ecp-ci/jacamar-ci/test/pavilion/share/scripts/auth/runas-env.bash"
 
 [auth.logging]
-enabled = true
 location = "/logging/runas.log"
-log_level = "debug"
+level = "debug"

@@ -5,8 +5,6 @@ import (
 	"os"
 	"time"
 
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
@@ -24,7 +22,7 @@ type controls struct {
 	absExec *abstracts.Executor
 	auth    authuser.Authorized
 	args    arguments.ConcreteArgs
-	sysLog  *logrus.Entry
+	sysLog  logging.SysLog
 }
 
 func establishControls(

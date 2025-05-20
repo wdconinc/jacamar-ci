@@ -8,6 +8,9 @@ downscope = "setuid"
 jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/share/path"
 dev_mode = true
 
+[auth.logging]
+disable = true
+
 [auth.runas]
 validation_script = "/builds/ecp-ci/jacamar-ci/test/pavilion/share/scripts/auth/runas-valid.bash"
 sha256 = "c6c8b5bf61e5bdc4232af8a8b2fcdb6a83d3b250705ce9212a451b3546eb432c"

@@ -2,3 +2,7 @@
 executor = "shell"
 data_dir = "$HOME"
 retain_logs = true
+
+[auth]
+[auth.logging]
+disable = true

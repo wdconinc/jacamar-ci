@@ -15,3 +15,6 @@ custom_options = ["--uts=private"]
 downscope = "setuid"
 max_env_chars = 10000
 dev_mode = true
+
+[auth.logging]
+disable = true

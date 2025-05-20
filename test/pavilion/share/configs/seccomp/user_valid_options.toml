@@ -13,5 +13,4 @@ tty_rules = true
 limit_setuid = true
 
 [auth.logging]
-enabled = true
-log_level = "debug"
+disable = true

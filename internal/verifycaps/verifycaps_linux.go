@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/sirupsen/logrus"
 	"golang.org/x/sys/unix"
 	"kernel.org/pub/linux/libs/security/libcap/cap"
 
@@ -69,10 +68,10 @@ func IsTerminal() bool {
 
 // IsNoNewPrivs identifies if process will operate in a privilege restricted mode
 // and logs if true or unable to identify.
-func IsNoNewPrivs(syslog *logrus.Entry) {
+func IsNoNewPrivs(syslog logging.SysLog) {
 	v, err := getNoNewPrivs()
 	if err != nil {
-		syslog.Warning("Error encountered checking no_new_privs: ", err.Error())
+		syslog.Warnf("Error encountered checking no_new_privs: %s", err.Error())
 	} else if v == 1 {
 		// A return of 1 indicates no_new_privs has been set.
 		// https://man7.org/linux/man-pages/man2/prctl.2.html

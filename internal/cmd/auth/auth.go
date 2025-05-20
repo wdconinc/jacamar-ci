@@ -8,8 +8,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
@@ -95,7 +93,7 @@ func stagePrep(args arguments.ConcreteArgs, msg logging.Messenger) {
 }
 
 // cleanupCfgCheck supports additional verification of the supplied configuration.
-func cleanupCfgCheck(logger *logrus.Entry, msg logging.Messenger, file string) {
+func cleanupCfgCheck(sysLog logging.SysLog, msg logging.Messenger, file string) {
 	meta, opts, err := configure.MetaOptions(file)
 	if err != nil {
 		// We can ignore errors as they are captured and shared elsewhere.
@@ -109,11 +107,11 @@ func cleanupCfgCheck(logger *logrus.Entry, msg logging.Messenger, file string) {
 			meta.Undecoded(),
 		)
 		msg.Stderr(m)
-		logger.Warn(m)
+		sysLog.Warn(m)
 	}
 
 	if opts.Auth.TokenScopeEnforced {
-		logger.Warn(
+		sysLog.Warn(
 			"job_token_scope_enforced configuration is no longer supported due to changes in " +
 				"GitLab server 17.0+. Please see https://gitlab.com/ecp-ci/jacamar-ci/-/issues/156 for details.",
 		)

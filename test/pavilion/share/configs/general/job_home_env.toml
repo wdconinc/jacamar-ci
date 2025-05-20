@@ -4,3 +4,6 @@ data_dir = "$HOME"
 
 [auth]
 downscope = "none"
+
+[auth.logging]
+disable = true

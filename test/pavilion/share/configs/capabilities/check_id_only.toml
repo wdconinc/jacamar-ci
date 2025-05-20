@@ -6,3 +6,6 @@ data_dir = "/ecp"
 downscope = "setuid"
 jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/share/path"
 dev_mode = true
+
+[auth.logging]
+disable = true

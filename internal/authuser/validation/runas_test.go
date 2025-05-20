@@ -1,17 +1,16 @@
 package validation
 
 import (
-	"io"
 	"path/filepath"
 	"reflect"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_jobtoken"
 )
 
@@ -19,9 +18,7 @@ func Test_runasEnv(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	ll := logrus.New()
-	ll.Out = io.Discard
-	sysLog := logrus.NewEntry(ll)
+	sysLog := logging.DiscardLogger()
 
 	t.Run("all initializer value should translate to environment variables", func(t *testing.T) {
 		job := mock_jobtoken.NewMockEstablishedContext(ctrl)
@@ -84,9 +81,7 @@ func Test_runasScript_Execute(t *testing.T) {
 	}
 
 	// Test logging using Pavilion2
-	ll := logrus.New()
-	ll.Out = io.Discard
-	sysLog := logrus.NewEntry(ll)
+	sysLog := logging.DiscardLogger()
 
 	tests := map[string]struct {
 		auth        configure.Auth

@@ -7,3 +7,6 @@ data_dir = "$HOME"
 downscope = "setuid"
 groups_blocklist = ["user"]
 dev_mode = true
+
+[auth.logging]
+disable = true

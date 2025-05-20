@@ -10,3 +10,6 @@ dev_mode = true
 [auth.seccomp]
 block_calls = ["mkdir"]
 tty_rules = true
+
+[auth.logging]
+disable = true

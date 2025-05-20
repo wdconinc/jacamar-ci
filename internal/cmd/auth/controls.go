@@ -8,8 +8,6 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/cmd/preparations"
@@ -26,7 +24,7 @@ type controls struct {
 	absExec *abstracts.Executor
 	auth    authuser.Authorized
 	args    arguments.ConcreteArgs
-	sysLog  *logrus.Entry
+	sysLog  logging.SysLog
 }
 
 func establishControls(
@@ -50,7 +48,7 @@ func establishControls(
 
 	cmdr, err := preparations.NewCommander(ctx, absExec, args, auth, sysLog)
 	if err != nil {
-		sysLog.Error("unable to build runner/commander interface: ", err.Error())
+		sysLog.Errorf("unable to build runner/commander interface: %s", err.Error())
 		return controls{}, errorhandling.NewRunMechanismError(err)
 	}
 	absExec.Runner = basic.NewMechanism(cmdr)
@@ -73,14 +71,14 @@ func (c controls) systemPrep() {
 		SysLog: c.sysLog,
 	}.Establish()
 	if err != nil {
-		c.sysLog.Error("unable to establish seccomp filter: ", err.Error())
+		c.sysLog.Errorf("unable to establish seccomp filter: %s", err.Error())
 		preparations.StdError(c.args, err.Error(), c.absExec.Msg, sysExit)
 	}
 
 	if c.absExec.Cfg.Options().Auth.NoNewPrivs {
 		err = seccomp.SetNoNewPrivs()
 		if err != nil {
-			c.sysLog.Error("unable to establish set no_new_privs: ", err.Error())
+			c.sysLog.Errorf("unable to establish set no_new_privs: %s", err.Error())
 			preparations.StdError(c.args, err.Error(), c.absExec.Msg, sysExit)
 		}
 	}
@@ -102,7 +100,7 @@ func (c controls) mngExec() {
 		c.cleanupExec()
 	default:
 		// Catch all in case additional subcommands are ever supported for jacamar-auth.
-		c.sysLog.Error("invalid jacamar-auth subcommand encountered: ", c.args)
+		c.sysLog.Errorf("invalid jacamar-auth subcommand encountered: %v", c.args)
 		preparations.StdError(
 			c.args,
 			"Invalid subcommand - See $ jacamar-auth --help",
@@ -116,7 +114,7 @@ func (c controls) prepareExec() {
 	if (c.absExec.Cfg.Auth()).RootDirCreation {
 		if err := c.rootDirManagement(); err != nil {
 			err = errorhandling.NewAuthError(fmt.Errorf("error managing base directory: %w", err))
-			c.sysLog.Error(err)
+			c.sysLog.Error(err.Error())
 			errorhandling.MessageError(c.args, c.absExec.Msg, err)
 			sysExit()
 		}
@@ -159,7 +157,7 @@ func (c controls) cleanupExec() {
 
 	if err := c.absExec.Runner.PipeOutput(""); err != nil {
 		errMsg := fmt.Sprintf("Error executing cleanup_exec: %s", err.Error())
-		c.sysLog.Warning(errMsg)
+		c.sysLog.Warn(errMsg)
 		preparations.StdError(c.args, errMsg, c.absExec.Msg, buildExit)
 	}
 }
@@ -208,7 +206,7 @@ func (c controls) enforceRunStageAllowlist() {
 		}
 
 		warnMsg := fmt.Sprintf("Stage %s skipped due to runner configuration", c.absExec.Stage)
-		c.sysLog.Warning(warnMsg)
+		c.sysLog.Warn(warnMsg)
 		c.absExec.Msg.Warn(warnMsg)
 		earlyExit()
 	}
