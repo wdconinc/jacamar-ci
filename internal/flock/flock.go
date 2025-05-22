@@ -44,6 +44,112 @@ const (
 	lockDebugFolder = "lock_debug"
 )
 
+// ReadLock places a F_RDLCK lock on the target file.
+func ReadLock(file *os.File) error {
+	if err := fcntlSyscall(file.Fd(), syscall.F_RDLCK, syscall.F_GETLK); err != nil {
+		return fmt.Errorf("fcntl (F_RDLCK) syscall error: %w", err)
+	}
+
+	return nil
+}
+
+// WriteLock places a F_WRLCK on the target file.
+func WriteLock(file *os.File) error {
+	if err := fcntlSyscall(file.Fd(), syscall.F_WRLCK, syscall.F_SETLK); err != nil {
+		return fmt.Errorf("fcntl (F_WRLCK) syscall error: %w", err)
+	}
+
+	return nil
+}
+
+// RelinquishLock removes any locks on the target file.
+func RelinquishLock(file *os.File) {
+	if file != nil {
+		/* #nosec */
+		// Errors cannot be handled and no user notification possible.
+		_ = fcntlSyscall(file.Fd(), syscall.F_UNLCK, syscall.F_SETLKW)
+		_ = file.Close()
+	}
+}
+
+// ManageLock maintains the workflow for generating a valid builds directory and returning
+// the target (e.g., 003) via stdout if completed successfully.
+func ManageLock(msg logging.Messenger, lCmd arguments.LockCmd, sysErr, exitZero func()) {
+	lCmd.ProposedDir = filepath.Clean(lCmd.ProposedDir)
+
+	// This directory may need generated prior to prepare_exec. As such it cannot
+	// be assumed the downscoped user has the necessary permissions.
+	if err := os.MkdirAll(lCmd.ProposedDir, convertPerms(lCmd.DirPermissions)); err != nil {
+		msg.Stderr("Unable to generate builds dir: %s", err.Error())
+		sysErr()
+	}
+
+	establishLogger(lCmd)
+
+	cDir, err := generate(lCmd)
+	if err != nil {
+		mngLogger.Error(err.Error())
+		msg.Stderr(err.Error())
+		sysErr()
+	}
+
+	msg.Stdout(wrapConcurrentDir(cDir))
+	exitZero()
+}
+
+// Cleanup removes expired subdirectories whose concurrent value exceeds the maximum allowed.
+func Cleanup(gen configure.General, env envparser.ExecutorEnv) error {
+	tarMax := gen.MaxBuildDir
+	usrMax, found, err := envparser.GetUserVar(envkeys.MaxBuildDir, "number")
+	if found && err == nil {
+		tarMax, _ = strconv.Atoi(usrMax)
+	}
+
+	if tarMax == 0 {
+		// Zero indicates no maximum concurrent folder restrictions.
+		return nil
+	}
+
+	targetDir := statefulBaseName(env.StatefulEnv)
+	subDirs, err := currentSubDirs(targetDir)
+	if err != nil {
+		return err
+	}
+
+	if len(subDirs) > tarMax {
+		for i := tarMax; i < len(subDirs); i++ {
+			if subDirs[i].Name() == lockDebugFolder {
+				continue
+			}
+
+			result := cleanupLock(targetDir, subDirs[i].Name())
+			if result && !gen.UncapBuildDirCleanup {
+				break
+			}
+		}
+	}
+
+	return nil
+}
+
+// Release attempts to remove the expiration from the lock allowing potential re-use
+// and cleanup of the target directory.
+func Release(env envparser.ExecutorEnv) {
+	// Errors identified either opening the file or obtaining the lock should result
+	// in a skip. Future jobs that attempt to utilize these folders will encounter the
+	// same error (if system/permission related) and the resulting message will be
+	// better presented during prepare_exec.
+
+	file, err := openLocked(statefulLockName(env.StatefulEnv), syscall.F_SETLKW)
+	if err != nil {
+		return
+	}
+	defer RelinquishLock(file)
+
+	ld := OpenLockFile(file)
+	_ = ld.Release()
+}
+
 // LimitedDirAllowed identifies if the limited_build_dir feature is enabled based upon a
 // combination of configuration bas optional user variables.
 func LimitedDirAllowed(gen configure.General) bool {
@@ -83,87 +189,7 @@ func UnwrapConcurrentDir(s string) (string, error) {
 	return out, nil
 }
 
-func wrapConcurrentDir(s string) string {
-	return fmt.Sprintf("%s%s%s", leftDelimiter, s, rightDelimiter)
-}
-
-// ManageLock maintains the workflow for generating a valid builds directory and returning
-// the target (e.g., 003) via stdout if completed successfully.
-func ManageLock(msg logging.Messenger, lCmd arguments.LockCmd, sysErr, exitZero func()) {
-	lCmd.ProposedDir = filepath.Clean(lCmd.ProposedDir)
-
-	// This directory may need generated prior to prepare_exec. As such it cannot
-	// be assumed the downscoped user has the necessary permissions.
-	if err := os.MkdirAll(lCmd.ProposedDir, convertPerms(lCmd.DirPermissions)); err != nil {
-		msg.Stderr("Unable to generate builds dir: %s", err.Error())
-		sysErr()
-	}
-
-	establishLogger(lCmd)
-
-	cDir, err := generate(lCmd)
-	if err != nil {
-		mngLogger.Error(err.Error())
-		msg.Stderr(err.Error())
-		sysErr()
-	}
-
-	msg.Stdout(wrapConcurrentDir(cDir))
-	exitZero()
-}
-
-// Release attempts to remove the expiration from the lock allowing potential re-use
-// and cleanup of the target directory.
-func Release(env envparser.ExecutorEnv) {
-	// Errors identified either opening the file or obtaining the lock should result
-	// in a skip. Future jobs that attempt to utilize these folders will encounter the
-	// same error (if system/permission related) and the resulting message will be
-	// better presented during prepare_exec.
-
-	file, err := openLocked(statefulLockName(env.StatefulEnv), syscall.F_SETLKW)
-	if err != nil {
-		return
-	}
-	defer relinquishLock(file)
-
-	ld := read(file)
-	_ = ld.release()
-}
-
-// Cleanup removes expired subdirectories whose concurrent value exceeds the maximum allowed.
-func Cleanup(gen configure.General, env envparser.ExecutorEnv) error {
-	tarMax := gen.MaxBuildDir
-	usrMax, found, err := envparser.GetUserVar(envkeys.MaxBuildDir, "number")
-	if found && err == nil {
-		tarMax, _ = strconv.Atoi(usrMax)
-	}
-
-	if tarMax == 0 {
-		// Zero indicates no maximum concurrent folder restrictions.
-		return nil
-	}
-
-	targetDir := statefulBaseName(env.StatefulEnv)
-	subDirs, err := currentSubDirs(targetDir)
-	if err != nil {
-		return err
-	}
-
-	if len(subDirs) > tarMax {
-		for i := tarMax; i < len(subDirs); i++ {
-			if subDirs[i].Name() == lockDebugFolder {
-				continue
-			}
-
-			result := cleanupLock(targetDir, subDirs[i].Name())
-			if result && !gen.UncapBuildDirCleanup {
-				break
-			}
-		}
-	}
-
-	return nil
-}
+//
 
 // generate uses the file locking workflows to create a dedicated concurrent
 // folder within the proposed directory that will be unique for the job's duration.
@@ -205,18 +231,18 @@ func generateLock(lCmd arguments.LockCmd, concurrent int) (bool, string, error) 
 		return false, "", fmt.Errorf("failed to create lock file: %w", err)
 	}
 
-	if err = fcntlSyscall(file.Fd(), syscall.F_WRLCK, syscall.F_SETLK); err != nil {
-		return false, "", fmt.Errorf("fcntl syscall error: %w", err)
+	if err = WriteLock(file); err != nil {
+		return false, "", err
 	}
-	defer relinquishLock(file)
+	defer RelinquishLock(file)
 
-	ld := read(file)
-	if !ld.expired() {
+	ld := OpenLockFile(file)
+	if !ld.Expired() {
 		mngLogger.Info(fmt.Sprintf("lock file %s has not expired", targetLock))
 
 		return false, "", nil
 	}
-	err = ld.claim(lCmd)
+	err = ld.Claim(lCmd.JobID, lCmd.JobTimeout)
 	if err != nil {
 		mngLogger.Warn(fmt.Sprintf("failed to claim %s: %s", targetLock, err.Error()))
 	}
@@ -234,11 +260,11 @@ func generateLock(lCmd arguments.LockCmd, concurrent int) (bool, string, error) 
 	// still restricted to this specific job.
 	if lCmd.Revalidate {
 		time.Sleep(reValidTime)
-		if err = fcntlSyscall(file.Fd(), syscall.F_RDLCK, syscall.F_GETLK); err != nil {
-			return false, "", fmt.Errorf("failed to re-obtain F_GETLK: %w", err)
+		if err = ReadLock(file); err != nil {
+			return false, "", err
 		}
 
-		reLd := read(file)
+		reLd := OpenLockFile(file)
 		if reLd.JobID != lCmd.JobID {
 			return false, "", fmt.Errorf("failed revalidation, claimed by %s", reLd.JobID)
 		}
@@ -258,9 +284,9 @@ func cleanupLock(baseDir, subDir string) bool {
 	if err != nil {
 		return false
 	}
-	defer relinquishLock(file)
+	defer RelinquishLock(file)
 
-	if (read(file)).expired() {
+	if (OpenLockFile(file)).Expired() {
 		err = os.RemoveAll(fmt.Sprintf("%s/%s", baseDir, subDir))
 		return err == nil
 	}
@@ -290,15 +316,6 @@ func openCreate(fileName string) (*os.File, error) {
 	/* #nosec */
 	// variable file path required
 	return os.OpenFile(fileName, os.O_CREATE|os.O_RDWR, filePermissions)
-}
-
-func relinquishLock(file *os.File) {
-	if file != nil {
-		/* #nosec */
-		// Errors cannot be handled and no user notification possible.
-		_ = fcntlSyscall(file.Fd(), syscall.F_UNLCK, syscall.F_SETLKW)
-		_ = file.Close()
-	}
 }
 
 func fcntlSyscall(fd uintptr, how int16, cmd int) error {
@@ -334,4 +351,8 @@ func establishLogger(lCmd arguments.LockCmd) {
 	} else {
 		mngLogger = slog.New(slog.NewTextHandler(io.Discard, hOpts))
 	}
+}
+
+func wrapConcurrentDir(s string) string {
+	return fmt.Sprintf("%s%s%s", leftDelimiter, s, rightDelimiter)
 }

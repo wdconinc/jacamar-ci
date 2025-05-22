@@ -11,12 +11,11 @@ import (
 	"syscall"
 	"time"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
-type lockedData struct {
+type LockedData struct {
 	JobID      string `json:"job_id"`
 	Expiration string `json:"expiration"`
 	Hostname   string `json:"hostname"`
@@ -24,10 +23,10 @@ type lockedData struct {
 	file *os.File
 }
 
-// read examines the provided lock file and attempt to unmarshal the lockfile
+// OpenLockFile examines the provided lock file and attempt to unmarshal the lockfile
 // data. Regardless of error an empty structure will always be returned.
-func read(file *os.File) *lockedData {
-	var ld lockedData
+func OpenLockFile(file *os.File) *LockedData {
+	var ld LockedData
 	ld.file = file
 
 	_, _ = file.Seek(0, 0)
@@ -47,8 +46,10 @@ func read(file *os.File) *lockedData {
 	return &ld
 }
 
-func (l *lockedData) claim(lCmd arguments.LockCmd) error {
-	jobTimeout, err := strconv.Atoi(lCmd.JobTimeout)
+// Claim updates the file with the given JobID coupled with the desired timeout for
+// the lock. This content is always observed by every instance of Jacamar CI.
+func (l *LockedData) Claim(jobID, timeout string) error {
+	jobTimeout, err := strconv.Atoi(timeout)
 	if err != nil {
 		jobTimeout = defaultTimeout
 	}
@@ -57,7 +58,7 @@ func (l *lockedData) claim(lCmd arguments.LockCmd) error {
 	dur := time.Second * time.Duration(jobTimeout+600)
 
 	l.Expiration = strconv.FormatInt(now.Add(dur).Unix(), 10)
-	l.JobID = lCmd.JobID
+	l.JobID = jobID
 
 	// If no valid hostname is identified rely on default empty string.
 	name, _ := os.Hostname()
@@ -66,12 +67,28 @@ func (l *lockedData) claim(lCmd arguments.LockCmd) error {
 	return l.update()
 }
 
-func (l *lockedData) release() error {
+// Expired examines determines if the expiration has been reached.
+func (l *LockedData) Expired() bool {
+	if l.Expiration == "" {
+		return true
+	}
+
+	now := time.Now()
+	exp, _ := strconv.ParseInt(l.Expiration, 10, 64)
+
+	return now.Unix() >= exp
+}
+
+// Release removes the expiration from the file, effectively allowing other jobs
+// to use the protected resources.
+func (l *LockedData) Release() error {
 	l.Expiration = ""
 	return l.update()
 }
 
-func (l *lockedData) update() error {
+//
+
+func (l *LockedData) update() error {
 	var b []byte
 
 	_, _ = l.file.Seek(0, 0)
@@ -84,18 +101,6 @@ func (l *lockedData) update() error {
 	}
 
 	return err
-}
-
-// expired examines the identified lockfile date and determines if the expiration has been reached.
-func (l *lockedData) expired() bool {
-	if l.Expiration == "" {
-		return true
-	}
-
-	now := time.Now()
-	exp, _ := strconv.ParseInt(l.Expiration, 10, 64)
-
-	return now.Unix() >= exp
 }
 
 // currentSubDirs returns a slice of subdirectories found within path.
