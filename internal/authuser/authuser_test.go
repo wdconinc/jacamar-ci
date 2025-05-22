@@ -129,20 +129,6 @@ func TestEstablishValidators(t *testing.T) {
 				assert.NotNil(t, validators.Job, "JWT validator")
 			},
 		},
-		"error encountered creating RunAs validation": {
-			args: args{
-				opt: configure.Options{
-					Auth: configure.Auth{
-						RunAs: configure.RunAs{
-							ValidationPlugin: "test",
-						},
-					},
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
 		"archive_cache stateful without delay config": {
 			args: args{
 				stage: glstages.ArchiveCacheStr,

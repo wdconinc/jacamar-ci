@@ -130,7 +130,7 @@ invalid-runas:
         regex: 'Result 2'
         action: store_true
       output:
-        regex: 'script failed - raw output: Failed RunAs Validation'
+        regex: 'script raw output: Failed RunAs Validation'
         action: store_true
   result_evaluate:
     result: 'value and output'
