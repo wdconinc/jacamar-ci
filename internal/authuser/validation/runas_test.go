@@ -14,49 +14,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_jobtoken"
 )
 
-func Test_runasEnv(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	sysLog := logging.DiscardLogger()
-
-	t.Run("all initializer value should translate to environment variables", func(t *testing.T) {
-		job := mock_jobtoken.NewMockEstablishedContext(ctrl)
-		job.EXPECT().UserIdentities().Return([]map[string]string{}).AnyTimes()
-		job.EXPECT().Environment().Return([]string{
-			"JWT_ISS=gitlab.example.com",
-			"JWT_JOB_ID=jobID",
-		})
-
-		i := runAsCfg{
-			targetUser: "targetUser",
-		}.create(job, "currentUser")
-
-		got := runasEnv(i, sysLog)
-		assert.Contains(t, got, "RUNAS_TARGET_USER=targetUser")
-		assert.Contains(t, got, "RUNAS_CURRENT_USER=currentUser")
-		assert.Contains(t, got, "JWT_ISS=gitlab.example.com")
-		assert.Contains(t, got, "JWT_JOB_ID=jobID")
-	})
-
-	t.Run("log job identities when encountered", func(t *testing.T) {
-		job := mock_jobtoken.NewMockEstablishedContext(ctrl)
-		job.EXPECT().UserIdentities().Return([]map[string]string{
-			{"USER_ID_1": "test"},
-		}).AnyTimes()
-		job.EXPECT().Environment().Return([]string{
-			"JWT_ISS=gitlab.example.com",
-			"JWT_JOB_ID=jobID",
-		})
-
-		i := runAsCfg{
-			targetUser: "targetUser",
-		}.create(job, "currentUser")
-
-		_ = runasEnv(i, sysLog)
-	})
-}
-
 func Test_runasScript_Execute(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -252,7 +209,10 @@ func Test_runasScript_Execute(t *testing.T) {
 			auth: configure.Auth{
 				RunAs: configure.RunAs{
 					ValidationScript: envScript,
-					ValidationEnv:    []string{"RUNAS_CURRENT_USER=testing", "HELLO=WORLD"},
+					ValidationEnv: []string{
+						envkeys.RunAsCurrent + "=testing",
+						"HELLO=WORLD",
+					},
 				},
 			},
 			curUsername: "gitlab",
@@ -402,4 +362,47 @@ func Test_finalizeOverride(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_runasEnv(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	sysLog := logging.DiscardLogger()
+
+	t.Run("all initializer value should translate to environment variables", func(t *testing.T) {
+		job := mock_jobtoken.NewMockEstablishedContext(ctrl)
+		job.EXPECT().UserIdentities().Return([]map[string]string{}).AnyTimes()
+		job.EXPECT().Environment().Return([]string{
+			"JWT_ISS=gitlab.example.com",
+			"JWT_JOB_ID=jobID",
+		})
+
+		i := runAsCfg{
+			targetUser: "targetUser",
+		}.create(job, "currentUser")
+
+		got := runasEnv(i, sysLog)
+		assert.Contains(t, got, envkeys.RunAsTarget+"=targetUser")
+		assert.Contains(t, got, envkeys.RunAsCurrent+"=currentUser")
+		assert.Contains(t, got, "JWT_ISS=gitlab.example.com")
+		assert.Contains(t, got, "JWT_JOB_ID=jobID")
+	})
+
+	t.Run("log job identities when encountered", func(t *testing.T) {
+		job := mock_jobtoken.NewMockEstablishedContext(ctrl)
+		job.EXPECT().UserIdentities().Return([]map[string]string{
+			{"USER_ID_1": "test"},
+		}).AnyTimes()
+		job.EXPECT().Environment().Return([]string{
+			"JWT_ISS=gitlab.example.com",
+			"JWT_JOB_ID=jobID",
+		})
+
+		i := runAsCfg{
+			targetUser: "targetUser",
+		}.create(job, "currentUser")
+
+		_ = runasEnv(i, sysLog)
+	})
 }

@@ -5,6 +5,10 @@ package envkeys
 const (
 	// CustomBuildsDir key for user proposed build directory location.
 	CustomBuildsDir = "CUSTOM_CI_BUILDS_DIR"
+	// RunAsTarget user proposed target (unverified) target for downscoping.
+	RunAsTarget = "RUNAS_TARGET_USER"
+	// RunAsCurrent the currently identified target for downscoping.
+	RunAsCurrent = "RUNAS_CURRENT_USER"
 
 	/*
 		Stateful Jacamar CI variables

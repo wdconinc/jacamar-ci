@@ -33,9 +33,6 @@ type RunAs struct {
 	// ValidationScript the path to a script where the RunAs user will be checked
 	// against known job context.
 	ValidationScript string `toml:"validation_script"`
-	// ValidationPlugin the path to a Go plugin where the RunAs user will be checked
-	// against known job context.
-	ValidationPlugin string `toml:"validation_plugin"`
 	// SHA256 sum of plugin/script, if provided will be checked.
 	SHA256 string `toml:"sha256"`
 	// RunAsVariable defines the name of the variable the RunAs user will be passed in as

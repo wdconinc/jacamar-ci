@@ -1,12 +1,11 @@
-// Package validation maintains Jacamar's interactions with an admin defined validation
-// script. These tools can be used not sure to convey pass/fail status but also
-// directly influence ongoing user context leveraged in the remainder of the authorization flow.
+// Package validation maintains Jacamar's interactions with admin defined validation
+// scripts. These scripts can be used to convey pass/fail status as well as directly
+// influencing user context in the authorization flow.
 package validation
 
 import (
 	"crypto/sha256"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -15,8 +14,8 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
@@ -28,12 +27,12 @@ type RunAsOverride struct {
 	Username string `json:"username" validate:"username"`
 	// DataDir overrides the target data_dir configured by the admin with a new target.
 	DataDir string `json:"data_dir" validate:"directory"`
-	// UsrMsg optional user directed warning/output (depending on exit status).
-	// The message will be conveyed during the use of the RunAsValidator but always be
-	// conveyed via STDERR in order to meet GitLab output requirements.
+	// UsrMsg optional user directed warning/output. The message will be conveyed during
+	// the use of the RunAsValidator but always be conveyed via STDERR in order to meet
+	// GitLab output requirements.
 	UserMsg string `json:"user_message"`
 	// ErrorMsg optional obfuscated error logged in cases where exit status
-	// of the validation scrip is non-zero.
+	// of the validation script is non-zero.
 	ErrorMsg string `json:"error_message"`
 }
 
@@ -48,19 +47,11 @@ type RunAsValidator interface {
 // NewRunAs establishing a RunAs Validator based upon job context and admin configuration.
 // If no RunAs is established by the configuration a nil Validator will be returned.
 func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
-	if auth.RunAs.ValidationPlugin != "" {
-		return nil, errors.New(
-			"plugin support has been removed from Jacamar, please migrate to validation_script",
-		)
-	}
-
 	if auth.RunAs.ValidationScript == "" {
 		return nil, nil
 	}
 
-	target, err := getRunAsUser(
-		envkeys.UserEnvPrefix + auth.RunAs.RunAsVariable,
-	)
+	target, _, err := envparser.GetUserVar(auth.RunAs.RunAsVariable, "username")
 	if err != nil {
 		return nil, fmt.Errorf(
 			"invalid user provided account (defined by %s variable): %w",
@@ -69,27 +60,24 @@ func NewRunAs(auth configure.Auth) (RunAsValidator, error) {
 		)
 	}
 
-	rc := runAsCfg{
-		sha256:     auth.RunAs.SHA256,
-		targetUser: target,
-		env:        auth.RunAs.ValidationEnv,
-	}
-
-	rc.file = auth.RunAs.ValidationScript
-
 	return runAsScript{
-		msg:      logging.NewMessenger(),
-		runAsCfg: rc,
+		msg: logging.NewMessenger(),
+		runAsCfg: runAsCfg{
+			sha256:     auth.RunAs.SHA256,
+			targetUser: target,
+			env:        auth.RunAs.ValidationEnv,
+			file:       auth.RunAs.ValidationScript,
+		},
 	}, nil
 }
 
+//
+
 // fileStatus verifies the presence of the file, permissions, and it's checksum in advance.
 func fileStatus(file, sha string) (err error) {
-	file, _ = filepath.Abs(file)
-
 	/* #nosec */
 	// variable file path required
-	f, err := os.Open(file)
+	f, err := os.Open(filepath.Clean(file))
 	if err != nil {
 		return fmt.Errorf("unable to open file: %w", err)
 	}
@@ -130,13 +118,10 @@ func runCommand(cmd *exec.Cmd) (bool, []byte) {
 	return true, ret
 }
 
-func parseScriptStdout(output []byte, over interface{}) (err error) {
+func parseScriptStdout(output []byte, over any) (err error) {
 	if len(output) == 0 { // No stdout, skip parsing
 		return
 	}
 
-	// No JSON found in stdout, assume error.
-	err = json.Unmarshal(output, over)
-
-	return
+	return json.Unmarshal(output, over)
 }
