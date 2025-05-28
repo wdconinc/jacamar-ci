@@ -4,6 +4,7 @@ package abstracts
 
 import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/overrides"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -17,6 +18,7 @@ type Executor struct {
 	Env    envparser.ExecutorEnv
 	Msg    logging.Messenger
 	Runner runmechanisms.Runner
+	Over   overrides.Overrider
 	// ExecOptions contents of the Jacamar configuration, for use outside of authorization.
 	ExecOptions string
 	// ScriptPath to the generated script during run_exec.

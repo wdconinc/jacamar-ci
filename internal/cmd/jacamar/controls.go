@@ -11,6 +11,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/flock"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/overrides"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/runnerinit"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/ulimit"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
@@ -48,6 +49,8 @@ func establishControls(
 		preparations.StdError(args, err.Error(), msg, sysExit)
 		return controls{}
 	}
+
+	absExec.Over = overrides.Initialize(absExec.Stage, absExec.Env, absExec.Cfg.General())
 
 	runner, err := runnerinit.InitializeUserRunner(
 		cmdr,

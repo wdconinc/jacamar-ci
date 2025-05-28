@@ -7,6 +7,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/overrides"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -72,7 +73,10 @@ func (m Mechanism) TransferScript(
 	env envparser.ExecutorEnv,
 	opt configure.Options,
 ) error {
-	contents, err := augmenter.JobScript(path, stage, env, opt.General)
+	contents, err := augmenter.JobScript(
+		path, stage, env, opt.General,
+		overrides.Initialize(stage, env, opt.General),
+	)
 	if err != nil {
 		return err
 	}

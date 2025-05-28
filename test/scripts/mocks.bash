@@ -30,6 +30,10 @@ ${mock_cmd} -source=internal/runmechanisms/runmechanisms.go \
 ${mock_cmd} -source=internal/jobtoken/context.go \
     -destination=test/mocks/mock_jobtoken/mock_jobtoken.go \
     -package=mock_jobtoken
+${mock_cmd} -source=internal/overrides/overrides.go \
+    -destination=test/mocks/mock_overrides/mock_overrides.go \
+    -package=mock_overrides
+
 
 # Shared Packages
 ${mock_cmd} -source=pkg/batch/batch.go \

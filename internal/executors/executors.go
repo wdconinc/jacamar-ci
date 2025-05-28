@@ -42,6 +42,8 @@ func Prepare(a *abstracts.Executor) error {
 // Run realizes generic aspects of the run_exec custom executor stage prior to calling the
 // provided Executor.
 func Run(a *abstracts.Executor, e Executor, auth authuser.Authorized) error {
+	a.Over.PreRunExec()
+
 	tar := fmt.Sprintf("%s/%s.bash", a.Env.ScriptDir, a.Stage)
 	err := relocateJobScript(a, tar)
 	if err != nil {
@@ -55,11 +57,6 @@ func Run(a *abstracts.Executor, e Executor, auth authuser.Authorized) error {
 	if glstages.PrepareScriptStage(a.Stage) {
 		// We use our own more detailed message, thus can ignore the GitLab generated one.
 		printPrepareMessage(a, auth)
-	} else if glstages.GetSourcesStage(a.Stage) {
-		err = augmenter.CreateGitAskpass(a.Env, a.Msg, a.Cfg.General())
-		if err != nil {
-			return fmt.Errorf("unable to CreateGitAskpass: %w", err)
-		}
 	}
 
 	return e.Run()
@@ -69,9 +66,6 @@ func Run(a *abstracts.Executor, e Executor, auth authuser.Authorized) error {
 // related errors to stderr or handle silently.
 func Cleanup(a *abstracts.Executor) {
 	defer cleanupScriptDir(a)
-
-	// Remove GitAskPass file if it had been created.
-	augmenter.CleanupGitAskpass(a.Env, a.Msg, a.Cfg.General())
 }
 
 func printPrepareMessage(a *abstracts.Executor, auth authuser.Authorized) {
@@ -137,7 +131,7 @@ func relocateJobScript(a *abstracts.Executor, tarPath string) (err error) {
 			return fmt.Errorf("unable to RetrieveScriptEnv: %w", err)
 		}
 	} else {
-		contents, err = augmenter.JobScript(a.ScriptPath, a.Stage, a.Env, a.Cfg.General())
+		contents, err = augmenter.JobScript(a.ScriptPath, a.Stage, a.Env, a.Cfg.General(), a.Over)
 		if err != nil {
 			return fmt.Errorf("unable to augment CI JobScript: %w", err)
 		}
