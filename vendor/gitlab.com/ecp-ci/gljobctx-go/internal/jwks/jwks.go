@@ -45,7 +45,7 @@ func FetchKey(client web.Client, url, kid, alg string) (*rsa.PublicKey, error) {
 	var err error
 
 	for range maxRetry {
-		err = client.GetJSON(url, map[string]string{}, &jwks)
+		err = client.GetJSON(url, &jwks)
 		if err == nil {
 			break
 		}
@@ -102,17 +102,25 @@ func (wks WebKeySet) findFirstKey(kid string) WebKey {
 	return WebKey{}
 }
 
+func (wk WebKey) establishRSA() (*rsa.PublicKey, error) {
+	if wk.N == nil || wk.E == nil {
+		return nil, errors.New("failed to identify public key, verify JWKS algorithm type")
+	}
+
+	return &rsa.PublicKey{
+		N: wk.N.data,
+		E: wk.E.data,
+	}, nil
+}
+
+//
+
 type modulus struct {
 	data *big.Int
 }
 
 func (m *modulus) UnmarshalJSON(data []byte) error {
-	var s string
-	if err := json.Unmarshal(data, &s); err != nil {
-		return err
-	}
-
-	buf, err := decodeBase64(s)
+	buf, err := unmarshal(data)
 	if err != nil {
 		return err
 	}
@@ -127,29 +135,14 @@ type exponent struct {
 }
 
 func (e *exponent) UnmarshalJSON(data []byte) error {
-	var s string
-	if err := json.Unmarshal(data, &s); err != nil {
-		return err
-	}
-
-	buf, err := decodeBase64(s)
+	buf, err := unmarshal(data)
 	if err != nil {
 		return err
 	}
+
 	e.data = int(new(big.Int).SetBytes(buf).Int64())
 
 	return nil
-}
-
-func (wk WebKey) establishRSA() (*rsa.PublicKey, error) {
-	if wk.N == nil || wk.E == nil {
-		return nil, errors.New("failed to identify public key, verify JWKS algorithm type")
-	}
-
-	return &rsa.PublicKey{
-		N: wk.N.data,
-		E: wk.E.data,
-	}, nil
 }
 
 //
@@ -162,6 +155,11 @@ func safeStrInterface(i interface{}) string {
 	return ""
 }
 
-func decodeBase64(encoded string) ([]byte, error) {
-	return base64.RawURLEncoding.DecodeString(encoded)
+func unmarshal(data []byte) ([]byte, error) {
+	var s string
+	if err := json.Unmarshal(data, &s); err != nil {
+		return []byte{}, err
+	}
+
+	return base64.RawURLEncoding.DecodeString(s)
 }

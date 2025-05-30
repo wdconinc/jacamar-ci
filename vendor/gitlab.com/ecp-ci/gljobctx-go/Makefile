@@ -8,11 +8,18 @@ MAKEFLAGS += --no-builtin-rules
 # Project & structure variables.
 COVER_REPORT ?= cover.out
 ROOT_DIR ?= $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
+BUILDDIR ?= binaries/
 
 #
 # Go variables.
 GOCMD := go
 CGO_ENABLED = 0
+
+.PHONY: build
+build:
+	mkdir -p ${BUILDDIR}
+	${GOCMD} build -trimpath -ldflags "-s -w" -tags netgo \
+		-o ${BUILDDIR}gljobctx cmd/gljobctx/main.go
 
 .PHONY: test
 test:
@@ -42,7 +49,7 @@ coverage:
 
 .PHONY: clean
 clean:
-	rm -f ${COVER_REPORT}
+	rm -rf ${COVER_REPORT} ${BUILDDIR}
 
 .PHONY: vendor
 vendor:

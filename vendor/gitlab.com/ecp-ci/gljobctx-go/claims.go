@@ -26,16 +26,16 @@ const (
 // Claims details CI job level information established based upon a verified CI_JOB_JWT.
 // Source: https://docs.gitlab.com/ci/secrets/id_token_authentication
 type Claims struct {
-	NamespaceID    string `json:"namespace_id" validate:"required,max=10,number" env:"JWT_NAMESPACE_ID"`
+	NamespaceID    string `json:"namespace_id" validate:"required,int" env:"JWT_NAMESPACE_ID"`
 	NamespacePath  string `json:"namespace_path" validate:"projectPath" env:"JWT_NAMESPACE_PATH"`
-	ProjectID      string `json:"project_id" validate:"required,max=10,number" env:"JWT_PROJECT_ID"`
+	ProjectID      string `json:"project_id" validate:"required,int" env:"JWT_PROJECT_ID"`
 	ProjectPath    string `json:"project_path" validate:"projectPath" env:"JWT_PROJECT_PATH"`
-	UserID         string `json:"user_id" validate:"required,max=10,number" env:"JWT_USER_ID"`
+	UserID         string `json:"user_id" validate:"required,int" env:"JWT_USER_ID"`
 	UserLogin      string `json:"user_login" validate:"required,max=250,username" env:"JWT_USER_LOGIN"`
 	UserEmail      string `json:"user_email" validate:"max=250,email" env:"JWT_USER_EMAIL"`
-	PipelineID     string `json:"pipeline_id" validate:"required,max=10,number" env:"JWT_PIPELINE_ID"`
+	PipelineID     string `json:"pipeline_id" validate:"required,int" env:"JWT_PIPELINE_ID"`
 	PipelineSource string `json:"pipeline_source" validate:"max=100,pipelineSource" env:"JWT_PIPELINE_SOURCE"`
-	JobID          string `json:"job_id" validate:"required,max=12,number" env:"JWT_JOB_ID"`
+	JobID          string `json:"job_id" validate:"required,int" env:"JWT_JOB_ID"`
 
 	// UserIdentities is the list of externally connected accounts for job trigger user.
 	// It is a dictionary of provider/id:  {provider: "github", "extern_uid": "#######"}
@@ -77,6 +77,8 @@ type OverrideClaims struct {
 func (c Claims) verifyJobID(trustedID string) (err error) {
 	if c.JobID == "" {
 		err = errors.New("missing Job ID (job_id)")
+	} else if trustedID == "" {
+		return
 	} else if c.JobID != trustedID {
 		err = errors.New("stolen JWT detected")
 	}

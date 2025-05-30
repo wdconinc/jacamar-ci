@@ -3,5 +3,6 @@
 .spack-env/
 spack.lock
 
+binaries/
 cover.out
 cover.xml

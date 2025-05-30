@@ -8,8 +8,10 @@ linters:
   disable:
     - depguard
     - err113
+    - errchkjson
     - errname
     - exhaustruct
+    - forbidigo
     - forcetypeassert
     - gochecknoglobals
     - gochecknoinits
@@ -35,6 +37,9 @@ linters:
     goconst:
       min-len: 3
       min-occurrences: 4
+    gocritic:
+      disabled-checks:
+        - ifElseChain
     lll:
       line-length: 120
       tab-width: 1
