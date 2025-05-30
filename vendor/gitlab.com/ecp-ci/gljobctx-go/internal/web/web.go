@@ -5,7 +5,6 @@ package web
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -26,9 +25,9 @@ type httpClient interface {
 }
 
 type Client interface {
-	// GetJSON make GET request to target URL, response unmarshalled into interface,
+	// GetJSON make GET request to target URL, response unmarshaled into interface,
 	// any supplied headers will be set.
-	GetJSON(tarURL string, header map[string]string, v interface{}) error
+	GetJSON(tarURL string, v any) error
 }
 
 func DefaultClient() Client {
@@ -45,8 +44,7 @@ func CustomClient(c *http.Client) Client {
 	}
 
 	if c.Timeout == 0 {
-		// disallow unspecified timeouts
-		c.Timeout = defaultTimeout
+		c.Timeout = defaultTimeout // disallow unspecified timeouts
 	}
 
 	return clientManager{
@@ -54,31 +52,33 @@ func CustomClient(c *http.Client) Client {
 	}
 }
 
-func (cm clientManager) GetJSON(tarURL string, headers map[string]string, v interface{}) error {
-	if v == nil {
-		return errors.New("unable to decode response, missing interface")
-	}
-
+func (cm clientManager) GetJSON(tarURL string, v any) error {
 	ctx, cancel := context.WithTimeout(context.Background(), defaultTimeout)
 	defer cancel()
 
-	resp, err := cm.makeRequest(ctx, tarURL, http.MethodGet, headers, nil)
+	resp, err := cm.makeRequest(ctx, tarURL, http.MethodGet, nil)
 	if err != nil {
 		return err
 	}
 	defer safeClose(resp)
 
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode > http.StatusOK || resp.StatusCode > 300 {
 		return invalidReq(resp)
 	}
 
-	b, _ := io.ReadAll(resp.Body)
+	b, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return fmt.Errorf("failed to read response body: %w", err)
+	}
+
 	if err = json.Unmarshal(b, v); err != nil {
 		return fmt.Errorf("failed to decode response, %w", err)
 	}
 
 	return nil
 }
+
+//
 
 func safeClose(resp *http.Response) {
 	if resp != nil {
@@ -89,8 +89,8 @@ func safeClose(resp *http.Response) {
 func invalidReq(resp *http.Response) (err error) {
 	err = fmt.Errorf("invalid response (%v) received from http request", resp.StatusCode)
 
-	buf := new(strings.Builder)
-	i, _ := io.Copy(buf, resp.Body)
+	var buf strings.Builder
+	i, _ := io.Copy(&buf, resp.Body)
 	if i != 0 {
 		err = fmt.Errorf("%w: %s", err, buf.String())
 	}
@@ -101,12 +101,11 @@ func invalidReq(resp *http.Response) (err error) {
 func (cm clientManager) makeRequest(
 	ctx context.Context,
 	tarURL, method string,
-	headers map[string]string,
 	body io.Reader,
 ) (*http.Response, error) {
-	req, err := newRequest(ctx, tarURL, method, headers, body)
+	req, err := http.NewRequestWithContext(ctx, method, tarURL, body)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("unable to establish NewRequest: %w", err)
 	}
 
 	resp, err := cm.web.Do(req)
@@ -115,22 +114,4 @@ func (cm clientManager) makeRequest(
 	}
 
 	return resp, nil
-}
-
-func newRequest(
-	ctx context.Context,
-	tarURL, method string,
-	headers map[string]string,
-	body io.Reader,
-) (*http.Request, error) {
-	req, err := http.NewRequestWithContext(ctx, method, tarURL, body)
-	if err != nil {
-		return nil, fmt.Errorf("unable to establish NewRequest: %w", err)
-	}
-
-	for key, val := range headers {
-		req.Header.Set(key, val)
-	}
-
-	return req, nil
 }

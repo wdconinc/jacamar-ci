@@ -31,17 +31,19 @@ package rules
 
 import (
 	"regexp"
+	"strconv"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/golang-jwt/jwt/v5"
 )
 
-const (
-	kidRegexp            = `^[a-zA-Z0-9\-_\.]{1,128}$`
-	pipelineSourceRegexp = `^[a-zA-Z_\-]{0,100}$`
-	projectPathRegexp    = `^[a-zA-Z0-9][a-zA-Z0-9-_./+]{1,500}$`
-	urlRegexp            = `^[a-zA-Z0-9.\-+_:/@]*$`
-	usernameRegexp       = `^([a-zA-Z0-9][a-zA-Z0-9._-]{0,254})$`
+var (
+	kidRegexp            = regexp.MustCompile(`^[a-zA-Z0-9\-_\.]{1,128}$`)
+	pipelineSourceRegexp = regexp.MustCompile(`^[a-zA-Z_\-]{0,100}$`)
+	projectPathRegexp    = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9-_./+]{1,500}$`)
+	urlRegexp            = regexp.MustCompile(`^[a-zA-Z0-9.\-+_:/@]*$`)
+	usernameRegexp       = regexp.MustCompile(`^([a-zA-Z0-9][a-zA-Z0-9._-]{0,254})$`)
+	numberRegexp         = regexp.MustCompile(`^[0-9]+$`)
 )
 
 // NewValidator generates a new validator with the following custom rules registered:
@@ -53,6 +55,7 @@ const (
 //   - ref (string): limited checks regarding an incoming ref/type/environment for Git commit.
 //   - username (string): validate provided username based upon GitLab server requirements
 //     while observing potentially egregious unix characters.
+//   - int (string): can successfully convert to Go 'int' type.
 func NewValidator() *validator.Validate {
 	v := validator.New()
 
@@ -61,32 +64,21 @@ func NewValidator() *validator.Validate {
 	_ = v.RegisterValidation("pipelineSource", checkPipelineSource)
 	_ = v.RegisterValidation("projectPath", checkProjectPath)
 	_ = v.RegisterValidation("username", checkUsername)
+	_ = v.RegisterValidation("int", checkInt)
 
 	return v
 }
 
-var checkKID validator.Func = func(v validator.FieldLevel) bool {
-	if s, ok := v.Field().Interface().(string); ok {
-		return regexp.MustCompile(kidRegexp).MatchString(s)
-	}
-
-	return false
+var checkKID validator.Func = func(fl validator.FieldLevel) bool {
+	return genericStrField(fl, kidRegexp)
 }
 
-var checkPipelineSource validator.Func = func(v validator.FieldLevel) bool {
-	if s, ok := v.Field().Interface().(string); ok {
-		return regexp.MustCompile(pipelineSourceRegexp).MatchString(s)
-	}
-
-	return false
+var checkPipelineSource validator.Func = func(fl validator.FieldLevel) bool {
+	return genericStrField(fl, pipelineSourceRegexp)
 }
 
-var checkProjectPath validator.Func = func(v validator.FieldLevel) bool {
-	if s, ok := v.Field().Interface().(string); ok {
-		return regexp.MustCompile(projectPathRegexp).MatchString(s)
-	}
-
-	return false
+var checkProjectPath validator.Func = func(fl validator.FieldLevel) bool {
+	return genericStrField(fl, projectPathRegexp)
 }
 
 var checkURL validator.Func = func(v validator.FieldLevel) bool {
@@ -99,13 +91,12 @@ var checkURL validator.Func = func(v validator.FieldLevel) bool {
 		return false
 	}
 
-	r := regexp.MustCompile(urlRegexp)
 	for _, val := range urls {
 		// https://www.ietf.org/rfc/rfc3986.txt
 		// We should not accept any delimiting characters that may be used
 		// outside the host or immediate path of a valid URL. In some older
 		// cases a http prefix might not be included.
-		if !r.MatchString(val) {
+		if !urlRegexp.MatchString(val) {
 			return false
 		}
 	}
@@ -113,9 +104,25 @@ var checkURL validator.Func = func(v validator.FieldLevel) bool {
 	return true
 }
 
-var checkUsername validator.Func = func(v validator.FieldLevel) bool {
-	if s, ok := v.Field().Interface().(string); ok {
-		return regexp.MustCompile(usernameRegexp).MatchString(s)
+var checkUsername validator.Func = func(fl validator.FieldLevel) bool {
+	return genericStrField(fl, usernameRegexp)
+}
+
+var checkInt validator.Func = func(fl validator.FieldLevel) bool {
+	if genericStrField(fl, numberRegexp) {
+		_, err := strconv.Atoi(fl.Field().String())
+
+		return err == nil
+	}
+
+	return false
+}
+
+//
+
+func genericStrField(fl validator.FieldLevel, re *regexp.Regexp) bool {
+	if s, ok := fl.Field().Interface().(string); ok {
+		return re.MatchString(s)
 	}
 
 	return false
