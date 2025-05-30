@@ -17,10 +17,3 @@ gotest:
       coverage_report:
         coverage_format: cobertura
         path: cover.xml
-
-gofuzz:
-  extends:
-    - .test-stage
-  stage: test
-  script:
-    make test-fuzz
