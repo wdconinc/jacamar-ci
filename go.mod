@@ -8,7 +8,7 @@ require (
 	github.com/BurntSushi/toml v1.3.2
 	github.com/go-playground/validator/v10 v10.26.0
 	github.com/google/shlex v0.0.0-20191202100458-e7afc7fbc510
-	github.com/seccomp/libseccomp-golang v0.10.0
+	github.com/seccomp/libseccomp-golang v0.11.0
 	github.com/stretchr/testify v1.10.0
 	gitlab.com/ecp-ci/gljobctx-go v0.11.0
 	go.uber.org/mock v0.5.0
