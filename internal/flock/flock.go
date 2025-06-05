@@ -349,7 +349,7 @@ func establishLogger(lCmd arguments.LockCmd) {
 			mngLogger = slog.New(slog.NewJSONHandler(f, hOpts))
 		}
 	} else {
-		mngLogger = slog.New(slog.NewTextHandler(io.Discard, hOpts))
+		mngLogger = slog.New(slog.DiscardHandler)
 	}
 }
 

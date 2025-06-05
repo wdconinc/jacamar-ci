@@ -45,7 +45,7 @@ func EstablishLogger(
 	hOpts := &slog.HandlerOptions{Level: level(opts.Auth.Logging)}
 	if opts.Auth.Logging.Disable {
 		return logger{
-			s: slog.New(slog.NewTextHandler(io.Discard, hOpts)),
+			s: slog.New(slog.DiscardHandler),
 		}, nil
 	}
 
