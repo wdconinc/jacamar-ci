@@ -41,6 +41,7 @@ const (
 	BuildExitFile  = "BUILD_EXIT_CODE_FILE"
 	CIRunnerVer    = "CI_RUNNER_VERSION"
 	GitTrace       = "GIT_TRACE"
+	GitAskpass     = "GIT_ASKPASS"
 	CIProjectDir   = "CI_PROJECT_DIR"
 	TempProjectDir = "RUNNER_TEMP_PROJECT_DIR"
 	ConcurrentID   = "CI_CONCURRENT_PROJECT_ID"
