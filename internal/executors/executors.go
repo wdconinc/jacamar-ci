@@ -12,7 +12,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/runnerinit"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
@@ -54,7 +53,7 @@ func Run(a *abstracts.Executor, e Executor, auth authuser.Authorized) error {
 	// Remove job script to avoid storing tokens locally.
 	defer removeAll(a.ScriptPath)
 
-	if glstages.PrepareScriptStage(a.Stage) {
+	if a.Stage.PrepareScriptStage() {
 		// We use our own more detailed message, thus can ignore the GitLab generated one.
 		printPrepareMessage(a, auth)
 	}

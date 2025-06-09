@@ -4,6 +4,7 @@ package abstracts
 
 import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/overrides"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -24,6 +25,6 @@ type Executor struct {
 	// ScriptPath to the generated script during run_exec.
 	ScriptPath string
 	// Stage name during run_exec currently being executed.
-	Stage      string
+	Stage      glstages.Stage
 	TargetExec exectype.Type
 }

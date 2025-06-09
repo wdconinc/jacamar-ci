@@ -90,7 +90,7 @@ exit 0
 						return m
 					}(),
 					ScriptPath: "/example/script.bash",
-					Stage:      glstages.GetSourcesStr,
+					Stage:      glstages.GetSources,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -107,7 +107,7 @@ exit 0
 						return m
 					}(),
 					ScriptPath: "/example/script.bash",
-					Stage:      glstages.AfterScriptStr,
+					Stage:      glstages.AfterScript,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -120,7 +120,7 @@ exit 0
 					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: t.TempDir() + "/missing.file",
-					Stage:      glstages.StepScriptStr,
+					Stage:      glstages.StepScript,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -133,7 +133,7 @@ exit 0
 					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: passScript,
-					Stage:      glstages.StepScriptStr,
+					Stage:      glstages.StepScript,
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptReturn(gomock.Any(), gomock.Eq("qsub --args")).Return("0.hostname", nil)
@@ -163,7 +163,7 @@ exit 0
 					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: passScript,
-					Stage:      glstages.StepScriptStr,
+					Stage:      glstages.StepScript,
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptReturn(gomock.Any(), gomock.Any()).Return("qsub message", errors.New("error message"))
@@ -203,7 +203,7 @@ func TestNewExecutor(t *testing.T) {
 	tests := map[string]pbsTests{
 		"after_script executor": {
 			ae: &abstracts.Executor{
-				Stage: glstages.AfterScriptStr,
+				Stage: glstages.AfterScript,
 			},
 			assertExec: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
@@ -217,7 +217,7 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"step_script illegal arguments": {
 			ae: &abstracts.Executor{
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						ScriptDir: t.TempDir(),
@@ -241,7 +241,7 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"step_script functional": {
 			ae: &abstracts.Executor{
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						ScriptDir: t.TempDir(),

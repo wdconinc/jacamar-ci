@@ -62,7 +62,7 @@ func buildAppRun(
 	gen configure.General,
 	env envparser.ExecutorEnv,
 	msg logging.Messenger,
-	stage string,
+	stage glstages.Stage,
 ) string {
 	cmd := []string{
 		utilities.ApplicationPath(apptainerApp, gen.Apptainer.ApplicationPath),
@@ -92,7 +92,7 @@ func buildAppRun(
 	cmd = append(cmd, sifName(env))
 
 	cmdStr := strings.Join(cmd, " ")
-	if glstages.StepScriptStage(stage) {
+	if stage.StepScriptStage() {
 		msg.Stdout("Apptainer run command: %s", cmdStr)
 	}
 

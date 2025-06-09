@@ -200,7 +200,7 @@ func (c controls) enforceRunStageAllowlist() {
 
 	if len(allowList) > 0 {
 		for _, v := range allowList {
-			if strings.EqualFold(v, c.absExec.Stage) {
+			if strings.EqualFold(v, string(c.absExec.Stage)) {
 				return
 			}
 		}

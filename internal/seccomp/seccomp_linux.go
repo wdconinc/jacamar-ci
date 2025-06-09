@@ -12,12 +12,13 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 type Factory struct {
-	Stage  string
+	Stage  glstages.Stage
 	Opt    configure.Options
 	Usr    authuser.UserContext
 	SysLog logging.SysLog
@@ -183,7 +184,7 @@ func (c config) applyPlugin(filter *libseccomp.ScmpFilter) error {
 		)
 	}
 
-	return expFunc(filter, c.stage)
+	return expFunc(filter, string(c.stage))
 }
 
 // handlePanic attempts to gracefully handle a panic caused by an administrative plugin

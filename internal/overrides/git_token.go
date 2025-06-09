@@ -14,7 +14,7 @@ const (
 )
 
 type gitToken struct {
-	stage string
+	stage glstages.Stage
 }
 
 func gitTokenInit(c cfg, i []Overrider) []Overrider {
@@ -32,7 +32,7 @@ func (gitToken) ScriptPreAppend() []string {
 }
 
 func (g gitToken) ModifyEval(eval string) string {
-	if glstages.GetSourcesStage(g.stage) {
+	if g.stage.GetSourcesStage() {
 		e := containsAction(splitEval(eval), gitURLExp, gitRemoveToken)
 		return joinEval(e)
 	}

@@ -18,7 +18,7 @@ type askpass struct {
 
 	jobToken  string
 	scriptDir string
-	stage     string
+	stage     glstages.Stage
 }
 
 func askpassInit(c cfg, i []Overrider) []Overrider {
@@ -37,7 +37,7 @@ func askpassInit(c cfg, i []Overrider) []Overrider {
 }
 
 func (a askpass) ScriptPreAppend() []string {
-	if glstages.PotentialGitStage(a.stage) {
+	if a.stage.PotentialGitStage() {
 		return []string{
 			fmt.Sprintf("export %s='%s'", envkeys.GitAskpass, a.filename()),
 		}
@@ -49,7 +49,7 @@ func (a askpass) ScriptPreAppend() []string {
 func (askpass) ModifyEval(eval string) string { return eval }
 
 func (a askpass) PreRunExec() {
-	if glstages.GetSourcesStage(a.stage) {
+	if a.stage.GetSourcesStage() {
 		a.create()
 	}
 }

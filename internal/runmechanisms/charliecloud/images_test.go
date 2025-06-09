@@ -42,7 +42,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().PipeOutput("CH_IMAGE_STORAGE=/tmp/.ch '/usr/bin/ch-image' 'pull' 'test:latest'").Return(errors.New("error message"))
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "error message")
 			},
@@ -71,7 +71,7 @@ func Test_pullImages(t *testing.T) {
 				).Return(errors.New("error message"))
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "error message")
 			},
@@ -99,7 +99,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().PipeOutput("CH_IMAGE_PASSWORD='custom_pass' CH_IMAGE_USERNAME='custom_user' '/usr/bin/ch-image' 'pull' '--auth' 'user:latest'").Return(nil)
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -125,7 +125,7 @@ func Test_pullImages(t *testing.T) {
 				)
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -155,7 +155,7 @@ func Test_pullImages(t *testing.T) {
 				).Return("convert output", errors.New("convert error"))
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "convert error")
 			},
@@ -180,7 +180,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/ch-image list | grep 'user:latest'").Return("", nil)
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},

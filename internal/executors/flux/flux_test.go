@@ -69,7 +69,7 @@ func Test_executor_Run(t *testing.T) {
 					return m
 				}(),
 				ScriptPath: "/working/get_sources.bash",
-				Stage:      glstages.GetSourcesStr,
+				Stage:      glstages.GetSources,
 			},
 			mng: genericBatchMng(ctrl),
 			assertError: func(t *testing.T, err error) {
@@ -84,7 +84,7 @@ func Test_executor_Run(t *testing.T) {
 					return m
 				}(),
 				ScriptPath: "/working/after_script.bash",
-				Stage:      glstages.AfterScriptStr,
+				Stage:      glstages.AfterScript,
 			},
 			mng: genericBatchMng(ctrl),
 			assertError: func(t *testing.T, err error) {
@@ -95,7 +95,7 @@ func Test_executor_Run(t *testing.T) {
 			absExec: &abstracts.Executor{
 				Msg:        genericMsg(ctrl),
 				ScriptPath: t.TempDir() + "/missing.bash",
-				Stage:      glstages.StepScriptStr,
+				Stage:      glstages.StepScript,
 			},
 			mng: genericBatchMng(ctrl),
 			assertError: func(t *testing.T, err error) {
@@ -147,11 +147,11 @@ func TestNewExecutor(t *testing.T) {
 		// rely on that the data provided has already been parsed.
 		"basic Flux executor created for non step_script stage": {
 			ae: &abstracts.Executor{
-				Stage: glstages.AfterScriptStr,
+				Stage: glstages.AfterScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
-				assert.Equal(t, e.absExec.Stage, glstages.AfterScriptStr)
+				assert.Equal(t, e.absExec.Stage, glstages.AfterScript)
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -169,7 +169,7 @@ func TestNewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   genericMsg(ctrl),
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
@@ -200,7 +200,7 @@ func TestNewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   genericMsg(ctrl),
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
@@ -222,7 +222,7 @@ func TestNewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   illegalMsg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			prepare: func(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "--job-name custom_name")
@@ -253,7 +253,7 @@ func TestNewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   illegalMsg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			prepare: func(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "--job-name custom_name")

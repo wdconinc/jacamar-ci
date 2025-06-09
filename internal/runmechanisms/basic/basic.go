@@ -7,6 +7,7 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/overrides"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -69,7 +70,7 @@ func (m Mechanism) RequestContext() context.Context {
 
 func (m Mechanism) TransferScript(
 	path string,
-	stage string,
+	stage glstages.Stage,
 	env envparser.ExecutorEnv,
 	opt configure.Options,
 ) error {

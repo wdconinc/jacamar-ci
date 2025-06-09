@@ -130,7 +130,7 @@ func Test_EstablishLogger(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, err := EstablishLogger(glstages.CleanupExecStr, tt.opts, req)
+			got, err := EstablishLogger(glstages.CleanupExec, tt.opts, req)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

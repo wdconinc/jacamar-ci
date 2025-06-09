@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/overrides"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -24,7 +25,8 @@ const (
 // established by the configuration to ingest the script and restructure it accordingly.
 // The finalized script is returned in its completion as an un-encoded string.
 func JobScript(
-	filepath, stage string,
+	filepath string,
+	stage glstages.Stage,
 	env envparser.ExecutorEnv,
 	gen configure.General,
 	over overrides.Overrider,

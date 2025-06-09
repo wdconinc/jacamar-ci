@@ -16,7 +16,7 @@ import (
 
 type internal struct {
 	// stage currently of the custom executor.
-	stage string
+	stage glstages.Stage
 	// shell that should be used to running scripts.
 	shell string
 	// scriptDir fully qualified directory where all job scripts should be stored.
@@ -58,7 +58,7 @@ func PrepSetup(
 		return fmt.Errorf("failed to generate auth file: %w", err)
 	}
 
-	return pullImages(env, gen, msg, run, glstages.PrepareScriptStr)
+	return pullImages(env, gen, msg, run, glstages.PrepareScript)
 }
 
 // NewMechanism generates an implementation of the Runner interface supporting the
@@ -69,9 +69,9 @@ func NewMechanism(
 	env envparser.ExecutorEnv,
 	gen configure.General,
 	msg logging.Messenger,
-	stage string,
+	stage glstages.Stage,
 ) (runmechanisms.Runner, error) {
-	if glstages.PrepareExecStage(stage) {
+	if stage.PrepareExecStage() {
 		if err := utilities.RuntimePrep(cmdr, gen.Podman.PrepScript); err != nil {
 			return nil, err
 		}
@@ -83,17 +83,17 @@ func NewMechanism(
 		// present after 'jacamar' has created them, after this point the 'PrepSetup' function
 		// should be called to finalize setup.
 		return basic.NewMechanism(cmdr), nil
-	} else if glstages.CleanupExecStage(stage) {
+	} else if stage.CleanupExecStage() {
 		// Cleanup does not invoke runner generated scripts. Additionally, we cannot
 		// rely upon a functional container in case of failures.
 		return basic.NewMechanism(cmdr), nil
 	}
 
-	if !glstages.UserRunStage(stage) && gen.Podman.RunnerImage == "" && !gen.ForceMechanism {
+	if !stage.UserRunStage() && gen.Podman.RunnerImage == "" && !gen.ForceMechanism {
 		return basic.NewMechanism(cmdr), nil
 	}
 
-	if !glstages.StepScriptStage(stage) && gen.Podman.StepScriptOnly {
+	if !stage.StepScriptStage() && gen.Podman.StepScriptOnly {
 		return basic.NewMechanism(cmdr), nil
 	}
 

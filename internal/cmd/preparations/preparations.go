@@ -22,7 +22,7 @@ import (
 )
 
 var (
-	estValid     func(string, configure.Options, envparser.ExecutorEnv) (authuser.Validators, error)
+	estValid     func(glstages.Stage, configure.Options, envparser.ExecutorEnv) (authuser.Validators, error)
 	isTerminal   func() bool
 	noLoginFiles []string
 )
@@ -164,14 +164,14 @@ func stateReq(c arguments.ConcreteArgs) bool {
 func stageConfig(ae *abstracts.Executor, c arguments.ConcreteArgs) {
 	switch {
 	case c.Config != nil:
-		ae.Stage = glstages.ConfigExecStr
+		ae.Stage = glstages.ConfigExec
 	case c.Prepare != nil:
-		ae.Stage = glstages.PrepareExecStr
+		ae.Stage = glstages.PrepareExec
 	case c.Run != nil:
-		ae.Stage = c.Run.Stage
+		ae.Stage = glstages.Stage(c.Run.Stage)
 		ae.ScriptPath = c.Run.Script
 	case c.Cleanup != nil:
-		ae.Stage = glstages.CleanupExecStr
+		ae.Stage = glstages.CleanupExec
 	}
 }
 

@@ -123,7 +123,7 @@ func TestStart(t *testing.T) {
 			c: arguments.ConcreteArgs{
 				NoAuth: true,
 				Run: &arguments.RunCmd{
-					Stage:  glstages.StepScriptStr,
+					Stage:  string(glstages.StepScript),
 					Script: "../../../test/testdata/job-scripts/touch_file.bash",
 				},
 			},

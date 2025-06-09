@@ -4,78 +4,102 @@ package glstages
 
 import "strings"
 
-const (
-	ConfigExecStr  = "config_exec"
-	PrepareExecStr = "prepare_exec"
-	CleanupExecStr = "cleanup_exec"
+type Stage string
 
-	PrepareScriptStr            = "prepare_script"
-	GetSourcesStr               = "get_sources"
-	RestoreCacheStr             = "restore_cache"
-	DownloadArtifactsStr        = "download_artifacts"
-	StepScriptStr               = "step_script"
-	BuildScriptStr              = "build_script"
-	AfterScriptStr              = "after_script"
-	ArchiveCacheStr             = "archive_cache"
-	ArchiveCacheOnFailureStr    = "archive_cache_on_failure"
-	UploadArtifactsOnSuccessStr = "upload_artifacts_on_success"
-	UploadArtifactsOnFailureStr = "upload_artifacts_on_failure"
-	CleanupFileVariablesStr     = "cleanup_file_variables"
+const (
+	ConfigExec  Stage = "config_exec"
+	PrepareExec Stage = "prepare_exec"
+	CleanupExec Stage = "cleanup_exec"
+
+	PrepareScript            Stage = "prepare_script"
+	GetSources               Stage = "get_sources"
+	RestoreCache             Stage = "restore_cache"
+	DownloadArtifacts        Stage = "download_artifacts"
+	StepScript               Stage = "step_script"
+	BuildScript              Stage = "build_script"
+	AfterScript              Stage = "after_script"
+	ArchiveCache             Stage = "archive_cache"
+	ArchiveCacheOnFailure    Stage = "archive_cache_on_failure"
+	UploadArtifactsOnSuccess Stage = "upload_artifacts_on_success"
+	UploadArtifactsOnFailure Stage = "upload_artifacts_on_failure"
+	CleanupFileVariables     Stage = "cleanup_file_variables"
 
 	stepPrefix = "step_"
 )
 
+var (
+	artifactStages = map[Stage]bool{
+		DownloadArtifacts:        true,
+		UploadArtifactsOnSuccess: true,
+		UploadArtifactsOnFailure: true,
+	}
+	cleanupStages = map[Stage]bool{
+		ArchiveCache:             true,
+		ArchiveCacheOnFailure:    true,
+		UploadArtifactsOnFailure: true,
+		UploadArtifactsOnSuccess: true,
+		CleanupFileVariables:     true,
+		CleanupExec:              true,
+	}
+	userRunStages = map[Stage]bool{
+		BuildScript: true,
+		AfterScript: true,
+		StepScript:  true,
+	}
+)
+
 // PrepareExecStage identifies if the stage is associated with prepare_exec.
-func PrepareExecStage(s string) bool {
-	return s == PrepareExecStr
+func (s Stage) PrepareExecStage() bool {
+	return s == PrepareExec
+}
+
+// ConfigExecStage identifies if the stage is associated with config_exec.
+func (s Stage) ConfigExecStage() bool {
+	return s == ConfigExec
 }
 
 // CleanupExecStage identifies if the stage is associated with cleanup_exec.
-func CleanupExecStage(s string) bool {
-	return s == CleanupExecStr
+func (s Stage) CleanupExecStage() bool {
+	return s == CleanupExec
 }
 
-func PrepareScriptStage(s string) bool {
-	return s == PrepareScriptStr
+func (s Stage) PrepareScriptStage() bool {
+	return s == PrepareScript
 }
 
-func GetSourcesStage(s string) bool {
-	return s == GetSourcesStr
+func (s Stage) GetSourcesStage() bool {
+	return s == GetSources
 }
 
 // UserRunStage identifies stages where a user defined image would be appropriate.
-func UserRunStage(s string) bool {
-	return strings.HasPrefix(s, stepPrefix) ||
-		s == BuildScriptStr || s == AfterScriptStr
+func (s Stage) UserRunStage() bool {
+	return userRunStages[s] || s.hasPrefix(stepPrefix)
 }
 
 // StepScriptStage identifies if the provides stage is the 'step_script' (e.g.,
 // combination before_script + script).
-func StepScriptStage(s string) bool {
-	return s == StepScriptStr || s == BuildScriptStr
+func (s Stage) StepScriptStage() bool {
+	return s == StepScript || s == BuildScript
 }
 
 // PotentialGitStage identifies if the stage has the potential for Git command.
-func PotentialGitStage(s string) bool {
-	return GetSourcesStage(s) || UserRunStage(s)
+func (s Stage) PotentialGitStage() bool {
+	return s.GetSourcesStage() || s.UserRunStage()
 }
 
-func ArtifactsStage(s string) bool {
-	return strings.Contains(s, "artifacts")
+func (s Stage) ArtifactsStage() bool {
+	return artifactStages[s]
 }
 
 // JobCleanupStage identifies if the stage is associated with anything caching,
 // artifact uploading, and cleanup actions within a job that are managed by
 // a runner generate script.
-func JobCleanupStage(s string) bool {
-	supported := map[string]bool{
-		ArchiveCacheStr:             true,
-		ArchiveCacheOnFailureStr:    true,
-		UploadArtifactsOnFailureStr: true,
-		UploadArtifactsOnSuccessStr: true,
-		CleanupFileVariablesStr:     true,
-		CleanupExecStr:              true,
-	}
+func (s Stage) JobCleanupStage() bool {
+	return cleanupStages[s]
+}
 
-	return supported[s]
+//
+
+func (s Stage) hasPrefix(prefix string) bool {
+	return strings.HasPrefix(string(s), prefix)
 }

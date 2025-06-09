@@ -7,7 +7,6 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
@@ -21,7 +20,7 @@ type executor struct {
 }
 
 func (e *executor) Run() error {
-	if !(glstages.StepScriptStage(e.absExec.Stage)) {
+	if !(e.absExec.Stage.StepScriptStage()) {
 		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, nil)
 		return execerr.ExecPotentialBuildError(e.absExec.Stage, err)
 	}
@@ -94,7 +93,7 @@ func NewExecutor(ae *abstracts.Executor) (executors.Executor, error) {
 		absExec: ae,
 	}
 
-	if glstages.StepScriptStage(e.absExec.Stage) {
+	if e.absExec.Stage.StepScriptStage() {
 		set := batch.Settings{
 			BatchCmd:    "bsub",
 			StopCmd:     "bkill",

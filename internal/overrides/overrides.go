@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
@@ -42,14 +43,14 @@ type Overrider interface {
 type cfg struct {
 	env   envparser.ExecutorEnv
 	gen   configure.General
-	stage string
+	stage glstages.Stage
 }
 
 type primary struct {
 	implementers []Overrider
 }
 
-func Initialize(stage string, env envparser.ExecutorEnv, gen configure.General) Overrider {
+func Initialize(stage glstages.Stage, env envparser.ExecutorEnv, gen configure.General) Overrider {
 	i := make([]Overrider, 0)
 	c := cfg{
 		env:   env,

@@ -38,7 +38,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"standard command": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			msg:   stdMsg,
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "registry.example.com/test:latest")
@@ -48,7 +48,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"standard after_script command": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: glstages.AfterScriptStr,
+			stage: glstages.AfterScript,
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "registry.example.com/test:latest")
 				assert.Contains(t, s, authOpt)
@@ -58,7 +58,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"user auth file": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			msg:   stdMsg,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + authFileKey: tmpAuthFile,
@@ -70,7 +70,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"no rm options": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			msg:   stdMsg,
 			gen: configure.General{
 				Podman: configure.Podman{
@@ -85,7 +85,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"user volumes": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			msg:   stdMsg,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + "VOLUMES_0": "/opt/example:/opt/example:Z",
@@ -104,7 +104,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"valid user defined hostname": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			msg:   stdMsg,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "test",
@@ -116,7 +116,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"invalid user defined hostname": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + envkeys.JacamarHostname: "!test",
 			},
@@ -133,7 +133,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"invalid user defined args": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + envkeys.PodmanArgs: "--test='val",
 			},
@@ -154,7 +154,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"valid user defined args": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			msg:   stdMsg,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + envkeys.PodmanArgs: "--test \"val\"",
@@ -166,7 +166,7 @@ func Test_buildPodmanRun(t *testing.T) {
 		"user defined args disabled": {
 			env:   defEnv,
 			image: "registry.example.com/test:latest",
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			msg:   stdMsg,
 			gen: configure.General{
 				Podman: configure.Podman{
@@ -200,7 +200,7 @@ func Test_buildPodmanRun(t *testing.T) {
 func Test_buildOptions(t *testing.T) {
 	tests := map[string]podmanTests{
 		"prefer configured entrypoint": {
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					ImageEntryPoint: "/opt/script.bash,-l",
@@ -221,7 +221,7 @@ func Test_buildOptions(t *testing.T) {
 			},
 		},
 		"incorporate runner options": {
-			stage: glstages.GetSourcesStr,
+			stage: glstages.GetSources,
 			gen: configure.General{
 				Podman: configure.Podman{
 					RunnerOptions: []string{"--volume=/example"},
@@ -237,7 +237,7 @@ func Test_buildOptions(t *testing.T) {
 			},
 		},
 		"allow user entrypoint": {
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					ImageEntryPoint: "/opt/script.bash",

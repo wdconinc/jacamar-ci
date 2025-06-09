@@ -21,7 +21,7 @@ import (
 )
 
 type appTests struct {
-	stage  string
+	stage  glstages.Stage
 	tarEnv map[string]string
 
 	cmdr command.Commander
@@ -124,7 +124,7 @@ func Test_NewMechanism(t *testing.T) {
 
 	tests := map[string]appTests{
 		"prepare_exec user messages": {
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			gen: configure.General{
 				Executor: "shell",
 				Apptainer: configure.Apptainer{
@@ -145,7 +145,7 @@ func Test_NewMechanism(t *testing.T) {
 			},
 		},
 		"cleanup_exec basic mechanism": {
-			stage: glstages.CleanupExecStr,
+			stage: glstages.CleanupExec,
 			gen: configure.General{
 				Executor: "shell",
 			},
@@ -161,7 +161,7 @@ func Test_NewMechanism(t *testing.T) {
 			},
 		},
 		"step_script (build_script) only": {
-			stage: glstages.BuildScriptStr,
+			stage: glstages.BuildScript,
 			gen: configure.General{
 				Executor:  "shell",
 				Apptainer: configure.Apptainer{},
@@ -179,7 +179,7 @@ func Test_NewMechanism(t *testing.T) {
 			},
 		},
 		"run script errors": {
-			stage: glstages.AfterScriptStr,
+			stage: glstages.AfterScript,
 			gen: configure.General{
 				Executor: "shell",
 			},
@@ -209,7 +209,7 @@ func Test_NewMechanism(t *testing.T) {
 			},
 		},
 		"PrepScript error": {
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			gen: configure.General{
 				Executor: "shell",
 				Apptainer: configure.Apptainer{
@@ -227,7 +227,7 @@ func Test_NewMechanism(t *testing.T) {
 			},
 		},
 		"get_sources no image": {
-			stage: glstages.GetSourcesStr,
+			stage: glstages.GetSources,
 			gen: configure.General{
 				Executor:     "shell",
 				RunMechanism: "apptainer",
@@ -245,7 +245,7 @@ func Test_NewMechanism(t *testing.T) {
 			},
 		},
 		"sigterm received": {
-			stage: glstages.AfterScriptStr,
+			stage: glstages.AfterScript,
 			gen: configure.General{
 				Executor: "shell",
 			},

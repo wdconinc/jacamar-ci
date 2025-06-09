@@ -86,7 +86,7 @@ func Test_authFileOpt(t *testing.T) {
 					ScriptDir:           "/script/dir",
 				},
 			},
-			stage: glstages.GetSourcesStr,
+			stage: glstages.GetSources,
 			assertString: func(t *testing.T, s string) {
 				assert.Equal(t, "--authfile=/script/dir/auth.json", s)
 			},
@@ -102,7 +102,7 @@ func Test_authFileOpt(t *testing.T) {
 					ScriptDir:           "/script/dir",
 				},
 			},
-			stage: glstages.AfterScriptStr,
+			stage: glstages.AfterScript,
 			assertString: func(t *testing.T, s string) {
 				assert.Equal(t, fmt.Sprintf("--authfile=%s", tmpAuthFile), s)
 			},
@@ -118,7 +118,7 @@ func Test_authFileOpt(t *testing.T) {
 					ScriptDir:           t.TempDir() + "/script-test",
 				},
 			},
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "/script-test")
 			},
@@ -131,7 +131,7 @@ func Test_authFileOpt(t *testing.T) {
 					ScriptDir:           "/script/dir",
 				},
 			},
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			assertString: func(t *testing.T, s string) {
 				assert.Equal(t, "--authfile=/script/dir/auth.json", s)
 			},
@@ -147,7 +147,7 @@ func Test_authFileOpt(t *testing.T) {
 					ScriptDir:           t.TempDir() + "/podman-test",
 				},
 			},
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertString: func(t *testing.T, s string) {
 				assert.Contains(t, s, "/user-auth.json")
 			},

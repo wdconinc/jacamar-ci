@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
@@ -38,7 +39,7 @@ type SysLog interface {
 // EstablishLogger uses a combination of known/trusted environmental context coupled with
 // administrator configuration to establish rules for Logrus.
 func EstablishLogger(
-	stage string,
+	stage glstages.Stage,
 	opts configure.Options,
 	req envparser.RequiredEnv,
 ) (SysLog, error) {
@@ -175,7 +176,7 @@ func level(logOpts configure.Logging) slog.Level {
 }
 
 func fields(
-	stage string,
+	stage glstages.Stage,
 	opts configure.Options,
 	req envparser.RequiredEnv,
 ) []slog.Attr {
@@ -185,7 +186,7 @@ func fields(
 	f := []slog.Attr{
 		slog.Int("job", jobID),
 		slog.String("runner", req.RunnerShort),
-		slog.String("stage", stage),
+		slog.String("stage", string(stage)),
 		slog.Int("processID", os.Getpid()),
 	}
 
