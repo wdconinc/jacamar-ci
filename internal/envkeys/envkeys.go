@@ -128,4 +128,7 @@ const (
 	// into state/stop commands as identified by Jacamar based upon identified SCHEDULER_PARAMETERS.
 	// Currently this is only observed within the Slurm executor.
 	FFDisableAddArgs = "FF_JACAMAR_SCHEDULER_DISABLE_ADD_ARGS"
+	// FFGitInteractive enables testing features that modify the get_sources script to improve interactions
+	// with the new versions of Git as well as the runner.
+	FFGitInteractive = "FF_GIT_INTERACTIVE"
 )

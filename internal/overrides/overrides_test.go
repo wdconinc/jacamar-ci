@@ -15,6 +15,7 @@ import (
 func Test_regexp(t *testing.T) {
 	expressions := []string{
 		artifactsExp,
+		credentialExp,
 		gitURLExp,
 		rmConfigExp,
 	}
@@ -75,6 +76,19 @@ func Test_Initialize(t *testing.T) {
 		assert.Equal(t, "rm -f /example/.git/config", got.ModifyEval("rm -f /example/.git/config"))
 		got.PreRunExec()
 		got.JobCleanup()
+	})
+
+	t.Run("ff interactive - get_sources", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.TempProjectDir, t.TempDir())
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.CIProjectDir, t.TempDir())
+
+		got := Initialize(glstages.GetSources, env, configure.General{FFGitInteractive: true})
+
+		assert.Equal(
+			t,
+			"git config -f /example credential.interactive true",
+			got.ModifyEval("git config -f /example credential.interactive false"),
+		)
 	})
 }
 
