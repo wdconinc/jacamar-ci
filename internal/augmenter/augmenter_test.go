@@ -184,6 +184,27 @@ exit 0
 				assert.Contains(t, s, "git config -f '/builds/dir/.git/config' credential.helper ''")
 			},
 		},
+		"move rm .git/config": {
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.TempProjectDir: "/ci/dir",
+				envkeys.UserEnvPrefix + envkeys.CIProjectDir:   "/builds/dir",
+			},
+			filepath: "../../test/testdata/job-scripts/get_sources_default",
+			stage:    glstages.GetSourcesStr,
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "303",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
+			assertError: jacamartst.AssertNoError,
+			assertString: func(t *testing.T, s string) {
+				assert.Equal(t, strings.Count(s, "rm -f /builds/dir/.git/config"), 1)
+				assert.Equal(t, strings.Count(s, ".git/config-override"), 1)
+			},
+		},
 	}
 
 	for name, tt := range tests {
