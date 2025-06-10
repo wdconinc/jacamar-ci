@@ -11,7 +11,7 @@ import (
 
 const (
 	artifactsExp = `gitlab-runner.{1,24}?artifacts\-`
-	rmConfigExp  = `^rm\s-(r|f).*/.git/config$`
+	rmConfigExp  = `rm\s-(r|f).*/.git/config`
 )
 
 type defaults struct {
