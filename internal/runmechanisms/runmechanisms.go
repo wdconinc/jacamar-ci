@@ -3,6 +3,7 @@ package runmechanisms
 import (
 	"context"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
@@ -43,7 +44,7 @@ type Runner interface {
 	RequestContext() context.Context
 	// TransferScript leverages any underlying commander to provide the job script
 	// contents via Base64 encoded environment variables. Related configuration options observed.
-	TransferScript(path, stage string, env envparser.ExecutorEnv, opt configure.Options) error
+	TransferScript(path string, stage glstages.Stage, env envparser.ExecutorEnv, opt configure.Options) error
 	// ModifyCmd updates the underlying command with the named program with the given arguments.
 	// Will be ignored in cases where downscoping is enabled.
 	ModifyCmd(name string, arg ...string)

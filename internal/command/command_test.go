@@ -181,12 +181,12 @@ func TestJacamarCmd(t *testing.T) {
 			c: arguments.ConcreteArgs{
 				Run: &arguments.RunCmd{
 					Script: "/file.bash",
-					Stage:  glstages.StepScriptStr,
+					Stage:  string(glstages.StepScript),
 				},
 			},
 			// Defaults back executable location which will be a temporary location.
 			name: "/jacamar",
-			args: []string{"--no-auth", "run", "env-script", glstages.StepScriptStr},
+			args: []string{"--no-auth", "run", "env-script", string(glstages.StepScript)},
 		},
 		"jacamar path defined, cleanup": {
 			auth: configure.Auth{

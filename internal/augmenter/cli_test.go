@@ -24,7 +24,7 @@ func Test_ConstructUserArgs(t *testing.T) {
 			},
 		},
 		"simple working example": {
-			stage: "-N1 -t 2",
+			input: "-N1 -t 2",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -33,31 +33,31 @@ func Test_ConstructUserArgs(t *testing.T) {
 			},
 		},
 		"invalid quote": {
-			stage: "--example test'",
+			input: "--example test'",
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "EOF found when expecting closing quote")
 			},
 		},
 		"remove quote": {
-			stage: "--example \"test'\"",
+			input: "--example \"test'\"",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
 		},
 		"reverify quote": {
-			stage: "--example \"test\"\"",
+			input: "--example \"test\"\"",
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "EOF found when expecting closing quote")
 			},
 		},
 		"string size": {
-			stage: makeIllegalStringLength(),
+			input: makeIllegalStringLength(),
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "proposed CLI len surpasses maximum")
 			},
 		},
 		"new line characters": {
-			stage: "\nexample\nnewline\n",
+			input: "\nexample\nnewline\n",
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -69,7 +69,7 @@ func Test_ConstructUserArgs(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, err := ConstructUserArgs(tt.stage)
+			got, err := ConstructUserArgs(tt.input)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)

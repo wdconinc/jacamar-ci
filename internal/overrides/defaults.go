@@ -16,13 +16,13 @@ const (
 
 type defaults struct {
 	env   envparser.ExecutorEnv
-	stage string
+	stage glstages.Stage
 }
 
 func defaultInit(c cfg, i []Overrider) []Overrider {
 	// Changes are not required for the prepare_script or in cases where the
 	// UnrestrictedCmdline configuration has been enabled.
-	if c.gen.UnrestrictedCmdline || glstages.PrepareScriptStage(c.stage) {
+	if c.gen.UnrestrictedCmdline || c.stage.PrepareScriptStage() {
 		return i
 	}
 
@@ -33,7 +33,7 @@ func defaultInit(c cfg, i []Overrider) []Overrider {
 }
 
 func (d defaults) ScriptPreAppend() []string {
-	if glstages.GetSourcesStage(d.stage) {
+	if d.stage.GetSourcesStage() {
 		return d.getSourcesActions()
 	}
 
@@ -41,10 +41,10 @@ func (d defaults) ScriptPreAppend() []string {
 }
 
 func (d defaults) ModifyEval(eval string) string {
-	if glstages.ArtifactsStage(d.stage) {
+	if d.stage.ArtifactsStage() {
 		e := containsAction(splitEval(eval), artifactsExp, artifactsExportToken)
 		return joinEval(e)
-	} else if glstages.GetSourcesStage(d.stage) {
+	} else if d.stage.GetSourcesStage() {
 		e := containsAction(
 			splitEval(eval),
 			rmConfigExp,

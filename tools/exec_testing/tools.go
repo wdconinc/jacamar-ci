@@ -8,6 +8,7 @@ import (
 
 	"go.uber.org/mock/gomock"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
@@ -22,7 +23,7 @@ import (
 func MockAbsExecutor(
 	ctrl *gomock.Controller,
 	opts configure.Options,
-	stage string,
+	stage glstages.Stage,
 	runFailure bool,
 ) *abstracts.Executor {
 	cfg := mock_configure.NewMockConfigurer(ctrl)

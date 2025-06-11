@@ -13,6 +13,7 @@ import (
 	context "context"
 	reflect "reflect"
 
+	glstages "gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	configure "gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	envparser "gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	gomock "go.uber.org/mock/gomock"
@@ -173,7 +174,7 @@ func (mr *MockRunnerMockRecorder) SigtermReceived() *gomock.Call {
 }
 
 // TransferScript mocks base method.
-func (m *MockRunner) TransferScript(path, stage string, env envparser.ExecutorEnv, opt configure.Options) error {
+func (m *MockRunner) TransferScript(path string, stage glstages.Stage, env envparser.ExecutorEnv, opt configure.Options) error {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "TransferScript", path, stage, env, opt)
 	ret0, _ := ret[0].(error)

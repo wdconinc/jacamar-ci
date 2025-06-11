@@ -10,7 +10,6 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/flux"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
@@ -39,7 +38,7 @@ type executor struct {
 }
 
 func (e *executor) Run() error {
-	if !(glstages.StepScriptStage(e.absExec.Stage)) {
+	if !(e.absExec.Stage.StepScriptStage()) {
 		// Simply run all other scripts via the local shell.
 		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, nil)
 		return execerr.ExecPotentialBuildError(e.absExec.Stage, err)
@@ -61,7 +60,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		absExec: ae,
 	}
 
-	if glstages.StepScriptStage(e.absExec.Stage) {
+	if e.absExec.Stage.StepScriptStage() {
 		e.tarAction = actions.IdentifyAction(ae)
 		if ae.Cfg.Batch().FluxSacctReplacement && e.tarAction != actions.DefaultAction {
 			return nil, errors.New(

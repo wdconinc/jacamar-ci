@@ -26,7 +26,7 @@ import (
 
 func Test_ExecPotentialBuildError(t *testing.T) {
 	t.Run("handle nil errors", func(t *testing.T) {
-		assert.Nil(t, ExecPotentialBuildError(glstages.StepScriptStr, nil))
+		assert.Nil(t, ExecPotentialBuildError(glstages.StepScript, nil))
 	})
 }
 
@@ -68,7 +68,7 @@ func Test_IdentifyExit(t *testing.T) {
 		},
 		"nested system error": {
 			err: func() error {
-				return fmt.Errorf("nested: %w", ExecPotentialBuildError(glstages.GetSourcesStr, errors.New("system")))
+				return fmt.Errorf("nested: %w", ExecPotentialBuildError(glstages.GetSources, errors.New("system")))
 			}(),
 			assertGot: func(t *testing.T, i int, s string) {
 				assert.Equal(t, i, 2)
@@ -77,7 +77,7 @@ func Test_IdentifyExit(t *testing.T) {
 		},
 		"exec sys error": {
 			err: func() error {
-				return ExecPotentialBuildError(glstages.StepScriptStr, errors.New("unknown"))
+				return ExecPotentialBuildError(glstages.StepScript, errors.New("unknown"))
 			}(),
 			assertGot: func(t *testing.T, i int, s string) {
 				assert.Equal(t, i, 2)
@@ -87,7 +87,7 @@ func Test_IdentifyExit(t *testing.T) {
 			err: func() error {
 				cmd := exec.Command("bash", []string{"-c", "'exit 42"}...)
 				_, err := cmd.CombinedOutput()
-				return ExecPotentialBuildError(glstages.StepScriptStr, err)
+				return ExecPotentialBuildError(glstages.StepScript, err)
 			}(),
 			assertGot: func(t *testing.T, i int, s string) {
 				assert.Equal(t, i, 1)

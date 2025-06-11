@@ -28,7 +28,7 @@ func Test_buildAppRun(t *testing.T) {
 
 	tests := map[string]appTests{
 		"step_script + user arguments/vols": {
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			gen: configure.General{
 				Apptainer: configure.Apptainer{
 					UserVolumeVariable: "VOL",
@@ -52,7 +52,7 @@ func Test_buildAppRun(t *testing.T) {
 			},
 		},
 		"user arguments disabled": {
-			stage: glstages.AfterScriptStr,
+			stage: glstages.AfterScript,
 			gen: configure.General{
 				Apptainer: configure.Apptainer{
 					DisableUserArgs: true,
@@ -67,7 +67,7 @@ func Test_buildAppRun(t *testing.T) {
 			},
 		},
 		"bad user arguments": {
-			stage: glstages.AfterScriptStr,
+			stage: glstages.AfterScript,
 			gen: configure.General{
 				Apptainer: configure.Apptainer{
 					UserVolumeVariable: "VOL",

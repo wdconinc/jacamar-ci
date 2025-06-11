@@ -18,7 +18,8 @@ import (
 )
 
 type rTests struct {
-	stage     string
+	stage     glstages.Stage
+	input     string
 	filepath  string
 	gen       configure.General
 	env       envparser.ExecutorEnv
@@ -35,12 +36,12 @@ func Test_JobScript(t *testing.T) {
 	tests := map[string]rTests{
 		"nonexistent filepath provided": {
 			filepath:    t.TempDir() + "/file.missing",
-			stage:       glstages.PrepareScriptStr,
+			stage:       glstages.PrepareScript,
 			assertError: jacamartst.AssertError,
 		},
 		"existing prepare_script, ensure no changes are made currently": {
 			filepath:    "../../test/testdata/job-scripts/prepare_script",
-			stage:       glstages.PrepareScriptStr,
+			stage:       glstages.PrepareScript,
 			assertError: jacamartst.AssertNoError,
 			assertString: func(t *testing.T, s string) {
 				assert.Equal(t, `#!/usr/bin/env bash
@@ -56,7 +57,7 @@ exit 0
 		},
 		"verify GIT_ASKPASS variable set for job script": {
 			filepath: "../../test/testdata/job-scripts/askpass_test",
-			stage:    glstages.BuildScriptStr,
+			stage:    glstages.BuildScript,
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
 					JobID: "202",
@@ -82,7 +83,7 @@ exit 0
 		},
 		"modify pre 18.0 get_sources scripts to remove token from urls": {
 			filepath: "../../test/testdata/job-scripts/get_sources_pre_18",
-			stage:    glstages.GetSourcesStr,
+			stage:    glstages.GetSources,
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
 					JobID: "303",
@@ -108,7 +109,7 @@ exit 0
 		},
 		"token removed from artifacts_download": {
 			filepath: "../../test/testdata/job-scripts/artifacts_download",
-			stage:    glstages.DownloadArtifactsStr,
+			stage:    glstages.DownloadArtifacts,
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
 					JobID: "404",
@@ -125,7 +126,7 @@ exit 0
 		},
 		"token removed from artifacts_upload": {
 			filepath: "../../test/testdata/job-scripts/artifacts_upload",
-			stage:    glstages.DownloadArtifactsStr,
+			stage:    glstages.DownloadArtifacts,
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
 					JobID: "404",
@@ -142,7 +143,7 @@ exit 0
 		},
 		"verify GIT_ASKPASS variable set for job step_script": {
 			filepath: "../../test/testdata/job-scripts/askpass_test",
-			stage:    glstages.StepScriptStr,
+			stage:    glstages.StepScript,
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
 					JobID: "606",
@@ -169,7 +170,7 @@ exit 0
 				envkeys.UserEnvPrefix + envkeys.CIProjectDir:   "/builds/dir",
 			},
 			filepath: "../../test/testdata/job-scripts/get_sources_default",
-			stage:    glstages.GetSourcesStr,
+			stage:    glstages.GetSources,
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
 					JobID: "303",
@@ -190,7 +191,7 @@ exit 0
 				envkeys.UserEnvPrefix + envkeys.CIProjectDir:   "/builds/dir",
 			},
 			filepath: "../../test/testdata/job-scripts/get_sources_default",
-			stage:    glstages.GetSourcesStr,
+			stage:    glstages.GetSources,
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
 					JobID: "303",

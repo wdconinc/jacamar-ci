@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
@@ -26,7 +27,7 @@ func init() {
 
 func TestFactory_Establish(t *testing.T) {
 	type fields struct {
-		Stage string
+		Stage glstages.Stage
 		Opt   configure.Options
 		Usr   authuser.UserContext
 	}
@@ -297,7 +298,7 @@ func Test_config_applyPlugin(t *testing.T) {
 
 	type fields struct {
 		pluginFile string
-		stage      string
+		stage      glstages.Stage
 	}
 	tests := map[string]struct {
 		fields          fields

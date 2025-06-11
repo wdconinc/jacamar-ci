@@ -15,6 +15,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -114,7 +115,7 @@ func FileOutput(filename, stdin string, cmdr command.Commander) (string, error) 
 // CreateRunScript generates a shell script that can be used to easily launch the generated
 // container run command and GitLab job script. This offers better support for job submission
 // via any of the supported schedulers.
-func CreateRunScript(shell, runCmd, script, scriptDir, stage string, tarEnv []string) string {
+func CreateRunScript(shell, runCmd, script, scriptDir string, stage glstages.Stage, tarEnv []string) string {
 	var sb strings.Builder
 
 	sb.WriteString("#!" + shell + "\n")

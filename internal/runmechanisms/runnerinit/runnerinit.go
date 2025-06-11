@@ -34,7 +34,7 @@ func InitializeUserRunner(
 	env envparser.ExecutorEnv,
 	gen configure.General,
 	msg logging.Messenger,
-	stage string,
+	stage glstages.Stage,
 ) (runner runmechanisms.Runner, err error) {
 	rm := idUserMech(env, gen, stage, msg)
 	switch rm {
@@ -63,7 +63,7 @@ func PrepareRunner(
 	gen configure.General,
 	msg logging.Messenger,
 	run runmechanisms.Runner,
-	stage string,
+	stage glstages.Stage,
 ) (err error) {
 	switch idUserMech(env, gen, stage, msg) {
 	case podmanMech:
@@ -80,7 +80,7 @@ func PrepareRunner(
 func idUserMech(
 	env envparser.ExecutorEnv,
 	gen configure.General,
-	stage string,
+	stage glstages.Stage,
 	msg logging.Messenger,
 ) string {
 	allowedMechs := gen.RunMechanisms
@@ -99,7 +99,7 @@ func idUserMech(
 	tarMech := allowedMechs[0]
 
 	val, found, err := envparser.GetUserVar(envkeys.JacamarRunMechanism, "alpha")
-	if err != nil && glstages.PrepareExecStage(stage) {
+	if err != nil && stage.PrepareExecStage() {
 		msg.Warn(fmt.Sprintf("Invalid value detected for %s", envkeys.JacamarRunMechanism))
 	} else if found {
 		val = strings.ToLower(val)

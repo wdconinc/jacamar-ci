@@ -68,7 +68,8 @@ func buildChRun(
 	gen configure.General,
 	env envparser.ExecutorEnv,
 	msg logging.Messenger,
-	image, stage string,
+	image string,
+	stage glstages.Stage,
 ) string {
 	cmd := []string{
 		utilities.ApplicationPath("ch-run", gen.Charliecloud.ApplicationPath),
@@ -94,7 +95,7 @@ func buildChRun(
 	}
 
 	cmd = append(cmd, image)
-	if glstages.StepScriptStage(stage) {
+	if stage.StepScriptStage() {
 		msg.Stdout("Charliecloud run command: %s", strings.Join(cmd, " "))
 	}
 	cmd = append(cmd, "--")

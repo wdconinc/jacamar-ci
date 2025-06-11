@@ -31,7 +31,8 @@ func buildPodmanExists(gen configure.General, image string) string {
 func buildPodmanPull(
 	gen configure.General,
 	env envparser.ExecutorEnv,
-	image, stage string,
+	image string,
+	stage glstages.Stage,
 	usrImage bool,
 ) string {
 	authOpts := authFileOpt(env, stage, usrImage)
@@ -72,9 +73,10 @@ func buildPodmanRun(
 	gen configure.General,
 	env envparser.ExecutorEnv,
 	msg logging.Messenger,
-	image, stage string,
+	image string,
+	stage glstages.Stage,
 ) string {
-	authOpts := authFileOpt(env, stage, glstages.UserRunStage(stage))
+	authOpts := authFileOpt(env, stage, stage.UserRunStage())
 	options := buildOptions(gen, env, stage)
 
 	cmd := []string{
@@ -96,7 +98,7 @@ func buildPodmanRun(
 	}
 
 	cmdStr := strings.Join(cmd, " ")
-	if glstages.StepScriptStage(stage) {
+	if stage.StepScriptStage() {
 		msg.Stdout("Podman run command: %s", cmdStr)
 	}
 
@@ -106,11 +108,11 @@ func buildPodmanRun(
 func buildOptions(
 	gen configure.General,
 	env envparser.ExecutorEnv,
-	stage string,
+	stage glstages.Stage,
 ) (options string) {
 	var sharedOptions string
 
-	if glstages.UserRunStage(stage) {
+	if stage.UserRunStage() {
 		options = strings.Join(gen.Podman.CustomOptions, " ")
 		if len(gen.Podman.CustomEntryPoint) > 0 {
 			sharedOptions = identifyEntrypoint(gen.Podman.CustomEntryPoint)

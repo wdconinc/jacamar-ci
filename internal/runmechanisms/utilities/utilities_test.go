@@ -187,7 +187,7 @@ func Test_FileOutput(t *testing.T) {
 func Test_CreateRunScript(t *testing.T) {
 	t.Run("create file", func(t *testing.T) {
 		tarDir := t.TempDir()
-		got := CreateRunScript("/bin/bash", "container run -abc", tarDir+"/script.bash", tarDir, glstages.StepScriptStr, []string{"TEST=CreateRunScript"})
+		got := CreateRunScript("/bin/bash", "container run -abc", tarDir+"/script.bash", tarDir, glstages.StepScript, []string{"TEST=CreateRunScript"})
 
 		stat, err := os.Stat(got)
 		assert.NoError(t, err)

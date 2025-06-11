@@ -38,7 +38,7 @@ func Test_Initialize(t *testing.T) {
 	}
 
 	t.Run("unrestricted command line", func(t *testing.T) {
-		got := Initialize(glstages.GetSourcesStr, env, configure.General{UnrestrictedCmdline: true})
+		got := Initialize(glstages.GetSources, env, configure.General{UnrestrictedCmdline: true})
 
 		assert.Len(t, got.ScriptPreAppend(), 0)
 		assert.Equal(t, "hello", got.ModifyEval("hello"))
@@ -50,7 +50,7 @@ func Test_Initialize(t *testing.T) {
 		t.Setenv(envkeys.UserEnvPrefix+envkeys.TempProjectDir, t.TempDir())
 		t.Setenv(envkeys.UserEnvPrefix+envkeys.CIProjectDir, t.TempDir())
 
-		got := Initialize(glstages.GetSourcesStr, env, configure.General{})
+		got := Initialize(glstages.GetSources, env, configure.General{})
 
 		assert.GreaterOrEqual(t, len(got.ScriptPreAppend()), 4)
 		assert.Equal(t, "rm -f /example/.git/config-override", got.ModifyEval("rm -f /example/.git/config"))
@@ -59,7 +59,7 @@ func Test_Initialize(t *testing.T) {
 	})
 
 	t.Run("defaults - artifacts", func(t *testing.T) {
-		got := Initialize(glstages.UploadArtifactsOnFailureStr, env, configure.General{})
+		got := Initialize(glstages.UploadArtifactsOnFailure, env, configure.General{})
 
 		assert.Len(t, got.ScriptPreAppend(), 0)
 		assert.Equal(t, "rm -f /example/.git/config", got.ModifyEval("rm -f /example/.git/config"))
@@ -69,7 +69,7 @@ func Test_Initialize(t *testing.T) {
 	})
 
 	t.Run("defaults - step", func(t *testing.T) {
-		got := Initialize(glstages.StepScriptStr, env, configure.General{})
+		got := Initialize(glstages.StepScript, env, configure.General{})
 
 		assert.GreaterOrEqual(t, len(got.ScriptPreAppend()), 1)
 		assert.Equal(t, "rm -f /example/.git/config", got.ModifyEval("rm -f /example/.git/config"))

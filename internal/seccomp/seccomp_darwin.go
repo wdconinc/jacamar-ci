@@ -6,19 +6,20 @@ import (
 	"errors"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 type Factory struct {
-	Stage  string
+	Stage  glstages.Stage
 	Opt    configure.Options
 	Usr    authuser.UserContext
 	SysLog logging.SysLog
 }
 
 // Establish will fail on Darwin.
-func (f Factory) Establish() error {
+func (Factory) Establish() error {
 	return errors.New("seccomp not supported on MacOS")
 }
 

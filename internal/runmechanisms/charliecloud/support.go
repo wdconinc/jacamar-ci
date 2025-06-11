@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
@@ -34,7 +35,7 @@ func userNotification(
 	env envparser.ExecutorEnv,
 	gen configure.General,
 	msg logging.Messenger,
-	stage string,
+	stage glstages.Stage,
 ) {
 	msg.Notify("Charliecloud support enabled")
 	msg.Stdout("Target Image: %s", userImage(gen, env, stage))

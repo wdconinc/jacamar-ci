@@ -19,7 +19,7 @@ type JobJWT struct {
 }
 
 func establishJWT(
-	stage string,
+	stage glstages.Stage,
 	opt configure.Options,
 	env envparser.ExecutorEnv,
 ) (*JobJWT, error) {
@@ -86,7 +86,7 @@ func (j *JobJWT) UserIdentities() []map[string]string {
 	return j.claims.UserIdentities
 }
 
-func identifyExpDelay(stage, expDelay, username string) (time.Duration, error) {
+func identifyExpDelay(stage glstages.Stage, expDelay, username string) (time.Duration, error) {
 	if username == "" {
 		// If there exists no username (indicating lack of stateful variables)
 		// we do not allow an expired JWT.
@@ -95,7 +95,7 @@ func identifyExpDelay(stage, expDelay, username string) (time.Duration, error) {
 
 	// Treat both empty string and zero value as a desire to no allow any
 	// expiration regardless of the stage.
-	if expDelay != "" && expDelay != "0" && glstages.JobCleanupStage(stage) {
+	if expDelay != "" && expDelay != "0" && stage.JobCleanupStage() {
 		return time.ParseDuration(expDelay)
 	}
 

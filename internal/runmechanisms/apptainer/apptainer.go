@@ -16,7 +16,7 @@ import (
 type internal struct {
 	cmdr command.Commander
 	// stage currently of the custom executor.
-	stage string
+	stage glstages.Stage
 	// shell that should be used to running scripts.
 	shell string
 	// scriptDir fully qualified directory where all job scripts should be stored.
@@ -63,9 +63,9 @@ func NewMechanism(
 	env envparser.ExecutorEnv,
 	gen configure.General,
 	msg logging.Messenger,
-	stage string,
+	stage glstages.Stage,
 ) (runmechanisms.Runner, error) {
-	if glstages.PrepareExecStage(stage) || glstages.PrepareScriptStage(stage) {
+	if stage.PrepareExecStage() || stage.PrepareScriptStage() {
 		if err := utilities.RuntimePrep(cmdr, gen.Apptainer.PrepScript); err != nil {
 			return nil, err
 		}
@@ -77,11 +77,11 @@ func NewMechanism(
 		// present after 'jacamar' has created them, after this point the 'PrepSetup' function
 		// should be called to finalize setup.
 		return basic.NewMechanism(cmdr), nil
-	} else if glstages.CleanupExecStage(stage) {
+	} else if stage.CleanupExecStage() {
 		// Cleanup does not invoke runner generated scripts. Additionally, we cannot
 		// rely upon a functional container in case of failures.
 		return basic.NewMechanism(cmdr), nil
-	} else if !glstages.UserRunStage(stage) {
+	} else if !stage.UserRunStage() {
 		return basic.NewMechanism(cmdr), nil
 	}
 

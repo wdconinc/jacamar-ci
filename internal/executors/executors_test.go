@@ -30,7 +30,7 @@ type executorsTests struct {
 	scriptPath  string
 	execOptions string
 	targetPath  string
-	stage       string
+	stage       glstages.Stage
 	targetEnv   map[string]string
 	env         envparser.ExecutorEnv
 
@@ -110,7 +110,7 @@ func Test_relocateJobScript(t *testing.T) {
 		"prepare_script provided via command line, no changes required": {
 			scriptPath: "../../test/testdata/jobscript.bash",
 			targetPath: dir + "/prepare_nochange.bash",
-			stage:      glstages.PrepareScriptStr,
+			stage:      glstages.PrepareScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: dir,
@@ -135,7 +135,7 @@ func Test_relocateJobScript(t *testing.T) {
 		"prepare_script provided via command line, login shell": {
 			scriptPath: "../../test/testdata/jobscript.bash",
 			targetPath: dir + "/prepare_login.bash",
-			stage:      glstages.PrepareScriptStr,
+			stage:      glstages.PrepareScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: dir,
@@ -157,7 +157,7 @@ func Test_relocateJobScript(t *testing.T) {
 		"invalid script contents provided env": {
 			scriptPath: "env-script",
 			targetPath: dir + "/prepare_profile.bash",
-			stage:      glstages.PrepareScriptStr,
+			stage:      glstages.PrepareScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: dir,
@@ -176,7 +176,7 @@ func Test_relocateJobScript(t *testing.T) {
 		"invalid source file path provided": {
 			scriptPath: "/file/doesnt/exist.bash",
 			targetPath: dir + "/prepare_error.bash",
-			stage:      glstages.PrepareScriptStr,
+			stage:      glstages.PrepareScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: dir,
@@ -293,7 +293,7 @@ func Test_Run(t *testing.T) {
 	tests := map[string]executorsTests{
 		"failed to relocate job script": {
 			scriptPath: "/file/doesnt/exist.bash",
-			stage:      glstages.PrepareScriptStr,
+			stage:      glstages.PrepareScript,
 			cfg: func() *mock_configure.MockConfigurer {
 				m := mock_configure.NewMockConfigurer(ctrl)
 				m.EXPECT().General().Return(configure.General{}).AnyTimes()
@@ -309,7 +309,7 @@ func Test_Run(t *testing.T) {
 		},
 		"prepare_script job successful": {
 			scriptPath: "../../test/testdata/jobscript.bash",
-			stage:      glstages.PrepareScriptStr,
+			stage:      glstages.PrepareScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					ScriptDir: dir,
@@ -338,7 +338,7 @@ func Test_Run(t *testing.T) {
 
 		"get_sources job successful": {
 			scriptPath: "../../test/testdata/job-scripts/get_sources_default",
-			stage:      glstages.GetSourcesStr,
+			stage:      glstages.GetSources,
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
 					JobToken: "T0k3n",
@@ -364,7 +364,7 @@ func Test_Run(t *testing.T) {
 		},
 		"step_script job failed": {
 			scriptPath: "../../test/testdata/jobscript.bash",
-			stage:      glstages.StepScriptStr,
+			stage:      glstages.StepScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					ScriptDir: dir,

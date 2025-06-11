@@ -84,11 +84,11 @@ func TestNewExecutor(t *testing.T) {
 	tests := map[string]cobaltTests{
 		"non-step_script, minimal executor scope": {
 			ae: &abstracts.Executor{
-				Stage: glstages.GetSourcesStr,
+				Stage: glstages.GetSources,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.Equal(t, *e.absExec, abstracts.Executor{
-					Stage: glstages.GetSourcesStr,
+					Stage: glstages.GetSources,
 				})
 			},
 			assertError: func(t *testing.T, err error) {
@@ -99,7 +99,7 @@ func TestNewExecutor(t *testing.T) {
 			ae: &abstracts.Executor{
 				Cfg:   mockCfgAny(ctrl, configure.Options{}),
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
@@ -115,7 +115,7 @@ func TestNewExecutor(t *testing.T) {
 			ae: &abstracts.Executor{
 				Cfg:   badDelay,
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
@@ -129,7 +129,7 @@ func TestNewExecutor(t *testing.T) {
 			ae: &abstracts.Executor{
 				Cfg:   validDelay,
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
@@ -148,7 +148,7 @@ func TestNewExecutor(t *testing.T) {
 				},
 				Cfg:   validDelay,
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
@@ -162,7 +162,7 @@ func TestNewExecutor(t *testing.T) {
 			ae: &abstracts.Executor{
 				Cfg:   binCfg,
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
@@ -178,7 +178,7 @@ func TestNewExecutor(t *testing.T) {
 			ae: &abstracts.Executor{
 				Cfg:   binCfg,
 				Msg:   illegalMsg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			prepare: func(t *testing.T, s string) {
 				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "-o custom.output")
@@ -228,7 +228,7 @@ func Test_executor_Run(t *testing.T) {
 			fields: fields{
 				absExec: &abstracts.Executor{
 					Runner:     bashRun,
-					Stage:      glstages.AfterScriptStr,
+					Stage:      glstages.AfterScript,
 					ScriptPath: "/dir/after_script.bash",
 				},
 			},
@@ -250,7 +250,7 @@ func Test_executor_Run(t *testing.T) {
 						},
 					}),
 					Runner:     modifyCmd,
-					Stage:      glstages.StepScriptStr,
+					Stage:      glstages.StepScript,
 					ScriptPath: "/dir/job_script.bash",
 				},
 			},

@@ -18,7 +18,7 @@ import (
 )
 
 type runTests struct {
-	stage string
+	stage glstages.Stage
 
 	cmdr command.Commander
 	env  envparser.ExecutorEnv
@@ -46,7 +46,7 @@ func TestInitializeUserRunner(t *testing.T) {
 				RunMechanism:   "bash",
 				ForceMechanism: true,
 			},
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			assertError: func(t *testing.T, err error) {
 				assert.Error(t, err)
 			},
@@ -55,7 +55,7 @@ func TestInitializeUserRunner(t *testing.T) {
 			gen: configure.General{
 				RunMechanism: "podman",
 			},
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + envkeys.JacamarNoMechanism: "unknown",
 			},
@@ -73,7 +73,7 @@ func TestInitializeUserRunner(t *testing.T) {
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + envkeys.JacamarNoMechanism: "1",
 			},
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -89,7 +89,7 @@ func TestInitializeUserRunner(t *testing.T) {
 			targetEnv: map[string]string{
 				envkeys.UserEnvPrefix + envkeys.JacamarNoMechanism: "1",
 			},
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -98,7 +98,7 @@ func TestInitializeUserRunner(t *testing.T) {
 			},
 		},
 		"defaults no configs": {
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -154,7 +154,7 @@ func TestPrepareRunner(t *testing.T) {
 				t.Setenv(k, v)
 			}
 
-			err := PrepareRunner(tt.env, tt.gen, tt.msg, tt.run, glstages.PrepareExecStr)
+			err := PrepareRunner(tt.env, tt.gen, tt.msg, tt.run, glstages.PrepareExec)
 
 			if tt.assertError != nil {
 				tt.assertError(t, err)
@@ -263,7 +263,7 @@ func Test_idUserMech(t *testing.T) {
 			assertString: func(t *testing.T, s string) {
 				assert.Equal(t, podmanMech, s)
 			},
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 		},
 		"unsupported user value": {
 			gen: configure.General{
@@ -282,7 +282,7 @@ func Test_idUserMech(t *testing.T) {
 			assertString: func(t *testing.T, s string) {
 				assert.Equal(t, podmanMech, s)
 			},
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 		},
 		"apptainer response image name": {
 			gen: configure.General{
