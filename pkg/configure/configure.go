@@ -328,6 +328,8 @@ type General struct {
 
 	// FFCustomDataDir [Feature Flag] allow users to specify their own data_dir via CI variables.
 	FFCustomDataDir bool `toml:"ff_custom_data_dir"`
+	// FFGitInteractive [Feature Flag] testing `credential.interactive true` in conjunction with GIT_ASKPASS.
+	FFGitInteractive bool `toml:"ff_git_interactive"`
 
 	// LimitBuildDir enforces a limited structure on the builds_dir by creating
 	// a user driven process to automatically obtain concurrent directories through file locking.

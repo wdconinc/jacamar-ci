@@ -206,6 +206,27 @@ exit 0
 				assert.Equal(t, strings.Count(s, ".git/config-override"), 1)
 			},
 		},
+		"git credentials FF": {
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.TempProjectDir:   "/ci/dir",
+				envkeys.UserEnvPrefix + envkeys.CIProjectDir:     "/builds/dir",
+				envkeys.UserEnvPrefix + envkeys.FFGitInteractive: "true",
+			},
+			filepath: "../../test/testdata/job-scripts/get_sources_default",
+			stage:    glstages.GetSources,
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "303",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: "/builds/0/test",
+				},
+			},
+			assertError: jacamartst.AssertNoError,
+			assertString: func(t *testing.T, s string) {
+				assert.Contains(t, s, "credential.interactive true")
+			},
+		},
 	}
 
 	for name, tt := range tests {

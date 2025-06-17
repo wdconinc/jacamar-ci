@@ -3,6 +3,7 @@ package overrides
 import (
 	"fmt"
 	"os"
+	"regexp"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
@@ -12,6 +13,10 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
+const (
+	credentialExp = `credential\.interactive\s(false|never)` // #nosec: G101
+)
+
 type askpass struct {
 	gen configure.General
 	msg logging.Messenger
@@ -19,6 +24,8 @@ type askpass struct {
 	jobToken  string
 	scriptDir string
 	stage     glstages.Stage
+
+	ffCredentials bool
 }
 
 func askpassInit(c cfg, i []Overrider) []Overrider {
@@ -33,6 +40,8 @@ func askpassInit(c cfg, i []Overrider) []Overrider {
 		jobToken:  c.env.JobToken,
 		scriptDir: c.env.ScriptDir,
 		stage:     c.stage,
+
+		ffCredentials: c.gen.FFGitInteractive || envparser.TrueEnvUserVar(envkeys.FFGitInteractive),
 	})
 }
 
@@ -46,7 +55,24 @@ func (a askpass) ScriptPreAppend() []string {
 	return []string{}
 }
 
-func (askpass) ModifyEval(eval string) string { return eval }
+func (a askpass) ModifyEval(eval string) string {
+	if a.stage.GetSourcesStage() && a.ffCredentials {
+		// In newer versions of Git you can observe that GIT_ASKPASS is not invoked when the
+		// interactive credentials are disabled (https://github.com/git/git/blob/master/credential.c#L264).
+		e := containsAction(
+			splitEval(eval),
+			credentialExp,
+			func(s string) string {
+				re := regexp.MustCompile(credentialExp)
+				return re.ReplaceAllString(s, "credential.interactive true")
+			},
+		)
+
+		return joinEval(e)
+	}
+
+	return eval
+}
 
 func (a askpass) PreRunExec() {
 	if a.stage.GetSourcesStage() {
