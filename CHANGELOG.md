@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.26.2 (June 18, 2025)
+
+### User Changes
+
+* Introduce feature flag for `credential.interactive`
+  [!621](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/621)
+
+## v0.26.1 (June 10, 2025)
+
+### Bug & Development Fixes
+
+* Establish job behavior overriding interface and fix `credential.store`
+  ([!618](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/618),
+  [!619](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/619))
+
 ## v0.26.0 (May 9, 2025)
 
 ### User Changes

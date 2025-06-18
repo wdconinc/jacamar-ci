@@ -40,7 +40,7 @@ BUILDDATE := $(shell date -u +"%Y-%m-%dT%T%z")
 ifndef GITCOMMIT
 VERSION ?= $(shell cat VERSION)
 else
-VERSION ?= $(shell cat VERSION).pre.${GITCOMMIT}
+VERSION ?= $(shell cat VERSION).dev.${GITCOMMIT}
 endif
 GOARCH := $(shell go env GOARCH)
 GOOS := $(shell go env GOOS)
