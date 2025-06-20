@@ -12,6 +12,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
 var (
@@ -122,6 +123,9 @@ func Test_IdentifyAction(t *testing.T) {
 			want: reattachStr,
 		},
 		"feature disabled": {
+			tarEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.SchedulerAction: "detach",
+			},
 			ae: &abstracts.Executor{
 				Cfg: func() *mock_configure.MockConfigurer {
 					m := mock_configure.NewMockConfigurer(ctrl)
@@ -130,7 +134,11 @@ func Test_IdentifyAction(t *testing.T) {
 					})
 					return m
 				}(),
-				Msg: tstMsg,
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Warn(gomock.Any(), "detach")
+					return m
+				}(),
 			},
 			want: defaultStr,
 		},
