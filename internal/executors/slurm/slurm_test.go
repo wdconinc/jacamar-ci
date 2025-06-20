@@ -149,7 +149,6 @@ func Test_NewExecutor(t *testing.T) {
 	}).AnyTimes()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").AnyTimes()
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
 	msg.EXPECT().Notify(gomock.Any(), envkeys.SchedulerDebug)
 

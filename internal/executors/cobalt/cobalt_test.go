@@ -75,7 +75,6 @@ func TestNewExecutor(t *testing.T) {
 	}).AnyTimes()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").AnyTimes()
 	msg.EXPECT().Warn("Invalid command_delay specified by runner configuration: %s", gomock.Any()).AnyTimes()
 
 	illegalMsg := mock_logging.NewMockMessenger(ctrl)

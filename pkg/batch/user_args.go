@@ -53,7 +53,7 @@ func IdentifyUserStopArgs() (string, bool) {
 func constructUserArgs(s Settings, opt configure.Batch, msg logging.Messenger) (string, error) {
 	var err error
 
-	proposedArgs := identifyUserArgs(opt.ArgumentsVariable, msg)
+	proposedArgs := identifyUserArgs(opt.ArgumentsVariable)
 	if proposedArgs != "" && !opt.DisableDynamicArgs {
 		proposedArgs, err = checkDynamicArgs(proposedArgs, msg)
 		if err != nil {
@@ -104,7 +104,7 @@ func checkIllegalArgs(msg logging.Messenger, proposed string, illegalArgs []stri
 
 // identifyUserArgs parses an environment provided by the custom executor. Will observer default
 // SCHEDULER_PARAMETER value and warn users if nothing is found.
-func identifyUserArgs(keys []string, msg logging.Messenger) string {
+func identifyUserArgs(keys []string) string {
 	// Default to "SCHEDULER_PARAMETERS" always established.
 	keys = append(keys, "SCHEDULER_PARAMETERS")
 
@@ -116,11 +116,6 @@ func identifyUserArgs(keys []string, msg logging.Messenger) string {
 			return v
 		}
 	}
-
-	msg.Warn(
-		"No %s variable detected, please check your CI job if this is unexpected.",
-		keys[0],
-	)
 
 	return ""
 }
