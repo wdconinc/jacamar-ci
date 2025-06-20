@@ -38,7 +38,6 @@ func genericBatchMng(ctrl *gomock.Controller) *mock_batch.MockManager {
 
 func genericMsg(ctrl *gomock.Controller) *mock_logging.MockMessenger {
 	m := mock_logging.NewMockMessenger(ctrl)
-	m.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").AnyTimes()
 	return m
 }
 

@@ -46,14 +46,6 @@ func Test_NewBatchJob(t *testing.T) {
 				IllegalArgs: []string{"-a"},
 			},
 			batch: configure.Batch{},
-			msg: func() *mock_logging.MockMessenger {
-				m := mock_logging.NewMockMessenger(ctrl)
-				m.EXPECT().Warn(
-					"No %s variable detected, please check your CI job if this is unexpected.",
-					"SCHEDULER_PARAMETERS",
-				).Times(1)
-				return m
-			}(),
 			assertManager: func(t *testing.T, mng Manager) {
 				assert.Equal(t, "batch", mng.BatchCmd(""))
 				assert.Equal(t, "state", mng.StateCmd())
