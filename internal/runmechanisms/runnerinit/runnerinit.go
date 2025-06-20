@@ -110,9 +110,13 @@ func idUserMech(
 		}
 	}
 
+	return examineTarget(env, tarMech)
+}
+
+func examineTarget(env envparser.ExecutorEnv, tar string) string {
 	// Defer to underlying implementations to identify if the proposed mechanism
 	// will be used based upon the known elements of the job context.
-	switch tarMech {
+	switch tar {
 	case podmanMech:
 		if checkProposeMechanism(env) {
 			return podmanMech

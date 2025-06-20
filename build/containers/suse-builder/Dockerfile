@@ -18,11 +18,22 @@ ARG GO_SHA
 ARG GO_URL
 ENV GOPATH /go
 
+WORKDIR /tmp
+ADD ${GO_URL} /tmp/go.tgz
+
 RUN mkdir -p "$GOPATH/"{src,bin} \
     && chmod -R 777 "$GOPATH" \
-    && curl -s -L -o go.tgz "${GO_URL}" \
 	&& echo "${GO_SHA} *go.tgz" | sha256sum -c - \
 	&& tar -C /usr/local -xzf go.tgz \
 	&& rm go.tgz
 
 ENV PATH $GOPATH/bin:/usr/local/go/bin:$PATH
+
+ADD https://github.com/CycloneDX/cyclonedx-gomod/releases/download/v1.4.0/cyclonedx-gomod_1.4.0_linux_amd64.tar.gz /tmp/cyclonedx-gomod.tar.gz
+
+RUN tar -xvf cyclonedx-gomod.tar.gz \
+    && mv cyclonedx-gomod /usr/bin/cyclonedx-gomod \
+    && rm -rf /tmp/*
+
+WORKDIR /
+

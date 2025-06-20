@@ -40,9 +40,13 @@ func (g gitToken) ModifyEval(eval string) string {
 	return eval
 }
 
-func (gitToken) PreRunExec() {}
+func (gitToken) PreRunExec() {
+	// No action required.
+}
 
-func (gitToken) JobCleanup() {}
+func (gitToken) JobCleanup() {
+	// No action required.
+}
 
 //
 
