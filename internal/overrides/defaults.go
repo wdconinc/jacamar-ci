@@ -57,9 +57,13 @@ func (d defaults) ModifyEval(eval string) string {
 	return eval
 }
 
-func (defaults) PreRunExec() {}
+func (defaults) PreRunExec() {
+	// No action required.
+}
 
-func (defaults) JobCleanup() {}
+func (defaults) JobCleanup() {
+	// No action required.
+}
 
 //
 

@@ -57,9 +57,11 @@ ARG GO_SHA
 ARG GO_URL
 ENV GOPATH /go
 
+WORKDIR /tmp
+ADD ${GO_URL} /tmp/go.tgz
+
 RUN mkdir -p "$GOPATH/"{src,bin} \
     && chmod -R 777 "$GOPATH" \
-    && curl -L -o go.tgz "${GO_URL}" \
 	&& echo "${GO_SHA} *go.tgz" | sha256sum -c - \
 	&& tar -C /usr/local -xzf go.tgz \
 	&& rm go.tgz \
@@ -67,3 +69,4 @@ RUN mkdir -p "$GOPATH/"{src,bin} \
     && chmod 777 /builds
 
 ENV PATH $GOPATH/bin:/usr/local/go/bin:$PATH
+WORKDIR /

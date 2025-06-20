@@ -16,6 +16,5 @@ RUN git clone https://github.com/hpc/pavilion2.git \
     && rm -rf pavilion2 \
     && chmod -R 755 /usr/local/bin \
     && chmod -R 755 /usr/local/lib \
-    && pip3 install --upgrade pip
-
-RUN pip3 install pyyaml flask pyjwt[crypto]
+    && pip3 install --upgrade pip \
+    && pip3 install pyyaml flask pyjwt[crypto]
