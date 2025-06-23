@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
@@ -22,6 +23,7 @@ var initTars = []initializer{
 	defaultInit,
 	askpassInit,
 	gitTokenInit,
+	sshInit,
 }
 
 type Overrider interface {
@@ -119,4 +121,9 @@ func splitEval(e string) []string {
 
 func joinEval(e []string) string {
 	return strings.Join(e, newLine)
+}
+
+func projDirGet() (string, bool) {
+	projDir, found, err := envparser.GetUserVar(envkeys.CIProjectDir, "qualifiedDir")
+	return projDir, (found && err == nil)
 }

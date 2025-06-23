@@ -40,6 +40,8 @@ const (
 	// BuildExitFile key indicating where the file containing the exit code should be stored.
 	BuildExitFile  = "BUILD_EXIT_CODE_FILE"
 	CIRunnerVer    = "CI_RUNNER_VERSION"
+	CISSHHost      = "CI_SERVER_SHELL_SSH_HOST"
+	CISSHPort      = "CI_SERVER_SHELL_SSH_PORT"
 	GitTrace       = "GIT_TRACE"
 	GitAskpass     = "GIT_ASKPASS"
 	CIProjectDir   = "CI_PROJECT_DIR"
@@ -131,4 +133,7 @@ const (
 	// FFGitInteractive enables testing features that modify the get_sources script to improve interactions
 	// with the new versions of Git as well as the runner.
 	FFGitInteractive = "FF_GIT_INTERACTIVE"
+	// FFGitSSHOverride overrides runner generated get_sources scripts to use ssh for any
+	// Git related actions, relying on the user's local keys.
+	FFGitSSHOverride = "FF_JACAMAR_GIT_SSH"
 )
