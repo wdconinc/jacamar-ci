@@ -138,7 +138,7 @@ func (c Config) scheduleActionNotification(sb *strings.Builder) {
 
 	// Due to current limit in the integration of actions to all potential
 	// executors we will simply limit the notification at this time.
-	if c.opt.General.Executor == "slurm" {
+	if c.opt.General.Executor == "slurm" || c.opt.General.Executor == "flux" {
 		sb.WriteString("Scheduler actions can be set with " + envkeys.SchedulerAction + " variable")
 		if len(c.opt.Batch.AllowedActions) > 0 {
 			sb.WriteString(" (limited to: ")

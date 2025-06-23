@@ -5,20 +5,22 @@ import (
 	"fmt"
 	"strconv"
 	"sync"
+	"time"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 )
 
-func (e *executor) submitAndMonitor(stdin string) error {
+func (e *executor) submitAndMonitor(stdin, suffix string) error {
 	var wg sync.WaitGroup
 	wg.Add(2)
 
 	cmdErr := make(chan error, 1)
 	defer close(cmdErr)
+
 	go func() {
 		defer wg.Done()
-		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, stdin)
+		err := e.absExec.Runner.JobSuffixScriptOutput(e.absExec.ScriptPath, suffix, stdin)
 		cmdErr <- err
 	}()
 
@@ -34,7 +36,7 @@ func (e *executor) submitAndMonitor(stdin string) error {
 		)
 	}()
 
-	<-cmdErr
+	err := <-cmdErr
 	jobDone <- struct{}{}
 
 	wg.Wait()
@@ -43,7 +45,7 @@ func (e *executor) submitAndMonitor(stdin string) error {
 	// and should be observed.
 	e.mng.NFSTimeout((e.absExec.Cfg.Batch()).NFSTimeout, e.absExec.Msg)
 
-	return e.verifyJobResults()
+	return execerr.ExecPotentialBuildError(e.absExec.Stage, err)
 }
 
 // verifyJobResults establish the primary check using 'flux jobs' to ensure a jobs has "COMPLETED"
@@ -79,6 +81,44 @@ func (e *executor) verifyJobResults() error {
 		return execerr.CustomSysError(
 			errors.New("job did not complete successfully"),
 		)
+	}
+}
+
+// waitForRunning attempts to wait until the submitted job is running.
+func (e *executor) waitForRunning() error {
+	// Wait briefly before making the first inquiry into job state.
+	time.Sleep(e.sleepTime)
+
+	failedRequests := 0
+	for {
+		jd, err := RetrieveJobDetails(e.absExec, e.mng, e.jobName, e.mng.StateCmd(), e.stateFile)
+		if err != nil {
+			failedRequests++
+
+			if failedRequests >= 3 {
+				command.NoOutputCmd(e.mng.StopCmd(), e.constructStopArg())
+				e.absExec.Msg.Error(
+					"Failed to monitor job %s, refer to job/system logs for details",
+					e.jobName,
+				)
+
+				return err
+			}
+		} else {
+			switch jd.ParseState() {
+			case StatePriority, StateDepend, StateSched:
+				continue
+			case StateRun:
+				return nil
+			case StateCleanup, StateInactive:
+				return errors.New("job completed unexpectedly")
+			default:
+				return errors.New("job submission unsuccessful")
+			}
+		}
+
+		// Wait the given time until re-running the command.
+		time.Sleep(e.sleepTime)
 	}
 }
 
