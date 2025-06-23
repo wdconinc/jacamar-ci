@@ -7,7 +7,7 @@ import (
 	"syscall"
 	"time"
 
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 // Signaler interface provides system level interaction with any sub-process spawned

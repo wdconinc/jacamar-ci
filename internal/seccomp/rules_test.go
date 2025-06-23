@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
 func TestFactory_generate(t *testing.T) {

@@ -13,9 +13,9 @@ import (
 	context "context"
 	reflect "reflect"
 
+	configure "gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	envparser "gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	glstages "gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	configure "gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	envparser "gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	gomock "go.uber.org/mock/gomock"
 )
 

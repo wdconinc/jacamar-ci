@@ -14,7 +14,7 @@ import (
 
 	validation "gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	jobtoken "gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
-	logging "gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	logging "gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	gomock "go.uber.org/mock/gomock"
 )
 

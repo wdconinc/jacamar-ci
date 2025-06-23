@@ -2,7 +2,7 @@ package verifycaps
 
 import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 func CurrentExec(c arguments.ConcreteArgs, msg logging.Messenger, sysExit func()) {
