@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/user"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -499,7 +500,17 @@ func Test_NewMechanism(t *testing.T) {
 		cmd := mock_command.NewMockCommander(ctrl)
 		cmd.EXPECT().SigtermReceived().Return(false).AnyTimes()
 		cmd.EXPECT().ReturnOutput(gomock.Any()).Return("/test/job/script", nil)
+		cmd.EXPECT().PipeOutput(gomock.Any()).DoAndReturn(func(s string) error {
+			if !strings.HasSuffix(s, "| post") {
+				return errors.New("missing suffix")
+			}
 
+			if !strings.HasPrefix(s, "flux batch -N1") {
+				return errors.New("missing sched command")
+			}
+
+			return nil
+		})
 		msg := mock_logging.NewMockMessenger(ctrl)
 		msg.EXPECT().Stdout(gomock.Eq("Podman run command: %s"), gomock.Any()).AnyTimes()
 
@@ -520,5 +531,7 @@ func Test_NewMechanism(t *testing.T) {
 		s, err := got.JobScriptReturn("script", []string{"standard", "in"})
 		assert.NoError(t, err, "JobScriptReturn")
 		assert.Equal(t, "/test/job/script", s)
+
+		got.JobSuffixScriptOutput("script.bash", " | post", "flux batch -N1")
 	})
 }

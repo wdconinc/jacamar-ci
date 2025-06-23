@@ -99,6 +99,20 @@ func (mr *MockRunnerMockRecorder) JobScriptReturn(script, stdin any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobScriptReturn", reflect.TypeOf((*MockRunner)(nil).JobScriptReturn), script, stdin)
 }
 
+// JobSuffixScriptOutput mocks base method.
+func (m *MockRunner) JobSuffixScriptOutput(script, suffix string, stdin any) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "JobSuffixScriptOutput", script, suffix, stdin)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// JobSuffixScriptOutput indicates an expected call of JobSuffixScriptOutput.
+func (mr *MockRunnerMockRecorder) JobSuffixScriptOutput(script, suffix, stdin any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JobSuffixScriptOutput", reflect.TypeOf((*MockRunner)(nil).JobSuffixScriptOutput), script, suffix, stdin)
+}
+
 // ModifyCmd mocks base method.
 func (m *MockRunner) ModifyCmd(name string, arg ...string) {
 	m.ctrl.T.Helper()

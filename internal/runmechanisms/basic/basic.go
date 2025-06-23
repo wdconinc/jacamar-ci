@@ -27,12 +27,16 @@ func NewMechanism(cmdr command.Commander) Mechanism {
 }
 
 func (m Mechanism) JobScriptOutput(script string, stdin any) error {
+	return m.JobSuffixScriptOutput(script, "", stdin)
+}
+
+func (m Mechanism) JobSuffixScriptOutput(script, suffix string, stdin any) error {
 	if m.cmdr.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
 		return nil
 	}
 
-	return m.PipeOutput(utilities.PrepRun(script, stdin))
+	return m.PipeOutput(utilities.PrepRun(script, stdin) + suffix)
 }
 
 func (m Mechanism) JobScriptReturn(script string, stdin any) (string, error) {
