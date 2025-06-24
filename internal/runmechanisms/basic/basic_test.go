@@ -18,7 +18,6 @@ import (
 // we still need to verify expected functionality at all time.
 type basicTests struct {
 	src   string
-	dest  string
 	stage glstages.Stage
 
 	cfgAuth configure.Auth
@@ -77,6 +76,16 @@ func TestNewMechanism(t *testing.T) {
 
 		got := r.RequestContext()
 		assert.Equal(t, ctx, got)
+	})
+
+	t.Run("suffix commands", func(t *testing.T) {
+		m := mock_command.NewMockCommander(ctrl)
+		m.EXPECT().SigtermReceived().Return(false)
+		m.EXPECT().PipeOutput("flux proxy $(flux batch script.bash)").Return(nil)
+
+		r := NewMechanism(m)
+		assert.NoError(t, r.JobSuffixScriptOutput("script.bash", ")", "flux proxy $(flux batch"))
+
 	})
 }
 

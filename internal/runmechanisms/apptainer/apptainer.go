@@ -102,13 +102,17 @@ func NewMechanism(
 //
 
 func (m mechanism) JobScriptOutput(script string, stdin any) error {
+	return m.JobSuffixScriptOutput(script, "", stdin)
+}
+
+func (m mechanism) JobSuffixScriptOutput(script, suffix string, stdin any) error {
 	if m.cmdr.SigtermReceived() {
 		return nil
 	}
 
 	appScript := utilities.CreateRunScript(m.shell, m.appRun, script, m.scriptDir, m.stage, []string{})
 
-	return m.PipeOutput(utilities.PrepRun(appScript, stdin))
+	return m.PipeOutput(utilities.PrepRun(appScript, stdin) + suffix)
 }
 
 func (m mechanism) JobScriptReturn(script string, stdin any) (string, error) {

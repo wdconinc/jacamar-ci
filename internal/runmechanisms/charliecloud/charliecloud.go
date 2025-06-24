@@ -114,13 +114,18 @@ func NewMechanism(
 //
 
 func (m mechanism) JobScriptOutput(script string, stdin any) error {
-	if m.cmdr.SigtermReceived() {
+	return m.JobSuffixScriptOutput(script, "", stdin)
+}
+
+func (m mechanism) JobSuffixScriptOutput(script, suffix string, stdin any) error {
+	if m.SigtermReceived() {
+		// SIGTERM captured, don't launch new job scripts.
 		return nil
 	}
 
-	chScript := utilities.CreateRunScript(m.shell, m.chRun, script, m.scriptDir, m.stage, m.defEnv)
+	podmanScript := utilities.CreateRunScript(m.shell, m.chRun, script, m.scriptDir, m.stage, m.defEnv)
 
-	return m.PipeOutput(utilities.PrepRun(chScript, stdin))
+	return m.PipeOutput(utilities.PrepRun(podmanScript, stdin) + suffix)
 }
 
 func (m mechanism) JobScriptReturn(script string, stdin any) (string, error) {

@@ -17,6 +17,7 @@ linters:
     - funcorder
     - gochecknoglobals
     - gochecknoinits
+    - interfacebloat
     - ireturn
     - mnd
     - nilnil

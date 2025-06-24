@@ -112,6 +112,10 @@ func NewMechanism(
 }
 
 func (m mechanism) JobScriptOutput(script string, stdin any) error {
+	return m.JobSuffixScriptOutput(script, "", stdin)
+}
+
+func (m mechanism) JobSuffixScriptOutput(script, suffix string, stdin any) error {
 	if m.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
 		return nil
@@ -119,7 +123,7 @@ func (m mechanism) JobScriptOutput(script string, stdin any) error {
 
 	podmanScript := utilities.CreateRunScript(m.shell, m.podmanRun, script, m.scriptDir, m.stage, []string{})
 
-	return m.PipeOutput(utilities.PrepRun(podmanScript, stdin))
+	return m.PipeOutput(utilities.PrepRun(podmanScript, stdin) + suffix)
 }
 
 func (m mechanism) JobScriptReturn(script string, stdin any) (string, error) {

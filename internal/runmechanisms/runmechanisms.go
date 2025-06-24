@@ -20,6 +20,10 @@ type Runner interface {
 	// relate to script execution. All output from the job script's execution will be piped
 	// to stdout/stderr.
 	JobScriptOutput(script string, stdin any) error
+	// JobSuffixScriptOutput offers similar functionality to JobScriptOutput with the exception
+	// that the suffix will always be post-fixed to our generated stdin:
+	// 		<Commander defined environment> $ <stdin> <runner command (optional)> <script> <suffix>
+	JobSuffixScriptOutput(script, suffix string, stdin any) error
 	// JobScriptReturn functions almost identical to JobScriptOutput but returns all
 	// stdout/stderr as a string. It is inadvisable to utilize this in long-running commands.
 	JobScriptReturn(script string, stdin any) (string, error)
