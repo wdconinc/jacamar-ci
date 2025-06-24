@@ -95,6 +95,18 @@ func (mr *MockManagerMockRecorder) NFSTimeout(duration, msg any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NFSTimeout", reflect.TypeOf((*MockManager)(nil).NFSTimeout), duration, msg)
 }
 
+// NoScriptMsg mocks base method.
+func (m *MockManager) NoScriptMsg() {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "NoScriptMsg")
+}
+
+// NoScriptMsg indicates an expected call of NoScriptMsg.
+func (mr *MockManagerMockRecorder) NoScriptMsg() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NoScriptMsg", reflect.TypeOf((*MockManager)(nil).NoScriptMsg))
+}
+
 // StateCmd mocks base method.
 func (m *MockManager) StateCmd() string {
 	m.ctrl.T.Helper()

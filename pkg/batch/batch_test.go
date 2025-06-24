@@ -295,6 +295,21 @@ echo "{\"args\":\"--example -A1\"}"
 				assert.Equal(t, "stop '--stop=1'", mng.StopCmd())
 			},
 		},
+		"msg": {
+			arg:      "-N1",
+			settings: Settings{},
+			msg: func() *mock_logging.MockMessenger {
+				m := mock_logging.NewMockMessenger(ctrl)
+				m.EXPECT().Stdout(gomock.Any())
+				return m
+			}(),
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertManager: func(t *testing.T, mng Manager) {
+				mng.NoScriptMsg()
+			},
+		},
 	}
 
 	for name, tt := range tests {

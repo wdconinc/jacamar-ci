@@ -32,6 +32,7 @@ func genericBatchMng(ctrl *gomock.Controller) *mock_batch.MockManager {
 	m.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return().AnyTimes()
 	m.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	m.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).Return().AnyTimes()
+	m.EXPECT().NoScriptMsg().AnyTimes()
 	return m
 }
 
