@@ -59,6 +59,9 @@ type Manager interface {
 		run runmechanisms.Runner,
 		filename, stdin string,
 	) (string, error)
+	// NoScriptMsg is a helper to notify users that GitLab scripts will not be
+	// observed during the current stage.
+	NoScriptMsg()
 }
 
 // Settings represents generic details that can apply to all job's that are planned
@@ -203,6 +206,10 @@ func (j Job) FileOutWrapper(
 	}
 
 	return out, err
+}
+
+func (j Job) NoScriptMsg() {
+	j.msg.Stdout("Be advised no before_script+script will be run in this job")
 }
 
 //
