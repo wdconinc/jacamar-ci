@@ -134,7 +134,7 @@ func (e *executor) waitForRunning() error {
 			// We only want to cause a job failure in multiple sacct commands have failed to identify
 			// the job state. Cancel the job to be safe and avoid wasting resources.
 			if failedSacct >= 3 {
-				command.NoOutputCmd(e.mng.StopCmd(), fmt.Sprintf("'--name=%s'", e.jobName))
+				command.NoOutputCmd(e.mng.StopCmd(), e.constructStopArg())
 				e.absExec.Msg.Error(
 					"Failed to monitor job %s, refer to job/system logs for details",
 					e.jobName,

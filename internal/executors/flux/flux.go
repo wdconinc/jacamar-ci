@@ -81,6 +81,10 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 
 //
 
-func batchCmd(_ actions.Type) string {
+func batchCmd(state actions.Type) string {
+	if state == actions.ReattachAction {
+		return "flux batch"
+	}
+
 	return DefaultAlloc
 }

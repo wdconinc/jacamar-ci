@@ -33,11 +33,7 @@ func genericBatchMng(ctrl *gomock.Controller) *mock_batch.MockManager {
 	m.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return().AnyTimes()
 	m.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	m.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).Return().AnyTimes()
-	return m
-}
-
-func genericMsg(ctrl *gomock.Controller) *mock_logging.MockMessenger {
-	m := mock_logging.NewMockMessenger(ctrl)
+	m.EXPECT().NoScriptMsg().AnyTimes()
 	return m
 }
 
@@ -92,7 +88,6 @@ func Test_executor_Run(t *testing.T) {
 		},
 		"non-existent script path defined": {
 			absExec: &abstracts.Executor{
-				Msg:        genericMsg(ctrl),
 				ScriptPath: t.TempDir() + "/missing.bash",
 				Stage:      glstages.StepScript,
 			},
@@ -120,7 +115,7 @@ func Test_executor_Run(t *testing.T) {
 	}
 }
 
-func TestNewExecutor(t *testing.T) {
+func Test_NewExecutor(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
@@ -167,7 +162,6 @@ func TestNewExecutor(t *testing.T) {
 						ScriptDir: t.TempDir(),
 					},
 				},
-				Msg:   genericMsg(ctrl),
 				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
@@ -198,7 +192,6 @@ func TestNewExecutor(t *testing.T) {
 						ScriptDir: t.TempDir(),
 					},
 				},
-				Msg:   genericMsg(ctrl),
 				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
@@ -259,6 +252,35 @@ func TestNewExecutor(t *testing.T) {
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
+		"reattach action for step_script": {
+			ae: &abstracts.Executor{
+				Cfg: cfg,
+				Env: envparser.ExecutorEnv{
+					RequiredEnv: envparser.RequiredEnv{
+						JobID: "101",
+					},
+					StatefulEnv: envparser.StatefulEnv{
+						ScriptDir: t.TempDir(),
+					},
+				},
+				Msg: func() *mock_logging.MockMessenger {
+					m := mock_logging.NewMockMessenger(ctrl)
+					m.EXPECT().Stdout(gomock.Any(), "reattach")
+					return m
+				}(),
+				Stage: glstages.StepScript,
+			},
+			prepare: func(t *testing.T) {
+				t.Setenv(envkeys.UserEnvPrefix+envkeys.SchedulerAction, "reattach")
+			},
+			assertExecutor: func(t *testing.T, e *executor) {
+				assert.NotNil(t, e)
+				assert.Equal(t, "flux batch", e.mng.BatchCmd(""))
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
