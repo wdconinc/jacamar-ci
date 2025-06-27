@@ -11,7 +11,7 @@ import (
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_command"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )

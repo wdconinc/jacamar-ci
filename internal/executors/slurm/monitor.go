@@ -12,12 +12,12 @@ import (
 	"github.com/google/shlex"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/flux"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 func (e *executor) monitorJob(jobDone chan struct{}) {

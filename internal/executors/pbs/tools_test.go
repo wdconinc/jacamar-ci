@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )

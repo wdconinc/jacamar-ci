@@ -11,8 +11,8 @@ import (
 	"syscall"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 type LockedData struct {

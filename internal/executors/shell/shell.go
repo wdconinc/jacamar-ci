@@ -1,8 +1,8 @@
 package shell
 
 import (
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
 )
 
 type executor struct {

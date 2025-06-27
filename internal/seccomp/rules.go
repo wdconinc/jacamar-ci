@@ -10,8 +10,8 @@ import (
 	libseccomp "github.com/seccomp/libseccomp-golang"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 var (

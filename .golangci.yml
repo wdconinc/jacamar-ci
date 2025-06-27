@@ -71,15 +71,15 @@ linters:
       - path: internal/verifycaps/verifycaps_linux.go
         linters:
           - nilerr
-      - path: pkg/batch/user_args.go 
+      - path: internal/batch/user_args.go 
         linters:
           - nilerr
         source: "return proposedArgs, nil"
-      - path: pkg/batch/tail_file.go
+      - path: internal/batch/tail_file.go
         linters:
           - funlen
         source: func watch
-      - path: pkg/envparser/containers.go
+      - path: internal/envparser/containers.go
         linters:
           - gocognit 
         source: "ContainerVolumes"

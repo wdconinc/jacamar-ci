@@ -18,9 +18,9 @@ import (
 	"github.com/go-playground/validator/v10"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/rules"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
 var vv *validator.Validate

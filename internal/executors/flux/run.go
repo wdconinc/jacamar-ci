@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
 
 func (e *executor) runFlux() error {
