@@ -203,7 +203,7 @@ config-none-downscope:
   summary: Allow optional use of jacamar-auth while downscope is none.
   run:
     cmds:
-      - 'jacamar-auth config --configuration {{configs}}/general/auth_none_downscope.toml'
+      - 'jacamar-auth -u config --configuration {{configs}}/general/auth_none_downscope.toml'
   result_parse:
     regex:
       username:
@@ -289,8 +289,10 @@ prepare-none-downscope:
   inherits_from: _job_tmp_none
   summary: Allow optional use of jacamar-auth while downscope is none.
   run:
+    env:
+      CUSTOM_ENV_CI_JOB_ID: 123
     cmds:
-      - 'jacamar-auth prepare'
+      - 'jacamar-auth -u prepare'
       - 'namei -l $JACAMAR_CI_BASE_DIR'
 
 prepare-setuid-invalid:
@@ -317,7 +319,7 @@ prepare-setuid-invalid:
 
 prepare-valid-symlink:
   inherits_from: _job-dir-env
-  summary: Admin defined data directory prepared for job.
+  summary: Defined symlink directory prepared for job.
   run:
     env:
       SYMLINK_BASE_DIR: /var/tmp/user/valid-sym
@@ -327,6 +329,7 @@ prepare-valid-symlink:
       JACAMAR_CI_SCRIPT_DIR: /home/user/valid-sym/scripts/slug/test/123
     cmds:
       - 'mkdir -p $SYMLINK_BASE_DIR'
+      - 'chmod 700 $SYMLINK_BASE_DIR'
       - 'ln -s $SYMLINK_BASE_DIR $JACAMAR_CI_BASE_DIR'
       - 'jacamar --no-auth prepare'
       - 'namei -l $SYMLINK_BASE_DIR'
@@ -486,16 +489,15 @@ run-context-timeout:
     env:
       CUSTOM_ENV_CI_JOB_ID: 5000
       JACAMAR_CI_SCRIPT_DIR: /home/user/.jacamar-ci/scripts/group/project/5000
-      JACAMAR_CI_RUNNER_TIMEOUT: '4s'
+      JACAMAR_CI_RUNNER_TIMEOUT: '2s'
     cmds:
       - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
       - 'jacamar --no-auth prepare'
       - 'jacamar --no-auth run {{jobscript}} step_script'
-      - 'cat /tmp/background-${CUSTOM_ENV_CI_JOB_ID} || echo "SUCCESS-CONTEXT-TIMEOUT"'
   result_parse:
     regex:
       output:
-        regex: 'SUCCESS-CONTEXT-TIMEOUT'
+        regex: 'signal: killed'
         action: store_true
   result_evaluate:
     result: 'output'

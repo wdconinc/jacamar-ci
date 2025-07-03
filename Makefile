@@ -11,9 +11,7 @@ INTERNAL_PKG = ${PKG}/internal
 COVER_REPORT ?= cover.out
 BUILDDIR ?= binaries/
 ROOT_DIR ?= $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
-ifeq ($(PREFIX),)
-	PREFIX := /usr/local
-endif
+PREFIX ?= /usr/local
 INSTALL_PREFIX ?= $(if $(DESTDIR),$(DESTDIR)/$(PREFIX),$(PREFIX))
 
 #
@@ -27,25 +25,20 @@ endif
 
 #
 # Identify container runtime support
-ifeq ($(CONTAINER_RUNTIME),)
-	export CONTAINER_RUNTIME=$(shell ./test/scripts/identify_container.bash)
-endif
+CONTAINER_TOOL := $(shell command -v podman >/dev/null && echo "podman" || echo "docker")
 
 #
 # Version variables.
-GITCOMMIT := $(shell ./test/scripts/gitcommit.bash)
+GITCOMMIT := $(shell if git status >/dev/null 2>/dev/null; then \
+	echo $$(git log --pretty=format:'%h' -n 1 2>/dev/null)$$(git diff --quiet || echo '_'); \
+fi)
 GITBRANCH := $(shell git rev-parse --abbrev-ref HEAD 2>/dev/null)
 GOVERSION := $(shell go version | cut -c12- | awk '{ gsub (" ", "-", $$0); print}')
 BUILDDATE := $(shell date -u +"%Y-%m-%dT%T%z")
-ifndef GITCOMMIT
-VERSION ?= $(shell cat VERSION)
-else
-VERSION ?= $(shell cat VERSION).dev.${GITCOMMIT}
-endif
+VERSION := $(if $(GITCOMMIT),$(shell cat VERSION).dev.${GITCOMMIT},$(shell cat VERSION))
 GOARCH := $(shell go env GOARCH)
 GOOS := $(shell go env GOOS)
 
-#
 # Go variables.
 GOCMD := go
 CGO_ENABLED = 1
@@ -62,6 +55,10 @@ include build/containers/container.mk
 include build/package/package.mk
 include test/test.mk
 include test/pavilion/pav.mk
+
+RED := \033[31m
+GREEN := \033[32m
+RESET := \033[0m
 
 #
 # Miscellaneous
@@ -87,12 +84,12 @@ mocks: #M Rebuild all mock interfaces (requires: https://github.com/uber-go/mock
 
 .PHONY: help
 help:
-	@printf "Usage: make [target] ..."
-	@printf "\nBuild & Install:\n"
+	@printf "${GREEN}Usage: make [target] ...${RESET}\n\n"
+	@printf "${GREEN}Build & Install:${RESET}\n"
 	@sed -ne '/@sed/!s/#B //p' $(MAKEFILE_LIST)
-	@printf "\nTest:\n"
+	@printf "\n${GREEN}Test:${RESET}\n"
 	@sed -ne '/@sed/!s/#T //p' $(MAKEFILE_LIST)
-	@printf "\nPackage:\n"
+	@printf "\n${GREEN}Package:${RESET}\n"
 	@sed -ne '/@sed/!s/#P //p' $(MAKEFILE_LIST)
-	@printf "\nMiscellaneous:\n"
+	@printf "\n${GREEN}Miscellaneous:${RESET}\n"
 	@sed -ne '/@sed/!s/#M //p' $(MAKEFILE_LIST)

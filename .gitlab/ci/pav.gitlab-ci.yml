@@ -7,15 +7,30 @@
   before_script:
     - apk add --no-cache bash make git
 
+auth-tests:
+  <<: *pavilion-tests
+  script:
+    - make pav-container-auth
+
+capabilities-test:
+  <<: *pavilion-tests
+  script:
+    - make pav-container-capabilities
+
+flux-test:
+  <<: *pavilion-tests
+  script:
+    - make pav-container-flux
+
 jacamar-tests:
   <<: *pavilion-tests
   script:
     - make pav-container-jacamar
 
-auth-tests:
+log-test:
   <<: *pavilion-tests
   script:
-    - make pav-container-auth
+    - make pav-container-log
 
 pbs-tests:
   <<: *pavilion-tests
@@ -27,35 +42,15 @@ pbs-tests:
   rules:
     - when: manual
 
-su-tests:
+podman-test:
   <<: *pavilion-tests
   script:
-    - make pav-container-su
-
-capabilities-test:
-  <<: *pavilion-tests
-  script:
-    - make pav-container-capabilities
+    - make pav-container-podman
 
 seccomp-test:
   <<: *pavilion-tests
   script:
     - make pav-container-seccomp
-
-sudo-test:
-  <<: *pavilion-tests
-  script:
-    - make pav-container-sudo
-
-log-test:
-  <<: *pavilion-tests
-  script:
-    - make pav-container-log
-
-flux-test:
-  <<: *pavilion-tests
-  script:
-    - make pav-container-flux
 
 strace-test:
   <<: *pavilion-tests
@@ -66,7 +61,12 @@ strace-test:
       - strace-results
     expire_in: 5 days
 
-podman-test:
+su-tests:
   <<: *pavilion-tests
   script:
-    - make pav-container-podman
+    - make pav-container-su
+
+sudo-test:
+  <<: *pavilion-tests
+  script:
+    - make pav-container-sudo

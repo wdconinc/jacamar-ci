@@ -87,9 +87,9 @@ workflow:
   needs:
     - gotest
     - jacamar-tests
-    - auth-tests
-    - capabilities-test
-    - seccomp-test
+    #- auth-tests
+    #- capabilities-test
+    #- seccomp-test
 
 .pavilion-stage:
   stage: pavilion

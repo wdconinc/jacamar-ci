@@ -3,14 +3,20 @@ GO_ARCH ?= amd64
 GO_SHA ?= 3333f6ea53afa971e9078895eaa4ac7204a8c6b5c68c10e6bc9a33e8e391bdd8
 GO_URL ?= https://go.dev/dl/go${GO_VERSION}.linux-${GO_ARCH}.tar.gz
 
-PAV_TAG ?= 60d55280bed2fb060626dea284068fca791fbed4
+PAV_TAG ?= 26ea2764039948519795e8c66ec47acec040c7f7
 SLURM_VERSION ?= 21.08.6
 PBS_VERSION ?= 20.0.1
-FLUX_VERSION ?= 0.73.0
+FLUX_VERSION ?= 0.76.0
 BCI_VERSION ?= 15.3
-PODMAN_VERSION ?= 4.9.0
+PODMAN_VERSION ?= 5.5.2
 
-CI_REGISTRY=registry.gitlab.com/ecp-ci/jacamar-ci
+ifeq ("$(shell command -v docker 2>/dev/null)","")
+  CONTAINER_RUNTIME := podman
+else
+  CONTAINER_RUNTIME := docker
+endif
+
+CI_REGISTRY ?= registry.gitlab.com/ecp-ci/jacamar-ci
 export BUILD_IMG=${CI_REGISTRY}/centos7-builder:${GO_VERSION}
 export PAVILION_IMG=${CI_REGISTRY}/pav-tester:${GO_VERSION}
 export SLURM_IMG=${CI_REGISTRY}/slurm-tester:${SLURM_VERSION}

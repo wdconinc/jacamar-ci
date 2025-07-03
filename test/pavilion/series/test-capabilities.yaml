@@ -1,5 +1,5 @@
-series:
-  capabilities-basic-tests:
+test_sets:
+  capabilities_tests:
     tests:
       - shared.jacamar-version
       - shared.auth-version
@@ -8,45 +8,30 @@ series:
       - capabilities.check-data-dir
       - capabilities.verify-getcap-chown
 
-  capabilities-config-exec:
-    depends_on: ['capabilities-basic-tests']
-    depends_pass: False
-    tests:
+      # config_exec
       - capabilities.config-setuid-home
       - capabilities.config-setuid-dir
       - capabilities.config-invalid-permissions
       - capabilities.config-invalid-caps
 
-  capabilities-prepare-exec:
-    depends_on: ['capabilities-config-exec']
-    depends_pass: False
-    tests:
+      # prepare_exec
       - capabilities.prepare-home-valid
       - capabilities.prepare-dir-valid
       - capabilities.prepare-check-id
       - capabilities.prepare-verify-uid-gid
       - capabilities.prepare-dir-cap-chown
 
-  capabilities-run-exec:
-    depends_on: ['capabilities-prepare-exec']
-    depends_pass: False
-    tests:
+      # run_exec
       - capabilities.run-home-valid
       - capabilities.run-dir-valid
       - capabilities.run-home-capsh
       - capabilities.run-chown-dir
 
-  capabilities-cleanup-exec:
-    depends_on: ['capabilities-run-exec']
-    depends_pass: False
-    tests:
+      # cleanup_exec
       - capabilities.cleanup-blocklist-user
 
-  capabilities-scope-verify:
-    depends_on: ['capabilities-cleanup-exec']
-    depends_pass: False
-    tests:
-      - capabilities.scope-preapre
+      # scopes
+      - capabilities.scope-prepare
       - capabilities.scope-run-prepare_script
       - capabilities.scope-run-get_sources
       - capabilities.scope-run-restore_cache
@@ -58,12 +43,8 @@ series:
       - capabilities.scope-run-cleanup_file_variables
       - capabilities.scope-cleanup
 
-  capabilities-sigterm-tests:
-    depends_on: ['capabilities-scope-verify']
-    depends_pass: False
-    tests:
+      # signals
       - capabilities.run-sigterm
 
 ordered: True
 simultaneous: 2
-restart: False

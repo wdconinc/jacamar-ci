@@ -3,13 +3,19 @@
 set -eo pipefail
 set +o noclobber
 
-source /tmp/jacamar-ci/test/pavilion/run/functions.bash
+export CI_PROJECT_DIR="/builds/ecp-ci/jacamar-ci"
+export PAV_CI_DIR="${CI_PROJECT_DIR}"
+export PAV_TMP_DIR="/tmp/jacamar-ci"
+export PAV_CONFIG_DIR="${CI_PROJECT_DIR}/test/pavilion"
+export PATH="/home/fluxuser/.pyenv/shims:/home/fluxuser/.pyenv/bin:/usr/local/bin:/opt/jacamar/bin:${PATH}"
 
-# Hardcode PATH to align with 'fluxuser' login environment.
-export PATH=/usr/share/Modules/bin:/usr/lib64/ccache:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+source "${PAV_TMP_DIR}/test/pavilion/run/functions.bash"
 
 migrate
 mock_gl_api
+working_dir
+
+chown -R fluxuser:fluxuser "${PAV_CONFIG_DIR}"
 
 vars=$(env | grep FLUX)
 for v in $vars
@@ -19,5 +25,4 @@ done
 
 su fluxuser -c "source ${PAV_CI_DIR}/test/pavilion/run/functions.bash && pav_series" && rs=0 || rs=1
 relocate
-
 exit $rs

@@ -16,7 +16,7 @@ local-jwks:
   summary: Curl local JWKS test endpoint.
   run:
     cmds:
-      - curl 127.0.0.1:5000/oauth/discovery/keys
+      - curl -i 127.0.0.1:5000/oauth/discovery/keys
 
 root-log-prepare:
   summary: Prepare scripts and environment for system logger tests.
@@ -31,3 +31,13 @@ ci-variables:
     cmds:
       - '[ -z "${CI_PROJECT_DIR+x}" ] && echo "Missing required CI_PROJECT_DIR variable" && exit 1'
       - exit 0
+
+user-homedir:
+  summary: Create a home directory with valid permissions for 'user' account.
+  run:
+    cmds:
+      # Explicitly run this to avoid issues with default home directories + umask in
+      # different containers.
+      - mkdir -p /home/user
+      - chmod 700 /home/user
+      - chown user:user /home/user

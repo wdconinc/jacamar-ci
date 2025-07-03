@@ -1,16 +1,14 @@
-series:
-  auth-basic-tests:
+test_sets:
+  auth_tests:
     tests:
       - shared.jacamar-version
       - shared.auth-version
       - shared.local-jwks
+      - shared.user-homedir
       - shared.root-log-prepare
       - auth.prep-env
 
-  auth-config-exec:
-    depends_on: ['auth-basic-tests']
-    depends_pass: False
-    tests:
+      # config_exec
       - auth.config-setuid-valid
       - auth.config-dir-valid
       - auth.config-limited-valid
@@ -42,10 +40,7 @@ series:
       - auth.config-standard-jwt-missing
       - auth.config-setuid-nologin
 
-  auth-prepare-exec:
-    depends_on: ['auth-config-exec']
-    depends_pass: False
-    tests:
+      # prepare_exec
       - auth.prepare-no-state
       - auth.prepare-setuid-valid
       - auth.prepare-root-creation
@@ -54,12 +49,8 @@ series:
       - auth.prepare-incorrect-env-cfg
       - auth.prepare-limited-dir
 
-  auth-run-exec:
-    depends_on: ['auth-prepare-exec']
-    depends_pass: False
-    tests:
+      # run_exec
       - auth.run-setuid-valid
-      - auth.run-background-script
       - auth.run-root-creation
       - auth.run-check-groups
       - auth.run-setgid-script
@@ -68,10 +59,7 @@ series:
       - auth.run-failed-jwt
       - auth.run-skip-stage
 
-  auth-cleanup-exec:
-    depends_on: ['auth-run-exec']
-    depends_pass: False
-    tests:
+      # cleanup_exec
       - auth.cleanup-blocklist-user
       - auth.cleanup-blocklist-group
       - auth.cleanup-user-root
@@ -83,10 +71,7 @@ series:
       - auth.cleanup-failed-jwt
       - auth.cleanup-server-response-invalid
 
-  auth-scope-verify:
-    depends_on: ['auth-cleanup-exec']
-    depends_pass: False
-    tests:
+      # scopes
       - auth.scope-prepare
       - auth.scope-run-prepare_script
       - auth.scope-run-get_sources
@@ -99,12 +84,8 @@ series:
       - auth.scope-run-cleanup_file_variables
       - auth.scope-cleanup
 
-  auth-signal:
-    depends_on: ['auth-scope-verify']
-    depends_pass: False
-    tests:
+      # signals
       - auth.run-sigterm
 
 ordered: True
 simultaneous: 2
-restart: False

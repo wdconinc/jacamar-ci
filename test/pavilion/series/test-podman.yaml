@@ -1,4 +1,4 @@
-series:
+test_sets:
   podman-basic-tests:
     tests:
       - shared.jacamar-version
@@ -7,26 +7,17 @@ series:
       - podman.verify-podman
       - podman.user-pull-runner
 
-  podman-config-exec:
-    depends_on: ['podman-basic-tests']
-    depends_pass: False
-    tests:
+      # config_exec
       - podman.config-valid
       - podman.config-bash-mechanism
       - podman.config-podman-mechanism
       - podman.prepare-directories
 
-  podman-prepare-exec:
-    depends_on: ['podman-config-exec']
-    depends_pass: False
-    tests:
+      # prepare_exec
       - podman.default-image-pulled
       - podman.user-image-pulled
 
-  podman-run-exec:
-    depends_on: ['podman-prepare-exec']
-    depends_pass: False
-    tests:
+      # run_exec
       - podman.verify-job-os
       - podman.verify-runner-os
       - podman.verify-user-image
@@ -34,5 +25,4 @@ series:
       - podman.verify-user-args
 
 ordered: True
-simultaneous: 2
-restart: False
+simultaneous: 1
