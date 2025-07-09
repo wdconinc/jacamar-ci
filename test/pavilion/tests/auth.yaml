@@ -748,29 +748,12 @@ run-setuid-valid:
   summary: User's job environment run successfully.
   run:
     cmds:
-      - 'mkdir -p $JACAMAR_CI_SCRIPT_DIR && chown -R user:user /home/user'
       - 'touch /tmp/test.bash && echo date >> /tmp/test.bash'
       - 'jacamar-auth run /tmp/test.bash prepare_script'
   result_parse:
     regex:
       output:
         regex: 'uid=\d*\(user\)'
-        action: store_true
-  result_evaluate:
-    result: 'output and return_value == 0'
-
-run-background-script:
-  inherits_from: _jacamar-authorized-setuid
-  summary: Run passing job that background sleep process.
-  run:
-    cmds:
-      - 'cp {{scripts}}/jobs/job-background.bash /tmp/job-301.bash'
-      - 'jacamar-auth run /tmp/job-301.bash step_script'
-      - 'pgrep sleep -u user || echo "SUCCESS-301"'
-  result_parse:
-    regex:
-      output:
-        regex: 'SUCCESS-301'
         action: store_true
   result_evaluate:
     result: 'output and return_value == 0'

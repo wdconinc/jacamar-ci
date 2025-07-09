@@ -39,22 +39,8 @@ check-mod: #T Check if modifications to go.sum required during CI/CD.
 coverage: #M Analyze Go coverage profile.
 	${GOCMD} tool cover -func=${COVER_REPORT}
 
-TARGET_JOB_ID ?= ""
-
-.PHONY: buildtest-nersc
-buildtest-nersc:
-	@bash ./test/buildtest/nersc/run.bash ${TARGET_JOB_ID}
-
 RUNNER_VERSION ?= ""
 
 .PHONY: runner-env-startup
 runner-env-startup: #T Install and run preferred runner version in a container (defaults to latest nightly build if no version is selected).
 	@bash ./test/scripts/runner-env.bash ${RUNNER_VERSION}
-
-############################################################
-# Keep Docker commands to support backwards compatability. #
-############################################################
-
-.PHONY: test-docker
-test-docker:
-	CONTAINER_RUNTIME=docker $(MAKE) test-container

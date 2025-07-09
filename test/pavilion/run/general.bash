@@ -5,12 +5,8 @@
 set -eo pipefail
 set +o noclobber
 
-source /tmp/jacamar-ci/test/pavilion/run/functions.bash
-
-migrate
-mock_gl_api
+source "${PAV_TMP_DIR}/test/pavilion/run/functions.bash"
 
 pav_series && rs=0 || rs=1
-
 relocate
 exit $rs

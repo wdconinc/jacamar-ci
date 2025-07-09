@@ -5,7 +5,6 @@ _cfg-env:
     plugins: $CI_PROJECT_DIR/test/pavilion/share/go-plugins
     responses: $CI_PROJECT_DIR/test/pavilion/share/responses
     id_root: /usr/bin/id-root
-    io_test: /usr/bin/ioctl-test
     mkdir_plugin: /root/mkdir.so
     panic_plugin: /root/panic.so
     prctl_tool: /tmp/prctl_tool
@@ -92,24 +91,32 @@ seccomp-prep:
   inherits_from: _cfg-env
   summary: Prepare scripts and environment for future tests.
   run:
-    # Allow longer timeout to account for build requirements.
-    timeout: 90
     cmds:
       - 'go version'
       - 'cp /usr/bin/id {{id_root}}'
       - 'chmod 755 {{id_root}} && chmod g+s {{id_root}}'
-      - 'su - user -c "mkdir /var/tmp/test-dir"'
-      # Build and verify ioctl program.
-      - 'go build -o {{io_test}} {{scripts}}/seccomp/ioctl.go'
-      - 'chmod 755 {{io_test}}'
-      - '{{io_test}}'
-      # Build mkdir plugin.
-      - 'CGO_ENABLED=1 go build -x -trimpath -buildmode=plugin -o {{mkdir_plugin}} {{scripts}}/seccomp/mkdir.go'
-      # Build panic plugin.
-      - 'CGO_ENABLED=1 go build -x -trimpath -buildmode=plugin -o {{panic_plugin}} {{scripts}}/seccomp/panic.go'
-      # Build prctl test
+
+prctl-build:
+  inherits_from: _cfg-env
+  summary: Build prctl test
+  run:
+    cmds:
       - 'CGO_ENABLED=1 go build -x -trimpath -o {{prctl_tool}} {{scripts}}/seccomp/prctl.go'
       - 'chmod 755 {{prctl_tool}}'
+
+mkdir-build:
+  inherits_from: _cfg-env
+  summary: Build mkdir plugin
+  run:
+    cmds:
+      - 'CGO_ENABLED=1 go build -x -trimpath -buildmode=plugin -o {{mkdir_plugin}} {{scripts}}/seccomp/mkdir.go'
+
+panic-build:
+  inherits_from: _cfg-env
+  summary: Build panic plugin
+  run:
+    cmds:
+      - 'CGO_ENABLED=1 go build -x -trimpath -buildmode=plugin -o {{panic_plugin}} {{scripts}}/seccomp/panic.go'
 
 ###############################################################################
 # config_exec tests

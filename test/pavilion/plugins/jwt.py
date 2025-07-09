@@ -1,102 +1,11 @@
 import copy
 import jwt as pyjwt
-import os.path
-from pathlib import Path
-import pwd
-import subprocess
 import sys
 
-from distutils.spawn import find_executable
-from pavilion import commands
 from pavilion import expression_functions
 
-####################
-# Custom Executors #
-####################
 
-
-class Home(expression_functions.CoreFunctionPlugin):
-    """Obtain the target user's home directory."""
-
-    def __init__(self):
-        super().__init__(
-            name="home",
-            arg_specs=(str,))
-    @staticmethod
-    def home(user):
-        if user == "_current":
-            return Path.home()
-        return pwd.getpwnam(user).pw_dir
-
-
-class ConfigToBase64(expression_functions.CoreFunctionPlugin):
-    """Load a config file an return it's base64 equivalent."""
-
-    def __init__(self):
-        """Setup plugin"""
-
-        super().__init__(
-            name="config_base64",
-            arg_specs=(str,))
-
-
-        self.app=find_executable('config2base64')
-        if self.app is None:
-            self.app='/opt/jacamar/bin/config2base64'
-
-    def config_base64(self, config_file):
-        name = subprocess.check_output([self.app, os.path.expandvars(config_file)])
-        return name.strip().decode('UTF-8')
-
-
-class Base64ToConfig(expression_functions.CoreFunctionPlugin):
-    """Decode an encoded configuration file to human readable."""
-
-    def __init__(self):
-        """Setup plugin"""
-
-        super().__init__(
-            name="base64_config",
-            arg_specs=(str,))
-
-        self.app=os.expandvars='config2base64'
-        if find_executable(self.app) is None:
-            self.app='/opt/jacamar/bin/config2base64'
-
-    def base64_config(self, encoded_cfg):
-        name = subprocess.check_output([self.app, os.path.expandvars(encoded_cfg)])
-        return name.strip().decode('UTF-8')
-
-###################
-# JSON Web Tokens #
-###################
-
-
-class MockAPI(commands.Command):
-    def __init__(self):
-        super().__init__(
-            'mock-api',
-            'Start mock GitLab (http) API background for testing.',
-            short_help='Mock GitLab (http) API.',
-            aliases=['api'])
-
-        self.out = open(os.path.expandvars("$HOME/test.out"), 'w')
-        self.script = os.path.expandvars("$CI_PROJECT_DIR/tools/mock-gl-api/gl-api.py")
-
-    def run(self, pav_cfg, args):
-        """Run the show command's chosen sub-command."""
-
-        return self._start_server(pav_cfg)
-
-    def _start_server(self, pav_cfg):
-        subprocess.Popen(
-            ['nohup', 'python3', '-u', self.script],
-            stdout=self.out,
-            stderr=self.out,
-        )
-
-
-class JWT(expression_functions.CoreFunctionPlugin):
+class JWT(expression_functions.FunctionPlugin):
     """Manage the creation of JWT using supplied payload."""
 
     def __init__(self):

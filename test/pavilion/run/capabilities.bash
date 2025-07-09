@@ -5,10 +5,7 @@
 set -eo pipefail
 set +o noclobber
 
-source /tmp/jacamar-ci/test/pavilion/run/functions.bash
-
-migrate
-mock_gl_api
+source "${PAV_TMP_DIR}/test/pavilion/run/functions.bash"
 
 # *IMPORTANT* this script is designed to prepare capabilities
 # focused testing for pav-container-capabilities. Do no attempt
@@ -42,8 +39,8 @@ chown jacamar:jacamar /ecp
 mkdir /ecp-chown
 chmod 701 /ecp-chown
 chown jacamar:jacamar /ecp-chown
+chown -R jacamar:jacamar "${PAV_CONFIG_DIR}"
 
 su jacamar -c "source ${PAV_CI_DIR}/test/pavilion/run/functions.bash && pav_series" && rs=0 || rs=1
 relocate
-
 exit $rs

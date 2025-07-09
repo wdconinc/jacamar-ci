@@ -1,40 +1,26 @@
-series:
-  sudo-basic-tests:
+test_sets:
+  sudo_tests:
     tests:
       - shared.jacamar-version
       - shared.auth-version
       - shared.local-jwks
       - sudo.sudo-version
 
-  sudo-config-exec:
-    depends_on: ['sudo-basic-tests']
-    tests:
+      # config_exec
       - sudo.config-sudo-valid
 
-  sudo-prepare-exec:
-    depends_on: ['sudo-config-exec']
-    depends_pass: False
-    tests:
+      # prepare_exec
       - sudo.prepare-sudo-valid
 
-  sudo-run-exec:
-    depends_on: ['sudo-prepare-exec']
-    depends_pass: False
-    tests:
+      # run_exec
       - sudo.run-sudo-valid
       - sudo.run-background-script
-
-  sudo-cleanup-exec:
-    depends_on: ['sudo-run-exec']
-    depends_pass: False
-    tests:
+      
+      # cleanup_exec
       - sudo.cleanup-sudo-valid
 
-  sudo-scope-verify:
-    depends_on: ['sudo-cleanup-exec']
-    depends_pass: False
-    tests:
-      - sudo.scope-preapre
+      # scopes
+      - sudo.scope-prepare
       - sudo.scope-run-prepare_script
       - sudo.scope-run-get_sources
       - sudo.scope-run-restore_cache
@@ -48,4 +34,3 @@ series:
 
 ordered: True
 simultaneous: 2
-restart: False

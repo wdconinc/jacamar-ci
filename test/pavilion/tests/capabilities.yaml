@@ -352,7 +352,7 @@ cleanup-always-exit0:
 # scope basic checks
 ###############################################################################
 
-scope-preapre:
+scope-prepare:
   inherits_from: _user-authorized-setuid
   summary: Basic downscope verification prepare_exec.
   run:
