@@ -56,6 +56,7 @@ func (e *executor) submitAndMonitor(stdin, suffix string) error {
 func (e *executor) verifyJobResults() error {
 	jd, err := RetrieveJobDetails(e.absExec, e.mng, e.jobName, e.mng.StateCmd(), e.stateFile)
 	if err != nil {
+		e.mng.CommandUserWarning()
 		return execerr.CustomSysError(err)
 	}
 

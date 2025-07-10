@@ -62,6 +62,10 @@ type Manager interface {
 	// NoScriptMsg is a helper to notify users that GitLab scripts will not be
 	// observed during the current stage.
 	NoScriptMsg()
+	// CommandUserWarning provides a generic warning message to a user meant to
+	// assist in highlighting the output from a failed scheduler command coupled
+	// with helpful troubleshooting steps.
+	CommandUserWarning()
 }
 
 // Settings represents generic details that can apply to all job's that are planned
@@ -210,6 +214,15 @@ func (j Job) FileOutWrapper(
 
 func (j Job) NoScriptMsg() {
 	j.msg.Stdout("Be advised no before_script+script will be run in this job")
+}
+
+func (j Job) CommandUserWarning() {
+	j.msg.Warn("An interaction with the scheduler has failed unexpectedly. This may be caused by underlying Bash " +
+		"profile configurations or system status. Please consider the following troubleshooting steps:")
+	j.msg.Warn("\t* Enable debugging by adding the variable `%s=1` to your CI job. Review the output for additional information.", envkeys.SchedulerDebug)
+	j.msg.Warn("\t* Observe the %s=1 in your profile's login/logout scripts to bypass potentially problematic Bash operations.", envkeys.JacamarShell)
+	j.msg.Warn("\t* Check the system status to ensure it is operational and not undergoing maintenance or downtime.")
+	j.msg.Warn("\t* If the issue persists, please report it to the Jacamar CI issues board for further assistance.")
 }
 
 //

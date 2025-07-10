@@ -8,14 +8,13 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	"go.uber.org/mock/gomock"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
+	"go.uber.org/mock/gomock"
 )
 
 type batchTests struct {
@@ -503,5 +502,13 @@ func Test_Job_FileOutWrapper(t *testing.T) {
 
 		_, err := j.FileOutWrapper(run, "test.out", "stdin...")
 		assert.Error(t, err)
+	})
+}
+
+func TestJob_CommandUserWarning(t *testing.T) {
+	t.Run("msg test", func(t *testing.T) {
+		Job{
+			msg: logging.NewMessenger(),
+		}.CommandUserWarning()
 	})
 }

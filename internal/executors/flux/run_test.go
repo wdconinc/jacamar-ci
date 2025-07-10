@@ -267,6 +267,7 @@ func Test_executor_runFlux(t *testing.T) {
 			mng: func() *mock_batch.MockManager {
 				m := genericBatchMng(ctrl)
 				m.EXPECT().FileOutWrapper(gomock.Any(), "state.out", gomock.Any()).Return("", nil)
+				m.EXPECT().CommandUserWarning()
 				return m
 			}(),
 			tarAction: actions.DefaultAction,

@@ -56,6 +56,18 @@ func (mr *MockManagerMockRecorder) BatchCmd(args any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BatchCmd", reflect.TypeOf((*MockManager)(nil).BatchCmd), args)
 }
 
+// CommandUserWarning mocks base method.
+func (m *MockManager) CommandUserWarning() {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "CommandUserWarning")
+}
+
+// CommandUserWarning indicates an expected call of CommandUserWarning.
+func (mr *MockManagerMockRecorder) CommandUserWarning() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CommandUserWarning", reflect.TypeOf((*MockManager)(nil).CommandUserWarning))
+}
+
 // FileOutWrapper mocks base method.
 func (m *MockManager) FileOutWrapper(run runmechanisms.Runner, filename, stdin string) (string, error) {
 	m.ctrl.T.Helper()
