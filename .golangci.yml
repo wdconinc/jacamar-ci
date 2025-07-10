@@ -83,6 +83,10 @@ linters:
         linters:
           - gocognit 
         source: "ContainerVolumes"
+      - path: internal/batch/batch.go
+        linters:
+          - lll
+        source: "j.msg.Warn"
     paths:
       - .spack-env/
       - test/

@@ -106,9 +106,10 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 //
 
 func batchCmd(state actions.Type) string {
-	if state == actions.ReattachAction {
+	switch state {
+	case actions.ReattachAction:
 		return "srun"
-	} else if state == actions.AllocateAction {
+	case actions.AllocateAction:
 		return "salloc"
 	}
 

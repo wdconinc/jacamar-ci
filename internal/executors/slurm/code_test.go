@@ -9,7 +9,6 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
-	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
 func Test_executor_retrieveJobState(t *testing.T) {
@@ -18,7 +17,6 @@ func Test_executor_retrieveJobState(t *testing.T) {
 
 	tests := map[string]struct {
 		mng         *mock_batch.MockManager
-		msg         *mock_logging.MockMessenger
 		expected    string
 		debug       bool
 		assertError func(*testing.T, error)
@@ -37,6 +35,7 @@ func Test_executor_retrieveJobState(t *testing.T) {
 			mng: func() *mock_batch.MockManager {
 				m := genericBatchMng(ctrl)
 				m.EXPECT().FileOutWrapper(gomock.Any(), "state.out", gomock.Any()).Return("", nil)
+				m.EXPECT().CommandUserWarning()
 				return m
 			}(),
 			expected: "UNKNOWN",
@@ -84,6 +83,7 @@ func Test_executor_retrieveJobState(t *testing.T) {
 			mng: func() *mock_batch.MockManager {
 				m := genericBatchMng(ctrl)
 				m.EXPECT().FileOutWrapper(gomock.Any(), "state.out", gomock.Any()).Return("logout", nil)
+				m.EXPECT().CommandUserWarning()
 				return m
 			}(),
 			expected: "UNKNOWN",
@@ -93,9 +93,7 @@ func Test_executor_retrieveJobState(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			e := &executor{
-				absExec: &abstracts.Executor{
-					Msg: tt.msg,
-				},
+				absExec:   &abstracts.Executor{},
 				mng:       tt.mng,
 				stateFile: "state.out",
 				debug:     tt.debug,
