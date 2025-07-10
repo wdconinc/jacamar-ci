@@ -273,7 +273,7 @@ type General struct {
 	// priority over any values identified in the job response.
 	GitLabServer string `toml:"gitlab_server"`
 	// TLSCAFile is the location to file containing the required certificates for HTTPS actions.
-	// If establish both application will leverage this for requests thar originate from the
+	// If establish both application will leverage this for requests that originate from the
 	// application. Please note runner configuration will likely be required to support its job
 	// script requirements.
 	TLSCAFile string `toml:"tls-ca-file"`
