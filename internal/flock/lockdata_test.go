@@ -7,17 +7,16 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
-func Test_lockedData_interactions(t *testing.T) {
+func Test_LockedData_interactions(t *testing.T) {
 	tarFile := t.TempDir() + "/test.lock"
 
 	t.Run("update/read modification to empty lock file", func(t *testing.T) {
 		f, _ := openCreate(tarFile)
-		l := &lockedData{
+		l := &LockedData{
 			JobID:      "123",
 			Expiration: "1234567890",
 			file:       f,
@@ -27,7 +26,7 @@ func Test_lockedData_interactions(t *testing.T) {
 		_ = f.Close()
 
 		f, _ = openCreate(tarFile)
-		ll := read(f)
+		ll := OpenLockFile(f)
 		assert.NotEmpty(t, ll)
 		assert.Equal(t, l.Expiration, ll.Expiration)
 		assert.Equal(t, l.JobID, ll.JobID)
@@ -40,7 +39,7 @@ func Test_lockedData_interactions(t *testing.T) {
 		_, _ = f.Write([]byte("testing..."))
 		_ = f.Close()
 
-		ll := read(f)
+		ll := OpenLockFile(f)
 		assert.Empty(t, ll.JobID)
 		assert.Empty(t, ll.Expiration)
 	})
@@ -49,11 +48,11 @@ func Test_lockedData_interactions(t *testing.T) {
 		fileName := createLock(t)
 		f, _ := openCreate(fileName)
 
-		l := read(f)
-		err := l.release()
+		l := OpenLockFile(f)
+		err := l.Release()
 		assert.NoError(t, err)
 
-		ll := read(f)
+		ll := OpenLockFile(f)
 		assert.NoError(t, err)
 		assert.Equal(t, "", ll.Expiration)
 		assert.Equal(t, l.JobID, ll.JobID)
@@ -63,32 +62,29 @@ func Test_lockedData_interactions(t *testing.T) {
 		fileName := createLock(t)
 		f, _ := openCreate(fileName)
 
-		l := read(f)
-		err := l.claim(arguments.LockCmd{
-			JobID:      "456",
-			JobTimeout: "300",
-		})
+		l := OpenLockFile(f)
+		err := l.Claim("456", "300")
 		assert.NoError(t, err)
 	})
 }
 
-func Test_lockedData_expired(t *testing.T) {
+func Test_LockedData_Expired(t *testing.T) {
 	tests := map[string]struct {
-		ld   *lockedData
+		ld   *LockedData
 		want bool
 	}{
 		"no expiration defined": {
-			ld:   &lockedData{},
+			ld:   &LockedData{},
 			want: true,
 		},
 		"expiration encountered": {
-			ld: &lockedData{
+			ld: &LockedData{
 				Expiration: "946713661",
 			},
 			want: true,
 		},
 		"not expired": {
-			ld: &lockedData{
+			ld: &LockedData{
 				Expiration: "2524636861",
 			},
 			want: false,
@@ -97,7 +93,7 @@ func Test_lockedData_expired(t *testing.T) {
 
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			assert.Equalf(t, tt.want, tt.ld.expired(), "expired()")
+			assert.Equalf(t, tt.want, tt.ld.Expired(), "expired()")
 		})
 	}
 }

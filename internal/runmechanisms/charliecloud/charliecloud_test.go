@@ -4,23 +4,21 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/user"
 	"reflect"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command/bash"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_command"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
@@ -31,7 +29,7 @@ const (
 )
 
 type chTests struct {
-	stage  string
+	stage  glstages.Stage
 	tarEnv map[string]string
 
 	cmdr command.Commander
@@ -46,12 +44,10 @@ type chTests struct {
 }
 
 // testSysLog is an empty logger, syslog tested via Pavilion2 primarily.
-var testSysLog *logrus.Entry
+var testSysLog logging.SysLog
 
 func init() {
-	ll := logrus.New()
-	ll.Out = io.Discard
-	testSysLog = logrus.NewEntry(ll)
+	testSysLog = logging.DiscardLogger()
 }
 
 func TestPrepSetup(t *testing.T) {
@@ -201,7 +197,7 @@ func TestNewMechanism(t *testing.T) {
 
 	tests := map[string]chTests{
 		"prepare_exec user messages": {
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -224,7 +220,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"cleanup_exec basic mechanism": {
-			stage: glstages.CleanupExecStr,
+			stage: glstages.CleanupExec,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -243,7 +239,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"step_script only": {
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -264,7 +260,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"step_script (build_script) only": {
-			stage: glstages.BuildScriptStr,
+			stage: glstages.BuildScript,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -285,7 +281,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"after_script step only": {
-			stage: glstages.CleanupExecStr,
+			stage: glstages.CleanupExec,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -305,7 +301,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"sigterm received": {
-			stage: glstages.AfterScriptStr,
+			stage: glstages.AfterScript,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -331,7 +327,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"ch-run script errors": {
-			stage: glstages.AfterScriptStr,
+			stage: glstages.AfterScript,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -359,7 +355,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"PrepScript error": {
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -378,7 +374,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"get_sources no image": {
-			stage: glstages.GetSourcesStr,
+			stage: glstages.GetSources,
 			gen: configure.General{
 				Executor:     "shell",
 				RunMechanism: "charliecloud",
@@ -396,7 +392,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"get_sources runner image": {
-			stage: glstages.GetSourcesStr,
+			stage: glstages.GetSources,
 			gen: configure.General{
 				Executor:     "shell",
 				RunMechanism: "charliecloud",
@@ -416,7 +412,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"PrepScript inline": {
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{
@@ -455,7 +451,7 @@ func TestNewMechanism(t *testing.T) {
 			},
 		},
 		"after_script skipped": {
-			stage: glstages.GetSourcesStr,
+			stage: glstages.GetSources,
 			gen: configure.General{
 				Executor: "shell",
 				Charliecloud: configure.Charliecloud{

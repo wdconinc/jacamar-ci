@@ -8,12 +8,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -75,7 +75,6 @@ func TestNewExecutor(t *testing.T) {
 	}).AnyTimes()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").AnyTimes()
 	msg.EXPECT().Warn("Invalid command_delay specified by runner configuration: %s", gomock.Any()).AnyTimes()
 
 	illegalMsg := mock_logging.NewMockMessenger(ctrl)
@@ -84,11 +83,11 @@ func TestNewExecutor(t *testing.T) {
 	tests := map[string]cobaltTests{
 		"non-step_script, minimal executor scope": {
 			ae: &abstracts.Executor{
-				Stage: glstages.GetSourcesStr,
+				Stage: glstages.GetSources,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.Equal(t, *e.absExec, abstracts.Executor{
-					Stage: glstages.GetSourcesStr,
+					Stage: glstages.GetSources,
 				})
 			},
 			assertError: func(t *testing.T, err error) {
@@ -99,7 +98,7 @@ func TestNewExecutor(t *testing.T) {
 			ae: &abstracts.Executor{
 				Cfg:   mockCfgAny(ctrl, configure.Options{}),
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
@@ -115,7 +114,7 @@ func TestNewExecutor(t *testing.T) {
 			ae: &abstracts.Executor{
 				Cfg:   badDelay,
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
@@ -129,7 +128,7 @@ func TestNewExecutor(t *testing.T) {
 			ae: &abstracts.Executor{
 				Cfg:   validDelay,
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
@@ -148,7 +147,7 @@ func TestNewExecutor(t *testing.T) {
 				},
 				Cfg:   validDelay,
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
@@ -162,7 +161,7 @@ func TestNewExecutor(t *testing.T) {
 			ae: &abstracts.Executor{
 				Cfg:   binCfg,
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e.mng)
@@ -178,7 +177,7 @@ func TestNewExecutor(t *testing.T) {
 			ae: &abstracts.Executor{
 				Cfg:   binCfg,
 				Msg:   illegalMsg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			prepare: func(t *testing.T, s string) {
 				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "-o custom.output")
@@ -228,7 +227,7 @@ func Test_executor_Run(t *testing.T) {
 			fields: fields{
 				absExec: &abstracts.Executor{
 					Runner:     bashRun,
-					Stage:      glstages.AfterScriptStr,
+					Stage:      glstages.AfterScript,
 					ScriptPath: "/dir/after_script.bash",
 				},
 			},
@@ -250,7 +249,7 @@ func Test_executor_Run(t *testing.T) {
 						},
 					}),
 					Runner:     modifyCmd,
-					Stage:      glstages.StepScriptStr,
+					Stage:      glstages.StepScript,
 					ScriptPath: "/dir/job_script.bash",
 				},
 			},

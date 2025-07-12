@@ -5,8 +5,8 @@ import (
 	"strings"
 	"sync"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
 
 const (
@@ -46,24 +46,25 @@ func (e *executor) defaultRun() error {
 }
 
 func (e *executor) allocateRun() error {
-	e.noScriptMsg()
+	e.mng.NoScriptMsg()
 
 	if err := e.absExec.Runner.PipeOutput(e.constructSallocCommand()); err != nil {
 		e.absExec.Msg.Error("Failed to allocate compute resources")
 		return err
 	}
 
-	err := e.waitForRunning()
-	if err == nil {
-		e.absExec.Msg.Notify("Allocation completed, job name: %s", e.jobName)
+	if err := e.waitForRunning(); err != nil {
+		return err
 	}
+
+	e.absExec.Msg.Notify("Allocation completed, job name: %s", e.jobName)
 
 	return nil
 }
 
 func (e *executor) cancelRun() error {
 	e.absExec.Msg.Notify("Canceling Slurm job %s...", e.jobName)
-	e.noScriptMsg()
+	e.mng.NoScriptMsg()
 
 	out, err := e.absExec.Runner.FileOutput(e.exitCodeFile, fmt.Sprintf(
 		"%s %s",
@@ -87,12 +88,13 @@ func (e *executor) detachRun() error {
 		return err
 	}
 
-	err := e.waitForRunning()
-	if err == nil {
-		e.absExec.Msg.Notify("Job submission detached, job name: %s", e.jobName)
+	if err := e.waitForRunning(); err != nil {
+		return err
 	}
 
-	return err
+	e.absExec.Msg.Notify("Job submission detached, job name: %s", e.jobName)
+
+	return nil
 }
 
 func (e *executor) reattachRun() error {
@@ -198,8 +200,4 @@ func (e *executor) sbatchWaitArg() (s string) {
 	}
 
 	return
-}
-
-func (e *executor) noScriptMsg() {
-	e.absExec.Msg.Stdout("Be advised no before_script+script will be run in this job")
 }

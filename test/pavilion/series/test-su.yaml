@@ -1,41 +1,26 @@
-series:
-  su-basic-tests:
+test_sets:
+  su_tests:
     tests:
       - shared.jacamar-version
       - shared.auth-version
       - shared.local-jwks
 
-  su-config-exec:
-    depends_on: ['su-basic-tests']
-    depends_pass: False
-    tests:
+      # config_exec
       - su.config-setuid-valid
 
-  su-prepare-exec:
-    depends_on: ['su-config-exec']
-    depends_pass: False
-    tests:
+      # prepare_exec
       - su.prepare-setuid-valid
       - su.prepare-root-creation
 
-  su-run-exec:
-    depends_on: ['su-prepare-exec']
-    depends_pass: False
-    tests:
+      # run_exec
       - su.run-setuid-valid
       - su.run-background-script
 
-  su-cleanup-exec:
-    depends_on: ['su-run-exec']
-    depends_pass: False
-    tests:
+      # cleanup_exec
       - su.cleanup-setuid-valid
 
-  su-scope-verify:
-    depends_on: ['su-cleanup-exec']
-    depends_pass: False
-    tests:
-      - su.scope-preapre
+      # scopes
+      - su.scope-prepare
       - su.scope-run-prepare_script
       - su.scope-run-get_sources
       - su.scope-run-restore_cache
@@ -49,4 +34,3 @@ series:
 
 ordered: True
 simultaneous: 2
-restart: False

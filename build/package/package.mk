@@ -72,15 +72,3 @@ rpm-container-binaries: #P Generate RPM directory/tar via a container for binary
 		-w ${ci_dir} \
 		-t ${BUILD_IMG} \
 		bash -c "make release-binaries"
-
-############################################################
-# Keep Docker commands to support backwards compatability. #
-############################################################
-
-.PHONY: rpm-docker
-rpm-docker:
-	CONTAINER_RUNTIME=docker $(MAKE) rpm-container
-
-.PHONY: rpm-caps-docker
-rpm-caps-docker:
-	CONTAINER_RUNTIME=docker $(MAKE) rpm-caps-container

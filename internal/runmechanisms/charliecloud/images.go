@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 func pullImages(
@@ -17,7 +17,7 @@ func pullImages(
 	gen configure.General,
 	msg logging.Messenger,
 	run runmechanisms.Runner,
-	stage string,
+	stage glstages.Stage,
 ) error {
 	if gen.Charliecloud.RunnerImage != "" {
 		if err := execPull(
@@ -114,22 +114,22 @@ func convertDisabled(gen configure.General) bool {
 }
 
 // getImage for the appropriate stage based upon configuration.
-func getImage(env envparser.ExecutorEnv, gen configure.General, stage string) string {
-	if glstages.UserRunStage(stage) {
+func getImage(env envparser.ExecutorEnv, gen configure.General, stage glstages.Stage) string {
+	if stage.UserRunStage() {
 		return userImage(gen, env, stage)
 	}
 
 	return gen.Charliecloud.RunnerImage
 }
 
-func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (img string) {
+func userImage(gen configure.General, env envparser.ExecutorEnv, stage glstages.Stage) (img string) {
 	if env.ImageName == "" {
 		img = gen.Charliecloud.DefaultImage
 	} else {
 		img = env.ImageName
 	}
 
-	if glstages.PrepareExecStage(stage) || glstages.PrepareScriptStage(stage) {
+	if stage.PrepareExecStage() || stage.PrepareScriptStage() {
 		// During prepare stages we only use the default image name to be used
 		// when pulling/saving the image.
 		return
@@ -137,7 +137,7 @@ func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (
 		return
 	}
 
-	return squashName(env, glstages.UserRunStage(stage))
+	return squashName(env, stage.UserRunStage())
 }
 
 func squashName(env envparser.ExecutorEnv, userImage bool) string {

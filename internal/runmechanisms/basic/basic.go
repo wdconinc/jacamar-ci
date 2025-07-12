@@ -7,9 +7,11 @@ import (
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/overrides"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 type Mechanism struct {
@@ -25,12 +27,16 @@ func NewMechanism(cmdr command.Commander) Mechanism {
 }
 
 func (m Mechanism) JobScriptOutput(script string, stdin any) error {
+	return m.JobSuffixScriptOutput(script, "", stdin)
+}
+
+func (m Mechanism) JobSuffixScriptOutput(script, suffix string, stdin any) error {
 	if m.cmdr.SigtermReceived() {
 		// SIGTERM captured, don't launch new job scripts.
 		return nil
 	}
 
-	return m.PipeOutput(utilities.PrepRun(script, stdin))
+	return m.PipeOutput(utilities.PrepRun(script, stdin) + suffix)
 }
 
 func (m Mechanism) JobScriptReturn(script string, stdin any) (string, error) {
@@ -68,11 +74,14 @@ func (m Mechanism) RequestContext() context.Context {
 
 func (m Mechanism) TransferScript(
 	path string,
-	stage string,
+	stage glstages.Stage,
 	env envparser.ExecutorEnv,
 	opt configure.Options,
 ) error {
-	contents, err := augmenter.JobScript(path, stage, env, opt.General)
+	contents, err := augmenter.JobScript(
+		path, stage, env, opt.General,
+		overrides.Initialize(stage, env, opt.General),
+	)
 	if err != nil {
 		return err
 	}

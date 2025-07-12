@@ -3,23 +3,22 @@ package execerr
 import (
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -27,7 +26,7 @@ import (
 
 func Test_ExecPotentialBuildError(t *testing.T) {
 	t.Run("handle nil errors", func(t *testing.T) {
-		assert.Nil(t, ExecPotentialBuildError(glstages.StepScriptStr, nil))
+		assert.Nil(t, ExecPotentialBuildError(glstages.StepScript, nil))
 	})
 }
 
@@ -69,7 +68,7 @@ func Test_IdentifyExit(t *testing.T) {
 		},
 		"nested system error": {
 			err: func() error {
-				return fmt.Errorf("nested: %w", ExecPotentialBuildError(glstages.GetSourcesStr, errors.New("system")))
+				return fmt.Errorf("nested: %w", ExecPotentialBuildError(glstages.GetSources, errors.New("system")))
 			}(),
 			assertGot: func(t *testing.T, i int, s string) {
 				assert.Equal(t, i, 2)
@@ -78,7 +77,7 @@ func Test_IdentifyExit(t *testing.T) {
 		},
 		"exec sys error": {
 			err: func() error {
-				return ExecPotentialBuildError(glstages.StepScriptStr, errors.New("unknown"))
+				return ExecPotentialBuildError(glstages.StepScript, errors.New("unknown"))
 			}(),
 			assertGot: func(t *testing.T, i int, s string) {
 				assert.Equal(t, i, 2)
@@ -88,7 +87,7 @@ func Test_IdentifyExit(t *testing.T) {
 			err: func() error {
 				cmd := exec.Command("bash", []string{"-c", "'exit 42"}...)
 				_, err := cmd.CombinedOutput()
-				return ExecPotentialBuildError(glstages.StepScriptStr, err)
+				return ExecPotentialBuildError(glstages.StepScript, err)
 			}(),
 			assertGot: func(t *testing.T, i int, s string) {
 				assert.Equal(t, i, 1)
@@ -111,9 +110,7 @@ func Test_ReportRunExit(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	ll := logrus.New()
-	ll.Out = io.Discard
-	sysLog := logrus.NewEntry(ll)
+	sysLog := logging.DiscardLogger()
 
 	auth := mock_authuser.NewMockAuthorized(ctrl)
 	auth.EXPECT().CIUser().Return(authuser.UserContext{

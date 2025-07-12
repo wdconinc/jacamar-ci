@@ -1,0 +1,3 @@
+[Core]
+Name = jwt
+Module = jwt

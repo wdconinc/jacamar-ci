@@ -6,12 +6,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -51,7 +51,7 @@ func Test_executor_Run(t *testing.T) {
 					return exec_testing.MockAbsExecutor(
 						ctrl,
 						configure.Options{},
-						glstages.GetSourcesStr,
+						glstages.GetSources,
 						true,
 					)
 				}(),
@@ -66,7 +66,7 @@ func Test_executor_Run(t *testing.T) {
 					return exec_testing.MockAbsExecutor(
 						ctrl,
 						configure.Options{},
-						glstages.StepScriptStr,
+						glstages.StepScript,
 						false,
 					)
 				}(),
@@ -91,7 +91,7 @@ func Test_executor_Run(t *testing.T) {
 								LSFJobCancellation: true,
 							},
 						},
-						glstages.StepScriptStr,
+						glstages.StepScript,
 						false,
 					)
 				}(),
@@ -117,7 +117,7 @@ func Test_executor_Run(t *testing.T) {
 								LSFJobCancellation: true,
 							},
 						},
-						glstages.StepScriptStr,
+						glstages.StepScript,
 						true,
 					)
 				}(),
@@ -177,7 +177,7 @@ func TestNewExecutor(t *testing.T) {
 				ae: &abstracts.Executor{
 					Cfg:   cfg,
 					Msg:   msg,
-					Stage: glstages.StepScriptStr,
+					Stage: glstages.StepScript,
 				},
 			},
 			prepare: func(t *testing.T) {
@@ -192,7 +192,7 @@ func TestNewExecutor(t *testing.T) {
 				ae: &abstracts.Executor{
 					Cfg:   cfg,
 					Msg:   msg,
-					Stage: glstages.StepScriptStr,
+					Stage: glstages.StepScript,
 				},
 			},
 			prepare: func(t *testing.T) {
@@ -208,7 +208,7 @@ func TestNewExecutor(t *testing.T) {
 		"new executor for after_script": {
 			args: args{
 				ae: &abstracts.Executor{
-					Stage: glstages.AfterScriptStr,
+					Stage: glstages.AfterScript,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -237,7 +237,7 @@ func TestNewExecutor(t *testing.T) {
 						).Times(1)
 						return m
 					}(),
-					Stage: glstages.StepScriptStr,
+					Stage: glstages.StepScript,
 				},
 			},
 			prepare: func(t *testing.T) {

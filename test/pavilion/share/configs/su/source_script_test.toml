@@ -7,3 +7,6 @@ data_dir = "$HOME"
 downscope = "su"
 jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/share/scripts/bin-env"
 source_script = "/builds/ecp-ci/jacamar-ci/test/pavilion/share/scripts/bin-env/source"
+
+[auth.logging]
+disable = true

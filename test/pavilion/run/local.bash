@@ -5,20 +5,26 @@ set +o noclobber
 
 echo "Running ${1} series"
 pushd "${PAV_CONFIG_DIR}" > /dev/null || exit
-    pav series "${1}"
-    sleep 5
-    pav wait
+    pav --quiet series run "${PAV_TARGET}"
+
+    while true; do
+        OUTPUT=$(pav --quiet series status s1)
+        if echo "$OUTPUT" | grep -q "True"; then
+            echo "The task is completed."
+            break
+        fi
+        sleep 15
+    done
 
     # Output organized results for easier visual review.
     printf "\n\n\n"
-    pav status --failed --limit 1000
+    pav --quiet status --series
     printf "\n\n"
-    pav status -s
+    pav --quiet status -s
 
-    result=1
-    pav status --limit 1000 | grep -q "FAIL" || result=0
+    pav --quiet status --series | grep -q "FAIL" || result=0
     if [ "${result}" -eq "0" ]; then
-        pav status --limit 1000 | grep -q "RUN_TIMEOUT" && result=1
+      pav --quiet status --series | grep -q "RUN_TIMEOUT" && result=1
     fi
 popd > /dev/null || exit
 

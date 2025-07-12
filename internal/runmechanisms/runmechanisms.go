@@ -3,8 +3,9 @@ package runmechanisms
 import (
 	"context"
 
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 )
 
 // Runner implements a supported interface with a goal of allowing commands (provided
@@ -19,6 +20,10 @@ type Runner interface {
 	// relate to script execution. All output from the job script's execution will be piped
 	// to stdout/stderr.
 	JobScriptOutput(script string, stdin any) error
+	// JobSuffixScriptOutput offers similar functionality to JobScriptOutput with the exception
+	// that the suffix will always be post-fixed to our generated stdin:
+	// 		<Commander defined environment> $ <stdin> <runner command (optional)> <script> <suffix>
+	JobSuffixScriptOutput(script, suffix string, stdin any) error
 	// JobScriptReturn functions almost identical to JobScriptOutput but returns all
 	// stdout/stderr as a string. It is inadvisable to utilize this in long-running commands.
 	JobScriptReturn(script string, stdin any) (string, error)
@@ -43,7 +48,7 @@ type Runner interface {
 	RequestContext() context.Context
 	// TransferScript leverages any underlying commander to provide the job script
 	// contents via Base64 encoded environment variables. Related configuration options observed.
-	TransferScript(path, stage string, env envparser.ExecutorEnv, opt configure.Options) error
+	TransferScript(path string, stage glstages.Stage, env envparser.ExecutorEnv, opt configure.Options) error
 	// ModifyCmd updates the underlying command with the named program with the given arguments.
 	// Will be ignored in cases where downscoping is enabled.
 	ModifyCmd(name string, arg ...string)

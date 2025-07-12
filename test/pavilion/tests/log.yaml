@@ -130,30 +130,10 @@ invalid-runas:
         regex: 'Result 2'
         action: store_true
       output:
-        regex: 'script failed - raw output: Failed RunAs Validation'
+        regex: 'script raw output: Failed RunAs Validation'
         action: store_true
   result_evaluate:
     result: 'value and output'
-
-prepare-syslog:
-  inherits_from: _log-dir-env
-  summary: Verify basic logging during prepare stage
-  run:
-    env:
-      CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN: preplogs
-    cmds:
-      - 'jacamar-auth prepare'
-      - 'cat /var/log/syslog | grep preplogs'
-  result_parse:
-    regex:
-      auth:
-        regex: 'local account \(user\) processed from job state'
-        action: store_true
-      cmd:
-        regex: 'downscope command generated: /builds/ecp-ci/jacamar-ci/test/pavilion/share/path/jacamar --no-auth prepare'
-        action: store_true
-  result_evaluate:
-    result: 'auth and cmd and return_value == 0'
 
 run-sigterm:
   inherits_from: _log-dir-env

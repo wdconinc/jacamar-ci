@@ -4,13 +4,11 @@ import (
 	"fmt"
 	"os/user"
 
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 type targetCtx struct {
@@ -49,7 +47,7 @@ func (t targetCtx) JobContext() jobtoken.EstablishedContext {
 // Factory defines requirements and interface for the entire full authorization workflow. All values
 // must be defined before attempting to use.
 type Factory struct {
-	SysLog *logrus.Entry
+	SysLog logging.SysLog
 	Env    envparser.ExecutorEnv
 	Opt    configure.Options
 	Valid  authuser.Validators
@@ -64,7 +62,7 @@ func (f Factory) EstablishUser() (authuser.Authorized, error) {
 
 	job, err := f.Valid.Job.Run()
 	if err != nil {
-		f.SysLog.Error(err)
+		f.SysLog.Error(err.Error())
 
 		return targetCtx{}, err
 	}

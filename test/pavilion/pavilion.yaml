@@ -4,6 +4,7 @@ user_config: false
 working_dir:  $CI_PROJECT_DIR/test/pavilion/working_dir
 umask: 077
 build_threads: 2
+max_threads: 1
 log_format: '{asctime}, {levelname}, {hostname}, {name}: {message}'
 log_level: info
 result_log: $CI_PROJECT_DIR/test/pavilion/working_dir/results.log

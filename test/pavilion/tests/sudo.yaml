@@ -142,7 +142,7 @@ cleanup-sudo-valid:
 # scope basic checks
 ###############################################################################
 
-scope-preapre:
+scope-prepare:
   inherits_from: _mock-auth-sudo
   summary: Basic downscope verification prepare_exec.
   run:

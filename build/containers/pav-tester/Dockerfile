@@ -1,4 +1,4 @@
-FROM python:3.9-slim-bullseye AS build
+FROM python:3.11-slim-bullseye AS build
 
 RUN useradd -ms /bin/bash user \
     && useradd -ms /bin/bash tester \
@@ -9,8 +9,6 @@ RUN useradd -ms /bin/bash user \
     && useradd -ms /bin/bash jacamar \
     && groupadd ci \
     && usermod -aG ci user
-
-ARG PAV_TAG
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -30,38 +28,40 @@ RUN apt-get update \
         vim \
         wget \
     && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* \
     && echo "sudo_user ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
-    && touch /var/log/syslog \
-    && git clone -q https://github.com/hpc/pavilion2.git \
+    && mkdir /builds \
+    && chmod 777 /builds \
+    && pip install --no-cache-dir flask pyjwt[crypto] pyyaml \
+    && ln -s /bin/bash /usr/bin/bash
+
+ARG PAV_TAG
+RUN git clone --depth=1 https://github.com/hpc/pavilion2.git \
     && cd pavilion2 \
+        && git fetch --depth=1 origin ${PAV_TAG} \
         && git checkout ${PAV_TAG} \
-        && git submodule update --init --recursive \
-        && pip -q install -r requirements.txt \
+        && git submodule update --init --recursive --depth=1 \
+        && pip install --no-cache-dir -r requirements.txt \
         && mv bin/* /usr/local/bin/ \
         && mv lib/* /usr/local/lib/ \
-        && mv RELEASE.txt /usr/local/ \
+        && mv RELEASE.txt /usr/local \
     && cd .. \
-    && rm -rf pavilion2 \
-    && pip install flask pyjwt[crypto] pyyaml
+    && rm -rf pavilion2
 
 ARG GO_VERSION
 ARG GO_ARCH
 ARG GO_SHA
 ARG GO_URL
-ENV GOPATH /go
+ENV GOPATH="/go"
+ENV PATH="$GOPATH/bin:/usr/local/go/bin:$PATH"
+
+WORKDIR /tmp
+ADD ${GO_URL} /tmp/go.tgz
 
 RUN mkdir -p "$GOPATH/"{src,bin} \
     && chmod -R 777 "$GOPATH" \
-    && wget -q -O go.tgz "${GO_URL}" \
-	&& echo "${GO_SHA} *go.tgz" | sha256sum -c - \
-	&& tar -C /usr/local -xzf go.tgz \
-	&& rm go.tgz \
-    && mkdir /builds \
-    && chmod 777 /builds
+    && echo "${GO_SHA} *go.tgz" | sha256sum -c - \
+    && tar -C /usr/local -xzf go.tgz \
+    && rm -f go.tgz
 
-FROM python:3.9-slim-bullseye
-
-COPY --from=build / /
-
-ENV GOPATH /go
-ENV PATH $GOPATH/bin:/usr/local/go/bin:$PATH
+WORKDIR /

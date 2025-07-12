@@ -7,12 +7,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
@@ -42,7 +42,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().PipeOutput("CH_IMAGE_STORAGE=/tmp/.ch '/usr/bin/ch-image' 'pull' 'test:latest'").Return(errors.New("error message"))
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "error message")
 			},
@@ -71,7 +71,7 @@ func Test_pullImages(t *testing.T) {
 				).Return(errors.New("error message"))
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "error message")
 			},
@@ -99,7 +99,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().PipeOutput("CH_IMAGE_PASSWORD='custom_pass' CH_IMAGE_USERNAME='custom_user' '/usr/bin/ch-image' 'pull' '--auth' 'user:latest'").Return(nil)
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -125,7 +125,7 @@ func Test_pullImages(t *testing.T) {
 				)
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -155,7 +155,7 @@ func Test_pullImages(t *testing.T) {
 				).Return("convert output", errors.New("convert error"))
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "convert error")
 			},
@@ -180,7 +180,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/ch-image list | grep 'user:latest'").Return("", nil)
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},

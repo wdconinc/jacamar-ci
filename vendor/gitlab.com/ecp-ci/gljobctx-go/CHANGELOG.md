@@ -1,5 +1,16 @@
 # Changelog #
 
+## v0.11.0 (May 29, 2025) ##
+
+* Introduce simple CLI tool to validate an `id_token` against a given GitLab URL
+  [!66](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/66)
+* Add `int` validation rule to better handle IDs in claims
+  [!65](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/65)
+* Iterative code improvements
+  [!67](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/67)
+* Bump github.com/go-playground/validator/v10 to v10.26.0 
+  [!68](https://gitlab.com/ecp-ci/gljobctx-go/-/merge_requests/68)
+
 ## v0.10.0 (March 31, 2025) ##
 
 * Streamline `internal/rules` and expand `Claims` structure

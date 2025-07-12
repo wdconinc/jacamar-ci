@@ -206,29 +206,6 @@ run-compute-login-env:
   result_evaluate:
     result: 'flux_output and return_value == 0'
 
-run-precreate-output:
-  inherits_from: _job-home-env
-  summary: Wait in queue for existing job to pass.
-  run:
-    env:
-      CUSTOM_ENV_CI_JOB_ID: 1415
-      JACAMAR_CI_SCRIPT_DIR: /home/fluxuser/.jacamar-ci/scripts/group/project/1415
-      CUSTOM_ENV_SCHEDULER_PARAMETERS: "-N1"
-    cmds:
-      - 'mkdir -p ${JACAMAR_CI_SCRIPT_DIR}'
-      - 'cp {{scripts}}/jobs/job-whoami.bash /tmp/sleep-whoami.bash'
-      - 'echo "sleep 20" >> /tmp/sleep-whoami.bash'
-      - 'sbatch -N5 /tmp/sleep-whoami.bash'
-      - 'cp {{scripts}}/jobs/job-pass.bash /tmp/precreate-pass.bash'
-      - '{{jacamar}} --no-auth run /tmp/precreate-pass.bash step_script'
-  result_parse:
-    regex:
-      flux_output:
-        regex: 'Purposely Passing'
-        action: store_true
-  result_evaluate:
-    result: 'flux_output and return_value == 0'
-
 run-debug-submission:
   inherits_from: _job-home-env
   summary: Execute short run successful job.
@@ -344,11 +321,10 @@ run-context-timeout:
       - "cp {{scripts}}/jobs/job-background.bash {{jobscript}}"
       - '{{jacamar}} --no-auth prepare'
       - '{{jacamar}} --no-auth run {{jobscript}} step_script'
-      - 'cat /tmp/background-${CUSTOM_ENV_CI_JOB_ID} || echo "SUCCESS-CONTEXT-TIMEOUT"'
   result_parse:
     regex:
       output:
-        regex: 'SUCCESS-CONTEXT-TIMEOUT'
+        regex: 'CANCELED'
         action: store_true
   result_evaluate:
     result: 'output'

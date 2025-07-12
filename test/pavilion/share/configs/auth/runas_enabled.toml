@@ -11,3 +11,6 @@ dev_mode = true
 [auth.runas]
 validation_script = "/builds/ecp-ci/jacamar-ci/test/pavilion/share/scripts/auth/runas-valid.bash"
 user_variable = "RUNAS_TARGET"
+
+[auth.logging]
+disable = true

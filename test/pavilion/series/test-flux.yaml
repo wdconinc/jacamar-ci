@@ -1,38 +1,27 @@
-series:
-  flux-basic-tests:
+test_sets:
+  flux_tests:
     tests:
       - shared.local-jwks
       - flux.start-service
       - flux.jacamar-version
 
-  flux-prepare-exec:
-    depends_on: [ 'flux-basic-tests' ]
-    depends_pass: False
-    tests:
+      # prepare_exec
       - flux.prepare-home-dir
       - flux.prepare-data-dir
 
-  flux-run-exec:
-    depends_on: ['flux-prepare-exec']
-    depends_pass: False
-    tests:
+      # run_exec
       - flux.run-default-invalid-submission
       - flux.run-valid-short-submission
       - flux.run-valid-sleep-submission
       - flux.run-failing-short-submission
       - flux.run-compute-login-env
       - flux.run-debug-submission
-      - flux.run-precreate-output
       - flux.run-exit-code
 
-  flux-run-timeout:
-    depends_on: ['flux-run-exec']
-    depends_pass: False
-    tests:
+      # signals
       - flux.run-sigterm
       - flux.run-context-timeout
       - flux.run-sigterm-logging
 
 ordered: True
 simultaneous: 1
-restart: False

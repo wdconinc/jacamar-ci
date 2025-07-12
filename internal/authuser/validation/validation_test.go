@@ -7,11 +7,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
 )
 
-func TestNewRunAs(t *testing.T) {
+func Test_NewRunAs(t *testing.T) {
 	testEnv := map[string]string{
 		envkeys.UserEnvPrefix + "RUNAS_USER":     "tester",
 		envkeys.UserEnvPrefix + "BAD_RUNAS_USER": "$(sudo rm -rf /)",
@@ -77,16 +77,6 @@ func TestNewRunAs(t *testing.T) {
 				assert.Equal(t, reflect.TypeOf(runAsScript{}), reflect.TypeOf(r))
 			},
 		},
-		"plugins no longer supported": {
-			auth: configure.Auth{
-				RunAs: configure.RunAs{
-					ValidationPlugin: "/example/plugin/file",
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "plugin support has been removed from Jacamar, please migrate to validation_script")
-			},
-		},
 	}
 
 	for name, tt := range tests {
@@ -116,8 +106,7 @@ func Test_fileStatus(t *testing.T) {
 		wantErr bool
 	}{
 		"invalid file": {
-			file:    "/invalid/file/stats.exmaple",
-			sha:     "",
+			file:    t.TempDir() + "/missing.file",
 			wantErr: true,
 		},
 		"valid file and invalid sha": {

@@ -6,12 +6,12 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/utilities"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 /*
@@ -62,7 +62,7 @@ func buildAppRun(
 	gen configure.General,
 	env envparser.ExecutorEnv,
 	msg logging.Messenger,
-	stage string,
+	stage glstages.Stage,
 ) string {
 	cmd := []string{
 		utilities.ApplicationPath(apptainerApp, gen.Apptainer.ApplicationPath),
@@ -92,7 +92,7 @@ func buildAppRun(
 	cmd = append(cmd, sifName(env))
 
 	cmdStr := strings.Join(cmd, " ")
-	if glstages.StepScriptStage(stage) {
+	if stage.StepScriptStage() {
 		msg.Stdout("Apptainer run command: %s", cmdStr)
 	}
 

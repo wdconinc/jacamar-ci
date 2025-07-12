@@ -8,15 +8,15 @@ import (
 	"reflect"
 	"strconv"
 
-	"github.com/sirupsen/logrus"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/flock"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/usertools"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/version"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 // proj represents the excepted json STDOUT of the config_exec stage.
@@ -37,7 +37,7 @@ func ConfigExec(
 	auth authuser.Authorized,
 	args arguments.ConcreteArgs,
 	exit func(),
-	sysLog *logrus.Entry,
+	sysLog logging.SysLog,
 ) {
 	js, err := configJSON(absExec, auth, sysLog)
 	if err != nil {
@@ -57,7 +57,7 @@ func ConfigExec(
 func configJSON(
 	absExec *abstracts.Executor,
 	auth authuser.Authorized,
-	sysLog *logrus.Entry,
+	sysLog logging.SysLog,
 ) (string, error) {
 	// Failure to retrieve hostname (resulting in empty string)
 	// does not present any risk.
@@ -96,7 +96,7 @@ func updateDirs(
 	absExec *abstracts.Executor,
 	auth authuser.Authorized,
 	p *proj,
-	sysLog *logrus.Entry,
+	sysLog logging.SysLog,
 ) (err error) {
 	p.Builds = auth.CIUser().BuildsDir
 	p.Cache = auth.CIUser().CacheDir
@@ -151,7 +151,7 @@ func buildState(
 func identifyConcurrent(
 	absExec *abstracts.Executor,
 	auth authuser.Authorized,
-	sysLog *logrus.Entry,
+	sysLog logging.SysLog,
 ) (string, error) {
 	ctx := context.Background()
 	defer ctx.Done()

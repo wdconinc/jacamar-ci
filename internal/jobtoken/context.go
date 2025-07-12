@@ -1,8 +1,9 @@
 package jobtoken
 
 import (
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 )
 
 type EstablishedContext interface {
@@ -29,13 +30,13 @@ type Validator interface {
 }
 
 type factory struct {
-	stage string
+	stage glstages.Stage
 	opt   configure.Options
 	env   envparser.ExecutorEnv
 }
 
 func NewJob(
-	stage string,
+	stage glstages.Stage,
 	opt configure.Options,
 	env envparser.ExecutorEnv,
 ) Validator {

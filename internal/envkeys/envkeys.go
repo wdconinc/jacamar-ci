@@ -5,6 +5,10 @@ package envkeys
 const (
 	// CustomBuildsDir key for user proposed build directory location.
 	CustomBuildsDir = "CUSTOM_CI_BUILDS_DIR"
+	// RunAsTarget user proposed target (unverified) target for downscoping.
+	RunAsTarget = "RUNAS_TARGET_USER"
+	// RunAsCurrent the currently identified target for downscoping.
+	RunAsCurrent = "RUNAS_CURRENT_USER"
 
 	/*
 		Stateful Jacamar CI variables
@@ -36,7 +40,10 @@ const (
 	// BuildExitFile key indicating where the file containing the exit code should be stored.
 	BuildExitFile  = "BUILD_EXIT_CODE_FILE"
 	CIRunnerVer    = "CI_RUNNER_VERSION"
+	CISSHHost      = "CI_SERVER_SHELL_SSH_HOST"
+	CISSHPort      = "CI_SERVER_SHELL_SSH_PORT"
 	GitTrace       = "GIT_TRACE"
+	GitAskpass     = "GIT_ASKPASS"
 	CIProjectDir   = "CI_PROJECT_DIR"
 	TempProjectDir = "RUNNER_TEMP_PROJECT_DIR"
 	ConcurrentID   = "CI_CONCURRENT_PROJECT_ID"
@@ -123,4 +130,10 @@ const (
 	// into state/stop commands as identified by Jacamar based upon identified SCHEDULER_PARAMETERS.
 	// Currently this is only observed within the Slurm executor.
 	FFDisableAddArgs = "FF_JACAMAR_SCHEDULER_DISABLE_ADD_ARGS"
+	// FFGitInteractive enables testing features that modify the get_sources script to improve interactions
+	// with the new versions of Git as well as the runner.
+	FFGitInteractive = "FF_GIT_INTERACTIVE"
+	// FFGitSSHOverride overrides runner generated get_sources scripts to use ssh for any
+	// Git related actions, relying on the user's local keys.
+	FFGitSSHOverride = "FF_JACAMAR_GIT_SSH"
 )

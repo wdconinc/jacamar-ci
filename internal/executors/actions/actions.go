@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 type Type int
@@ -41,19 +41,23 @@ const (
 // IdentifyAction returns the target action for a batch executor type. In any cases where an error
 // is encountered due to user miss configuration the "DefaultAction" will be used as a fallback.
 func IdentifyAction(ae *abstracts.Executor) Type {
-	if ae.Cfg.Batch().DisableSchedulerActions {
+	val, found, _ := envparser.GetUserVars([]string{envkeys.SchedulerAction, envkeys.SchedulerActionOLD}, "alpha")
+	if !found || val == "" {
 		return DefaultAction
 	}
 
-	val, found, _ := envparser.GetUserVars([]string{envkeys.SchedulerAction, envkeys.SchedulerActionOLD}, "alpha")
-	if !found || val == "" {
+	if ae.Cfg.Batch().DisableSchedulerActions {
+		if found {
+			ae.Msg.Warn("Scheduler actions disabled by runner administrator, ignoring %s", val)
+		}
+
 		return DefaultAction
 	}
 
 	t, err := StringToType(val)
 	if err != nil {
 		ae.Msg.Warn(
-			"unknown action declared in %s variable, using %s",
+			"Unknown action declared in %s variable, using %s",
 			envkeys.SchedulerAction,
 			defaultStr,
 		)

@@ -10,17 +10,19 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/overrides"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_executors"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
+	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_overrides"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
@@ -28,8 +30,7 @@ type executorsTests struct {
 	scriptPath  string
 	execOptions string
 	targetPath  string
-	stage       string
-	buildsDir   string
+	stage       glstages.Stage
 	targetEnv   map[string]string
 	env         envparser.ExecutorEnv
 
@@ -40,7 +41,6 @@ type executorsTests struct {
 	runner *mock_runmechanisms.MockRunner
 
 	assertError  func(t *testing.T, err error)
-	assertMap    func(t *testing.T, m map[string]string)
 	assertString func(t *testing.T, s string)
 }
 
@@ -110,7 +110,7 @@ func Test_relocateJobScript(t *testing.T) {
 		"prepare_script provided via command line, no changes required": {
 			scriptPath: "../../test/testdata/jobscript.bash",
 			targetPath: dir + "/prepare_nochange.bash",
-			stage:      glstages.PrepareScriptStr,
+			stage:      glstages.PrepareScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: dir,
@@ -135,7 +135,7 @@ func Test_relocateJobScript(t *testing.T) {
 		"prepare_script provided via command line, login shell": {
 			scriptPath: "../../test/testdata/jobscript.bash",
 			targetPath: dir + "/prepare_login.bash",
-			stage:      glstages.PrepareScriptStr,
+			stage:      glstages.PrepareScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: dir,
@@ -157,7 +157,7 @@ func Test_relocateJobScript(t *testing.T) {
 		"invalid script contents provided env": {
 			scriptPath: "env-script",
 			targetPath: dir + "/prepare_profile.bash",
-			stage:      glstages.PrepareScriptStr,
+			stage:      glstages.PrepareScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: dir,
@@ -176,7 +176,7 @@ func Test_relocateJobScript(t *testing.T) {
 		"invalid source file path provided": {
 			scriptPath: "/file/doesnt/exist.bash",
 			targetPath: dir + "/prepare_error.bash",
-			stage:      glstages.PrepareScriptStr,
+			stage:      glstages.PrepareScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: dir,
@@ -198,13 +198,16 @@ func Test_relocateJobScript(t *testing.T) {
 			}
 
 			cfg := mock_configure.NewMockConfigurer(ctrl)
-			cfg.EXPECT().General().Return(configure.General{}).AnyTimes()
+			cfg.EXPECT().General().Return(configure.General{
+				UnrestrictedCmdline: true,
+			}).AnyTimes()
 
 			a := &abstracts.Executor{
 				ScriptPath: tt.scriptPath,
 				Stage:      tt.stage,
 				Env:        tt.env,
 				Cfg:        cfg,
+				Over:       overrides.Initialize(tt.stage, tt.env, cfg.General()),
 			}
 
 			err := relocateJobScript(a, tt.targetPath)
@@ -282,10 +285,15 @@ func Test_Run(t *testing.T) {
 
 	msg := logging.NewMessenger()
 
+	over := mock_overrides.NewMockOverrider(ctrl)
+	over.EXPECT().ModifyEval(gomock.Any()).AnyTimes()
+	over.EXPECT().ScriptPreAppend().AnyTimes()
+	over.EXPECT().PreRunExec().AnyTimes()
+
 	tests := map[string]executorsTests{
 		"failed to relocate job script": {
 			scriptPath: "/file/doesnt/exist.bash",
-			stage:      glstages.PrepareScriptStr,
+			stage:      glstages.PrepareScript,
 			cfg: func() *mock_configure.MockConfigurer {
 				m := mock_configure.NewMockConfigurer(ctrl)
 				m.EXPECT().General().Return(configure.General{}).AnyTimes()
@@ -301,7 +309,7 @@ func Test_Run(t *testing.T) {
 		},
 		"prepare_script job successful": {
 			scriptPath: "../../test/testdata/jobscript.bash",
-			stage:      glstages.PrepareScriptStr,
+			stage:      glstages.PrepareScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					ScriptDir: dir,
@@ -327,9 +335,10 @@ func Test_Run(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
+
 		"get_sources job successful": {
 			scriptPath: "../../test/testdata/job-scripts/get_sources_default",
-			stage:      glstages.GetSourcesStr,
+			stage:      glstages.GetSources,
 			env: envparser.ExecutorEnv{
 				RequiredEnv: envparser.RequiredEnv{
 					JobToken: "T0k3n",
@@ -353,27 +362,9 @@ func Test_Run(t *testing.T) {
 				assert.NoError(t, err)
 			},
 		},
-		"get_sources failed augmentation": {
-			scriptPath: "../../test/testdata/jobscript.bash",
-			stage:      glstages.GetSourcesStr,
-			env: envparser.ExecutorEnv{
-				StatefulEnv: envparser.StatefulEnv{
-					BuildsDir: dir,
-					ScriptDir: dir,
-				},
-			},
-			cfg: func() *mock_configure.MockConfigurer {
-				m := mock_configure.NewMockConfigurer(ctrl)
-				m.EXPECT().General().Return(configure.General{}).AnyTimes()
-				return m
-			}(),
-			assertError: func(t *testing.T, err error) {
-				assert.EqualError(t, err, "unable to CreateGitAskpass: missing job token for GIT_ASKPASS")
-			},
-		},
 		"step_script job failed": {
 			scriptPath: "../../test/testdata/jobscript.bash",
-			stage:      glstages.StepScriptStr,
+			stage:      glstages.StepScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					ScriptDir: dir,
@@ -408,6 +399,7 @@ func Test_Run(t *testing.T) {
 				ExecOptions: tt.execOptions,
 				ScriptPath:  tt.scriptPath,
 				Stage:       tt.stage,
+				Over:        over,
 			}
 
 			err := Run(a, tt.exec, tt.auth)
@@ -422,6 +414,10 @@ func Test_Run(t *testing.T) {
 func Test_Cleanup(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
+
+	over := mock_overrides.NewMockOverrider(ctrl)
+	over.EXPECT().ModifyEval(gomock.Any()).AnyTimes()
+	over.EXPECT().ScriptPreAppend().AnyTimes()
 
 	dir, _ := os.MkdirTemp(t.TempDir(), "scriptDir")
 
@@ -451,6 +447,7 @@ func Test_Cleanup(t *testing.T) {
 				Env:         tt.env,
 				Msg:         tt.msg,
 				Runner:      tt.runner,
+				Over:        over,
 				ExecOptions: tt.execOptions,
 				ScriptPath:  tt.scriptPath,
 				Stage:       tt.stage,

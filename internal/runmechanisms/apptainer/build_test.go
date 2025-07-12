@@ -6,10 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
@@ -28,7 +28,7 @@ func Test_buildAppRun(t *testing.T) {
 
 	tests := map[string]appTests{
 		"step_script + user arguments/vols": {
-			stage: glstages.StepScriptStr,
+			stage: glstages.StepScript,
 			gen: configure.General{
 				Apptainer: configure.Apptainer{
 					UserVolumeVariable: "VOL",
@@ -52,7 +52,7 @@ func Test_buildAppRun(t *testing.T) {
 			},
 		},
 		"user arguments disabled": {
-			stage: glstages.AfterScriptStr,
+			stage: glstages.AfterScript,
 			gen: configure.General{
 				Apptainer: configure.Apptainer{
 					DisableUserArgs: true,
@@ -67,7 +67,7 @@ func Test_buildAppRun(t *testing.T) {
 			},
 		},
 		"bad user arguments": {
-			stage: glstages.AfterScriptStr,
+			stage: glstages.AfterScript,
 			gen: configure.General{
 				Apptainer: configure.Apptainer{
 					UserVolumeVariable: "VOL",

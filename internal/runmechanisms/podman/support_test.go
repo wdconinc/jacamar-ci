@@ -7,11 +7,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_runmechanisms"
 )
 
@@ -41,7 +41,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/podman pull '--authfile=/tmp/script/job/auth.json' 'test:latest'").Return("podman runner_image error", errors.New("error message"))
 				return m
 			}(),
-			stage: glstages.PrepareScriptStr,
+			stage: glstages.PrepareScript,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "error message")
 			},
@@ -67,7 +67,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/podman pull '--authfile=/tmp/script/job/auth.json' 'user:latest'").Return("podman user_image error", errors.New("error message"))
 				return m
 			}(),
-			stage: glstages.PrepareScriptStr,
+			stage: glstages.PrepareScript,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "error message")
 			},
@@ -91,7 +91,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/podman pull '--authfile=/tmp/script/job/auth.json' 'user:latest'").Return("podman user_image success", nil)
 				return m
 			}(),
-			stage: glstages.PrepareScriptStr,
+			stage: glstages.PrepareScript,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -111,7 +111,7 @@ func Test_pullImages(t *testing.T) {
 					PullPolicy:          "never",
 				},
 			},
-			stage: glstages.PrepareScriptStr,
+			stage: glstages.PrepareScript,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -136,7 +136,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/podman image exists 'user:latest'").Return("", nil)
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -162,7 +162,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/podman save --quiet '--output=/tmp/script/job/image' '--format=docker-archive' 'user:latest'").Return("", nil)
 				return m
 			}(),
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
 			},
@@ -186,7 +186,7 @@ func Test_pullImages(t *testing.T) {
 				m.EXPECT().ReturnOutput("/usr/bin/podman pull '--authfile=/tmp/script/job/auth.json' '--cgroup-manager=cgroupfs' ").Return("podman error", errors.New("error message"))
 				return m
 			}(),
-			stage: glstages.PrepareScriptStr,
+			stage: glstages.PrepareScript,
 			assertError: func(t *testing.T, err error) {
 				assert.ErrorContains(t, err, "error message")
 			},
@@ -323,7 +323,7 @@ func Test_userImage(t *testing.T) {
 					ImageName: "alpine:latest",
 				},
 			},
-			stage: glstages.PrepareExecStr,
+			stage: glstages.PrepareExec,
 			assertString: func(t *testing.T, s string) {
 				assert.Equal(t, "alpine:latest", s)
 			},

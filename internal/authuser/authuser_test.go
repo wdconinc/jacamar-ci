@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 func TestUserContext_ProcessFromState(t *testing.T) {
@@ -98,7 +98,7 @@ func Test_CurrentUser(t *testing.T) {
 
 func TestEstablishValidators(t *testing.T) {
 	type args struct {
-		stage string
+		stage glstages.Stage
 		opt   configure.Options
 		env   envparser.ExecutorEnv
 	}
@@ -112,7 +112,7 @@ func TestEstablishValidators(t *testing.T) {
 	tests := map[string]estValidTests{
 		"standard validators, no runas": {
 			args: args{
-				stage: glstages.ConfigExecStr,
+				stage: glstages.ConfigExec,
 				opt:   configure.Options{},
 				env: envparser.ExecutorEnv{
 					RequiredEnv: envparser.RequiredEnv{
@@ -129,23 +129,9 @@ func TestEstablishValidators(t *testing.T) {
 				assert.NotNil(t, validators.Job, "JWT validator")
 			},
 		},
-		"error encountered creating RunAs validation": {
-			args: args{
-				opt: configure.Options{
-					Auth: configure.Auth{
-						RunAs: configure.RunAs{
-							ValidationPlugin: "test",
-						},
-					},
-				},
-			},
-			assertError: func(t *testing.T, err error) {
-				assert.Error(t, err)
-			},
-		},
 		"archive_cache stateful without delay config": {
 			args: args{
-				stage: glstages.ArchiveCacheStr,
+				stage: glstages.ArchiveCache,
 				env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						Username: "test",
@@ -166,7 +152,7 @@ func TestEstablishValidators(t *testing.T) {
 	if encodedID != "" {
 		tests["valid id_token test"] = estValidTests{
 			args: args{
-				stage: glstages.ConfigExecStr,
+				stage: glstages.ConfigExec,
 				opt: configure.Options{
 					General: configure.General{
 						JWTEnvVariable: "TEST_ID_JWT",

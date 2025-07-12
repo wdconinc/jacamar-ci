@@ -18,7 +18,7 @@ func (f Factory) CreateSudoShell() *shell {
 	// -u {username}: Target for downscope based upon authorization
 	args := []string{"-E", "-u", f.AuthUser.CIUser().Username, "--"}
 
-	f.SysLog.Info("sudo command target account: ", f.AuthUser.CIUser().Username)
+	f.SysLog.Infof("sudo command target account: %s", f.AuthUser.CIUser().Username)
 
 	return f.buildSudo("sudo", args)
 }

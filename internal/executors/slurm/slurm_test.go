@@ -7,12 +7,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -32,6 +32,7 @@ func genericBatchMng(ctrl *gomock.Controller) *mock_batch.MockManager {
 	m.EXPECT().MonitorTermination(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return().AnyTimes()
 	m.EXPECT().TailFiles(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	m.EXPECT().NFSTimeout(gomock.Any(), gomock.Any()).Return().AnyTimes()
+	m.EXPECT().NoScriptMsg().AnyTimes()
 	return m
 }
 
@@ -65,7 +66,7 @@ func Test_executor_Run(t *testing.T) {
 						return m
 					}(),
 					ScriptPath: "/working/after_script.bash",
-					Stage:      glstages.AfterScriptStr,
+					Stage:      glstages.AfterScript,
 				},
 				mng: genericBatchMng(ctrl),
 			},
@@ -78,7 +79,7 @@ func Test_executor_Run(t *testing.T) {
 				absExec: &abstracts.Executor{
 					Msg:        genericMsg(ctrl),
 					ScriptPath: "/file/does/not/exist.bash",
-					Stage:      glstages.StepScriptStr,
+					Stage:      glstages.StepScript,
 				},
 				mng: genericBatchMng(ctrl),
 			},
@@ -95,7 +96,7 @@ func Test_executor_Run(t *testing.T) {
 						return m
 					}(),
 					ScriptPath: "/failing/get_sources.bash",
-					Stage:      glstages.GetSourcesStr,
+					Stage:      glstages.GetSources,
 				},
 				mng: genericBatchMng(ctrl),
 			},
@@ -149,7 +150,6 @@ func Test_NewExecutor(t *testing.T) {
 	}).AnyTimes()
 
 	msg := mock_logging.NewMockMessenger(ctrl)
-	msg.EXPECT().Warn("No %s variable detected, please check your CI job if this is unexpected.", "SCHEDULER_PARAMETERS").AnyTimes()
 	msg.EXPECT().Stdout(gomock.Any(), gomock.Any()).AnyTimes()
 	msg.EXPECT().Notify(gomock.Any(), envkeys.SchedulerDebug)
 
@@ -170,11 +170,11 @@ func Test_NewExecutor(t *testing.T) {
 		"basic Slurm executor created for non step_script stage": {
 			ae: &abstracts.Executor{
 				Cfg:   cfg,
-				Stage: glstages.AfterScriptStr,
+				Stage: glstages.AfterScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
-				assert.Equal(t, e.absExec.Stage, glstages.AfterScriptStr)
+				assert.Equal(t, e.absExec.Stage, glstages.AfterScript)
 			},
 			assertError: func(t *testing.T, err error) {
 				assert.NoError(t, err)
@@ -192,7 +192,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
@@ -216,7 +216,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
@@ -239,7 +239,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   illegalMsg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			prepare: func(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "-J custom_name")
@@ -263,7 +263,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   illegalMsg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			prepare: func(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+"SCHEDULER_PARAMETERS", "-J custom_name")
@@ -287,7 +287,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			prepare: func(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+envkeys.SchedulerAction, "reattach")
@@ -319,7 +319,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.False(t, e.sacct)
@@ -340,7 +340,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			prepare: func(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+envkeys.SchedulerAction, "allocate")
@@ -372,7 +372,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			prepare: func(t *testing.T) {
 				t.Setenv(envkeys.UserEnvPrefix+envkeys.SchedulerAction, "allocate")
@@ -393,7 +393,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
@@ -418,7 +418,7 @@ func Test_NewExecutor(t *testing.T) {
 					},
 				},
 				Msg:   msg,
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 			},
 			assertExecutor: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)

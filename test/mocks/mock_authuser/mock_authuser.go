@@ -13,8 +13,8 @@ import (
 	reflect "reflect"
 
 	authuser "gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	envparser "gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	jobtoken "gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
-	envparser "gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 	gomock "go.uber.org/mock/gomock"
 )
 

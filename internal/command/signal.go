@@ -7,7 +7,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/sirupsen/logrus"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 // Signaler interface provides system level interaction with any sub-process spawned
@@ -63,7 +63,7 @@ func (a *AbstractCommander) manageTermination(proc *os.Process, sig Signaler) {
 	killProcess(proc, a.sysLog, sig)
 }
 
-func notifyProcess(proc *os.Process, sysLog *logrus.Entry, sig Signaler) {
+func notifyProcess(proc *os.Process, sysLog logging.SysLog, sig Signaler) {
 	if proc == nil {
 		sysLog.Error("attempted SIGTERM but no PID could be identified")
 		return
@@ -76,7 +76,7 @@ func notifyProcess(proc *os.Process, sysLog *logrus.Entry, sig Signaler) {
 	}
 }
 
-func killProcess(proc *os.Process, sysLog *logrus.Entry, sig Signaler) {
+func killProcess(proc *os.Process, sysLog logging.SysLog, sig Signaler) {
 	if proc == nil {
 		sysLog.Error("attempted SIGKILL but no PID could be identified")
 		return
@@ -89,7 +89,7 @@ func killProcess(proc *os.Process, sysLog *logrus.Entry, sig Signaler) {
 }
 
 type SystemSignals struct {
-	OptionalLog *logrus.Entry
+	OptionalLog logging.SysLog
 }
 
 func (sys SystemSignals) SIGTERM(pid int) error {

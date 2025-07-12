@@ -8,23 +8,21 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/sirupsen/logrus"
-
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/fullauth"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/noauth"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/exectype"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 var (
-	estValid     func(string, configure.Options, envparser.ExecutorEnv) (authuser.Validators, error)
+	estValid     func(glstages.Stage, configure.Options, envparser.ExecutorEnv) (authuser.Validators, error)
 	isTerminal   func() bool
 	noLoginFiles []string
 )
@@ -52,7 +50,7 @@ func StdError(c arguments.ConcreteArgs, message string, msg logging.Messenger, e
 func JobContext(
 	c arguments.ConcreteArgs,
 	exit func(),
-) (*abstracts.Executor, *logrus.Entry, error) {
+) (*abstracts.Executor, logging.SysLog, error) {
 	cfg, err := newConfigurer(c)
 	if err != nil {
 		return nil, nil, fmt.Errorf("unable to establish Configurer: %w", err)
@@ -77,11 +75,16 @@ func JobContext(
 	stageConfig(ae, c)
 	execOptions(ae, c, exit)
 
-	var sysLog *logrus.Entry
-	sysLog, err = logging.EstablishLogger(ae.Stage, ae.Cfg.Options(), ae.Env.RequiredEnv)
-
-	if c.Config != nil && sysLog != nil {
-		sysLog.Info(fmt.Sprintf("configuration file (%s) opened", c.Config.Configuration))
+	var sysLog logging.SysLog
+	if c.NoAuth {
+		// When operating within the context of the "jacamar" application, with no authorization
+		// requirements, we never require a logger.
+		sysLog = logging.DiscardLogger()
+	} else {
+		sysLog, err = logging.EstablishLogger(ae.Stage, ae.Cfg.Options(), ae.Env.RequiredEnv)
+		if c.Config != nil && sysLog != nil {
+			sysLog.Info(fmt.Sprintf("configuration file (%s) opened", c.Config.Configuration))
+		}
 	}
 
 	return ae, sysLog, err
@@ -91,7 +94,7 @@ func JobContext(
 func NewAuthorizedUser(
 	absExec *abstracts.Executor,
 	args arguments.ConcreteArgs,
-	sysLog *logrus.Entry,
+	sysLog logging.SysLog,
 ) (auth authuser.Authorized, err error) {
 	valid, err := estValid(absExec.Stage, absExec.Cfg.Options(), absExec.Env)
 	if err != nil {
@@ -161,14 +164,14 @@ func stateReq(c arguments.ConcreteArgs) bool {
 func stageConfig(ae *abstracts.Executor, c arguments.ConcreteArgs) {
 	switch {
 	case c.Config != nil:
-		ae.Stage = glstages.ConfigExecStr
+		ae.Stage = glstages.ConfigExec
 	case c.Prepare != nil:
-		ae.Stage = glstages.PrepareExecStr
+		ae.Stage = glstages.PrepareExec
 	case c.Run != nil:
-		ae.Stage = c.Run.Stage
+		ae.Stage = glstages.Stage(c.Run.Stage)
 		ae.ScriptPath = c.Run.Script
 	case c.Cleanup != nil:
-		ae.Stage = glstages.CleanupExecStr
+		ae.Stage = glstages.CleanupExec
 	}
 }
 

@@ -8,16 +8,16 @@ import (
 	"strings"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/apptainer"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/basic"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/charliecloud"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms/podman"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 const (
@@ -34,7 +34,7 @@ func InitializeUserRunner(
 	env envparser.ExecutorEnv,
 	gen configure.General,
 	msg logging.Messenger,
-	stage string,
+	stage glstages.Stage,
 ) (runner runmechanisms.Runner, err error) {
 	rm := idUserMech(env, gen, stage, msg)
 	switch rm {
@@ -63,7 +63,7 @@ func PrepareRunner(
 	gen configure.General,
 	msg logging.Messenger,
 	run runmechanisms.Runner,
-	stage string,
+	stage glstages.Stage,
 ) (err error) {
 	switch idUserMech(env, gen, stage, msg) {
 	case podmanMech:
@@ -80,7 +80,7 @@ func PrepareRunner(
 func idUserMech(
 	env envparser.ExecutorEnv,
 	gen configure.General,
-	stage string,
+	stage glstages.Stage,
 	msg logging.Messenger,
 ) string {
 	allowedMechs := gen.RunMechanisms
@@ -99,7 +99,7 @@ func idUserMech(
 	tarMech := allowedMechs[0]
 
 	val, found, err := envparser.GetUserVar(envkeys.JacamarRunMechanism, "alpha")
-	if err != nil && glstages.PrepareExecStage(stage) {
+	if err != nil && stage.PrepareExecStage() {
 		msg.Warn(fmt.Sprintf("Invalid value detected for %s", envkeys.JacamarRunMechanism))
 	} else if found {
 		val = strings.ToLower(val)
@@ -110,9 +110,13 @@ func idUserMech(
 		}
 	}
 
+	return examineTarget(env, tarMech)
+}
+
+func examineTarget(env envparser.ExecutorEnv, tar string) string {
 	// Defer to underlying implementations to identify if the proposed mechanism
 	// will be used based upon the known elements of the job context.
-	switch tarMech {
+	switch tar {
 	case podmanMech:
 		if checkProposeMechanism(env) {
 			return podmanMech

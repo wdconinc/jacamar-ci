@@ -1,16 +1,14 @@
 package auth
 
 import (
-	"io"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"go.uber.org/mock/gomock"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
@@ -29,7 +27,7 @@ type authTests struct {
 }
 
 var (
-	testSysLog    *logrus.Entry
+	testSysLog    logging.SysLog
 	workingCfgEnv map[string]string
 )
 
@@ -49,9 +47,7 @@ func init() {
 		"TRUSTED_CI_SERVER_URL":              "gitlab.url",
 	}
 
-	ll := logrus.New()
-	ll.Out = io.Discard
-	testSysLog = logrus.NewEntry(ll)
+	testSysLog = logging.DiscardLogger()
 }
 
 //

@@ -87,6 +87,7 @@ func (e *executor) translateStateOutput(out string) jobStateCode {
 	case "TIMEOUT", "TO":
 		return jobTimeout
 	default:
+		e.mng.CommandUserWarning()
 		return jobUnknown
 	}
 }

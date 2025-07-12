@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"strings"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 const (
@@ -24,8 +24,8 @@ const (
 )
 
 // getImage for the appropriate stage based upon configuration.
-func getImage(env envparser.ExecutorEnv, gen configure.General, stage string) string {
-	if glstages.UserRunStage(stage) {
+func getImage(env envparser.ExecutorEnv, gen configure.General, stage glstages.Stage) string {
+	if stage.UserRunStage() {
 		return userImage(gen, env, stage)
 	}
 
@@ -40,7 +40,7 @@ func pullImages(
 	gen configure.General,
 	msg logging.Messenger,
 	run runmechanisms.Runner,
-	stage string,
+	stage glstages.Stage,
 ) error {
 	if gen.Podman.RunnerImage != "" {
 		out, err := execPull(
@@ -72,7 +72,8 @@ func execPull(
 	gen configure.General,
 	env envparser.ExecutorEnv,
 	run runmechanisms.Runner,
-	image, policy, stage string,
+	image, policy string,
+	stage glstages.Stage,
 	usrImage bool,
 ) (string, error) {
 	// We need to translate the GitLab runner defined policies
@@ -94,7 +95,7 @@ func execPull(
 	return run.ReturnOutput(buildPodmanPull(gen, env, image, stage, usrImage))
 }
 
-func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (img string) {
+func userImage(gen configure.General, env envparser.ExecutorEnv, stage glstages.Stage) (img string) {
 	if env.ImageName == "" {
 		img = gen.Podman.DefaultImage
 	} else {
@@ -103,7 +104,7 @@ func userImage(gen configure.General, env envparser.ExecutorEnv, stage string) (
 
 	if archiveDisabled(gen) {
 		return
-	} else if glstages.PrepareExecStage(stage) || glstages.PrepareScriptStage(stage) {
+	} else if stage.PrepareExecStage() || stage.PrepareScriptStage() {
 		// During prepare stages we only use the default image name to be used
 		// when pulling/saving the image.
 		return
@@ -116,7 +117,7 @@ func userNotification(
 	env envparser.ExecutorEnv,
 	gen configure.General,
 	msg logging.Messenger,
-	stage string,
+	stage glstages.Stage,
 ) {
 	msg.Notify("Podman support enabled")
 	msg.Stdout("Target Image: %s", userImage(gen, env, stage))

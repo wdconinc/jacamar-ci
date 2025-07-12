@@ -5,7 +5,7 @@ import (
 	"os/user"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/pwshell"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 )
 
 // validateShell returns an error if the user's shell is not

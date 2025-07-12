@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 )
 
 type AllJobs struct {
@@ -21,6 +21,7 @@ type JobDetails struct {
 	State      string `json:"state"`
 	Success    bool   `json:"success"`
 	ReturnCode int    `json:"returncode"`
+	URI        string `json:"uri"`
 }
 
 // RetrieveJobDetails attempts to retrieve the details regarding a given job. Any errors encountered
@@ -109,5 +110,39 @@ func (j JobDetails) ParseResult() JobResultCode {
 		return ResultTimeout
 	default:
 		return ResultNone
+	}
+}
+
+//
+
+type JobStateCode int
+
+const (
+	StateDepend JobStateCode = iota
+	StatePriority
+	StateSched
+	StateRun
+	StateCleanup
+	StateInactive
+	StateNone
+)
+
+func (j JobDetails) ParseState() JobStateCode {
+	// https://flux-framework.readthedocs.io/projects/flux-core/en/latest/man1/flux-jobs.html#job-status
+	switch j.State {
+	case "DEPEND", "D":
+		return StateDepend
+	case "PRIORITY", "P":
+		return StatePriority
+	case "SCHED", "S":
+		return StateSched
+	case "RUN", "R":
+		return StateRun
+	case "CLEANUP", "C":
+		return StateCleanup
+	case "INACTIVE", "I":
+		return StateInactive
+	default:
+		return StateNone
 	}
 }

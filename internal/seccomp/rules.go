@@ -10,7 +10,8 @@ import (
 	libseccomp "github.com/seccomp/libseccomp-golang"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 )
 
 var (
@@ -28,7 +29,7 @@ type config struct {
 	defaultAction libseccomp.ScmpAction
 	// pluginFile (optional feature) to be used after filters established (prior to load).
 	pluginFile string
-	stage      string
+	stage      glstages.Stage
 	// rules complete list of all configured and internal that must be enabled.
 	rules []rule
 	// adminRules all configured calls and associated actions (block/allow).

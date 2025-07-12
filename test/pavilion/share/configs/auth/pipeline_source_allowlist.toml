@@ -7,3 +7,6 @@ data_dir = "$HOME"
 downscope = "setuid"
 pipeline_source_allowlist = ["push"]
 dev_mode = true
+
+[auth.logging]
+disable = true

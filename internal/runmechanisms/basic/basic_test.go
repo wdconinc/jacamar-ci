@@ -7,8 +7,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_command"
 )
 
@@ -16,8 +17,8 @@ import (
 // little done to influence the provided job script/commands. However,
 // we still need to verify expected functionality at all time.
 type basicTests struct {
-	src  string
-	dest string
+	src   string
+	stage glstages.Stage
 
 	cfgAuth configure.Auth
 	cmdr    *mock_command.MockCommander
@@ -76,6 +77,16 @@ func TestNewMechanism(t *testing.T) {
 		got := r.RequestContext()
 		assert.Equal(t, ctx, got)
 	})
+
+	t.Run("suffix commands", func(t *testing.T) {
+		m := mock_command.NewMockCommander(ctrl)
+		m.EXPECT().SigtermReceived().Return(false)
+		m.EXPECT().PipeOutput("flux proxy $(flux batch script.bash)").Return(nil)
+
+		r := NewMechanism(m)
+		assert.NoError(t, r.JobSuffixScriptOutput("script.bash", ")", "flux proxy $(flux batch"))
+
+	})
 }
 
 func Test_mechanism_TransferScript(t *testing.T) {
@@ -89,8 +100,8 @@ func Test_mechanism_TransferScript(t *testing.T) {
 
 	tests := map[string]basicTests{
 		"bad file path (src) provided": {
-			src:  "/not/a/valid/file.bash",
-			dest: "prepare_script",
+			src:   "/not/a/valid/file.bash",
+			stage: glstages.PrepareScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: "/var/tmp",
@@ -104,8 +115,8 @@ func Test_mechanism_TransferScript(t *testing.T) {
 			},
 		},
 		"basic prepare_script provided and transferred to environment": {
-			src:  "../../../test/testdata/jobscript.bash",
-			dest: "prepare_script",
+			src:   "../../../test/testdata/jobscript.bash",
+			stage: glstages.PrepareScript,
 			env: envparser.ExecutorEnv{
 				StatefulEnv: envparser.StatefulEnv{
 					BuildsDir: "/var/tmp",
@@ -128,7 +139,7 @@ func Test_mechanism_TransferScript(t *testing.T) {
 			m := Mechanism{
 				cmdr: tt.cmdr,
 			}
-			err := m.TransferScript(tt.src, tt.dest, tt.env, configure.Options{
+			err := m.TransferScript(tt.src, tt.stage, tt.env, configure.Options{
 				Auth: tt.cfgAuth,
 			})
 

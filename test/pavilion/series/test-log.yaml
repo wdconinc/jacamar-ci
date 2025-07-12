@@ -1,23 +1,16 @@
-series:
-  basic-tests:
+test_sets:
+  test_log:
     tests:
       - shared.jacamar-version
       - shared.auth-version
       - shared.root-log-prepare
 
-  logger-verify:
-    depends_on: ['basic-tests']
-    depends_pass: False
-    tests:
       - log.setuid-log
       - log.setuid-debug-mode
       - log.blocklist-file
       - log.valid-runas
       - log.invalid-runas
-      # Skip due to issues with rsyslog
-      #- log.prepare-syslog
       - log.run-sigterm
 
 ordered: True
 simultaneous: 2
-restart: False

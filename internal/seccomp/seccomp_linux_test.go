@@ -2,25 +2,23 @@ package seccomp
 
 import (
 	"errors"
-	"io"
 	"os/exec"
 	"syscall"
 	"testing"
 
 	libseccomp "github.com/seccomp/libseccomp-golang"
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
-var sysLog *logrus.Entry
+var sysLog logging.SysLog
 
 func init() {
-	ll := logrus.New()
-	ll.Out = io.Discard
-	sysLog = logrus.NewEntry(ll)
+	sysLog = logging.DiscardLogger()
 }
 
 // Successful creation and application of filters will remain part of integration testing
@@ -29,7 +27,7 @@ func init() {
 
 func TestFactory_Establish(t *testing.T) {
 	type fields struct {
-		Stage string
+		Stage glstages.Stage
 		Opt   configure.Options
 		Usr   authuser.UserContext
 	}
@@ -300,7 +298,7 @@ func Test_config_applyPlugin(t *testing.T) {
 
 	type fields struct {
 		pluginFile string
-		stage      string
+		stage      glstages.Stage
 	}
 	tests := map[string]struct {
 		fields          fields

@@ -9,3 +9,6 @@ dev_mode = true
 
 [auth.seccomp]
 validation_plugin = "/root/mkdir.so"
+
+[auth.logging]
+disable = true

@@ -12,9 +12,9 @@ package mock_validation
 import (
 	reflect "reflect"
 
-	logrus "github.com/sirupsen/logrus"
 	validation "gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
 	jobtoken "gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
+	logging "gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -43,7 +43,7 @@ func (m *MockRunAsValidator) EXPECT() *MockRunAsValidatorMockRecorder {
 }
 
 // Execute mocks base method.
-func (m *MockRunAsValidator) Execute(job jobtoken.EstablishedContext, username string, sysLog *logrus.Entry) (validation.RunAsOverride, error) {
+func (m *MockRunAsValidator) Execute(job jobtoken.EstablishedContext, username string, sysLog logging.SysLog) (validation.RunAsOverride, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Execute", job, username, sysLog)
 	ret0, _ := ret[0].(validation.RunAsOverride)

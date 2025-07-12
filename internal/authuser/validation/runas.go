@@ -5,15 +5,14 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"strings"
 
 	"github.com/go-playground/validator/v10"
-	"github.com/sirupsen/logrus"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/rules"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 )
 
 const (
@@ -21,11 +20,10 @@ const (
 )
 
 type runAsCfg struct {
-	file   string
-	sha256 string
-	// targetUser is a user proposed login (e.g. service account)
-	targetUser string
 	env        []string
+	file       string
+	sha256     string
+	targetUser string
 }
 
 type runAsScript struct {
@@ -35,8 +33,8 @@ type runAsScript struct {
 
 // RunAsInit values are used to established user context for the upcoming authorization.
 type RunAsInit struct {
-	// TargetUser is a user proposed account (via the CI environment) meant to be the
-	// replaced for the CurrentUser if the process is approved.
+	// TargetUser is the user proposed account meant to replace the CurrentUser if approved
+	// by the RunAs validation script.
 	TargetUser string
 	// CurrentUser is the currently identified local user account of the CI trigger user.
 	// This can differ from the JWT UserLogin depending on configuration of the authorization,
@@ -48,7 +46,7 @@ type RunAsInit struct {
 func (rs runAsScript) Execute(
 	job jobtoken.EstablishedContext,
 	username string,
-	sysLog *logrus.Entry,
+	sysLog logging.SysLog,
 ) (over RunAsOverride, err error) {
 	initializer, err := rs.runAsPrep(job, username)
 	if err != nil {
@@ -56,37 +54,33 @@ func (rs runAsScript) Execute(
 	}
 
 	ok, output := rs.invokeRunAsScript(rs.file, initializer, sysLog)
-	err = parseScriptStdout(output, &over)
 
-	if !ok {
-		if over.UserMsg != "" {
-			rs.msg.Stderr("RunAs message: %s", over.UserMsg)
-		}
+	// Always provide the full contents of the script's output for potential
+	// debugging purposes.
+	sysLog.Debugf(outputMessage, string(output))
 
-		if over.ErrorMsg != "" {
-			// Log the complete output, so it is available for debug if expected.
-			sysLog.Debug(fmt.Sprintf(outputMessage, output))
-
-			return over, fmt.Errorf("script failed: %s", over.ErrorMsg)
-		}
-
-		// Default to the full output of the script being the error message.
-		return over, fmt.Errorf("script failed - raw output: %s", string(output))
-	}
-
-	if err != nil {
-		sysLog.Error(fmt.Sprintf(outputMessage, string(output)))
-
+	if err = parseScriptStdout(output, &over); err != nil {
 		return over, err
 	}
 
 	if over.UserMsg != "" {
 		rs.msg.Stderr("RunAs message: %s", over.UserMsg)
 	}
-	sysLog.Debug(fmt.Sprintf(outputMessage, output))
+
+	if !ok {
+		if over.ErrorMsg != "" {
+			return over, fmt.Errorf("script failed: %s", over.ErrorMsg)
+		}
+
+		// Default to the full output of the script being the error message. This
+		// is obfuscated away from the users by default.
+		return over, fmt.Errorf("script failed - raw output: %s", string(output))
+	}
 
 	return finalizeOverride(initializer, over)
 }
+
+//
 
 func finalizeOverride(initializer RunAsInit, over RunAsOverride) (RunAsOverride, error) {
 	if over.Username == "" {
@@ -125,29 +119,16 @@ func (rc runAsCfg) create(job jobtoken.EstablishedContext, username string) RunA
 	return ra
 }
 
-// getRunAsUser attempts to find a user provided name in the custom executor
-// provided environment. Nonexistent key/values will not result in an error.
-func getRunAsUser(key string) (username string, err error) {
-	if key != "" {
-		username = strings.TrimSpace(os.Getenv(key))
-	}
-
-	v := rules.NewValidator()
-	err = v.Var(username, "username")
-
-	return
-}
-
-func runasEnv(initializer RunAsInit, sysLog *logrus.Entry) []string {
+func runasEnv(initializer RunAsInit, sysLog logging.SysLog) []string {
 	env := initializer.Job.Environment()
 	identities := initializer.Job.UserIdentities()
 	if len(identities) > 0 {
-		sysLog.Info(fmt.Sprintf("RunAs Identities found in Job: %s", identities))
+		sysLog.Infof("RunAs Identities found in Job: %s", identities)
 	}
 
 	env = append(env, []string{
-		"RUNAS_TARGET_USER=" + initializer.TargetUser,
-		"RUNAS_CURRENT_USER=" + initializer.CurrentUser,
+		envkeys.RunAsTarget + "=" + initializer.TargetUser,
+		envkeys.RunAsCurrent + "=" + initializer.CurrentUser,
 	}...)
 
 	return env
@@ -156,11 +137,12 @@ func runasEnv(initializer RunAsInit, sysLog *logrus.Entry) []string {
 // invokeRunAsScript executes the provided script passing it the verifier and username
 // as arguments ($ script verifier username), returning if true (exit status = 0)
 // and  false (!=0) along with any stdout.
-func (rc runAsCfg) invokeRunAsScript(script string, initializer RunAsInit, sysLog *logrus.Entry) (bool, []byte) {
+func (rc runAsCfg) invokeRunAsScript(script string, initializer RunAsInit, sysLog logging.SysLog) (bool, []byte) {
 	var cmd *exec.Cmd
 	/* #nosec */
 	// launching subprocess with variables required
 	if initializer.TargetUser != "" {
+		sysLog.Infof("RunAs script target user: %s", initializer.TargetUser)
 		cmd = exec.Command(script, initializer.TargetUser, initializer.CurrentUser)
 	} else {
 		cmd = exec.Command(script, initializer.CurrentUser)
@@ -169,7 +151,7 @@ func (rc runAsCfg) invokeRunAsScript(script string, initializer RunAsInit, sysLo
 	tarEnv := rc.env
 	tarEnv = append(tarEnv, runasEnv(initializer, sysLog)...)
 	for _, val := range os.Environ() {
-		// We want to avoid passing potential tokens to more process than necessary.
+		// We want to avoid passing potential tokens to more processes than necessary.
 		if !envparser.SupportedPrefix(val) {
 			tarEnv = append(tarEnv, val)
 		}

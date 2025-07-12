@@ -6,3 +6,6 @@ data_dir = "$HOME"
 downscope = "sudo"
 jacamar_path = "/builds/ecp-ci/jacamar-ci/test/pavilion/share/path"
 max_env_chars  = 5000
+
+[auth.logging]
+disable = true

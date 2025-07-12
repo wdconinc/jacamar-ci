@@ -8,19 +8,20 @@ import (
 	"plugin"
 
 	libseccomp "github.com/seccomp/libseccomp-golang"
-	"github.com/sirupsen/logrus"
 	"golang.org/x/sys/unix"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/errorhandling"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 type Factory struct {
-	Stage  string
+	Stage  glstages.Stage
 	Opt    configure.Options
 	Usr    authuser.UserContext
-	SysLog *logrus.Entry
+	SysLog logging.SysLog
 }
 
 var pluginErr error
@@ -73,21 +74,21 @@ func SetNoNewPrivs() (err error) {
 	return
 }
 
-func (c config) logLibrary(sysLog *logrus.Entry) {
+func (c config) logLibrary(sysLog logging.SysLog) {
 	major, minor, micro := libseccomp.GetLibraryVersion()
 
-	sysLog.Debug(fmt.Sprintf(
+	sysLog.Debugf(
 		"libseccomp version: %v.%v.%v (api level: %v)",
 		major,
 		minor,
 		micro,
 		c.apiLevel,
-	))
+	)
 }
 
 // enable establishes and loads appropriate filters based upon the set of rules.
 // Errors generated during this should be observed and result in a system failure.
-func (c config) enable(sysLog *logrus.Entry) (err error) {
+func (c config) enable(sysLog logging.SysLog) (err error) {
 	filter, err := libseccomp.NewFilter(c.defaultAction)
 	if err != nil {
 		return
@@ -183,7 +184,7 @@ func (c config) applyPlugin(filter *libseccomp.ScmpFilter) error {
 		)
 	}
 
-	return expFunc(filter, c.stage)
+	return expFunc(filter, string(c.stage))
 }
 
 // handlePanic attempts to gracefully handle a panic caused by an administrative plugin
@@ -197,7 +198,7 @@ func handlePanic() {
 // loggingBit identifies/sets the logging bit for the current filter. Failure to do
 // so, either due to error or current API level, will simply be logged as it will
 // not prevent the filters from being enforced.
-func (c config) loggingBit(filter *libseccomp.ScmpFilter, sysLog *logrus.Entry) {
+func (c config) loggingBit(filter *libseccomp.ScmpFilter, sysLog logging.SysLog) {
 	logBit, _ := filter.GetLogBit()
 	if logBit {
 		sysLog.Debug("seccomp actions being logged to audit")

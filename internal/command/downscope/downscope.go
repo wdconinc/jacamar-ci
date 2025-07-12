@@ -13,15 +13,14 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/verifycaps"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 var (
@@ -42,7 +41,7 @@ func init() {
 // Factory is used to defined requirements and interface to all related methods.
 type Factory struct {
 	AbsCmdr  *command.AbstractCommander
-	SysLog   *logrus.Entry
+	SysLog   logging.SysLog
 	Cfg      configure.Configurer
 	AuthUser authuser.Authorized
 	Concrete arguments.ConcreteArgs

@@ -14,9 +14,10 @@ linters:
     - exhaustruct
     - forcetypeassert
     - forbidigo
+    - funcorder
     - gochecknoglobals
     - gochecknoinits
-    - gosec
+    - interfacebloat
     - ireturn
     - mnd
     - nilnil
@@ -28,9 +29,10 @@ linters:
     - varnamelen
     - wrapcheck
     - wsl
+
   settings:
     cyclop:
-      max-complexity: 16
+      max-complexity: 15
     gocritic:
       disabled-checks:
         - ifElseChain
@@ -62,21 +64,30 @@ linters:
         linters:
           - misspell
         source: "CANCELLED"
+      - path: internal/executors/slurm/code.go
+        linters:
+          - cyclop
+        source: translateStateOutput
       - path: internal/verifycaps/verifycaps_linux.go
         linters:
           - nilerr
-      - path: pkg/batch/user_args.go 
+      - path: internal/batch/user_args.go 
         linters:
           - nilerr
         source: "return proposedArgs, nil"
-      - path: pkg/batch/tail_file.go
+      - path: internal/batch/tail_file.go
         linters:
           - funlen
         source: func watch
-      - path: pkg/envparser/containers.go
+      - path: internal/envparser/containers.go
         linters:
           - gocognit 
         source: "ContainerVolumes"
+      - path: internal/batch/batch.go
+        linters:
+          - lll
+        source: "j.msg.Warn"
     paths:
+      - .spack-env/
       - test/
       - tools/

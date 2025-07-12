@@ -2,23 +2,21 @@ package preparations
 
 import (
 	"errors"
-	"io"
 	"path/filepath"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/command"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_authuser"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -44,12 +42,10 @@ type prepTests struct {
 }
 
 // testSysLog is an empty logger, syslog tested via Pavilion2 primarily.
-var testSysLog *logrus.Entry
+var testSysLog logging.SysLog
 
 func init() {
-	ll := logrus.New()
-	ll.Out = io.Discard
-	testSysLog = logrus.NewEntry(ll)
+	testSysLog = logging.DiscardLogger()
 }
 
 //
@@ -369,7 +365,7 @@ func Test_stageConfig(t *testing.T) {
 				Config: &arguments.ConfigCmd{},
 			},
 			assertAbstract: func(t *testing.T, ae *abstracts.Executor) {
-				assert.Equal(t, ae.Stage, glstages.ConfigExecStr)
+				assert.Equal(t, ae.Stage, glstages.ConfigExec)
 			},
 		},
 		"expected prepare_exec configuration": {
@@ -377,18 +373,18 @@ func Test_stageConfig(t *testing.T) {
 				Prepare: &arguments.PrepareCmd{},
 			},
 			assertAbstract: func(t *testing.T, ae *abstracts.Executor) {
-				assert.Equal(t, ae.Stage, glstages.PrepareExecStr)
+				assert.Equal(t, ae.Stage, glstages.PrepareExec)
 			},
 		},
 		"expect run_exec configuration": {
 			c: arguments.ConcreteArgs{
 				Run: &arguments.RunCmd{
-					Stage:  glstages.StepScriptStr,
+					Stage:  string(glstages.StepScript),
 					Script: "script.bash",
 				},
 			},
 			assertAbstract: func(t *testing.T, ae *abstracts.Executor) {
-				assert.Equal(t, ae.Stage, glstages.StepScriptStr)
+				assert.Equal(t, ae.Stage, glstages.StepScript)
 				assert.Equal(t, ae.ScriptPath, "script.bash")
 			},
 		},
@@ -397,7 +393,7 @@ func Test_stageConfig(t *testing.T) {
 				Cleanup: &arguments.CleanupCmd{},
 			},
 			assertAbstract: func(t *testing.T, ae *abstracts.Executor) {
-				assert.Equal(t, ae.Stage, glstages.CleanupExecStr)
+				assert.Equal(t, ae.Stage, glstages.CleanupExec)
 			},
 		},
 	}

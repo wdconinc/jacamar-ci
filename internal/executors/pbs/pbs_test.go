@@ -9,13 +9,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/runmechanisms"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_batch"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_configure"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
@@ -90,7 +90,7 @@ exit 0
 						return m
 					}(),
 					ScriptPath: "/example/script.bash",
-					Stage:      glstages.GetSourcesStr,
+					Stage:      glstages.GetSources,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -107,7 +107,7 @@ exit 0
 						return m
 					}(),
 					ScriptPath: "/example/script.bash",
-					Stage:      glstages.AfterScriptStr,
+					Stage:      glstages.AfterScript,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -120,7 +120,7 @@ exit 0
 					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: t.TempDir() + "/missing.file",
-					Stage:      glstages.StepScriptStr,
+					Stage:      glstages.StepScript,
 				},
 			},
 			assertError: func(t *testing.T, err error) {
@@ -133,7 +133,7 @@ exit 0
 					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: passScript,
-					Stage:      glstages.StepScriptStr,
+					Stage:      glstages.StepScript,
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptReturn(gomock.Any(), gomock.Eq("qsub --args")).Return("0.hostname", nil)
@@ -163,7 +163,7 @@ exit 0
 					Env:        mockStateful(t.TempDir()),
 					Msg:        msg,
 					ScriptPath: passScript,
-					Stage:      glstages.StepScriptStr,
+					Stage:      glstages.StepScript,
 					Runner: func() runmechanisms.Runner {
 						m := mock_runmechanisms.NewMockRunner(ctrl)
 						m.EXPECT().JobScriptReturn(gomock.Any(), gomock.Any()).Return("qsub message", errors.New("error message"))
@@ -203,7 +203,7 @@ func TestNewExecutor(t *testing.T) {
 	tests := map[string]pbsTests{
 		"after_script executor": {
 			ae: &abstracts.Executor{
-				Stage: glstages.AfterScriptStr,
+				Stage: glstages.AfterScript,
 			},
 			assertExec: func(t *testing.T, e *executor) {
 				assert.NotNil(t, e)
@@ -217,7 +217,7 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"step_script illegal arguments": {
 			ae: &abstracts.Executor{
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						ScriptDir: t.TempDir(),
@@ -241,7 +241,7 @@ func TestNewExecutor(t *testing.T) {
 		},
 		"step_script functional": {
 			ae: &abstracts.Executor{
-				Stage: glstages.StepScriptStr,
+				Stage: glstages.StepScript,
 				Env: envparser.ExecutorEnv{
 					StatefulEnv: envparser.StatefulEnv{
 						ScriptDir: t.TempDir(),

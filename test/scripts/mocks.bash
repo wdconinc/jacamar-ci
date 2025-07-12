@@ -1,43 +1,26 @@
 #!/usr/bin/env bash
 
-# Re-build all mock files (https://github.com/uber-go/mock)
+# Re-build all mock files (https://github.com/golang/mock)
 
 set -eo pipefail
 set -o xtrace
 
-mock_cmd="$(go env GOPATH)/bin/mockgen"
-${mock_cmd} --version
+mockgen() {
+    "$(go env GOPATH)/bin/mockgen" \
+        -source="internal/$1" \
+        -destination="test/mocks/$2" \
+        -package="$3"
+}
 
-# Internal Packages
-${mock_cmd} -source=internal/authuser/authuser.go \
-    -destination=test/mocks/mock_authuser/mock_authuser.go \
-    -package=mock_authuser
-${mock_cmd} -source=internal/authuser/validation/validation.go \
-    -destination=test/mocks/mock_validation/mock_validation.go \
-    -package=mock_validation
-${mock_cmd} -source=internal/command/command.go \
-    -destination=test/mocks/mock_command/mock_command.go \
-    -package=mock_command
-${mock_cmd} -source=internal/command/signal.go \
-    -destination=test/mocks/mock_command/mock_signaler.go \
-    -package=mock_command
-${mock_cmd} -source=internal/executors/executors.go \
-    -destination=test/mocks/mock_executors/mock_executors.go \
-    -package=mock_executors
-${mock_cmd} -source=internal/runmechanisms/runmechanisms.go \
-    -destination=test/mocks/mock_runmechanisms/mock_run.go \
-    -package=mock_runmechanisms
-${mock_cmd} -source=internal/jobtoken/context.go \
-    -destination=test/mocks/mock_jobtoken/mock_jobtoken.go \
-    -package=mock_jobtoken
-
-# Shared Packages
-${mock_cmd} -source=pkg/batch/batch.go \
-    -destination=test/mocks/mock_batch/mock_batch.go \
-    -package=mock_batch
-${mock_cmd} -source=pkg/configure/configure.go \
-    -destination=test/mocks/mock_configure/mock_configure.go \
-    -package=mock_configure
-${mock_cmd} -source=pkg/logging/logging.go \
-    -destination=test/mocks/mock_logging/mock_logging.go \
-    -package=mock_logging
+mockgen authuser/authuser.go mock_authuser/mock_authuser.go mock_authuser
+mockgen authuser/validation/validation.go mock_validation/mock_validation.go mock_validation
+mockgen batch/batch.go mock_batch/mock_batch.go mock_batch
+mockgen command/command.go mock_command/mock_command.go mock_command
+mockgen command/signal.go mock_command/mock_signaler.go mock_command
+mockgen configure/configure.go mock_configure/mock_configure.go mock_configure
+mockgen executors/executors.go mock_executors/mock_executors.go mock_executors
+mockgen logging/logging.go mock_logging/mock_logging.go mock_logging
+mockgen logging/msg.go mock_logging/mock_msg.go mock_logging
+mockgen runmechanisms/runmechanisms.go mock_runmechanisms/mock_run.go mock_runmechanisms
+mockgen jobtoken/context.go mock_jobtoken/mock_jobtoken.go mock_jobtoken
+mockgen overrides/overrides.go mock_overrides/mock_overrides.go mock_overrides

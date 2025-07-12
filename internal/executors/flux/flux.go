@@ -4,12 +4,11 @@ import (
 	"fmt"
 	"time"
 
+	"gitlab.com/ecp-ci/jacamar-ci/internal/abstracts"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/augmenter"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/batch"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/execerr"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/executors/actions"
-	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/abstracts"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/batch"
 )
 
 const (
@@ -30,7 +29,7 @@ type executor struct {
 }
 
 func (e *executor) Run() error {
-	if !(glstages.StepScriptStage(e.absExec.Stage)) {
+	if !(e.absExec.Stage.StepScriptStage()) {
 		err := e.absExec.Runner.JobScriptOutput(e.absExec.ScriptPath, nil)
 		return execerr.ExecPotentialBuildError(e.absExec.Stage, err)
 	}
@@ -51,7 +50,7 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 		absExec: ae,
 	}
 
-	if glstages.StepScriptStage(e.absExec.Stage) {
+	if e.absExec.Stage.StepScriptStage() {
 		e.tarAction = actions.IdentifyAction(ae)
 		e.jobName = e.tarAction.JobName(ae)
 		e.sleepTime = batch.CommandDelay(ae.Cfg.Batch().CommandDelay, ae.Msg)
@@ -82,6 +81,10 @@ func NewExecutor(ae *abstracts.Executor) (*executor, error) {
 
 //
 
-func batchCmd(_ actions.Type) string {
+func batchCmd(state actions.Type) string {
+	if state == actions.ReattachAction {
+		return "flux batch"
+	}
+
 	return DefaultAlloc
 }

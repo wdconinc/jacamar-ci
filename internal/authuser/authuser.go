@@ -9,9 +9,10 @@ import (
 	"strconv"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser/validation"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/jobtoken"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
 )
 
 // Authorized implements an interface allowing read-only access to the established user
@@ -95,7 +96,7 @@ type Validators struct {
 
 // EstablishValidators create a series of Validators based upon configuration and identifiable job context.
 func EstablishValidators(
-	stage string,
+	stage glstages.Stage,
 	opt configure.Options,
 	env envparser.ExecutorEnv,
 ) (Validators, error) {

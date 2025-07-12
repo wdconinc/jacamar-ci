@@ -5,21 +5,21 @@ package seccomp
 import (
 	"errors"
 
-	"github.com/sirupsen/logrus"
-
 	"gitlab.com/ecp-ci/jacamar-ci/internal/authuser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/glstages"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 )
 
 type Factory struct {
-	Stage  string
+	Stage  glstages.Stage
 	Opt    configure.Options
 	Usr    authuser.UserContext
-	SysLog *logrus.Entry
+	SysLog logging.SysLog
 }
 
 // Establish will fail on Darwin.
-func (f Factory) Establish() error {
+func (Factory) Establish() error {
 	return errors.New("seccomp not supported on MacOS")
 }
 

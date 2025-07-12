@@ -10,10 +10,10 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"gitlab.com/ecp-ci/jacamar-ci/internal/arguments"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/configure"
 	"gitlab.com/ecp-ci/jacamar-ci/internal/envkeys"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/configure"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/envparser"
-	"gitlab.com/ecp-ci/jacamar-ci/pkg/logging"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/envparser"
+	"gitlab.com/ecp-ci/jacamar-ci/internal/logging"
 	"gitlab.com/ecp-ci/jacamar-ci/test/mocks/mock_logging"
 )
 
@@ -64,57 +64,14 @@ func generateReleaseDirs(t *testing.T, env envparser.ExecutorEnv, baseDir string
 	Release(env)
 }
 
-func Test_LimitedDirAllowed(t *testing.T) {
-	t.Run("user enabled", func(t *testing.T) {
-		t.Setenv(envkeys.UserEnvPrefix+envkeys.JacamarLimitedDir, "1")
-		assert.True(t, LimitedDirAllowed(configure.General{
-			LimitBuildDir:    true,
-			UserEnabledLimit: true,
-		}))
-	})
-}
+//
 
-func Test_DirStructures(t *testing.T) {
-	t.Run("ProposedBuildsDir - basic structure", func(t *testing.T) {
-		got := ProposedBuildsDir("/ci/user", gljobctx.Claims{
-			ProjectID:   "123",
-			ProjectPath: "group/sub-group/project",
-		})
-		assert.Equal(t, "/ci/user/builds/project_123", got)
-	})
-
-	t.Run("statefulLockName", func(t *testing.T) {
-		got := statefulLockName(envparser.StatefulEnv{
-			BuildsDir: "/test/dir/project_1/000",
-		})
-		assert.Equal(t, "/test/dir/project_1/.000.lock", got)
-	})
-}
-
-func Test_UnwrapConcurrentDir(t *testing.T) {
-	t.Run("valid output", func(t *testing.T) {
-		got, err := UnwrapConcurrentDir("{{005}}Logout")
-		assert.NoError(t, err)
-		assert.Equal(t, "005", got)
-	})
-
-	t.Run("invalid output", func(t *testing.T) {
-		_, err := UnwrapConcurrentDir("{{abc}}")
-		assert.Error(t, err)
-	})
-
-	t.Run("no output", func(t *testing.T) {
-		_, err := UnwrapConcurrentDir("")
-		assert.Error(t, err)
-	})
-}
-
-func TestManageLock(t *testing.T) {
+func Test_ManageLock(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
-	sysErr := func() { return }
-	exitZero := func() { return }
+	sysErr := func() {}
+	exitZero := func() {}
 
 	tests := map[string]struct {
 		msg  logging.Messenger
@@ -150,221 +107,6 @@ func TestManageLock(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			ManageLock(tt.msg, tt.lCmd, sysErr, exitZero)
-		})
-	}
-}
-
-func TestGenerate(t *testing.T) {
-	tests := map[string]struct {
-		proposedDir string
-		jobID       string
-		jobTimeout  string
-		revalidate  bool
-
-		assertString func(*testing.T, string, string)
-		assertError  func(*testing.T, error)
-	}{
-		"single generate process": {
-			proposedDir: t.TempDir() + "/single",
-			jobID:       "123",
-			jobTimeout:  "3600",
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertString: func(t *testing.T, s, dir string) {
-				assert.Equal(t, "000", s)
-				_, err := os.ReadDir(dir + "/000")
-				assert.NoError(t, err, "missing directory")
-			},
-		},
-		"revalidate": {
-			proposedDir: t.TempDir() + "/revalidate",
-			jobID:       "456",
-			jobTimeout:  "3600",
-			revalidate:  true,
-			assertError: func(t *testing.T, err error) {
-				assert.NoError(t, err)
-			},
-			assertString: func(t *testing.T, s, dir string) {
-				assert.Equal(t, "000", s)
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			lCmd := arguments.LockCmd{
-				ProposedDir:    tt.proposedDir,
-				JobID:          tt.jobID,
-				JobTimeout:     tt.jobTimeout,
-				DirPermissions: "448",
-				Debug:          true,
-				Revalidate:     tt.revalidate,
-			}
-
-			establishLogger(lCmd)
-
-			got, err := generate(lCmd)
-
-			if tt.assertError != nil {
-				tt.assertError(t, err)
-			}
-			if tt.assertString != nil {
-				tt.assertString(t, got, tt.proposedDir)
-			}
-		})
-	}
-	t.Run("multiple generate processes", func(t *testing.T) {
-		multiDir := t.TempDir() + "/multi"
-		_ = os.MkdirAll(t.TempDir()+"/multi", 0700)
-
-		var wg sync.WaitGroup
-		wg.Add(2)
-
-		establishLogger(arguments.LockCmd{
-			ProposedDir: multiDir,
-			JobID:       "000",
-			Debug:       true,
-		})
-
-		got, err := generate(arguments.LockCmd{
-			ProposedDir:    multiDir,
-			JobID:          "111",
-			JobTimeout:     "3600",
-			DirPermissions: "448",
-		})
-		assert.NoError(t, err)
-		assert.Equal(t, "000", got)
-
-		got, err = generate(arguments.LockCmd{
-			ProposedDir:    multiDir,
-			JobID:          "222",
-			JobTimeout:     "3600",
-			DirPermissions: "448",
-		})
-		assert.NoError(t, err)
-		assert.Equal(t, "001", got)
-
-		subDirs, _ := currentSubDirs(multiDir)
-		assert.Len(t, subDirs, 3, "initial 2 dirs + debug")
-
-		got, err = generate(arguments.LockCmd{
-			ProposedDir:    multiDir,
-			JobID:          "333",
-			JobTimeout:     "3600",
-			DirPermissions: "448",
-		})
-		assert.NoError(t, err)
-		assert.Equal(t, "002", got)
-
-		subDirs, _ = currentSubDirs(multiDir)
-		assert.Len(t, subDirs, 4)
-
-		b, _ := os.ReadFile(multiDir + "/lock_debug/000.json")
-		assert.Contains(t, string(b), "identified concurrent target")
-
-	})
-	t.Run("re-used expired locks", func(t *testing.T) {
-		expiredDir := t.TempDir() + "/expired"
-		_ = os.MkdirAll(t.TempDir()+"/expired", 0700)
-
-		var wg sync.WaitGroup
-		wg.Add(1)
-
-		establishLogger(arguments.LockCmd{
-			ProposedDir: expiredDir,
-			JobID:       "000",
-			Debug:       true,
-		})
-
-		go func() {
-			defer wg.Done()
-			_, err := generate(arguments.LockCmd{
-				ProposedDir:    expiredDir,
-				JobID:          "111",
-				JobTimeout:     "-1000",
-				DirPermissions: "448",
-			})
-			assert.NoError(t, err)
-		}()
-
-		wg.Wait()
-
-		got, err := generate(arguments.LockCmd{
-			ProposedDir:    expiredDir,
-			JobID:          "222",
-			JobTimeout:     "3600",
-			DirPermissions: "448",
-		})
-		assert.NoError(t, err)
-		assert.Equal(t, "000", got)
-
-		subDirs, _ := currentSubDirs(expiredDir)
-		assert.Len(t, subDirs, 2)
-
-		b, _ := os.ReadFile(expiredDir + "/lock_debug/000.json")
-		assert.Contains(t, string(b), "identified concurrent target")
-	})
-}
-
-func TestRelease(t *testing.T) {
-	testDir := t.TempDir()
-
-	tests := map[string]struct {
-		env envparser.ExecutorEnv
-
-		prepDirs    func(*testing.T, envparser.ExecutorEnv)
-		assertFiles func(*testing.T, envparser.ExecutorEnv)
-	}{
-		"missing directory": {
-			env: envparser.ExecutorEnv{
-				StatefulEnv: envparser.StatefulEnv{
-					BuildsDir: t.TempDir() + "/missing/000",
-				},
-			},
-		},
-		"release file": {
-			env: envparser.ExecutorEnv{
-				RequiredEnv: envparser.RequiredEnv{
-					JobID: "1001",
-				},
-				StatefulEnv: envparser.StatefulEnv{
-					BaseDir:   testDir + "/release",
-					BuildsDir: testDir + "/release/project_1/000",
-				},
-			},
-			prepDirs: func(t *testing.T, env envparser.ExecutorEnv) {
-				lCmd := arguments.LockCmd{
-					ProposedDir:    env.StatefulEnv.BaseDir + "/project_1",
-					JobID:          env.RequiredEnv.JobID,
-					JobTimeout:     "3600",
-					DirPermissions: "448",
-				}
-				os.MkdirAll(lCmd.ProposedDir, 0700)
-				establishLogger(lCmd)
-				got, err := generate(lCmd)
-				assert.NoError(t, err, "preparing test directories")
-				assert.Equal(t, "000", got)
-			},
-			assertFiles: func(t *testing.T, env envparser.ExecutorEnv) {
-				file, _ := openCreate(env.StatefulEnv.BaseDir + "/project_1/.000.lock")
-				ld := read(file)
-				assert.Equal(t, "", ld.Expiration)
-			},
-		},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			if tt.prepDirs != nil {
-				tt.prepDirs(t, tt.env)
-			}
-
-			Release(tt.env)
-
-			if tt.assertFiles != nil {
-				tt.assertFiles(t, tt.env)
-			}
 		})
 	}
 }
@@ -617,6 +359,268 @@ func Test_Cleanup(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_Release(t *testing.T) {
+	testDir := t.TempDir()
+
+	tests := map[string]struct {
+		env envparser.ExecutorEnv
+
+		prepDirs    func(*testing.T, envparser.ExecutorEnv)
+		assertFiles func(*testing.T, envparser.ExecutorEnv)
+	}{
+		"missing directory": {
+			env: envparser.ExecutorEnv{
+				StatefulEnv: envparser.StatefulEnv{
+					BuildsDir: t.TempDir() + "/missing/000",
+				},
+			},
+		},
+		"release file": {
+			env: envparser.ExecutorEnv{
+				RequiredEnv: envparser.RequiredEnv{
+					JobID: "1001",
+				},
+				StatefulEnv: envparser.StatefulEnv{
+					BaseDir:   testDir + "/release",
+					BuildsDir: testDir + "/release/project_1/000",
+				},
+			},
+			prepDirs: func(t *testing.T, env envparser.ExecutorEnv) {
+				lCmd := arguments.LockCmd{
+					ProposedDir:    env.StatefulEnv.BaseDir + "/project_1",
+					JobID:          env.RequiredEnv.JobID,
+					JobTimeout:     "3600",
+					DirPermissions: "448",
+				}
+				os.MkdirAll(lCmd.ProposedDir, 0700)
+				establishLogger(lCmd)
+				got, err := generate(lCmd)
+				assert.NoError(t, err, "preparing test directories")
+				assert.Equal(t, "000", got)
+			},
+			assertFiles: func(t *testing.T, env envparser.ExecutorEnv) {
+				file, _ := openCreate(env.StatefulEnv.BaseDir + "/project_1/.000.lock")
+				ld := OpenLockFile(file)
+				assert.Equal(t, "", ld.Expiration)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if tt.prepDirs != nil {
+				tt.prepDirs(t, tt.env)
+			}
+
+			Release(tt.env)
+
+			if tt.assertFiles != nil {
+				tt.assertFiles(t, tt.env)
+			}
+		})
+	}
+}
+
+func Test_LimitedDirAllowed(t *testing.T) {
+	t.Run("user enabled", func(t *testing.T) {
+		t.Setenv(envkeys.UserEnvPrefix+envkeys.JacamarLimitedDir, "1")
+		assert.True(t, LimitedDirAllowed(configure.General{
+			LimitBuildDir:    true,
+			UserEnabledLimit: true,
+		}))
+	})
+}
+
+func Test_UnwrapConcurrentDir(t *testing.T) {
+	t.Run("valid output", func(t *testing.T) {
+		got, err := UnwrapConcurrentDir("{{005}}Logout")
+		assert.NoError(t, err)
+		assert.Equal(t, "005", got)
+	})
+
+	t.Run("invalid output", func(t *testing.T) {
+		_, err := UnwrapConcurrentDir("{{abc}}")
+		assert.Error(t, err)
+	})
+
+	t.Run("no output", func(t *testing.T) {
+		_, err := UnwrapConcurrentDir("")
+		assert.Error(t, err)
+	})
+}
+
+func Test_DirStructures(t *testing.T) {
+	t.Run("ProposedBuildsDir - basic structure", func(t *testing.T) {
+		got := ProposedBuildsDir("/ci/user", gljobctx.Claims{
+			ProjectID:   "123",
+			ProjectPath: "group/sub-group/project",
+		})
+		assert.Equal(t, "/ci/user/builds/project_123", got)
+	})
+
+	t.Run("statefulLockName", func(t *testing.T) {
+		got := statefulLockName(envparser.StatefulEnv{
+			BuildsDir: "/test/dir/project_1/000",
+		})
+		assert.Equal(t, "/test/dir/project_1/.000.lock", got)
+	})
+}
+
+//
+
+func Test_generate(t *testing.T) {
+	tests := map[string]struct {
+		proposedDir string
+		jobID       string
+		jobTimeout  string
+		revalidate  bool
+
+		assertString func(*testing.T, string, string)
+		assertError  func(*testing.T, error)
+	}{
+		"single generate process": {
+			proposedDir: t.TempDir() + "/single",
+			jobID:       "123",
+			jobTimeout:  "3600",
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s, dir string) {
+				assert.Equal(t, "000", s)
+				_, err := os.ReadDir(dir + "/000")
+				assert.NoError(t, err, "missing directory")
+			},
+		},
+		"revalidate": {
+			proposedDir: t.TempDir() + "/revalidate",
+			jobID:       "456",
+			jobTimeout:  "3600",
+			revalidate:  true,
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+			assertString: func(t *testing.T, s, dir string) {
+				assert.Equal(t, "000", s)
+			},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			lCmd := arguments.LockCmd{
+				ProposedDir:    tt.proposedDir,
+				JobID:          tt.jobID,
+				JobTimeout:     tt.jobTimeout,
+				DirPermissions: "448",
+				Debug:          true,
+				Revalidate:     tt.revalidate,
+			}
+
+			establishLogger(lCmd)
+
+			got, err := generate(lCmd)
+
+			if tt.assertError != nil {
+				tt.assertError(t, err)
+			}
+			if tt.assertString != nil {
+				tt.assertString(t, got, tt.proposedDir)
+			}
+		})
+	}
+	t.Run("multiple generate processes", func(t *testing.T) {
+		multiDir := t.TempDir() + "/multi"
+		_ = os.MkdirAll(t.TempDir()+"/multi", 0700)
+
+		var wg sync.WaitGroup
+		wg.Add(2)
+
+		establishLogger(arguments.LockCmd{
+			ProposedDir: multiDir,
+			JobID:       "000",
+			Debug:       true,
+		})
+
+		got, err := generate(arguments.LockCmd{
+			ProposedDir:    multiDir,
+			JobID:          "111",
+			JobTimeout:     "3600",
+			DirPermissions: "448",
+		})
+		assert.NoError(t, err)
+		assert.Equal(t, "000", got)
+
+		got, err = generate(arguments.LockCmd{
+			ProposedDir:    multiDir,
+			JobID:          "222",
+			JobTimeout:     "3600",
+			DirPermissions: "448",
+		})
+		assert.NoError(t, err)
+		assert.Equal(t, "001", got)
+
+		subDirs, _ := currentSubDirs(multiDir)
+		assert.Len(t, subDirs, 3, "initial 2 dirs + debug")
+
+		got, err = generate(arguments.LockCmd{
+			ProposedDir:    multiDir,
+			JobID:          "333",
+			JobTimeout:     "3600",
+			DirPermissions: "448",
+		})
+		assert.NoError(t, err)
+		assert.Equal(t, "002", got)
+
+		subDirs, _ = currentSubDirs(multiDir)
+		assert.Len(t, subDirs, 4)
+
+		b, _ := os.ReadFile(multiDir + "/lock_debug/000.json")
+		assert.Contains(t, string(b), "identified concurrent target")
+
+	})
+	t.Run("re-used expired locks", func(t *testing.T) {
+		expiredDir := t.TempDir() + "/expired"
+		_ = os.MkdirAll(t.TempDir()+"/expired", 0700)
+
+		var wg sync.WaitGroup
+		wg.Add(1)
+
+		establishLogger(arguments.LockCmd{
+			ProposedDir: expiredDir,
+			JobID:       "000",
+			Debug:       true,
+		})
+
+		go func() {
+			defer wg.Done()
+			_, err := generate(arguments.LockCmd{
+				ProposedDir:    expiredDir,
+				JobID:          "111",
+				JobTimeout:     "-1000",
+				DirPermissions: "448",
+			})
+			assert.NoError(t, err)
+		}()
+
+		wg.Wait()
+
+		got, err := generate(arguments.LockCmd{
+			ProposedDir:    expiredDir,
+			JobID:          "222",
+			JobTimeout:     "3600",
+			DirPermissions: "448",
+		})
+		assert.NoError(t, err)
+		assert.Equal(t, "000", got)
+
+		subDirs, _ := currentSubDirs(expiredDir)
+		assert.Len(t, subDirs, 2)
+
+		b, _ := os.ReadFile(expiredDir + "/lock_debug/000.json")
+		assert.Contains(t, string(b), "identified concurrent target")
+	})
 }
 
 func Test_cleanupLock(t *testing.T) {
