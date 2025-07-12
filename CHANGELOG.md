@@ -1,5 +1,48 @@
 # Changelog
 
+## v0.27.0 (July 11, 2025)
+
+### User Changes
+
+* Introduce Flux scheduler actions
+  [!627](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/627)
+* New warning message for Slurm/Flux when potential profile/system
+  issues are encountered
+  [!634](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/634)
+* Conditionally notify of disabled scheduler actions
+  [!623](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/623)
+* Support new `FF_JACAMAR_GIT_SSH` user variable
+  [!629](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/629)
+
+### Bug & Development Fixes
+
+* Edit configure.go, correcting small typo in a comment string
+  [!633](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/633) - Thanks `@bscrumpton`
+* Limit CI utilization on gitlab.com
+  [!614](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/614)
+* Update Pavilion2 and related testing scripts
+  [!632](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/632)
+* Remove unnecessary scheduler warning
+  [!624](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/624)
+* Relocate all packages found in `pkg/`
+  [!630](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/630)
+* Finalize improvement to the glstages package
+  [!620](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/620)
+* Add `JobSuffixScriptOutput` to Runner interface
+  [!626](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/626)
+* Improve rules package structure and testing
+  [!631](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/631)
+* Update validation package and add fuzzing
+  [!612](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/612)
+* Go version *1.24.3*
+  [!616](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/616)
+* Bump golang.org/x/sys to *v0.33.0*
+  [!617](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/617)
+* Bump gitlab.com/ecp-ci/gljobctx-go to *v0.11.0*
+  [!613](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/613)
+* Bump github.com/seccomp/libseccomp-golang to *v0.11.0*
+  [!615](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/615)
+
 ## v0.26.2 (June 18, 2025)
 
 ### User Changes
