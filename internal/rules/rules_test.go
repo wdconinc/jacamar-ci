@@ -149,3 +149,12 @@ func Test_checkUsername(t *testing.T) {
 		"integer":              {val: 123, wantErr: true},
 	})
 }
+
+func Test_checkRunnerShort(t *testing.T) {
+	runRuleTest(t, "runnerShort", map[string]ruleTest{
+		"empty":                         {val: "", wantErr: true},
+		"valid, alphanumeric":           {val: "EArXoCj8g", wantErr: false},
+		"valid, underscore encountered": {val: "_abc123", wantErr: false},
+		"integer":                       {val: 123, wantErr: true},
+	})
+}

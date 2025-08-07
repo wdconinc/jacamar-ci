@@ -490,6 +490,36 @@ func TestFetcher(t *testing.T) {
 				assert.Equal(t, 3600, env.JobResponse.RunnerInfo.Timeout)
 			},
 		},
+		"verify _ in short token": {
+			stateReq: true,
+			c: arguments.ConcreteArgs{
+				Prepare: &arguments.PrepareCmd{},
+			},
+			targetEnv: map[string]string{
+				envkeys.UserEnvPrefix + envkeys.ConcurrentID:    validConcurrentID,
+				envkeys.UserEnvPrefix + "CI_JOB_ID":             validJobID,
+				envkeys.UserEnvPrefix + "CI_JOB_TOKEN":          validJobToken,
+				envkeys.UserEnvPrefix + "CI_RUNNER_SHORT_TOKEN": "_abc1234",
+				envkeys.UserEnvPrefix + "CI_PROJECT_PATH_SLUG":  validProjectPath,
+				envkeys.UserEnvPrefix + "GITLAB_USER_LOGIN":     validUserLogin,
+				envkeys.UserEnvPrefix + "CI_SERVER_URL":         validServerURL,
+				envkeys.UserEnvPrefix + "CI_JOB_JWT":            validJWT,
+				envkeys.UserEnvPrefix + "CI_COMMIT_DESCRIPTION": "",
+				envkeys.UserEnvPrefix + "CI_PROJECT_VISIBILITY": "private",
+				envkeys.StatefulEnvPrefix + "AUTH_USERNAME":     "tester",
+				envkeys.StatefulEnvPrefix + "BASE_DIR":          "/ci",
+				envkeys.StatefulEnvPrefix + "BUILDS_DIR":        "/ci/builds",
+				envkeys.StatefulEnvPrefix + "CACHE_DIR":         "/ci/cache",
+				envkeys.StatefulEnvPrefix + "SCRIPT_DIR":        "/ci/script",
+				envkeys.StatefulEnvPrefix + "PROJECT_PATH":      "group/project",
+				envkeys.StatefulEnvPrefix + "PIPELINE_ID":       "42",
+				envkeys.RunnerTimeout:                           "300s",
+				"BUILD_FAILURE_EXIT_CODE":                       "1",
+			},
+			assertError: func(t *testing.T, err error) {
+				assert.NoError(t, err)
+			},
+		},
 	}
 
 	for name, tt := range tests {

@@ -27,6 +27,7 @@ var (
 	customUserKeyRegexp = regexp.MustCompile(`^([a-zA-Z0-9-_]{4,64})$`)
 	unexpandedDirRegexp = regexp.MustCompile(`^(/?[\w\-.^${}]+)+/?$`)
 	usernameRegexp      = regexp.MustCompile(`^([a-zA-Z0-9][a-zA-Z0-9._-]{0,254})$`)
+	runnerShortRegexp   = regexp.MustCompile(`^[a-zA-Z0-9-_.~]{4,32}$`)
 )
 
 // NewValidator generates a new validator with the following custom rules registered:
@@ -48,6 +49,7 @@ var (
 //     it be fully qualified.
 //   - username (string): optionally examines the provided username for validity based upon
 //     the GitLab server requirements while observing potentially egregious unix characters.
+//   - runnerShort (string): the GitLab provided CI_RUNNER_SHORT_TOKEN.
 func NewValidator() *validator.Validate {
 	v := validator.New()
 
@@ -60,6 +62,7 @@ func NewValidator() *validator.Validate {
 	_ = v.RegisterValidation("qualifiedDir", checkQualifiedDirectory)
 	_ = v.RegisterValidation("unexpandedDirectory", checkUnexpandedDirectory)
 	_ = v.RegisterValidation("username", checkUsername)
+	_ = v.RegisterValidation("runnerShort", checkRunnerShort)
 
 	return v
 }
@@ -98,6 +101,10 @@ var checkUnexpandedDirectory validator.Func = func(fl validator.FieldLevel) bool
 
 var checkUsername validator.Func = func(fl validator.FieldLevel) bool {
 	return optionalStrField(fl, usernameRegexp)
+}
+
+var checkRunnerShort validator.Func = func(fl validator.FieldLevel) bool {
+	return requiredStrField(fl, runnerShortRegexp)
 }
 
 //
