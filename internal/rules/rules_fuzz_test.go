@@ -45,3 +45,7 @@ func Fuzz_checkCustomUserKey(f *testing.F) {
 func Fuzz_checkUsername(f *testing.F) {
 	runFuzzTest(f, "username")
 }
+
+func Fuzz_checkRunnerShort(f *testing.F) {
+	runFuzzTest(f, "runnerShort")
+}

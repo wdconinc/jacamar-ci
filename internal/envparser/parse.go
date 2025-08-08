@@ -50,7 +50,7 @@ type RequiredEnv struct {
 	JobID        string `key:"CUSTOM_ENV_CI_JOB_ID"  validate:"number" required:"true"`
 	JobToken     string `key:"CUSTOM_ENV_CI_JOB_TOKEN"  validate:"authToken" required:"true"`
 	ConcurrentID string `key:"CUSTOM_ENV_CI_CONCURRENT_PROJECT_ID"  validate:"number,max=5" required:"true"`
-	RunnerShort  string `key:"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN"  validate:"authToken" required:"true"`
+	RunnerShort  string `key:"CUSTOM_ENV_CI_RUNNER_SHORT_TOKEN"  validate:"runnerShort" required:"true"`
 	ServerURL    string `key:"CUSTOM_ENV_CI_SERVER_URL" validate:"url" required:"true"`
 	CIJobJWT     string `validate:"jwt"`
 }
