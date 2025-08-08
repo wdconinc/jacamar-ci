@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.27.1 (August 8, 2025)
+
+### Bug & Development Fixes
+
+* Implement new rule for `CI_RUNNER_SHORT_TOKEN` validation
+  [!637](https://gitlab.com/ecp-ci/jacamar-ci/-/merge_requests/637)
+
 ## v0.27.0 (July 11, 2025)
 
 ### User Changes
